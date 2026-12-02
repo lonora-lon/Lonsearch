@@ -155,7 +155,21 @@ export function sameSeries(a: { name: string }, b: { name: string }): boolean {
   const ta = new Set(nameTokens(a.name)), tb = new Set(nameTokens(b.name));
   if (!ta.size || !tb.size) return false;
   let i = 0; ta.forEach((x) => tb.has(x) && i++);
-  return i / (ta.size + tb.size - i) >= 0.6 || (i >= 4 && i / Math.min(ta.size, tb.size) >= 0.8);
+  const kindA = /congress/.test(normTxt(a.name)) ? "c" : /simp[oó]sio/i.test(a.name) ? "s" : /encontro/i.test(a.name) ? "e" : "o";
+  const kindB = /congress/.test(normTxt(b.name)) ? "c" : /simp[oó]sio/i.test(b.name) ? "s" : /encontro/i.test(b.name) ? "e" : "o";
+  if (kindA !== kindB) return false;
+  return i / (ta.size + tb.size - i) >= 0.6;
 }
 export const monthKey = (s?: string | null) => (s ? s.slice(0, 7) : "s-d");
 export const monthTitle = (k: string) => (k === "s-d" ? "Data a definir" : `${MONTHS_FULL[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`);
+
+// ---------- Selos padronizados: QUANDO (situação) e CONFIANÇA (verificação) ----------
+export function WhenPill({ c }: { c: { start_date: string | null; end_date: string | null } }) {
+  const p = phase(c);
+  return <span className={`pill ${p === "agora" ? "ok" : p === "futuro" ? "dark" : ""}`}>{p === "passado" ? "Realizado" : whenLabel(c)}</span>;
+}
+export function TrustPill({ status }: { status: string }) {
+  if (status === "descartado") return <span className="pill err">Descartado</span>;
+  if (status === "confirmado") return <span className="pill ok">✓ Verificado</span>;
+  return <span className="pill warn">A verificar</span>;
+}

@@ -7,7 +7,7 @@ function useMounted() {
   return m;
 }
 
-export function Bars({ data, onPick, active, colorOf }: { data: { k: string; v: number }[]; onPick?: (k: string) => void; active?: string; colorOf?: (k: string) => string }) {
+export function Bars({ data, onPick, active, colorOf, names }: { data: { k: string; v: number }[]; onPick?: (k: string) => void; active?: string; colorOf?: (k: string) => string; names?: (k: string) => string[] }) {
   const m = useMounted();
   const max = Math.max(1, ...data.map((x) => x.v));
   if (!data.length) return <div className="empty">Sem dados</div>;
@@ -18,6 +18,9 @@ export function Bars({ data, onPick, active, colorOf }: { data: { k: string; v: 
           <span className="ellipsis" style={{ fontSize: 12, color: "var(--ink-2)", fontWeight: 500 }}>{x.k}</span>
           <div className="bar-track"><div className="bar-fill" style={{ width: m ? `${(x.v / max) * 100}%` : 0, ...(colorOf && (!active || active === x.k) ? { background: colorOf(x.k) } : {}) }} /></div>
           <b style={{ fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{x.v}</b>
+          {names && x.v > 0 && (
+            <div className="bar-names">{names(x.k).slice(0, 3).join(" · ")}{names(x.k).length > 3 ? ` · +${names(x.k).length - 3}` : ""}</div>
+          )}
         </div>
       ))}
     </div>

@@ -15,7 +15,11 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
 ## Regras de interface
 - Identidade da referência do Thiago: cinza-gelo (#ECF0F4), vidro fosco, rótulos pequenos em caixa alta, campos claros, botão preto em pílula, formas 3D suaves (`components/Orb.tsx`). Percepção premium padrão Apple.
 - **Tela cheia** e responsiva (desktop, tablet, celular).
-- **Sem rolagem interna** em listas e painéis: a página rola. Exceção: console de logs.
+- **Mestre-detalhe com rolagem própria** (pedido do Thiago): em Congressos e Palestrantes, lista à esquerda e detalhe à direita, cada um rola sozinho e ocupa a tela; cabeçalho e filtros rolam para cima. No celular, a página rola normal.
+- **Selos padronizados**: um selo de QUANDO (Acontecendo / Em X dias / Realizado — `WhenPill`) e um de CONFIANÇA (✓ Verificado / A verificar / Descartado — `TrustPill`). Não criar outros vocabulários de status.
+- **Todo número precisa mostrar os congressos que o formam** (Indicadores: nomes sob as barras e lista ao clicar).
+- Detalhe do congresso em abas: Resumo · Programação · Palestrantes · Verificação.
+- Visão geral: "Novidades do robô" só mostra congressos FUTUROS recém-descobertos, programações lidas e pistas do radar (nunca o histórico importado).
 - Textos em português do Brasil, diretos.
 
 ## Arquitetura

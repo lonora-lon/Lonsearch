@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Congress } from "../store";
 import { admin, loadProgramItems } from "../store";
 import type { Nav } from "../App";
-import { DateChip, StatusPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle } from "../ui";
+import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle } from "../ui";
 
 export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   const [tab, setTab] = useState<"proximos" | "realizados" | "todos">("proximos");
@@ -46,13 +46,13 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   const selected = (nav.sel && ls.byId.get(nav.sel)) || list[0];
   useEffect(() => {
     if (!nav.sel) return;
-    const page = topRef.current;
-    if (page && window.innerWidth > 1080) page.scrollTo({ top: 0, behavior: "smooth" });
-    else topRef.current?.querySelector(".detail-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const d = topRef.current?.querySelector(".detail-anchor") as HTMLElement | null;
+    if (window.innerWidth > 1080) d?.scrollTo({ top: 0, behavior: "smooth" });
+    else d?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [nav.sel]);
 
   return (
-    <div className="page fade-in" ref={topRef}>
+    <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
         <div><h1>Congressos</h1><p>Vasculares e endovasculares no Brasil · desde 2024 · programação ao lado de cada um</p></div>
         <Seg value={tab} onChange={setTab} options={[{ v: "proximos", l: `Próximos · ${counts.proximos}` }, { v: "realizados", l: `Realizados · ${counts.realizados}` }, { v: "todos", l: `Todos · ${counts.todos}` }]} />
@@ -64,8 +64,8 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
         <Select value={prog} onChange={setProg} options={[{ v: "Todas", l: "Com e sem programação" }, { v: "Com programação", l: "Com programação" }, { v: "Sem programação", l: "Sem programação" }]} />
         <span className="faint" style={{ marginLeft: "auto", fontSize: 12 }}>{list.length} congressos</span>
       </div>
-      <div className="split">
-        <div className="card list-pane" style={{ padding: 6 }}>
+      <div className="md-split">
+        <div className="card pane" style={{ padding: 6 }}>
           {groups.map(([k, cs]) => (
             <div key={k}>
               <div className="group-h"><span>{monthTitle(k)}</span><span style={{ opacity: .6 }}>{cs.length}</span></div>
@@ -76,7 +76,8 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
                     <div style={{ fontWeight: 600, lineHeight: 1.3, fontSize: 12.5 }}>{c.name}</div>
                     <div className="row muted" style={{ fontSize: 11.5, marginTop: 4, gap: 6 }}><span className="region-dot" style={{ background: regionColor(c.region) }} /><span className="ellipsis">{place(c)}</span></div>
                     <div className="row wrap" style={{ marginTop: 6, gap: 5 }}>
-                      {phase(c) === "passado" ? <span className="pill">Realizado</span> : <StatusPill c={c} />}
+                      <WhenPill c={c} />
+                      {c.status !== "confirmado" && <TrustPill status={c.status} />}
                       {c.program_status === "encontrada" && <span className="pill ok">Programação</span>}
                     </div>
                   </div>
@@ -86,7 +87,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
           ))}
           {!list.length && <div className="empty">Nenhum congresso com esses filtros.</div>}
         </div>
-        <div className="detail-anchor">{selected ? <Detail key={selected.id} c={selected} ls={ls} nav={nav} /> : <div className="card empty">Selecione um congresso</div>}</div>
+        <div className="pane detail-anchor">{selected ? <Detail key={selected.id} c={selected} ls={ls} nav={nav} /> : <div className="card empty">Selecione um congresso</div>}</div>
       </div>
     </div>
   );
@@ -95,79 +96,97 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
 function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
   const meta = ls.progById.get(c.id);
   const [busy, setBusy] = useState(false);
-  const ph = phase(c);
+  const [tab, setTab] = useState<"resumo" | "programacao" | "palestrantes" | "verificacao">(c.program_status === "encontrada" ? "programacao" : "resumo");
   const setStatus = async (status: string) => { setBusy(true); try { await admin([{ action: "update", table: "ls_congresses", payload: { id: c.id, status } }]); } finally { setBusy(false); } };
   const speakers = useMemo(() => {
     const ids = new Set(ls.apps.filter((a) => a.congress_id === c.id).map((a) => a.person_id));
     return ls.people.filter((p) => ids.has(p.id)).sort((a, b) => b.congress_count - a.congress_count || a.name.localeCompare(b.name, "pt-BR"));
   }, [ls.apps, ls.people, c.id]);
   const editions = useMemo(() => ls.congresses.filter((x) => x.status !== "descartado" && sameSeries(x, c)).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || "")), [ls.congresses, c]);
+  const v = c.raw?.verify;
   return (
-    <div className="detail-grid fade-in">
-      <div className="card card-pad" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <div className="row wrap" style={{ gap: 6 }}>
-          <span className={`pill ${ph === "agora" ? "ok" : ph === "futuro" ? "dark" : ""}`}>{whenLabel(c)}</span>
-          {ph !== "passado" && <StatusPill c={c} />}
+    <div className="card fade-in">
+      <div className="head-card">
+        <div className="row wrap" style={{ gap: 6, marginBottom: 12 }}>
+          <WhenPill c={c} />
+          <TrustPill status={c.status} />
           {c.kind && <span className="pill">{c.kind}</span>}
           {c.scope && <span className="pill">{c.scope}</span>}
           {c.size && <span className="pill">Porte {c.size.toLowerCase()}</span>}
         </div>
-        <div>
-          <div style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.02em", lineHeight: 1.25 }}>{c.name}</div>
-          <div className="muted" style={{ marginTop: 6 }}>{fmtRange(c.start_date, c.end_date)}</div>
+        <div className="head-title">{c.name}</div>
+        <div className="meta-row">
+          <span>{fmtRange(c.start_date, c.end_date)}</span>
+          <span><span className="region-dot" style={{ background: regionColor(c.region) }} />{[c.venue, place(c)].filter(Boolean).join(" · ")}</span>
+          {c.official_url && <a href={c.official_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>Site oficial {Icon.ext}</a>}
         </div>
         {editions.length > 1 && (
-          <div>
-            <span className="label">Edições deste congresso</span>
-            <div className="row wrap" style={{ gap: 6, marginTop: 8 }}>
-              {editions.map((e) => (
-                <span key={e.id} className={`chip-link ${e.id === c.id ? "on" : ""}`} onClick={() => nav.go("congressos", e.id)} title={e.name}>
-                  {e.start_date?.slice(0, 4) || "s/d"}{e.program_status === "encontrada" ? " · prog." : ""}
-                </span>
-              ))}
-            </div>
+          <div className="row wrap" style={{ gap: 6, marginTop: 14 }}>
+            <span className="label" style={{ marginRight: 4 }}>Edições</span>
+            {editions.map((e) => (
+              <span key={e.id} className={`chip-link ${e.id === c.id ? "on" : ""}`} onClick={() => nav.go("congressos", e.id)} title={e.name}>{e.start_date?.slice(0, 4) || "s/d"}</span>
+            ))}
           </div>
         )}
-        <dl className="kv">
-          <dt>Local</dt><dd>{[c.venue, place(c)].filter(Boolean).join(" · ")}</dd>
-          <dt>Região</dt><dd className="row" style={{ gap: 6 }}><span className="region-dot" style={{ background: regionColor(c.region) }} />{c.region || "—"}</dd>
-          <dt>Site</dt><dd>{c.official_url ? <a href={c.official_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.official_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">não identificado</span>}</dd>
-          <dt>Página</dt><dd>{c.ticket_url ? <a href={c.ticket_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.ticket_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">—</span>}</dd>
-          <dt>Fontes</dt><dd>{c.sources.join(" · ")}</dd>
-          <dt>Confiança</dt><dd><Score v={c.score} /></dd>
-          <dt>Detectado</dt><dd>{dt(c.first_seen_at)} <span className="faint">· visto {ago(c.last_seen_at)}</span></dd>
-        </dl>
-        {c.raw?.verify?.checks && (
-          <div>
-            <span className="label">Verificação do robô · {c.raw.verify.score}/100</span>
-            <div style={{ marginTop: 8, display: "grid", gap: 4 }}>
-              {c.raw.verify.checks.map((x: any, i: number) => (
-                <div key={i} className="row" style={{ gap: 8, fontSize: 12, color: x.ok ? "var(--ink-2)" : x.w < 0 ? "var(--err)" : "var(--faint)" }}>
-                  <span style={{ width: 14, textAlign: "center", fontWeight: 700 }}>{x.ok ? "✓" : x.w < 0 ? "!" : "–"}</span>{x.label}
-                </div>
-              ))}
-            </div>
-            <div className="faint" style={{ fontSize: 11, marginTop: 6 }}>Verificado {ago(c.raw.verify.at)}</div>
-          </div>
-        )}
-        {!!speakers.length && (
-          <div>
-            <span className="label">Palestrantes ({speakers.length})</span>
-            <div className="row wrap" style={{ gap: 5, marginTop: 8 }}>
-              {speakers.slice(0, 24).map((p) => (
-                <span key={p.id} className="speaker" onClick={() => nav.go("palestrantes", p.id)}><span className="avatar">{initials(p.name)}</span>{p.name}{p.congress_count > 1 && <span className="faint">· {p.congress_count}</span>}</span>
-              ))}
-              {speakers.length > 24 && <span className="faint" style={{ fontSize: 11.5 }}>+{speakers.length - 24}</span>}
-            </div>
-          </div>
-        )}
-        <div className="row" style={{ gap: 6, marginTop: "auto" }}>
-          {c.status !== "confirmado" && c.status !== "descartado" && <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("confirmado")}>Confirmar</button>}
-          {c.status !== "descartado" ? <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setStatus("descartado")}>Não é congresso vascular · descartar</button>
-            : <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("a_confirmar")}>Restaurar</button>}
+        <div className="tabs" style={{ marginTop: 16, marginBottom: 0 }}>
+          <button className={tab === "resumo" ? "on" : ""} onClick={() => setTab("resumo")}>Resumo</button>
+          <button className={tab === "programacao" ? "on" : ""} onClick={() => setTab("programacao")}>Programação<span>{c.program_status === "encontrada" ? meta?.item_count ?? "" : "—"}</span></button>
+          <button className={tab === "palestrantes" ? "on" : ""} onClick={() => setTab("palestrantes")}>Palestrantes<span>{speakers.length || "—"}</span></button>
+          <button className={tab === "verificacao" ? "on" : ""} onClick={() => setTab("verificacao")}>Verificação<span>{v ? `${v.score}` : "—"}</span></button>
         </div>
       </div>
-      <ProgramPanel c={c} meta={meta} nav={nav} ls={ls} />
+      <div style={{ padding: "18px 24px 24px" }}>
+        {tab === "resumo" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            <dl className="kv" style={{ gridTemplateColumns: "110px 1fr" }}>
+              <dt>Quando</dt><dd>{fmtRange(c.start_date, c.end_date)} · {whenLabel(c).toLowerCase()}</dd>
+              <dt>Local</dt><dd>{[c.venue, place(c)].filter(Boolean).join(" · ")}</dd>
+              <dt>Região</dt><dd>{c.region || "—"}</dd>
+              <dt>Site oficial</dt><dd>{c.official_url ? <a href={c.official_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.official_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">não identificado</span>}</dd>
+              <dt>Página do evento</dt><dd>{c.ticket_url ? <a href={c.ticket_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.ticket_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">—</span>}</dd>
+              <dt>Encontrado em</dt><dd>{c.sources.join(" · ")}</dd>
+              <dt>Confiança</dt><dd><Score v={c.score} /></dd>
+              <dt>No radar desde</dt><dd>{dt(c.first_seen_at)} <span className="faint">· visto {ago(c.last_seen_at)}</span></dd>
+            </dl>
+            <div className="row wrap" style={{ gap: 6 }}>
+              {c.status !== "confirmado" && c.status !== "descartado" && <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("confirmado")}>Marcar como verificado</button>}
+              {c.status !== "descartado" ? <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setStatus("descartado")}>Não é congresso vascular · descartar</button>
+                : <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("a_confirmar")}>Restaurar</button>}
+            </div>
+          </div>
+        )}
+        {tab === "programacao" && <ProgramPanel c={c} meta={meta} nav={nav} ls={ls} />}
+        {tab === "palestrantes" && (speakers.length ? (
+          <div>
+            {speakers.map((p) => {
+              const mine = ls.apps.filter((a) => a.person_id === p.id && a.congress_id === c.id);
+              return (
+                <div key={p.id} className="list-row" onClick={() => nav.go("palestrantes", p.id)}>
+                  <span className="avatar" style={{ width: 30, height: 30, fontSize: 11 }}>{initials(p.name)}</span>
+                  <div className="grow">
+                    <div style={{ fontWeight: 600 }}>{p.title ? `${p.title} ` : ""}{p.name}</div>
+                    <div className="muted ellipsis" style={{ fontSize: 12 }}>{mine.map((a) => a.role).filter((x, i, arr) => arr.indexOf(x) === i).join(" · ")} · {mine.length} participações</div>
+                  </div>
+                  {p.congress_count > 1 && <span className="pill dark">{p.congress_count} congressos</span>}
+                </div>
+              );
+            })}
+          </div>
+        ) : <div className="empty">Os palestrantes aparecem quando a programação desta edição for lida.</div>)}
+        {tab === "verificacao" && (v ? (
+          <div>
+            <div className="row" style={{ gap: 14, marginBottom: 14 }}>
+              <Score v={v.score} />
+              <span className="muted">O robô abriu {v.pages} página(s) do evento e conferiu as evidências abaixo · {ago(v.at)}</span>
+            </div>
+            {v.checks.map((x: any, i: number) => (
+              <div key={i} className="row" style={{ gap: 10, padding: "7px 0", borderTop: i ? "1px solid rgba(15,23,42,.05)" : 0, fontSize: 13, color: x.ok ? "var(--ink-2)" : x.w < 0 ? "var(--err)" : "var(--faint)" }}>
+                <span style={{ width: 16, textAlign: "center", fontWeight: 700 }}>{x.ok ? "✓" : x.w < 0 ? "!" : "–"}</span>{x.label}
+              </div>
+            ))}
+          </div>
+        ) : <div className="empty">Ainda não verificado. Acontece na próxima busca.</div>)}
+      </div>
     </div>
   );
 }
@@ -187,7 +206,7 @@ function ProgramPanel({ c, meta, nav, ls }: { c: Congress; meta: any; nav: Nav; 
   if (c.program_status !== "encontrada") {
     const ph = phase(c);
     return (
-      <div className="card card-pad" style={{ minHeight: 300, display: "grid", placeItems: "center", textAlign: "center" }}>
+      <div style={{ minHeight: 260, display: "grid", placeItems: "center", textAlign: "center" }}>
         <div style={{ maxWidth: 380 }}>
           <span className="label">Programação científica</span>
           <div style={{ fontSize: 17, fontWeight: 600, margin: "12px 0 8px" }}>
@@ -208,7 +227,7 @@ function ProgramPanel({ c, meta, nav, ls }: { c: Congress; meta: any; nav: Nav; 
   const shown = items.filter((i) => (day === "Todos" || i.day === day) && (!n || normTxt(`${i.title} ${i.session || ""} ${(i.speakers || []).map((s: any) => s.name).join(" ")}`).includes(n)));
   let lastSess: string | undefined, lastDay: string | undefined;
   return (
-    <div className="card card-pad" style={{ display: "flex", flexDirection: "column" }}>
+    <div style={{ display: "flex", flexDirection: "column" }}>
       <div className="card-head" style={{ flexWrap: "wrap" }}>
         <div>
           <span className="label">Programação científica</span>

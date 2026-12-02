@@ -63,13 +63,14 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
   const sel = (nav.sel && ls.people.find((p) => p.id === nav.sel)) || list[0];
   useEffect(() => {
     if (!nav.sel) return;
-    if (window.innerWidth > 1080) topRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-    else topRef.current?.querySelector(".detail-anchor")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const d = topRef.current?.querySelector(".detail-anchor") as HTMLElement | null;
+    if (window.innerWidth > 1080) d?.scrollTo({ top: 0, behavior: "smooth" });
+    else d?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [nav.sel]);
   const mapped = ls.people.filter((p) => p.appearance_count > 0);
 
   return (
-    <div className="page fade-in" ref={topRef}>
+    <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
         <div><h1>Palestrantes</h1><p>Médicos extraídos das programações científicas · onde falaram, onde vão falar e sobre o quê</p></div>
       </div>
@@ -98,8 +99,8 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
             <button className={!letter ? "on" : ""} style={{ width: "auto", padding: "0 8px" }} onClick={() => setLetter("")}>Todos</button>
             {LETTERS.map((l) => <button key={l} className={letter === l ? "on" : ""} disabled={!available.has(l)} onClick={() => setLetter(l)}>{l}</button>)}
           </div>
-          <div className="split">
-            <div className="card list-pane" style={{ padding: 6 }}>
+          <div className="md-split">
+            <div className="card pane" style={{ padding: 6 }}>
               <div className="faint" style={{ fontSize: 11, padding: "6px 10px" }}>{list.length} médicos</div>
               {list.map((p) => {
                 const nx = nextOf.get(p.id);
@@ -116,7 +117,7 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
               })}
               {!list.length && <div className="empty">Nenhum médico com esses filtros.</div>}
             </div>
-            <div className="detail-anchor">{sel ? <Profile key={sel.id} p={sel} ls={ls} nav={nav} apps={appsBy.get(sel.id) || []} /> : <div className="card empty">Selecione um médico</div>}</div>
+            <div className="pane detail-anchor">{sel ? <Profile key={sel.id} p={sel} ls={ls} nav={nav} apps={appsBy.get(sel.id) || []} /> : <div className="card empty">Selecione um médico</div>}</div>
           </div>
         </>
       )}
