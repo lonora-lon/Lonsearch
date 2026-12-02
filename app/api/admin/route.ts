@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { gw, type Op } from "@/lib/gateway";
+import { cookies } from "next/headers";
+import { COOKIE } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
@@ -20,6 +22,6 @@ export async function POST(req: Request) {
     for (const [k, v] of Object.entries(op.payload || {})) if (!rule.fields || rule.fields.includes(k)) payload[k] = v;
     clean.push({ action: op.action, table: op.table, payload, match: "id" });
   }
-  const results = await gw(clean);
+  const results = await gw(clean, (await cookies()).get(COOKIE)?.value);
   return NextResponse.json({ results });
 }

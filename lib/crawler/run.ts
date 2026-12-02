@@ -1,4 +1,4 @@
-import { gw, gw1, type Op } from "../gateway";
+import { gw, gw1, setAuth, type Op } from "../gateway";
 import { readAll } from "../supa";
 import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
@@ -91,7 +91,8 @@ function guessOfficial(html: string, base: string, name: string): string | null 
   return null;
 }
 
-export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number } = {}) {
+export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string } = {}) {
+  setAuth(opts.auth);
   const t0 = Date.now();
   const deadline = t0 + (opts.budgetMs ?? 270_000);
   stats.requests = 0;
