@@ -179,6 +179,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
       const vsName = vascularScore(name);
       const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
       const congressLike = /congress|simp[oó]sio|encontro|jornada|f[oó]rum|summit|meeting|symposium/i.test(name);
+      if (/^(la[a-z]{2,4}\b|liga acad|mutir[aã]o|check ?up|pulse ia|campanha|a[cç][aã]o (social|solid)|dia (nacional|mundial)|caminhada|corrida)/i.test(name) || /\bliga acad[eê]mica\b|[–|-]\s*tema\s*:/i.test(name)) { rej(c.sourceName, "liga acadêmica / ação de saúde"); continue; }
       if (!congressLike && (/^(sbacv|sobrice|sbacvsp|sociedade|associa[cç][aã]o|regional|diretoria|agenda|eventos?)\b/i.test(name) || name.length < 18)) { rej(c.sourceName, "nome genérico (não é congresso)"); continue; }
       if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
       const society = c.raw?.platform === "tribe" && c.trusted;
