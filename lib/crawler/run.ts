@@ -23,7 +23,6 @@ export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "SBACV-SP", kind: "tribe", layer: "sociedade", url: "https://sbacvsp.com.br", config: { trusted: true } },
   { name: "SBACV-RJ", kind: "tribe", layer: "sociedade", url: "https://sbacvrj.com.br", config: { trusted: true } },
   { name: "SBACV-PE", kind: "tribe", layer: "sociedade", url: "https://sbacv-pe.com.br", config: { trusted: true } },
-  { name: "SIITTRAL", kind: "site", layer: "oficial", url: "https://siittralrj.com.br/", config: { trusted: true, name: "SIITTRAL 2027 · XIV Simpósio Internacional de Inovações Tecnológicas no Tratamento de Lesões", city: "Rio de Janeiro", state: "RJ" } },
   { name: "Peripheral CTO Summit", kind: "site", layer: "oficial", url: "https://www.summitcto.com.br", config: { trusted: true, name: "Peripheral CTO Summit", city: "São Paulo", state: "SP" } },
   { name: "CBEV", kind: "site", layer: "oficial", url: "https://cbev2027.com.br", config: { trusted: true, name: "CBEV 2027 · XII Congresso Brasileiro de Ecografia Vascular" } },
   { name: "Encontro Carioca (SBACV-RJ)", kind: "site", layer: "oficial", url: "https://sbacvrj.com.br/encontro-carioca/", config: { trusted: true, name: "41º Encontro de Angiologia e de Cirurgia Vascular do Rio de Janeiro" } },
@@ -165,7 +164,8 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
       const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
       const congressLike = /congress|simp[oó]sio|encontro|jornada|f[oó]rum|summit|meeting|symposium/i.test(name);
       if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
-      const okArea = c.trusted ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5);
+      const society = c.raw?.platform === "tribe" && c.trusted;
+      const okArea = society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
       if (!okArea) { rej(c.sourceName, "fora da área vascular"); continue; }
       let state = c.state ? (c.state.length === 2 ? c.state.toUpperCase() : ufFromName(c.state)) : undefined;
       let city = c.city || undefined;
@@ -391,5 +391,7 @@ async function recountPeople(log: (l: any, s: string, m: string) => void) {
     .filter(({ p, g }) => (g?.c.size ?? 0) !== p.congress_count || (g?.n ?? 0) !== p.appearance_count)
     .map(({ p, g }) => ({ id: p.id, key: p.key, name: p.name, congress_count: g?.c.size ?? 0, appearance_count: g?.n ?? 0 }));
   for (let i = 0; i < changes.length; i += 300) await gw([{ action: "upsert", table: "ls_people", onConflict: "id", payload: changes.slice(i, i + 300) }]);
+  const orphans = people.filter((p) => !agg.has(p.id));
+  for (let i = 0; i < orphans.length; i += 50) await gw(orphans.slice(i, i + 50).map((p) => ({ action: "remove", table: "ls_people", payload: { id: p.id } } as Op)));
   log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
 }

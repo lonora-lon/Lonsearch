@@ -123,13 +123,12 @@ const STRONG: [RegExp, number][] = [
   [/flebolog|phlebolog|venous|venos[oa]s?\b|varizes|varicos/, 3],
   [/linfolog|lymphatic|linfedema|lymphedema/, 3],
   [/ecografia vascular|doppler|duplex|ultrassom vascular|vascular ultrasound/, 3],
-  [/\bsbacv|\bsbacvsp|\bsvs\b|\besvs|\bveith|\bcirse|\blinc\b|\bcx symposium|\bsiittral|\binovasc|\bcbacv|\bcbev\b|\bcisp\b|\bcivat\b|\bscience\b.*(vascular|endovasc)/, 4],
+  [/\bsbacv|\bsbacvsp|\bsvs\b|\besvs|\bveith|\bcirse|\blinc\b|\bcx symposium|\binovasc|\bcbacv|\bcbev\b|\bcisp\b|\bcivat\b|\bscience\b.*(vascular|endovasc)/, 4],
   [/\baort|aneurism|carotid|carotid|\bcto\b|oclus(ao|oes) total|isquemia critica|chronic limb|limb ischemia|arterial perif|peripheral arter|\bpad\b|claudica/, 3],
   [/pe diabetico|diabetic foot/, 2],
   [/acesso vascular|vascular access|fistula arteriovenosa/, 3],
   [/trombose|thrombosis|tromboembol/, 2],
   [/\bvascular\b|\bvasc\b/, 3],
-  [/feridas|lesoes|wound/, 1],
 ];
 const NEG: [RegExp, number][] = [
   [/cardiovascular|cardiolog|cardiac|coracao|heart/, -3],
