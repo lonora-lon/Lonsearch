@@ -1,0 +1,125 @@
+"use client";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { supa, readAll } from "@/lib/supa";
+
+export type Congress = {
+  id: string; key: string; name: string; kind: string | null; start_date: string | null; end_date: string | null;
+  city: string | null; state: string | null; country: string | null; region: string | null; venue: string | null;
+  scope: string | null; size: string | null; official_url: string | null; ticket_url: string | null; image_url: string | null;
+  score: number; status: string; sources: string[]; source_count: number; first_seen_at: string; last_seen_at: string;
+  program_status: string; program_url: string | null; program_checked_at: string | null;
+};
+export type ProgramMeta = { congress_id: string; url: string; format: string; item_count: number; quality: number; fetched_at: string; days: string[] };
+export type Run = { id: string; trigger: string; status: string; started_at: string; finished_at: string | null; duration_ms: number | null; sources_total: number; sources_ok: number; sources_error: number; requests: number; candidates: number; accepted: number; new_count: number; updated_count: number; programs_found: number; signals: number };
+export type LogRow = { id: number; run_id: string; source_id: string | null; at: string; level: string; stage: string | null; message: string; meta: any; fresh?: boolean };
+export type SourceRow = { id: string; name: string; kind: string; layer: string; url: string | null; query: string | null; region: string; config: any; enabled: boolean; last_run_at: string | null; last_status: string | null; last_found: number; last_error: string | null; last_ms: number | null };
+export type SignalRow = { id: string; key: string; kind: string; title: string; url: string | null; publisher: string | null; published_at: string | null; detected_name: string | null; detected_date: string | null; congress_id: string | null; status: string; first_seen_at: string };
+export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number };
+export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null };
+
+function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"): T[] {
+  const i = list.findIndex((x) => x[key] === row[key]);
+  if (i === -1) return [...list, row];
+  const copy = list.slice();
+  copy[i] = { ...copy[i], ...row };
+  return copy;
+}
+
+export function useLS() {
+  const [ready, setReady] = useState(false);
+  const [congresses, setCongresses] = useState<Congress[]>([]);
+  const [programs, setPrograms] = useState<ProgramMeta[]>([]);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [logs, setLogs] = useState<LogRow[]>([]);
+  const [sources, setSources] = useState<SourceRow[]>([]);
+  const [signals, setSignals] = useState<SignalRow[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
+  const [apps, setApps] = useState<Appearance[]>([]);
+  const [connected, setConnected] = useState(false);
+  const peopleTimer = useRef<any>(null);
+
+  const loadPeople = useCallback(async () => {
+    const [p, a] = await Promise.all([
+      readAll<Person>("ls_people", "id,key,name,title,congress_count,appearance_count"),
+      readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time"),
+    ]);
+    setPeople(p); setApps(a);
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const [c, p, r, s, sg] = await Promise.all([
+        readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at"),
+        readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
+        supa().from("ls_runs").select("*").order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
+        readAll<SourceRow>("ls_sources", "*"),
+        readAll<SignalRow>("ls_signals", "*"),
+      ]);
+      if (!alive) return;
+      setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg);
+      if (r[0]) {
+        const { data } = await supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000);
+        if (alive) setLogs((data as LogRow[]) || []);
+      }
+      setReady(true);
+      loadPeople();
+    })();
+
+    const ch = supa()
+      .channel("lonsearch-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_congresses" }, (e: any) => {
+        if (e.eventType === "DELETE") setCongresses((l) => l.filter((x) => x.id !== e.old.id));
+        else setCongresses((l) => upsertBy(l, e.new));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_programs" }, (e: any) => {
+        if (e.eventType !== "DELETE") { const { items, raw_text, ...meta } = e.new; setPrograms((l) => upsertBy(l, meta, "congress_id")); }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_runs" }, (e: any) => {
+        if (e.eventType === "INSERT") { setRuns((l) => [e.new, ...l]); setLogs([]); }
+        else if (e.eventType === "UPDATE") setRuns((l) => upsertBy(l, e.new));
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
+        setLogs((l) => {
+          const next = [...l.map((x) => (x.fresh ? { ...x, fresh: false } : x)), { ...e.new, fresh: true }];
+          return next.length > 1500 ? next.slice(-1500) : next;
+        });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_sources" }, (e: any) => {
+        if (e.eventType === "DELETE") setSources((l) => l.filter((x) => x.id !== e.old.id));
+        else setSources((l) => upsertBy(l, e.new));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_signals" }, (e: any) => {
+        if (e.eventType !== "DELETE") setSignals((l) => upsertBy(l, e.new));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_people" }, () => {
+        clearTimeout(peopleTimer.current);
+        peopleTimer.current = setTimeout(loadPeople, 1500);
+      })
+      .subscribe((st) => setConnected(st === "SUBSCRIBED"));
+    return () => { alive = false; supa().removeChannel(ch); };
+  }, [loadPeople]);
+
+  const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
+  const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
+  const progById = useMemo(() => new Map(programs.map((p) => [p.congress_id, p])), [programs]);
+  return { ready, connected, congresses, programs, runs, logs, setLogs, sources, signals, people, apps, running, byId, progById, reloadPeople: loadPeople };
+}
+
+export type LS = ReturnType<typeof useLS>;
+
+export async function admin(ops: any[]) {
+  const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops }) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error || "Falha");
+  return r.json();
+}
+
+export async function loadProgramItems(congressId: string) {
+  const { data } = await supa().from("ls_programs").select("items,days,url,format,quality,item_count,fetched_at").eq("congress_id", congressId).maybeSingle();
+  return data as any;
+}
+
+export async function loadRunLogs(runId: string) {
+  const { data } = await supa().from("ls_logs").select("*").eq("run_id", runId).order("id", { ascending: true }).limit(2000);
+  return (data as LogRow[]) || [];
+}

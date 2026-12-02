@@ -1,0 +1,395 @@
+import { gw, gw1, type Op } from "../gateway";
+import { readAll } from "../supa";
+import { stats, get, pool } from "./http";
+import type { Adapter, Candidate, Signal, Source } from "./types";
+import { sympla } from "./sources/sympla";
+import { tribe } from "./sources/tribe";
+import { eventbrite } from "./sources/eventbrite";
+import { site } from "./sources/site";
+import { rss } from "./sources/rss";
+import { brave } from "./sources/brave";
+import { cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm } from "./text";
+import { detectGeo, regionOf, ufFromName } from "./geo";
+import { congressKey, findMatch, jaccard } from "./dedupe";
+import { fetchProgram, personKey, type Item } from "./program";
+import { findRanges } from "./dates";
+
+const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss, brave };
+
+export const DEFAULT_SOURCES: Partial<Source>[] = [
+  { name: "Sympla", kind: "sympla", layer: "plataforma", query: "vascular, angiologia, endovascular, cirurgia vascular, flebologia, ecografia vascular, doppler vascular, aorta, pé diabético, linfedema, varizes, acesso vascular, angiorradiologia, trombose", config: {} },
+  { name: "Eventbrite", kind: "eventbrite", layer: "plataforma", query: "cirurgia-vascular, angiologia, endovascular, vascular", enabled: false, config: {} },
+  { name: "SBACV Nacional", kind: "tribe", layer: "sociedade", url: "https://sbacv.org.br", config: { trusted: true } },
+  { name: "SBACV-SP", kind: "tribe", layer: "sociedade", url: "https://sbacvsp.com.br", config: { trusted: true } },
+  { name: "SBACV-RJ", kind: "tribe", layer: "sociedade", url: "https://sbacvrj.com.br", config: { trusted: true } },
+  { name: "SBACV-PE", kind: "tribe", layer: "sociedade", url: "https://sbacv-pe.com.br", config: { trusted: true } },
+  { name: "SIITTRAL", kind: "site", layer: "oficial", url: "https://siittralrj.com.br/", config: { trusted: true, name: "SIITTRAL 2027 · XIV Simpósio Internacional de Inovações Tecnológicas no Tratamento de Lesões", city: "Rio de Janeiro", state: "RJ" } },
+  { name: "Peripheral CTO Summit", kind: "site", layer: "oficial", url: "https://www.summitcto.com.br", config: { trusted: true, name: "Peripheral CTO Summit", city: "São Paulo", state: "SP" } },
+  { name: "CBEV", kind: "site", layer: "oficial", url: "https://cbev2027.com.br", config: { trusted: true, name: "CBEV 2027 · XII Congresso Brasileiro de Ecografia Vascular" } },
+  { name: "Encontro Carioca (SBACV-RJ)", kind: "site", layer: "oficial", url: "https://sbacvrj.com.br/encontro-carioca/", config: { trusted: true, name: "41º Encontro de Angiologia e de Cirurgia Vascular do Rio de Janeiro" } },
+  { name: "VEITHsymposium", kind: "site", layer: "oficial", region: "INT", url: "https://www.veithsymposium.org", config: { trusted: true, name: "VEITHsymposium", kind: "Simpósio", city: "Nova York", country: "EUA" } },
+  { name: "SVS Vascular Annual Meeting", kind: "site", layer: "oficial", region: "INT", url: "https://vascular.org/vam", config: { trusted: true, name: "SVS Vascular Annual Meeting (VAM)", city: "San Diego", country: "EUA" } },
+  { name: "LINC Leipzig", kind: "site", layer: "oficial", region: "INT", url: "https://www.leipzig-interventional-course.com", config: { trusted: true, name: "LINC · Leipzig Interventional Course", kind: "Congresso", city: "Leipzig", country: "Alemanha" } },
+  { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular", config: { days: 150 } },
+  { name: "Busca web (Brave)", kind: "brave", layer: "web", query: "congresso cirurgia vascular 2027, simpósio endovascular 2027, encontro angiologia 2027", enabled: false, config: {} },
+  { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
+];
+
+type Row = Record<string, any>;
+const today = () => new Date().toISOString().slice(0, 10);
+const fmt = (d?: string | null) => {
+  if (!d) return "s/ data";
+  const [y, m, dd] = d.split("-");
+  return `${dd}/${m}/${y}`;
+};
+
+function makeLogger(runId: string) {
+  let buf: Row[] = [];
+  let timer: any = null;
+  let chain: Promise<any> = Promise.resolve();
+  const flush = async () => {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!buf.length) return chain;
+    const batch = buf; buf = [];
+    chain = chain.then(() => gw([{ action: "insert", table: "ls_logs", payload: batch }])).catch(() => {});
+    return chain;
+  };
+  const log = (level: string, stage: string, message: string, meta?: any, sourceId?: string) => {
+    buf.push({ run_id: runId, source_id: sourceId ?? null, level, stage, message, meta: meta ?? null, at: new Date().toISOString() });
+    if (process.env.LS_VERBOSE) console.log(`[${level}] ${stage} · ${message}`);
+    if (buf.length >= 25) flush();
+    else if (!timer) timer = setTimeout(() => { timer = null; flush(); }, 300);
+  };
+  return { log, flush };
+}
+
+function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
+  if (!start || !days.length) return false;
+  const y = Number(start.slice(0, 4));
+  const lo = Date.parse(start) - 2 * 86400000, hi = Date.parse(end || start) + 2 * 86400000;
+  const ds = days.flatMap((d) => findRanges(d, y).map((r) => Date.parse(r.start)));
+  if (!ds.length) return false;
+  return !ds.some((t) => t >= lo && t <= hi);
+}
+
+function nameRank(c: Candidate): number {
+  const p = c.raw?.platform;
+  if (p === "site") return c.raw?.named ? 4 : 2;
+  if (p === "tribe") return 3;
+  if (p === "sympla" || p === "eventbrite") return 1;
+  return 0;
+}
+
+function guessOfficial(html: string, base: string, name: string): string | null {
+  const acr = (name.match(/\b[A-Z]{3,8}\b/g) || []).map((s) => s.toLowerCase());
+  const toks = norm(name).split(/\W+/).filter((w) => w.length >= 6);
+  for (const l of links(html, base)) {
+    const h = hostOf(l.href);
+    if (!h || /sympla|facebook|instagram|youtube|whatsapp|wa\.me|google|linkedin|twitter|x\.com|tiktok|apple|spotify|bit\.ly|linktr|eventbrite|zoom|vimeo|maps/.test(h)) continue;
+    const stem = h.split(".")[0];
+    if (acr.some((a) => stem.includes(a)) || toks.some((t) => stem.includes(t.slice(0, 6))) || /20\d\d/.test(stem)) return `https://${h}/`;
+  }
+  return null;
+}
+
+export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number } = {}) {
+  const t0 = Date.now();
+  const deadline = t0 + (opts.budgetMs ?? 270_000);
+  stats.requests = 0;
+  const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger } });
+  if (run?.busy) return { busy: true, runId: run.id };
+  const runId: string = run.id;
+  const { log, flush } = makeLogger(runId);
+  const S = { sources_total: 0, sources_ok: 0, sources_error: 0, candidates: 0, accepted: 0, new_count: 0, updated_count: 0, programs_found: 0, signals: 0 };
+
+  try {
+    // ---------- Fontes ----------
+    let sources = await readAll<Source>("ls_sources", "*");
+    if (!sources.length) {
+      await gw(DEFAULT_SOURCES.map((s) => ({ action: "insert", table: "ls_sources", payload: s } as Op)));
+      sources = await readAll<Source>("ls_sources", "*");
+      log("info", "setup", `Fontes padrão instaladas (${sources.length})`);
+    }
+    const active = sources.filter((s) => s.enabled && s.kind !== "domain");
+    const sentinel = sources.find((s) => s.kind === "domain" && s.enabled);
+    S.sources_total = active.length + (sentinel ? 1 : 0);
+    log("info", "início", `Busca iniciada · ${S.sources_total} fontes ativas em ${new Set(active.map((s) => s.layer)).size + (sentinel ? 1 : 0)} camadas`);
+
+    const existing = await readAll<Row>("ls_congresses", "*");
+    const signalKeys = new Set((await readAll<Row>("ls_signals", "key")).map((r) => r.key));
+    log("info", "início", `Base atual: ${existing.length} congressos cadastrados`);
+
+    // ---------- Coleta (camadas em paralelo, 4 por vez) ----------
+    const order = ["sociedade", "plataforma", "oficial", "noticias", "web"];
+    active.sort((a, b) => order.indexOf(a.layer) - order.indexOf(b.layer));
+    const allCands: Candidate[] = [];
+    const allSignals: Signal[] = [];
+    const perSource = new Map<string, { found: number; ms: number; status: string; error?: string }>();
+
+    await pool(active, 4, async (src) => {
+      const ts = Date.now();
+      const slog = (lv: any, st: string, msg: string, meta?: any) => log(lv, st, msg, meta, src.id);
+      const ad = ADAPTERS[src.kind];
+      if (!ad) return;
+      slog("info", "coleta", `Consultando ${src.name}…`);
+      try {
+        const r = await ad(src, slog);
+        allCands.push(...r.candidates);
+        allSignals.push(...r.signals);
+        perSource.set(src.id, { found: r.candidates.length + r.signals.length, ms: Date.now() - ts, status: r.note === "sem chave" ? "pausada" : r.candidates.length + r.signals.length ? "ok" : "vazio" });
+        S.sources_ok++;
+      } catch (e: any) {
+        S.sources_error++;
+        perSource.set(src.id, { found: 0, ms: Date.now() - ts, status: "erro", error: String(e?.message || e) });
+        slog("error", "coleta", `${src.name} falhou: ${e?.message || e}`);
+      }
+    });
+    S.candidates = allCands.length;
+    log("info", "filtro", `Coleta concluída · ${allCands.length} eventos brutos e ${allSignals.length} sinais de notícia para analisar`);
+
+    // ---------- Filtro + classificação ----------
+    const td = today();
+    const rejects = new Map<string, Record<string, number>>();
+    const rej = (src: string, why: string) => {
+      const m = rejects.get(src) ?? {}; m[why] = (m[why] ?? 0) + 1; rejects.set(src, m);
+    };
+    const accepted: (Candidate & Row)[] = [];
+    for (const c of allCands) {
+      const name = cleanName(c.name || "");
+      if (!name) { rej(c.sourceName, "sem nome"); continue; }
+      if (!c.start_date) { rej(c.sourceName, "sem data"); continue; }
+      const end = c.end_date || c.start_date;
+      if (end < td) { rej(c.sourceName, "já aconteceu"); continue; }
+      const kind = eventKind(name, c.kindHint);
+      const vsName = vascularScore(name);
+      const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
+      const congressLike = /congress|simp[oó]sio|encontro|jornada|f[oó]rum|summit|meeting|symposium/i.test(name);
+      if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
+      const okArea = c.trusted ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5);
+      if (!okArea) { rej(c.sourceName, "fora da área vascular"); continue; }
+      let state = c.state ? (c.state.length === 2 ? c.state.toUpperCase() : ufFromName(c.state)) : undefined;
+      let city = c.city || undefined;
+      let country = c.country || undefined;
+      if (!city || !state) {
+        const g = detectGeo(`${name} ${c.venue || ""} ${c.city || ""}`);
+        city = city || g.city; state = state || g.state; country = country || g.country;
+      }
+      if (state && !country) country = "Brasil";
+      const scope = scopeOf(name, country);
+      let score = 20 + (c.structured ? 25 : 5) + (c.trusted ? 15 : 0) + (c.official_url ? 15 : 0) + (vsName >= 4 ? 10 : vsName >= 3 ? 5 : 0) + (["Congresso", "Simpósio", "Encontro", "Summit", "Meeting"].includes(kind) ? 10 : 0);
+      accepted.push({
+        ...c, name, kind, start_date: c.start_date, end_date: end, city: city || null, state: state || null, country: country || null,
+        region: regionOf(state, country) || null, scope, size: sizeOf(kind, scope, c.start_date, end), score: Math.min(100, score),
+      });
+    }
+    for (const [src, m] of rejects) {
+      const parts = Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${v} ${k}`);
+      log("info", "filtro", `${src} · descartados: ${parts.join(", ")}`);
+    }
+    S.accepted = accepted.length;
+    log("info", "filtro", `${accepted.length} eventos passaram no filtro de área + atividade`);
+
+    // ---------- Deduplicação + gravação ----------
+    const pool_: Row[] = existing.map((r) => ({ ...r }));
+    const touched = new Map<string, Row>(); // key -> row a gravar
+    const newKeys = new Set<string>();
+    for (const c of accepted) {
+      const match = findMatch(c as any, pool_ as any[]) as Row | undefined;
+      if (match) {
+        const srcs: string[] = Array.from(new Set([...(match.sources || []), c.sourceName]));
+        const addedSource = srcs.length > (match.sources || []).length;
+        const upd: Row = { ...match };
+        const prefer = c.trusted && c.structured;
+        if (prefer && (c.start_date !== match.start_date || c.end_date !== match.end_date)) {
+          if (match.start_date && !newKeys.has(match.key)) log("info", "gravação", `Datas atualizadas: ${match.name} · ${fmt(match.start_date)} → ${fmt(c.start_date)}`);
+          upd.start_date = c.start_date; upd.end_date = c.end_date;
+        }
+        const rk = nameRank(c);
+        if (rk > (match.raw?.name_rank ?? 0) && match.name !== c.name) { upd.name = c.name; upd.raw = { ...(match.raw || {}), name_rank: rk }; }
+        for (const f of ["city", "state", "country", "region", "venue", "official_url", "ticket_url", "image_url"]) if (!upd[f] && (c as any)[f]) upd[f] = (c as any)[f];
+        upd.sources = srcs;
+        upd.source_count = srcs.length;
+        upd.score = Math.min(100, Math.max(match.score || 0, c.score) + (srcs.length - 1) * 10);
+        if (upd.status !== "descartado") upd.status = upd.score >= 70 ? "confirmado" : "a_confirmar";
+        upd.kind = upd.kind || c.kind; upd.scope = upd.scope || c.scope; upd.size = sizeOf(upd.kind, upd.scope, upd.start_date, upd.end_date);
+        upd.last_seen_at = new Date().toISOString(); upd.last_run_id = runId; upd.updated_at = new Date().toISOString();
+        Object.assign(match, upd);
+        touched.set(match.key, match);
+        if (addedSource && !newKeys.has(match.key)) { S.updated_count++; log("info", "dedup", `Confirmado por mais uma fonte: ${match.name} (+${c.sourceName}, agora ${srcs.length} fontes)`); }
+      } else {
+        const row: Row = {
+          key: congressKey(c.name, c.start_date), name: c.name, kind: c.kind, start_date: c.start_date, end_date: c.end_date,
+          city: c.city, state: c.state, country: c.country, region: c.region, venue: c.venue || null, scope: c.scope, size: c.size,
+          official_url: c.official_url || null, ticket_url: c.ticket_url || null, image_url: c.image_url || null,
+          score: c.score, status: c.score >= 70 ? "confirmado" : "a_confirmar", sources: [c.sourceName], source_count: 1,
+          last_run_id: runId, raw: { ...(c.raw || {}), name_rank: nameRank(c) },
+        };
+        if (pool_.some((p) => p.key === row.key)) row.key += "-" + hash(c.name).slice(0, 4);
+        pool_.push(row); touched.set(row.key, row); newKeys.add(row.key);
+      }
+    }
+
+    // Sympla → descobrir site oficial na página do evento
+    const needSite = [...touched.values()].filter((r) => !r.official_url && /sympla\.com/.test(r.ticket_url || "")).slice(0, 12);
+    if (needSite.length) log("info", "extração", `Procurando site oficial de ${needSite.length} congressos a partir da página de inscrição`);
+    await pool(needSite, 4, async (r) => {
+      const res = await get(r.ticket_url);
+      if (!res.ok) return;
+      const off = guessOfficial(res.text, res.url, r.name);
+      if (off) { r.official_url = off; r.score = Math.min(100, (r.score || 0) + 10); if (r.status !== "descartado") r.status = r.score >= 70 ? "confirmado" : "a_confirmar"; log("info", "extração", `Site oficial encontrado: ${r.name} → ${hostOf(off)}`); }
+    });
+
+    const rows = [...touched.values()].map((r) => { const { id, ...rest } = r; return id ? { id, ...rest } : rest; });
+    for (let i = 0; i < rows.length; i += 15) {
+      const chunk = rows.slice(i, i + 15);
+      const res = await gw(chunk.map((p) => ({ action: "upsert", table: "ls_congresses", payload: p, onConflict: "key" } as Op)));
+      res.forEach((saved: any, k: number) => {
+        const row = chunk[k];
+        if (saved?.error) { log("error", "gravação", `Erro ao gravar ${row.name}: ${saved.error}`); return; }
+        const inPool = pool_.find((p) => p.key === row.key); if (inPool && saved?.id) inPool.id = saved.id;
+        if (newKeys.has(row.key)) {
+          S.new_count++;
+          log("success", "gravação", `Novo congresso: ${row.name} · ${[row.city, row.state].filter(Boolean).join("/") || row.country || "local a definir"} · ${fmt(row.start_date)}`, { congress_id: saved?.id });
+        }
+      });
+    }
+    log("info", "gravação", `${S.new_count} novos · ${S.updated_count} confirmados por nova fonte · ${touched.size - S.new_count} revistos`);
+
+    // ---------- Sinais (notícias / web) ----------
+    if (allSignals.length) {
+      const sigRows = allSignals.map((s) => {
+        const m = s.detected_name ? pool_.filter((p) => p.id).map((p) => ({ p, sim: jaccard(s.detected_name!, p.name) })).sort((a, b) => b.sim - a.sim)[0] : undefined;
+        return { ...s, congress_id: m && m.sim >= 0.6 ? m.p.id : null, last_seen_at: new Date().toISOString() };
+      });
+      const fresh = sigRows.filter((s) => !signalKeys.has(s.key));
+      for (let i = 0; i < sigRows.length; i += 20) await gw(sigRows.slice(i, i + 20).map((p) => ({ action: "upsert", table: "ls_signals", payload: p, onConflict: "key" } as Op)));
+      S.signals = fresh.length;
+      for (const s of fresh.slice(0, 15)) log(s.congress_id ? "info" : "success", "radar", `${s.congress_id ? "Notícia sobre congresso já cadastrado" : "Novo sinal no radar"}: ${s.detected_name}${s.publisher ? ` (${s.publisher})` : ""}`);
+      log("info", "radar", `Radar: ${fresh.length} sinais novos · ${sigRows.filter((s) => s.congress_id).length} ligados a congressos cadastrados`);
+    }
+
+    // ---------- Sentinela de domínios ----------
+    if (sentinel) {
+      const ts = Date.now();
+      const hosts = new Set(pool_.map((p) => hostOf(p.official_url)).filter(Boolean));
+      const targets = Array.from(new Set(pool_.map((p) => hostOf(p.official_url)).filter((h) => /20\d\d/.test(h))))
+        .map((h) => { const y = Number(h.match(/20\d\d/)![0]); return { from: h, to: h.replace(String(y), String(y + 1)), y: y + 1 }; })
+        .filter((t) => !hosts.has(t.to) && !signalKeys.has("d-" + t.to));
+      log("info", "sentinela", `Sentinela · testando ${targets.length} domínios de próximas edições`, undefined);
+      let hits = 0;
+      await pool(targets, 5, async (t) => {
+        const r = await get(`https://${t.to}/`, { timeout: 8000 });
+        if (r.ok && r.text && r.text.includes(String(t.y))) {
+          hits++;
+          const title = titleOf(r.text) || t.to;
+          await gw1({ action: "upsert", table: "ls_signals", onConflict: "key", payload: { key: "d-" + t.to, kind: "dominio", title: `Site da próxima edição no ar: ${t.to}`, url: `https://${t.to}/`, publisher: t.to, detected_name: cleanName(title).slice(0, 140), last_seen_at: new Date().toISOString() } });
+          log("success", "sentinela", `Site da próxima edição detectado: ${t.to} (a partir de ${t.from})`, undefined, sentinel.id);
+        }
+      });
+      S.signals += hits;
+      perSource.set(sentinel.id, { found: hits, ms: Date.now() - ts, status: "ok" });
+      S.sources_ok++;
+    }
+
+    // ---------- Programação científica ----------
+    const progCands = pool_
+      .filter((p) => p.id && p.official_url && (p.end_date || p.start_date) >= td && p.status !== "descartado")
+      .filter((p) => {
+        const age = p.program_checked_at ? (Date.now() - Date.parse(p.program_checked_at)) / 86400000 : 999;
+        return p.program_status === "encontrada" ? age > 4 : age > 1.5;
+      })
+      .sort((a, b) => (a.program_checked_at ? 1 : 0) - (b.program_checked_at ? 1 : 0));
+    if (progCands.length) log("info", "programação", `Verificando programação científica de ${progCands.length} congressos`);
+    await pool(progCands, 3, async (c) => {
+      if (Date.now() > deadline - 25_000) return;
+      const r = await fetchProgram(c.official_url).catch((e) => ({ note: String(e?.message || e) } as any));
+      const now = new Date().toISOString();
+      if (r.program && staleProgram(r.program.days, c.start_date, c.end_date)) {
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: r.program.url, program_checked_at: now } });
+        log("warn", "programação", `${c.name}: a programação publicada é de uma edição anterior (datas não batem) — aguardando a nova`);
+        return;
+      }
+      if (r.program) {
+        const pr = r.program;
+        const h = hash(JSON.stringify(pr.items));
+        const changed = c.program_status !== "encontrada" || (c.raw?.program_hash && c.raw.program_hash !== h);
+        await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: c.id, url: pr.url, format: pr.format, items: pr.items, days: pr.days, item_count: pr.items.length, raw_text: pr.text, hash: h, quality: pr.quality, fetched_at: now } });
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", program_url: pr.url, program_checked_at: now, raw: { ...(c.raw || {}), program_hash: h } } });
+        S.programs_found++;
+        log("success", "programação", `${changed ? "Programação encontrada" : "Programação revisada"}: ${c.name} · ${pr.items.length} atividades · leitura ${pr.quality}%`, { congress_id: c.id });
+        if (changed || c.program_status !== "encontrada") await savePeople(c.id, pr.items);
+      } else {
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: r.link ? "link" : "nao_publicada", program_url: r.link || null, program_checked_at: now } });
+        log("info", "programação", `${c.name}: ${r.note}`);
+      }
+    });
+
+    // ---------- Contadores de palestrantes ----------
+    await recountPeople(log);
+
+    // ---------- Status das fontes ----------
+    const srcOps: Op[] = [];
+    for (const [id, p] of perSource) {
+      srcOps.push({ action: "update", table: "ls_sources", payload: { id, last_run_at: new Date().toISOString(), last_status: p.status, last_found: p.found, last_error: p.error ?? null, last_ms: p.ms } });
+    }
+    for (let i = 0; i < srcOps.length; i += 20) await gw(srcOps.slice(i, i + 20));
+
+    const dur = Date.now() - t0;
+    log("success", "fim", `Busca concluída em ${(dur / 1000).toFixed(1)}s · ${stats.requests} requisições · ${S.new_count} novos · ${S.programs_found} programações · ${S.signals} sinais`);
+    await flush();
+    await gw1({ action: "update", table: "ls_runs", payload: { id: runId, status: S.sources_error ? "partial" : "success", finished_at: new Date().toISOString(), duration_ms: dur, requests: stats.requests, ...S } });
+    return { runId, ...S, duration_ms: dur };
+  } catch (e: any) {
+    log("error", "fim", `Busca interrompida: ${e?.message || e}`);
+    await flush();
+    await gw1({ action: "update", table: "ls_runs", payload: { id: runId, status: "error", finished_at: new Date().toISOString(), duration_ms: Date.now() - t0, requests: stats.requests, ...S } }).catch(() => {});
+    throw e;
+  }
+}
+
+async function savePeople(congressId: string, items: Item[]) {
+  const people = new Map<string, { key: string; name: string; title?: string }>();
+  const apps: Row[] = [];
+  for (const it of items) {
+    if (it.pause) continue;
+    for (const sp of it.speakers) {
+      const key = personKey(sp.name);
+      if (!key.includes("-")) continue;
+      const prev = people.get(key);
+      if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
+      apps.push({ pkey: key, role: sp.role, talk: it.title.slice(0, 400), session: it.session?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
+    }
+  }
+  if (!people.size) return;
+  const existing = await readAll<Row>("ls_people", "id,key,name,title", (q) => q.in("key", [...people.keys()]));
+  const byKey = new Map(existing.map((p) => [p.key, p]));
+  const toSave = [...people.values()].filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
+  for (let i = 0; i < toSave.length; i += 200) {
+    const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200).map((p) => ({ key: p.key, name: p.name, title: p.title ?? null, updated_at: new Date().toISOString() })) }]);
+    for (const r of (Array.isArray(res) ? res : [])) byKey.set(r.key, r);
+  }
+  await gw([{ action: "remove", table: "ls_appearances", match: "congress_id", payload: { congress_id: congressId } }]);
+  const rows = apps.map((a) => ({
+    key: hash(`${congressId}|${a.pkey}|${a.day}|${a.start_time}|${a.talk}|${a.role}`), person_id: byKey.get(a.pkey)?.id, congress_id: congressId,
+    role: a.role, talk: a.talk, session: a.session, day: a.day, start_time: a.start_time, end_time: a.end_time,
+  })).filter((r) => r.person_id);
+  const uniq = [...new Map(rows.map((r) => [r.key, r])).values()];
+  for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) }]);
+}
+
+async function recountPeople(log: (l: any, s: string, m: string) => void) {
+  const apps = await readAll<Row>("ls_appearances", "person_id,congress_id");
+  if (!apps.length) return;
+  const people = await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count");
+  const agg = new Map<string, { c: Set<string>; n: number }>();
+  for (const a of apps) {
+    const g = agg.get(a.person_id) ?? { c: new Set(), n: 0 };
+    g.c.add(a.congress_id); g.n++; agg.set(a.person_id, g);
+  }
+  const changes = people
+    .map((p) => ({ p, g: agg.get(p.id) }))
+    .filter(({ p, g }) => (g?.c.size ?? 0) !== p.congress_count || (g?.n ?? 0) !== p.appearance_count)
+    .map(({ p, g }) => ({ id: p.id, key: p.key, name: p.name, congress_count: g?.c.size ?? 0, appearance_count: g?.n ?? 0 }));
+  for (let i = 0; i < changes.length; i += 300) await gw([{ action: "upsert", table: "ls_people", onConflict: "id", payload: changes.slice(i, i + 300) }]);
+  log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
+}

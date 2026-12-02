@@ -1,0 +1,224 @@
+// Utilitários de texto, HTML e classificação — 100% regras, sem IA.
+
+export const strip = (s: string) =>
+  (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+
+export const norm = (s: string) =>
+  strip(s).toLowerCase().replace(/\s+/g, " ").trim();
+
+const ENT: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ordm: "º", ordf: "ª",
+  ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", ldquo: "“", rdquo: "”",
+  aacute: "á", eacute: "é", iacute: "í", oacute: "ó", uacute: "ú", atilde: "ã", otilde: "õ",
+  ccedil: "ç", acirc: "â", ecirc: "ê", ocirc: "ô", agrave: "à", Aacute: "Á", Eacute: "É",
+  Iacute: "Í", Oacute: "Ó", Uacute: "Ú", Atilde: "Ã", Otilde: "Õ", Ccedil: "Ç", Acirc: "Â",
+  Ecirc: "Ê", Ocirc: "Ô", deg: "°", middot: "·", bull: "•",
+};
+
+export function decode(s: string): string {
+  return (s || "")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&([a-z]+);/gi, (m, n) => ENT[n] ?? m);
+}
+
+export function htmlToLines(html: string): string[] {
+  let t = html
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg|head)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(br|\/p|\/div|\/li|\/tr|\/h[1-6]|\/section|\/article|\/ul|\/ol|\/table|\/header|\/footer)[^>]*>/gi, "\n")
+    .replace(/<(p|div|li|tr|h[1-6]|section|article)[^>]*>/gi, "\n")
+    .replace(/<\/t[dh]>/gi, " | ")
+    .replace(/<[^>]+>/g, " ");
+  t = decode(t);
+  return t
+    .split("\n")
+    .map((l) => l.replace(/[ \t ]+/g, " ").replace(/(\s*\|\s*)+$/g, "").replace(/^(\s*\|\s*)+/g, "").trim())
+    .filter((l) => l.length > 0);
+}
+
+export function htmlText(html: string): string {
+  return htmlToLines(html).join("\n");
+}
+
+export function metaContent(html: string, prop: string): string | undefined {
+  const re = new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*>`, "i");
+  const tag = html.match(re)?.[0];
+  if (!tag) return undefined;
+  const c = tag.match(/content=["']([^"']*)["']/i)?.[1];
+  return c ? decode(c).trim() : undefined;
+}
+
+export function titleOf(html: string): string | undefined {
+  const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
+  return t ? decode(t).replace(/\s+/g, " ").trim() : undefined;
+}
+
+export function jsonLd(html: string): any[] {
+  const out: any[] = [];
+  const re = /<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    try {
+      const j = JSON.parse(m[1].trim());
+      const push = (x: any) => {
+        if (!x) return;
+        if (Array.isArray(x)) x.forEach(push);
+        else {
+          out.push(x);
+          if (x["@graph"]) push(x["@graph"]);
+          if (x.itemListElement) push(x.itemListElement.map((i: any) => i.item ?? i));
+        }
+      };
+      push(j);
+    } catch {}
+  }
+  return out;
+}
+
+export function links(html: string, base: string): { href: string; text: string }[] {
+  const out: { href: string; text: string }[] = [];
+  const re = /<a\b[^>]*href=["']([^"'#][^"']*|#[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html))) {
+    const raw = decode(m[1].trim());
+    const text = decode(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    if (/^(mailto|tel|javascript|whatsapp):/i.test(raw)) continue;
+    try {
+      out.push({ href: new URL(raw, base).toString(), text });
+    } catch {}
+  }
+  return out;
+}
+
+export const hostOf = (u?: string | null) => {
+  try {
+    return u ? new URL(u).hostname.replace(/^www\./, "") : "";
+  } catch {
+    return "";
+  }
+};
+
+export function hash(s: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+export const slug = (s: string) =>
+  norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+
+// ---------- Área vascular ----------
+const STRONG: [RegExp, number][] = [
+  [/cirurgia vascular|vascular surg/, 4],
+  [/angiolog/, 4],
+  [/endovascular/, 4],
+  [/angiorradiolog|radiologia intervencionista|interventional radiolog/, 3],
+  [/flebolog|phlebolog|venous|venos[oa]s?\b|varizes|varicos/, 3],
+  [/linfolog|lymphatic|linfedema|lymphedema/, 3],
+  [/ecografia vascular|doppler|duplex|ultrassom vascular|vascular ultrasound/, 3],
+  [/\bsbacv|\bsbacvsp|\bsvs\b|\besvs|\bveith|\bcirse|\blinc\b|\bcx symposium|\bsiittral|\binovasc|\bcbacv|\bcbev\b|\bcisp\b|\bcivat\b|\bscience\b.*(vascular|endovasc)/, 4],
+  [/\baort|aneurism|carotid|carotid|\bcto\b|oclus(ao|oes) total|isquemia critica|chronic limb|limb ischemia|arterial perif|peripheral arter|\bpad\b|claudica/, 3],
+  [/pe diabetico|diabetic foot/, 2],
+  [/acesso vascular|vascular access|fistula arteriovenosa/, 3],
+  [/trombose|thrombosis|tromboembol/, 2],
+  [/\bvascular\b|\bvasc\b/, 3],
+  [/feridas|lesoes|wound/, 1],
+];
+const NEG: [RegExp, number][] = [
+  [/cardiovascular|cardiolog|cardiac|coracao|heart/, -3],
+  [/veterin|pequenos animais|animal/, -8],
+  [/enfermagem|tecnico em|punc(ao|ão) venosa|coleta|terapia injetavel/, -4],
+  [/odontolog|fonoaudiolog|fisioterap|estetica facial|harmonizacao/, -6],
+  [/ferramentas de ia|inteligencia artificial para/, -2],
+];
+
+export function vascularScore(text: string): number {
+  const t = norm(text);
+  let s = 0;
+  for (const [re, w] of STRONG) if (re.test(t)) s += w;
+  // "cardiovascular" sozinho não conta como vascular
+  if (/cardiovascular/.test(t) && !/cirurgia vascular|angiolog|endovascular/.test(t)) s -= 3;
+  for (const [re, w] of NEG) if (re.test(t)) s += w;
+  return s;
+}
+
+// ---------- Tipo / escopo / porte ----------
+export function eventKind(name: string, hint?: string): string {
+  const t = norm(name + " " + (hint || ""));
+  if (/congress/.test(t)) return "Congresso";
+  if (/simposio|symposium/.test(t)) return "Simpósio";
+  if (/encontro/.test(t)) return "Encontro";
+  if (/jornada/.test(t)) return "Jornada";
+  if (/forum/.test(t)) return "Fórum";
+  if (/summit|cupula/.test(t)) return "Summit";
+  if (/meeting|annual meeting|reuniao anual/.test(t)) return "Meeting";
+  if (/seminario/.test(t)) return "Seminário";
+  if (/webinar|\blive\b|aula|online/.test(t)) return "Online";
+  if (/workshop|hands.?on|imersao|treinamento|formacao|certificacao/.test(t)) return "Workshop";
+  if (/curso|course/.test(t)) return "Curso";
+  return "Evento";
+}
+
+export const CONGRESS_KINDS = new Set(["Congresso", "Simpósio", "Encontro", "Jornada", "Fórum", "Summit", "Meeting", "Seminário", "Evento"]);
+
+const STATE_ADJ = /paulista|carioca|fluminense|mineir|gauch|baian|paranaense|catarinense|pernambucan|goian|cearense|capixaba|potiguar|paraiban|amazonense|maranhense|piauiense|alagoan|sergipan|brasiliense|mato.grossense|tocantinense|paraense|amapaense|roraimense|acreano|rondoniense/;
+
+export function scopeOf(name: string, country?: string | null): string {
+  const t = norm(name);
+  if ((country && norm(country) !== "brasil" && norm(country) !== "brazil") || /internacional|international|world|mundial|latino|latin|ibero|pan.?americ|global|europe/.test(t)) return "Internacional";
+  if (/brasileir|nacional|brazilian|\bbrasil\b|\bbrazil\b|\bmeeting sbacv\b|\bcbacv\b/.test(t)) return "Nacional";
+  if (/norte e nordeste|norte.nordeste|sul.brasileir|centro.oeste|sudeste|regional|nordestin|\bsul\b/.test(t)) return "Regional";
+  if (STATE_ADJ.test(t) || /encontro (de )?(sao paulo|rio de janeiro|minas|bahia|parana|goias|pernambuco|ceara)/.test(t)) return "Estadual";
+  return "Regional";
+}
+
+export function sizeOf(kind: string, scope: string, start?: string | null, end?: string | null): string {
+  let p = 0;
+  if (scope === "Internacional" || scope === "Nacional") p += 3;
+  else if (scope === "Regional") p += 2;
+  else p += 1;
+  if (kind === "Congresso" || kind === "Meeting") p += 1;
+  if (kind === "Jornada" || kind === "Seminário" || kind === "Evento") p -= 1;
+  if (start && end) {
+    const d = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+    if (d >= 3) p += 1;
+    if (d <= 1) p -= 1;
+  }
+  return p >= 4 ? "Grande" : p >= 2 ? "Médio" : "Pequeno";
+}
+
+export const CONGRESS_NAME_RE =
+  /((?:\b\d{1,3}\s*[ºª°o]?\s+|\b[IVXLC]{1,7}\s+)?(?:Congresso|Simp[óo]sio|Encontro|Jornada|F[óo]rum|Summit|Meeting|Symposium|Congress)\b[^|–—\-:;,.!?"“”()]{4,120})/i;
+
+export function titleCase(s: string): string {
+  if (s !== s.toUpperCase()) return s.trim();
+  const small = new Set(["de", "da", "do", "das", "dos", "e", "em", "a", "o", "na", "no"]);
+  return s
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, i) => {
+      if (/^(x{0,3})(ix|iv|v?i{0,3})$/i.test(w) && w.length > 0 && /[ivx]/i.test(w)) return w.toUpperCase();
+      if (/^[a-z]{2,6}$/.test(w) && /^(cbev|cisp|civat|sbacv|cbacv|cto|svs|esvs|linc|cirse|veith|siittral|inovasc)$/.test(w)) return w.toUpperCase();
+      if (i > 0 && small.has(w)) return w;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    })
+    .join(" ")
+    .trim();
+}
+
+export function cleanName(s: string): string {
+  return titleCase(
+    decode(s)
+      .replace(/\s*[|·•]\s*(home|inicio|início|site oficial|official site|inscri[çc][õo]es.*)$/i, "")
+      .replace(/\s+-\s+(home|inicio|início)$/i, "")
+      .replace(/\s{2,}/g, " ")
+      .trim()
+  );
+}
