@@ -1,13 +1,15 @@
 import { get } from "../http";
-import type { Adapter, Signal } from "../types";
+import type { Adapter, Signal, Candidate } from "../types";
+import { detectGeo } from "../geo";
 import { decode, CONGRESS_NAME_RE, vascularScore, hash, norm, cleanName } from "../text";
-import { bestRange } from "../dates";
+import { bestRange, HISTORY_FROM } from "../dates";
 
 const DEFAULT_Q = ["congresso cirurgia vascular", "congresso angiologia", "simpósio endovascular", "encontro cirurgia vascular", "congresso vascular 2027", "jornada angiologia"];
 
 export const rss: Adapter = async (src, log) => {
   const queries = (src.query ? src.query.split(",") : DEFAULT_Q).map((q) => q.trim()).filter(Boolean);
   const signals: Signal[] = [];
+  const cands: Candidate[] = [];
   const cutoff = Date.now() - 1000 * 86400 * (src.config?.days ?? 150);
   for (const [qi, q] of queries.entries()) {
     if (qi) await new Promise((res) => setTimeout(res, 1500));
@@ -27,15 +29,21 @@ export const rss: Adapter = async (src, log) => {
       const nm = title.match(CONGRESS_NAME_RE)?.[1]?.trim();
       const score = vascularScore(`${nm || ""} ${title}`);
       if (!nm || score < 3) continue;
-      const rg = bestRange(title);
+      const pubY = pub ? new Date(pubTs).getUTCFullYear() : undefined;
+      let rg = bestRange(title, pubY, HISTORY_FROM);
+      if (rg && pub && Date.parse(rg.start) < pubTs - 120 * 86400000 && !/20\d\d|\/\d{2,4}\b/.test(title)) rg = bestRange(title, (pubY || 0) + 1, HISTORY_FROM);
       signals.push({
         key: "n-" + hash(norm(nm) + (rg?.start || "")), kind: "noticia", title, url: link, publisher,
         published_at: pub ? new Date(pubTs).toISOString() : null, detected_name: cleanName(nm), detected_date: rg ? `${rg.start}${rg.end !== rg.start ? "|" + rg.end : ""}` : null,
       });
       kept++;
+      if (rg && vascularScore(nm) >= 3) {
+        const g = detectGeo(title);
+        cands.push({ name: cleanName(nm), start_date: rg.start, end_date: rg.end, city: g.city || null, state: g.state || null, country: g.country || null, ticket_url: link, structured: false, trusted: false, sourceName: src.name, sourceId: src.id, raw: { platform: "noticia" } });
+      }
     }
     log("info", "coleta", `Notícias · "${q}" → ${items.length} matérias, ${kept} citam congresso vascular`);
   }
   const uniq = new Map(signals.map((s) => [s.key, s]));
-  return { candidates: [], signals: [...uniq.values()] };
+  return { candidates: cands, signals: [...uniq.values()] };
 };

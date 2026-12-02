@@ -12,24 +12,27 @@ import { cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, h
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, type Item } from "./program";
-import { findRanges } from "./dates";
+import { findRanges, HISTORY_FROM } from "./dates";
 
 const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss, brave };
 
 export const DEFAULT_SOURCES: Partial<Source>[] = [
-  { name: "Sympla", kind: "sympla", layer: "plataforma", query: "vascular, angiologia, endovascular, cirurgia vascular, flebologia, ecografia vascular, doppler vascular, aorta, pé diabético, linfedema, varizes, acesso vascular, angiorradiologia, trombose", config: {} },
+  { name: "Sympla", kind: "sympla", layer: "plataforma", query: "vascular, angiologia, endovascular, cirurgia vascular, flebologia, ecografia vascular, doppler vascular, aorta, pé diabético, linfedema, varizes, acesso vascular, angiorradiologia, trombose, radiologia intervencionista", config: {} },
   { name: "Eventbrite", kind: "eventbrite", layer: "plataforma", query: "cirurgia-vascular, angiologia, endovascular, vascular", enabled: false, config: {} },
   { name: "SBACV Nacional", kind: "tribe", layer: "sociedade", url: "https://sbacv.org.br", config: { trusted: true } },
   { name: "SBACV-SP", kind: "tribe", layer: "sociedade", url: "https://sbacvsp.com.br", config: { trusted: true } },
   { name: "SBACV-RJ", kind: "tribe", layer: "sociedade", url: "https://sbacvrj.com.br", config: { trusted: true } },
   { name: "SBACV-PE", kind: "tribe", layer: "sociedade", url: "https://sbacv-pe.com.br", config: { trusted: true } },
-  { name: "Peripheral CTO Summit", kind: "site", layer: "oficial", url: "https://www.summitcto.com.br", config: { trusted: true, name: "Peripheral CTO Summit", city: "São Paulo", state: "SP" } },
-  { name: "CBEV", kind: "site", layer: "oficial", url: "https://cbev2027.com.br", config: { trusted: true, name: "CBEV 2027 · XII Congresso Brasileiro de Ecografia Vascular" } },
-  { name: "Encontro Carioca (SBACV-RJ)", kind: "site", layer: "oficial", url: "https://sbacvrj.com.br/encontro-carioca/", config: { trusted: true, name: "41º Encontro de Angiologia e de Cirurgia Vascular do Rio de Janeiro" } },
-  { name: "VEITHsymposium", kind: "site", layer: "oficial", region: "INT", url: "https://www.veithsymposium.org", config: { trusted: true, name: "VEITHsymposium", kind: "Simpósio", city: "Nova York", country: "EUA" } },
-  { name: "SVS Vascular Annual Meeting", kind: "site", layer: "oficial", region: "INT", url: "https://vascular.org/vam", config: { trusted: true, name: "SVS Vascular Annual Meeting (VAM)", city: "San Diego", country: "EUA" } },
-  { name: "LINC Leipzig", kind: "site", layer: "oficial", region: "INT", url: "https://www.leipzig-interventional-course.com", config: { trusted: true, name: "LINC · Leipzig Interventional Course", kind: "Congresso", city: "Leipzig", country: "Alemanha" } },
-  { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular", config: { days: 150 } },
+  { name: "SBACV-PR · agenda", kind: "site", layer: "sociedade", url: "https://www.sbacvpr.com.br/agenda", config: { agenda: true, trusted: true } },
+  { name: "SBACV-RS · eventos", kind: "site", layer: "sociedade", url: "https://www.sbacvrs.com.br/eventos", config: { agenda: true, trusted: true } },
+  { name: "SBACV-MG · site", kind: "site", layer: "sociedade", url: "https://www.sbacvmg.com.br/", config: { agenda: true, trusted: true } },
+  { name: "SBACV-GO · site", kind: "site", layer: "sociedade", url: "https://www.sbacv-go.com.br/", config: { agenda: true, trusted: true } },
+  { name: "SBACV-SC · site", kind: "site", layer: "sociedade", url: "https://www.sbacvsc.com.br/", config: { agenda: true, trusted: true } },
+  { name: "SBACV-SP · eventos", kind: "site", layer: "sociedade", url: "https://sbacvsp.com.br/eventos", config: { agenda: true, trusted: true } },
+  { name: "SBACV-RJ · eventos", kind: "site", layer: "sociedade", url: "https://sbacvrj.com.br/eventos", config: { agenda: true, trusted: true } },
+  { name: "AMB · agenda de eventos médicos", kind: "site", layer: "sociedade", url: "https://amb.org.br", config: { wpEvents: "evento", trusted: false } },
+  { name: "SOBRICE · eventos", kind: "site", layer: "sociedade", url: "https://sobrice.org.br/eventos/", config: { agenda: true, trusted: false } },
+  { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular, congresso endovascular", config: { days: 1100 } },
   { name: "Busca web (Brave)", kind: "brave", layer: "web", query: "congresso cirurgia vascular 2027, simpósio endovascular 2027, encontro angiologia 2027", enabled: false, config: {} },
   { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
 ];
@@ -62,11 +65,23 @@ function makeLogger(runId: string) {
   return { log, flush };
 }
 
+const MES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12, feb: 2, apr: 4, may: 5, aug: 8, sep: 9, oct: 10, dec: 12 };
 function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
   if (!start || !days.length) return false;
   const y = Number(start.slice(0, 4));
   const lo = Date.parse(start) - 2 * 86400000, hi = Date.parse(end || start) + 2 * 86400000;
-  const ds = days.flatMap((d) => findRanges(d, y).map((r) => Date.parse(r.start)));
+  const ds: number[] = [];
+  for (const d of days) {
+    const t = norm(d);
+    const a = t.match(/\b(\d{1,2})\s*(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|feb|apr|may|aug|sep|oct|dec)[a-z]*\b/);
+    const b = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    const c = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/);
+    if (a) ds.push(Date.UTC(y, MES[a[2]] - 1, Number(a[1])));
+    else if (b) ds.push(Date.UTC(b[3] ? (b[3].length === 2 ? 2000 + Number(b[3]) : Number(b[3])) : y, Number(b[2]) - 1, Number(b[1])));
+    else if (c) ds.push(Date.UTC(y, MES[c[1]] - 1, Number(c[2])));
+    const yr = t.match(/\b(20\d\d)\b/);
+    if (yr && Number(yr[1]) < y) return true;
+  }
   if (!ds.length) return false;
   return !ds.some((t) => t >= lo && t <= hi);
 }
@@ -159,11 +174,12 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
       if (!name) { rej(c.sourceName, "sem nome"); continue; }
       if (!c.start_date) { rej(c.sourceName, "sem data"); continue; }
       const end = c.end_date || c.start_date;
-      if (end < td) { rej(c.sourceName, "já aconteceu"); continue; }
+      if (end < HISTORY_FROM) { rej(c.sourceName, "anterior a 2024"); continue; }
       const kind = eventKind(name, c.kindHint);
       const vsName = vascularScore(name);
       const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
       const congressLike = /congress|simp[oó]sio|encontro|jornada|f[oó]rum|summit|meeting|symposium/i.test(name);
+      if (!congressLike && (/^(sbacv|sobrice|sbacvsp|sociedade|associa[cç][aã]o|regional|diretoria|agenda|eventos?)\b/i.test(name) || name.length < 18)) { rej(c.sourceName, "nome genérico (não é congresso)"); continue; }
       if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
       const society = c.raw?.platform === "tribe" && c.trusted;
       const okArea = society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
@@ -176,6 +192,9 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         city = city || g.city; state = state || g.state; country = country || g.country;
       }
       if (state && !country) country = "Brasil";
+      if (country && /^(brasil|brazil|br)$/i.test(country.trim())) country = "Brasil";
+      if (country && country !== "Brasil") { rej(c.sourceName, "fora do Brasil"); continue; }
+      if (!country && scopeOf(name) === "Internacional" && !/[ãçõáéíóú]/i.test(name)) { rej(c.sourceName, "fora do Brasil"); continue; }
       const scope = scopeOf(name, country);
       let score = 20 + (c.structured ? 25 : 5) + (c.trusted ? 15 : 0) + (c.official_url ? 15 : 0) + (vsName >= 4 ? 10 : vsName >= 3 ? 5 : 0) + (["Congresso", "Simpósio", "Encontro", "Summit", "Meeting"].includes(kind) ? 10 : 0);
       accepted.push({
@@ -294,7 +313,8 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
 
     // ---------- Programação científica ----------
     const progCands = pool_
-      .filter((p) => p.id && p.official_url && (p.end_date || p.start_date) >= td && p.status !== "descartado")
+      .filter((p) => p.id && p.official_url && p.status !== "descartado")
+      .filter((p) => (p.end_date || p.start_date) >= td || !p.program_checked_at)
       .filter((p) => {
         const age = p.program_checked_at ? (Date.now() - Date.parse(p.program_checked_at)) / 86400000 : 999;
         return p.program_status === "encontrada" ? age > 4 : age > 1.5;
@@ -307,6 +327,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
       const now = new Date().toISOString();
       if (r.program && staleProgram(r.program.days, c.start_date, c.end_date)) {
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: r.program.url, program_checked_at: now } });
+        await gw([{ action: "remove", table: "ls_appearances", match: "congress_id", payload: { congress_id: c.id } }, { action: "remove", table: "ls_programs", match: "congress_id", payload: { congress_id: c.id } }]);
         log("warn", "programação", `${c.name}: a programação publicada é de uma edição anterior (datas não batem) — aguardando a nova`);
         return;
       }
@@ -380,7 +401,6 @@ async function savePeople(congressId: string, items: Item[]) {
 
 async function recountPeople(log: (l: any, s: string, m: string) => void) {
   const apps = await readAll<Row>("ls_appearances", "person_id,congress_id");
-  if (!apps.length) return;
   const people = await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count");
   const agg = new Map<string, { c: Set<string>; n: number }>();
   for (const a of apps) {

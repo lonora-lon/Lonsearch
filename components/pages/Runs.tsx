@@ -25,14 +25,14 @@ export default function Runs({ ls }: { ls: LS; nav: Nav }) {
         <div><h1>Buscas e logs</h1><p>Cada consulta do robô, em tempo real</p></div>
         <RunButton ls={ls} />
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))", marginBottom: 16 }}>
+      <div className="grid" data-g="4" style={{ marginBottom: 16 }}>
         <Kpi label="Buscas realizadas" value={ls.runs.length} hint={<Spark values={hist.map((r) => r.new_count)} />} />
         <Kpi label="Duração média" value={`${Math.round((ls.runs.filter((r) => r.duration_ms).reduce((a, r) => a + (r.duration_ms || 0), 0) / Math.max(1, ls.runs.filter((r) => r.duration_ms).length)) / 1000)}s`} />
         <Kpi label="Requisições na última" value={ls.runs.find((r) => r.status !== "running")?.requests ?? "—"} />
         <Kpi label="Fontes com erro" value={ls.runs.find((r) => r.status !== "running")?.sources_error ?? "—"} hint="na última busca" />
       </div>
-      <div className="split" style={{ gridTemplateColumns: "320px minmax(0,1fr)" }}>
-        <div className="card" style={{ padding: 6, maxHeight: "calc(100vh - 330px)", overflow: "auto" }}>
+      <div className="split" data-g="runs">
+        <div className="card list-pane" style={{ padding: 6 }}>
           {ls.runs.map((r) => (
             <div key={r.id} className={`list-row ${r.id === runId ? "sel" : ""}`} onClick={() => setRunId(r.id)}>
               <span className={`dot ${r.status === "running" ? "run" : ""}`} style={{ background: r.status === "success" ? "var(--ok)" : r.status === "partial" ? "var(--warn)" : r.status === "error" ? "var(--err)" : undefined }} />

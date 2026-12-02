@@ -46,7 +46,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
         <Select value={sort} onChange={setSort} options={[{ v: "data", l: "Ordenar: data" }, { v: "recentes", l: "Ordenar: detectados" }, { v: "confianca", l: "Ordenar: confiança" }, { v: "az", l: "Ordenar: A–Z" }]} />
       </div>
       <div className="split" style={{ flex: 1, minHeight: 0 }}>
-        <div className="card" style={{ padding: 6, maxHeight: "calc(100vh - 250px)", overflow: "auto" }}>
+        <div className="card list-pane" style={{ padding: 6 }}>
           {list.map((c) => (
             <div key={c.id} className={`list-row ${selected?.id === c.id ? "sel" : ""}`} onClick={() => nav.go("congressos", c.id)} style={{ alignItems: "flex-start" }}>
               <DateChip date={c.start_date} />
@@ -177,7 +177,7 @@ function ProgramPanel({ c, meta, nav, ls }: { c: Congress; meta: any; nav: Nav; 
         </div>
       )}
       {!data && <div className="empty">Carregando programação…</div>}
-      <div style={{ overflow: "auto", maxHeight: "calc(100vh - 330px)", paddingRight: 4 }}>
+      <div className="prog-scroll">
         {shown.map((i, k) => {
           const showDay = day === "Todos" && i.day && i.day !== lastDay;
           const showSess = i.session && i.session !== lastSess;

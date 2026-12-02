@@ -1,8 +1,9 @@
 import { get } from "../http";
 import type { Adapter, Candidate } from "../types";
 import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE, vascularScore } from "../text";
-import { bestRange, toDate, yearIn } from "../dates";
+import { bestRange, toDate, yearIn, HISTORY_FROM } from "../dates";
 import { detectGeo } from "../geo";
+import { readAgenda, readWpEvents } from "./agenda";
 
 /** Lê um site oficial de congresso e extrai nome, datas e local. */
 export async function readOfficialSite(url: string, fallbackName?: string): Promise<Partial<Candidate> & { ok: boolean; error?: string; html?: string; finalUrl?: string }> {
@@ -31,7 +32,8 @@ export async function readOfficialSite(url: string, fallbackName?: string): Prom
   let start: string | null = null, end: string | null = null, structured = false;
   if (ev?.startDate) { start = toDate(ev.startDate); end = toDate(ev.endDate || ev.startDate); structured = true; }
   else {
-    const rg = bestRange(`${title || ""}\n${og || ""}\n${desc}\n${head}`, refY);
+    const txt = `${title || ""}\n${og || ""}\n${desc}\n${head}`;
+    const rg = bestRange(txt, refY) || bestRange(txt, refY, HISTORY_FROM);
     if (rg) { start = rg.start; end = rg.end; }
   }
   const loc = ev?.location?.address || {};
@@ -44,6 +46,17 @@ export async function readOfficialSite(url: string, fallbackName?: string): Prom
 }
 
 export const site: Adapter = async (src, log) => {
+  if (src.config?.wpEvents) {
+    const items = await readWpEvents(src.url!, src.config.wpEvents, { name: src.name, id: src.id });
+    log("info", "coleta", `${src.name} · ${items.length} eventos desde 2024 (todas as especialidades, filtro vascular a seguir)`);
+    return { candidates: items, signals: [] };
+  }
+  if (src.config?.agenda) {
+    const a = await readAgenda(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });
+    if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
+    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2024`);
+    return { candidates: a.items, signals: [] };
+  }
   const s = await readOfficialSite(src.url!, src.config?.name);
   if (!s.ok) throw new Error(`site fora do ar (${s.error})`);
   if (!s.start_date) log("warn", "extração", `${src.name} · datas não encontradas na página`);

@@ -99,7 +99,7 @@ function AddSource({ onDone }: { onDone: () => void }) {
   };
   return (
     <div className="card card-pad fade-in" style={{ marginBottom: 20 }}>
-      <div className="grid" style={{ gridTemplateColumns: "260px 1fr 1.4fr auto", alignItems: "end", gap: 12 }}>
+      <div className="grid" data-g="add" style={{ alignItems: "end", gap: 12 }}>
         <label className="field"><span className="label">Tipo</span><select className="select" value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map((x) => <option key={x.v} value={x.v}>{x.l}</option>)}</select></label>
         <label className="field"><span className="label">{kind === "site" ? "Nome do congresso" : "Nome"}</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "site" ? "Ex.: Meeting SBACV 2027" : "Opcional"} /></label>
         <label className="field"><span className="label">{isQuery ? "Termos (separados por vírgula)" : "Endereço"}</span><input className="input" value={val} onChange={(e) => setVal(e.target.value)} placeholder={k.ph} /></label>

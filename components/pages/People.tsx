@@ -54,7 +54,7 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="page-head">
         <div><h1>Palestrantes</h1><p>Médicos extraídos das programações científicas · quem fala, onde e sobre o quê</p></div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))", marginBottom: 16 }}>
+      <div className="grid" data-g="4" style={{ marginBottom: 16 }}>
         <Kpi label="Médicos mapeados" value={ls.people.filter((p) => p.appearance_count > 0).length} />
         <Kpi label="Participações" value={ls.apps.length} />
         <Kpi label="Em 2+ congressos" value={multi} hint="recorrentes no circuito" />
@@ -73,7 +73,7 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
         {LETTERS.map((l) => <button key={l} className={letter === l ? "on" : ""} disabled={!available.has(l)} onClick={() => setLetter(l)}>{l}</button>)}
       </div>
       <div className="split">
-        <div className="card" style={{ padding: 6, maxHeight: "calc(100vh - 360px)", minHeight: 300, overflow: "auto" }}>
+        <div className="card list-pane" style={{ padding: 6, minHeight: 300 }}>
           <div className="faint" style={{ fontSize: 11, padding: "6px 10px" }}>{list.length} médicos</div>
           {list.slice(0, 400).map((p) => (
             <div key={p.id} className={`list-row ${sel?.id === p.id ? "sel" : ""}`} onClick={() => nav.go("palestrantes", p.id)}>

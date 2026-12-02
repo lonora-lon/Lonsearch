@@ -73,7 +73,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
         <button className="btn btn-sm" onClick={reset}>Limpar filtros</button>
       </div>
       <div className="card card-pad" style={{ marginBottom: 16 }}>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(8, minmax(0,1fr))", gap: 12 }}>
+        <div className="grid" data-g="8" style={{ gap: 12 }}>
           <Select label="Período" value={year} onChange={setYear} options={["Próximos 12 meses", "Todos", ...years]} />
           <Select label="Região" value={region} onChange={(v) => { setRegion(v); setUf("Todas"); }} options={["Todas", ...REGIONS]} />
           <Select label="UF" value={uf} onChange={setUf} options={[{ v: "Todas", l: "Todas" }, ...ufs.filter((u) => region === "Todas" || UF[u]?.region === region).map((u) => ({ v: u, l: `${u} · ${UF[u]?.name ?? ""}` }))]} />
@@ -85,7 +85,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
+      <div className="grid" data-g="5">
         <Kpi label="Congressos" value={base.length} hint={`${base.filter(isNew).length} novos nesta semana`} />
         <Kpi label="Mês de pico" value={peak?.v ? <span style={{ textTransform: "capitalize" }}>{peak.k}</span> : "—"} hint={peak?.v ? `${peak.v} congressos` : ""} />
         <Kpi label="Porte grande" value={base.filter((c) => c.size === "Grande").length} hint="nacionais e internacionais" />
@@ -93,7 +93,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
         <Kpi label="Palestrantes" value={speakersIn} hint="nos congressos filtrados" />
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.6fr) minmax(0,1fr)", marginTop: 16 }}>
+      <div className="grid" data-g="hero2" style={{ marginTop: 16 }}>
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Congressos por mês</span><span className="faint" style={{ fontSize: 11.5 }}>{year}</span></div>
           <Columns data={months} highlight={peak?.k} />
@@ -104,7 +104,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(3, minmax(0,1fr))", marginTop: 16 }}>
+      <div className="grid" data-g="3" style={{ marginTop: 16 }}>
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Porte</span></div>
           <Donut data={["Grande", "Médio", "Pequeno"].map((k) => ({ k, v: base.filter((c) => c.size === k).length }))} onPick={(k) => setSize(size === k ? "Todos" : k)} center={<div><b style={{ fontSize: 20 }}>{base.length}</b><div className="faint" style={{ fontSize: 10 }}>total</div></div>} />
@@ -126,7 +126,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(3, minmax(0,1fr))", marginTop: 16 }}>
+      <div className="grid" data-g="3" style={{ marginTop: 16 }}>
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Estados com mais congressos</span></div>
           <Bars data={ufData} active={uf !== "Todas" ? uf : undefined} onPick={(k) => setUf(uf === k ? "Todas" : k)} />
@@ -143,7 +143,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
 
       <div className="card card-pad" style={{ marginTop: 16 }}>
         <div className="card-head"><span className="card-title">Congressos no filtro</span><span className="pill">{base.length}</span></div>
-        <div className="grid" style={{ gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 4 }}>
+        <div className="grid" data-g="2" style={{ gap: 4 }}>
           {[...base].sort((a, b) => a.start_date!.localeCompare(b.start_date!)).map((c) => (
             <div key={c.id} className="list-row" onClick={() => nav.go("congressos", c.id)}>
               <DateChip date={c.start_date} />

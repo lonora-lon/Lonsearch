@@ -159,6 +159,7 @@ export function eventKind(name: string, hint?: string): string {
   if (/summit|cupula/.test(t)) return "Summit";
   if (/meeting|annual meeting|reuniao anual/.test(t)) return "Meeting";
   if (/seminario/.test(t)) return "Seminário";
+  if (/reuniao|assembleia|eleicao|journal club|clube de revista/.test(t)) return "Reunião";
   if (/webinar|\blive\b|aula|online/.test(t)) return "Online";
   if (/workshop|hands.?on|imersao|treinamento|formacao|certificacao/.test(t)) return "Workshop";
   if (/curso|course/.test(t)) return "Curso";

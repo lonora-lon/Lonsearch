@@ -56,8 +56,8 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
         <div><h1>{hello}, Thiago</h1><p>{dateStr}</p></div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0, 1.25fr) minmax(0, 1fr)" }}>
-        <div className="card" style={{ display: "flex", alignItems: "center", gap: 28, padding: "26px 30px", overflow: "hidden" }}>
+      <div className="grid" data-g="hero">
+        <div className="card hero-card" style={{ display: "flex", alignItems: "center", gap: 28, padding: "26px 30px", overflow: "hidden" }}>
           <Orb running={!!ls.running} size={200} />
           <div className="grow" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <span className="label">Robô de busca</span>
@@ -80,14 +80,14 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))", marginTop: 16 }}>
+      <div className="grid" data-g="4" style={{ marginTop: 16 }}>
         <Kpi label="Congressos ativos" value={active.length} hint={`${thisYear} em ${new Date().getFullYear() + 1}`} />
         <Kpi label="Novos · 7 dias" value={ls.congresses.filter(isNew).length} hint="detectados pelo robô" />
         <Kpi label="Com programação" value={withProg} hint={`${active.length ? Math.round((withProg / active.length) * 100) : 0}% dos ativos`} />
         <Kpi label="Palestrantes" value={speakers} hint={`${ls.apps.length} participações mapeadas`} />
       </div>
 
-      <div className="two" style={{ marginTop: 16 }}>
+      <div data-g="2" style={{ marginTop: 16 }}>
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Próximos congressos</span><button className="btn btn-sm" onClick={() => nav.go("calendario")}>Calendário</button></div>
           {upcoming.map((c) => (

@@ -42,7 +42,7 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
 
       {view === "mes" ? (
-        <div className="split" style={{ gridTemplateColumns: "minmax(0,1fr) 330px" }}>
+        <div className="split" data-g="cal">
           <div>
             <div className="row" style={{ marginBottom: 14 }}>
               <div style={{ fontSize: 20, fontWeight: 650, letterSpacing: "-0.02em", textTransform: "capitalize" }}>{MONTHS_FULL[m]} <span className="faint" style={{ fontWeight: 500 }}>{y}</span></div>
@@ -111,7 +111,7 @@ function YearView({ list, year, setYear, onPick, nav }: { list: Congress[]; year
           <button className="btn btn-sm" onClick={() => setYear(year + 1)}>{Icon.chevR}</button>
         </div>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: "repeat(4, minmax(0,1fr))" }}>
+      <div className="grid" data-g="4">
         {MONTHS.map((mn, i) => {
           const key = `${year}-${String(i + 1).padStart(2, "0")}`;
           const evs = list.filter((c) => c.start_date!.startsWith(key)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));

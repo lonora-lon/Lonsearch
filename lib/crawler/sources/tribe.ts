@@ -5,11 +5,10 @@ import { toDate } from "../dates";
 
 export const tribe: Adapter = async (src, log) => {
   const base = (src.url || "").replace(/\/$/, "");
-  const today = new Date().toISOString().slice(0, 10);
-  let url: string | null = `${base}/wp-json/tribe/events/v1/events?per_page=50&start_date=${today}`;
+  let url: string | null = `${base}/wp-json/tribe/events/v1/events?per_page=50&start_date=2024-01-01`;
   const out: Candidate[] = [];
   let pages = 0;
-  while (url && pages < 5) {
+  while (url && pages < 12) {
     const r: any = await getJson<any>(url, undefined, 30000);
     if (!r.ok) throw new Error(`agenda indisponível (${r.error})`);
     for (const e of r.data?.events ?? []) {
@@ -26,6 +25,6 @@ export const tribe: Adapter = async (src, log) => {
     url = r.data?.next_rest_url || null;
     pages++;
   }
-  log("info", "coleta", `${src.name} · agenda oficial → ${out.length} eventos futuros`);
+  log("info", "coleta", `${src.name} · agenda oficial → ${out.length} eventos desde 2024`);
   return { candidates: out, signals: [] };
 };
