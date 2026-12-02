@@ -76,8 +76,9 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Internet Archive**: edição passada sem programação válida → `waybackSnapshot()` (archive.org/wayback/available, snapshot até 240 dias da data) → `fetchProgram` no snapshot. Até 10 tentativas por busca. Não testado do ambiente do Claude (429); funciona via Vercel.
 - **Marca × edição com previsão** (`buildSeries` em `components/ui.tsx`): agrupa edições (`sameSeries`), intervalo anual/bienal, prevê a próxima se ainda não cadastrada → aba "Previstos" em Congressos e marcação tracejada no Calendário.
 
+- **Patrocinadores** (`lib/crawler/sponsors.ts`): dicionário de ~70 empresas do mercado vascular; lê título/alt/arquivo das imagens e domínios de links do site oficial (+ página "patrocinadores"); cota (Diamante/Ouro/Prata/Bronze/Apoio/Expositor) pelo texto acima do logo. Congresso passado: site atual só vale se o domínio tem o ano da edição; senão Internet Archive. Tabelas `ls_sponsors`, `ls_sponsorships`. Página "Patrocinadores" + aba no congresso. Para ampliar cobertura: acrescentar empresas ao dicionário `COMPANIES`.
+
 ## Roteiro (próximas prioridades, nesta ordem)
-1. **Patrocinadores/expositores**: extrair das páginas oficiais (seções patrocínio/apoio/expositores, `alt` de logos) → tabela `ls_sponsors` + `ls_sponsorships` → página "Patrocinadores" ("Medtronic em 9 congressos").
 2. **Busca única ⌘K** (congresso, médico, tema, cidade) + **fila "Precisa de você"** (a verificar, radar, leitura < 60%) com ações de 1 clique.
 3. **Mapa de temas** por dicionário (aorta, venoso, DAOP, pé diabético, acesso, ecografia, carótida, linfático…) aplicado aos títulos das palestras → tendências por ano.
 4. **Ranking de influência de palestrantes** (frequência, nº de congressos distintos, papéis de destaque, tendência recente) + comparação entre edições.

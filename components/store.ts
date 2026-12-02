@@ -15,6 +15,8 @@ export type LogRow = { id: number; run_id: string; source_id: string | null; at:
 export type SourceRow = { id: string; name: string; kind: string; layer: string; url: string | null; query: string | null; region: string; config: any; enabled: boolean; last_run_at: string | null; last_status: string | null; last_found: number; last_error: string | null; last_ms: number | null };
 export type SignalRow = { id: string; key: string; kind: string; title: string; url: string | null; publisher: string | null; published_at: string | null; detected_name: string | null; detected_date: string | null; congress_id: string | null; status: string; first_seen_at: string };
 export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number };
+export type Sponsor = { id: string; key: string; name: string; website: string | null; congress_count: number };
+export type Sponsorship = { id: string; sponsor_id: string; congress_id: string; tier: string | null; source_url: string | null; archived: boolean };
 export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null };
 
 function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"): T[] {
@@ -36,6 +38,13 @@ export function useLS() {
   const [people, setPeople] = useState<Person[]>([]);
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
+  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+  const [ships, setShips] = useState<Sponsorship[]>([]);
+  const loadSponsors = useCallback(async () => {
+    const [a, b] = await Promise.all([readAll<Sponsor>("ls_sponsors", "id,key,name,website,congress_count"), readAll<Sponsorship>("ls_sponsorships", "id,sponsor_id,congress_id,tier,source_url,archived")]);
+    setSponsors(a); setShips(b);
+  }, []);
+  const spTimer = useRef<any>(null);
   const peopleTimer = useRef<any>(null);
 
   const loadPeople = useCallback(async () => {
@@ -64,6 +73,7 @@ export function useLS() {
       }
       setReady(true);
       loadPeople();
+      loadSponsors();
     })();
 
     const ch = supa()
@@ -96,14 +106,18 @@ export function useLS() {
         clearTimeout(peopleTimer.current);
         peopleTimer.current = setTimeout(loadPeople, 1500);
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_sponsorships" }, () => {
+        clearTimeout(spTimer.current);
+        spTimer.current = setTimeout(loadSponsors, 1500);
+      })
       .subscribe((st) => setConnected(st === "SUBSCRIBED"));
     return () => { alive = false; supa().removeChannel(ch); };
-  }, [loadPeople]);
+  }, [loadPeople, loadSponsors]);
 
   const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
   const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
   const progById = useMemo(() => new Map(programs.map((p) => [p.congress_id, p])), [programs]);
-  return { ready, connected, congresses, programs, runs, logs, setLogs, sources, signals, people, apps, running, byId, progById, reloadPeople: loadPeople };
+  return { sponsors, ships, ready, connected, congresses, programs, runs, logs, setLogs, sources, signals, people, apps, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

@@ -8,11 +8,12 @@ import { eventbrite } from "./sources/eventbrite";
 import { site } from "./sources/site";
 import { rss } from "./sources/rss";
 import { brave } from "./sources/brave";
-import { cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm } from "./text";
+import { slug, cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm } from "./text";
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
+import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
 import { findRanges, HISTORY_FROM } from "./dates";
 
@@ -416,6 +417,50 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         log("info", "programação", `${c.name}: ${r.note}`);
       }
     });
+
+    // ---------- Patrocinadores ----------
+    const spCands = pool_
+      .filter((p) => p.id && p.official_url && p.status !== "descartado" && !/sympla|instagram|facebook/.test(p.official_url))
+      .filter((p) => !p.raw?.sponsors_at || Date.now() - Date.parse(p.raw.sponsors_at) > 14 * 86400000)
+      .slice(0, 30);
+    if (spCands.length && Date.now() < deadline - 45_000) {
+      log("info", "patrocínio", `Procurando patrocinadores de ${spCands.length} congressos`);
+      const sRows = await readAll<Row>("ls_sponsors", "id,key,name");
+      const sByKey = new Map(sRows.map((r) => [r.key, r]));
+      let wb = 6;
+      await pool(spCands, 3, async (c) => {
+        if (Date.now() > deadline - 35_000) return;
+        const past = (c.end_date || c.start_date || "9") < td;
+        const yearInHost = c.start_date && hostOf(c.official_url).includes(c.start_date.slice(0, 4));
+        let res: { sponsors: any[]; pages: string[] } = { sponsors: [], pages: [] };
+        let archived = false;
+        if (!past || yearInHost) res = await fetchSponsors(c.official_url).catch(() => res);
+        if (!res.sponsors.length && past && c.start_date && wb-- > 0) {
+          const snap = await waybackSnapshot(c.official_url, new Date(Date.parse(c.start_date) - 10 * 86400000).toISOString().slice(0, 10)).catch(() => null);
+          if (snap) { res = await fetchSponsors(snap).catch(() => res); archived = true; }
+        }
+        const now = new Date().toISOString();
+        if (res.sponsors.length) {
+          const fresh = res.sponsors.filter((x) => !sByKey.has(slug(x.name)));
+          if (fresh.length) {
+            const [saved] = await gw([{ action: "upsert", table: "ls_sponsors", onConflict: "key", payload: fresh.map((x) => ({ key: slug(x.name), name: x.name, website: x.website ?? null })) }]);
+            for (const r of Array.isArray(saved) ? saved : []) sByKey.set(r.key, r);
+          }
+          await gw([{ action: "remove", table: "ls_sponsorships", match: "congress_id", payload: { congress_id: c.id } }]);
+          const rows = res.sponsors.map((x) => ({ key: `${c.id}|${slug(x.name)}`, sponsor_id: sByKey.get(slug(x.name))?.id, congress_id: c.id, tier: x.tier ?? null, source_url: res.pages[0] ?? null, archived })).filter((r) => r.sponsor_id);
+          if (rows.length) await gw([{ action: "upsert", table: "ls_sponsorships", onConflict: "key", payload: rows }]);
+          log("success", "patrocínio", `${c.name}: ${rows.length} patrocinadores${archived ? " (Internet Archive)" : ""} · ${res.sponsors.slice(0, 5).map((x) => x.name).join(", ")}${res.sponsors.length > 5 ? "…" : ""}`, { congress_id: c.id });
+        }
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, raw: { ...(c.raw || {}), sponsors_at: now, sponsor_count: res.sponsors.length } } });
+      });
+      // contagem por empresa
+      const ships = await readAll<Row>("ls_sponsorships", "sponsor_id,congress_id");
+      const cnt = new Map<string, Set<string>>();
+      for (const r of ships) { const st = cnt.get(r.sponsor_id) ?? new Set(); st.add(r.congress_id); cnt.set(r.sponsor_id, st); }
+      const all = await readAll<Row>("ls_sponsors", "id,key,name,congress_count");
+      const upd = all.filter((x) => (cnt.get(x.id)?.size ?? 0) !== x.congress_count).map((x) => ({ id: x.id, key: x.key, name: x.name, congress_count: cnt.get(x.id)?.size ?? 0 }));
+      if (upd.length) await gw([{ action: "upsert", table: "ls_sponsors", onConflict: "id", payload: upd }]);
+    }
 
     // ---------- Contadores de palestrantes ----------
     await recountPeople(log);

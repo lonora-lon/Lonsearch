@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Congress } from "../store";
 import { admin, loadProgramItems } from "../store";
 import type { Nav } from "../App";
+import { TIER_ORDER } from "./Sponsors";
 import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle, buildSeries, MONTHS } from "../ui";
 
 export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
@@ -117,7 +118,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
 function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
   const meta = ls.progById.get(c.id);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"resumo" | "programacao" | "palestrantes" | "verificacao">(c.program_status === "encontrada" ? "programacao" : "resumo");
+  const [tab, setTab] = useState<"resumo" | "programacao" | "palestrantes" | "patrocinadores" | "verificacao">(c.program_status === "encontrada" ? "programacao" : "resumo");
   const setStatus = async (status: string) => { setBusy(true); try { await admin([{ action: "update", table: "ls_congresses", payload: { id: c.id, status } }]); } finally { setBusy(false); } };
   const speakers = useMemo(() => {
     const ids = new Set(ls.apps.filter((a) => a.congress_id === c.id).map((a) => a.person_id));
@@ -153,6 +154,7 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
           <button className={tab === "resumo" ? "on" : ""} onClick={() => setTab("resumo")}>Resumo</button>
           <button className={tab === "programacao" ? "on" : ""} onClick={() => setTab("programacao")}>Programação<span>{c.program_status === "encontrada" ? meta?.item_count ?? "" : "—"}</span></button>
           <button className={tab === "palestrantes" ? "on" : ""} onClick={() => setTab("palestrantes")}>Palestrantes<span>{speakers.length || "—"}</span></button>
+          <button className={tab === "patrocinadores" ? "on" : ""} onClick={() => setTab("patrocinadores")}>Patrocinadores<span>{ls.ships.filter((x) => x.congress_id === c.id).length || "—"}</span></button>
           <button className={tab === "verificacao" ? "on" : ""} onClick={() => setTab("verificacao")}>Verificação<span>{v ? `${v.score}` : "—"}</span></button>
         </div>
       </div>
@@ -194,6 +196,24 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
             })}
           </div>
         ) : <div className="empty">Os palestrantes aparecem quando a programação desta edição for lida.</div>)}
+        {tab === "patrocinadores" && (() => {
+          const rows = ls.ships.filter((x) => x.congress_id === c.id).map((x) => ({ x, s: ls.sponsors.find((y) => y.id === x.sponsor_id) })).filter((r) => r.s);
+          if (!rows.length) return <div className="empty">{c.raw?.sponsors_at ? "Nenhum patrocinador encontrado no site oficial desta edição." : "O robô ainda não procurou patrocinadores deste congresso. Acontece na próxima busca."}</div>;
+          const groups = TIER_ORDER.concat(["Patrocinador"]).map((t) => ({ t, items: rows.filter((r) => (r.x.tier || "Patrocinador") === t) })).filter((g) => g.items.length);
+          return (
+            <div>
+              {groups.map((g) => (
+                <div key={g.t} style={{ marginBottom: 16 }}>
+                  <div className="label" style={{ marginBottom: 8 }}>{g.t} · {g.items.length}</div>
+                  <div className="row wrap" style={{ gap: 6 }}>
+                    {g.items.map((r) => <span key={r.x.id} className="chip-link" onClick={() => nav.go("patrocinadores", r.s!.id)}>{r.s!.name}<span className="faint" style={{ fontWeight: 500 }}>· {r.s!.congress_count}</span></span>)}
+                  </div>
+                </div>
+              ))}
+              {rows[0].x.archived && <div className="faint" style={{ fontSize: 11.5 }}>Lista recuperada da cópia do site guardada no Internet Archive.</div>}
+            </div>
+          );
+        })()}
         {tab === "verificacao" && (v ? (
           <div>
             <div className="row" style={{ gap: 14, marginBottom: 14 }}>

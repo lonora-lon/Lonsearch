@@ -11,8 +11,9 @@ import Insights from "./pages/Insights";
 import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
+import Sponsors from "./pages/Sponsors";
 
-export type Page = "visao" | "calendario" | "congressos" | "palestrantes" | "indicadores" | "radar" | "buscas" | "fontes";
+export type Page = "visao" | "calendario" | "congressos" | "palestrantes" | "patrocinadores" | "indicadores" | "radar" | "buscas" | "fontes";
 export type Nav = { go: (p: Page, sel?: string) => void; sel?: string };
 
 export async function triggerRun() {
@@ -47,6 +48,7 @@ export default function App() {
     { p: "calendario", l: "Calendário", i: Icon.cal, group: "Painel" },
     { p: "congressos", l: "Congressos", i: Icon.list, n: active, group: "Painel" },
     { p: "palestrantes", l: "Palestrantes", i: Icon.people, n: ls.people.filter((x) => x.appearance_count > 0).length, group: "Painel" },
+    { p: "patrocinadores", l: "Patrocinadores", i: Icon.src, n: ls.sponsors.filter((x) => x.congress_count > 0).length || undefined, group: "Painel" },
     { p: "indicadores", l: "Indicadores", i: Icon.chart, group: "Painel" },
     { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
     { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
@@ -85,6 +87,7 @@ export default function App() {
             : page === "calendario" ? <CalendarPage ls={ls} nav={nav} />
             : page === "congressos" ? <Congresses ls={ls} nav={nav} />
             : page === "palestrantes" ? <People ls={ls} nav={nav} />
+            : page === "patrocinadores" ? <Sponsors ls={ls} nav={nav} />
             : page === "indicadores" ? <Insights ls={ls} nav={nav} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />
             : page === "buscas" ? <Runs ls={ls} nav={nav} />
