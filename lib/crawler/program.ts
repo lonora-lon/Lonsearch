@@ -252,3 +252,18 @@ export function personKey(name: string): string {
   if (toks.length < 2) return toks.join("-");
   return `${toks[0]}-${toks[toks.length - 1]}`;
 }
+
+/** Internet Archive: snapshot mais próximo da data do evento (para recuperar programações de edições passadas). */
+export async function waybackSnapshot(url: string, date: string): Promise<string | null> {
+  const ts = date.replace(/-/g, "");
+  const r = await get(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}&timestamp=${ts}`, { timeout: 20000, headers: { "user-agent": "LonSearch/1.0 (+projetos@longecta.com)" } });
+  if (!r.ok) return null;
+  try {
+    const c = JSON.parse(r.text)?.archived_snapshots?.closest;
+    if (!c?.available || String(c.status) !== "200" || !c.url) return null;
+    const snapTs = String(c.timestamp || "");
+    const snapDate = Date.UTC(+snapTs.slice(0, 4), +snapTs.slice(4, 6) - 1, +snapTs.slice(6, 8));
+    if (Math.abs(snapDate - Date.parse(date)) > 240 * 86400000) return null; // longe demais da edição
+    return String(c.url).replace(/^http:/, "https:");
+  } catch { return null; }
+}

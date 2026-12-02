@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import type { LS, Congress } from "../store";
 import type { Nav } from "../App";
-import { MONTHS_FULL, MONTHS, Icon, regionColor, regionTint, place, fmtRange, StatusPill, REGIONS, Seg, today, DateChip } from "../ui";
+import { buildSeries, MONTHS_FULL, MONTHS, Icon, regionColor, regionTint, place, fmtRange, StatusPill, REGIONS, Seg, today, DateChip } from "../ui";
 
 const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const iso = (y: number, m: number, d: number) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
@@ -24,6 +24,8 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
     const dt = new Date(y, m, 1 - startWd + i);
     cells.push({ date: iso(dt.getFullYear(), dt.getMonth(), dt.getDate()), out: dt.getMonth() !== m, n: dt.getDate() });
   }
+  const preds = useMemo(() => buildSeries(ls.congresses).filter((x) => x.predicted), [ls.congresses]);
+  const predOn = (date: string) => preds.filter((p) => p.predicted === date);
   const evOn = (date: string) => list.filter((c) => c.start_date! <= date && (c.end_date || c.start_date)! >= date);
   const monthKey = `${y}-${String(m + 1).padStart(2, "0")}`;
   const monthEvents = list.filter((c) => c.start_date!.startsWith(monthKey) || ((c.end_date || "") >= `${monthKey}-01` && c.start_date! < `${monthKey}-01`)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
@@ -64,6 +66,9 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
                       <div key={e.id} className="cal-ev" style={{ background: regionTint(e.region), borderLeft: `3px solid ${regionColor(e.region)}` }} title={e.name} onClick={(ev) => { ev.stopPropagation(); nav.go("congressos", e.id); }}>{e.name}</div>
                     ))}
                     {evs.length > 3 && <span className="faint" style={{ fontSize: 10.5 }}>+{evs.length - 3}</span>}
+                    {predOn(c.date).map((p) => (
+                      <div key={"p" + p.id} className="cal-ev" style={{ border: "1px dashed #aab3bd", background: "transparent", color: "var(--muted)" }} title={`Previsto: ${p.label} (${p.basis})`} onClick={(ev) => { ev.stopPropagation(); nav.go("congressos", p.last.id); }}>Previsto · {p.label}</div>
+                    ))}
                   </div>
                 );
               })}

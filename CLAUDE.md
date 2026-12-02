@@ -71,6 +71,21 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 ```
 `scripts/reset.ts` (fora do git) apaga todos os dados `ls_*` — só usar com aviso ao Thiago.
 
+## Já feito (dez/2026)
+- Histórico desde 2021 · filtro de ano · verificação profunda · vizinhança · locais corrigidos.
+- **Internet Archive**: edição passada sem programação válida → `waybackSnapshot()` (archive.org/wayback/available, snapshot até 240 dias da data) → `fetchProgram` no snapshot. Até 10 tentativas por busca. Não testado do ambiente do Claude (429); funciona via Vercel.
+- **Marca × edição com previsão** (`buildSeries` em `components/ui.tsx`): agrupa edições (`sameSeries`), intervalo anual/bienal, prevê a próxima se ainda não cadastrada → aba "Previstos" em Congressos e marcação tracejada no Calendário.
+
+## Roteiro (próximas prioridades, nesta ordem)
+1. **Patrocinadores/expositores**: extrair das páginas oficiais (seções patrocínio/apoio/expositores, `alt` de logos) → tabela `ls_sponsors` + `ls_sponsorships` → página "Patrocinadores" ("Medtronic em 9 congressos").
+2. **Busca única ⌘K** (congresso, médico, tema, cidade) + **fila "Precisa de você"** (a verificar, radar, leitura < 60%) com ações de 1 clique.
+3. **Mapa de temas** por dicionário (aorta, venoso, DAOP, pé diabético, acesso, ecografia, carótida, linfático…) aplicado aos títulos das palestras → tendências por ano.
+4. **Ranking de influência de palestrantes** (frequência, nº de congressos distintos, papéis de destaque, tendência recente) + comparação entre edições.
+5. **Linha do tempo anual (Gantt por marca)** e **mapa do Brasil** (coroplético por UF) nos Indicadores.
+6. **Leitores específicos** de plataformas de programação (Even3, e-Congress, apps de evento) e de sites de secretarias executivas; ler o texto escondido da Sympla (`__NEXT_DATA__ → detail`).
+7. **Alertas** semanais (e-mail/WhatsApp) e **exportação** PDF/Excel.
+8. Busca web (Brave) quando houver chave — guardar em `ls_private`.
+
 ## Pendências conhecidas
 - Cobertura limitada por falta de busca web aberta: com chave Brave (plano gratuito), ligar a fonte "Busca web (Brave)" — guardar a chave no Supabase, não na Vercel.
 - Poucas programações legíveis ainda (muitos congressos não publicaram ou o site mostra outra edição) → página Palestrantes ainda vazia.

@@ -11,7 +11,7 @@ import { brave } from "./sources/brave";
 import { cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm } from "./text";
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
-import { fetchProgram, personKey, type Item } from "./program";
+import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
 import { readOfficialSite } from "./sources/site";
 import { findRanges, HISTORY_FROM } from "./dates";
@@ -363,13 +363,14 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
     // ---------- Programação científica ----------
     const progCands = pool_
       .filter((p) => p.id && (p.official_url || p.ticket_url) && p.status !== "descartado")
-      .filter((p) => (p.end_date || p.start_date) >= td || !p.program_checked_at)
+      .filter((p) => (p.end_date || p.start_date) >= td || !p.program_checked_at || (p.program_status !== "encontrada" && Date.now() - Date.parse(p.program_checked_at) > 7 * 86400000))
       .filter((p) => {
         const age = p.program_checked_at ? (Date.now() - Date.parse(p.program_checked_at)) / 86400000 : 999;
         return p.program_status === "encontrada" ? age > 4 : age > 1.5;
       })
       .sort((a, b) => (a.program_checked_at ? 1 : 0) - (b.program_checked_at ? 1 : 0));
     if (progCands.length) log("info", "programação", `Verificando programação científica de ${progCands.length} congressos`);
+    let waybackBudget = 10;
     await pool(progCands, 3, async (c) => {
       if (Date.now() > deadline - 25_000) return;
       let r: any = c.official_url ? await fetchProgram(c.official_url).catch((e) => ({ note: String(e?.message || e) } as any)) : { note: "sem site oficial" };
@@ -377,6 +378,22 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         const r2: any = await fetchProgram(c.ticket_url).catch(() => ({} as any));
         if (r2.program && !staleProgram(r2.program.days, c.start_date, c.end_date)) r = r2;
         else if (!r.link && r2.link) r.link = r2.link;
+      }
+      // Edição passada sem programação válida → tenta a cópia do site guardada no Internet Archive perto da data do evento
+      if ((!r.program || staleProgram(r.program.days, c.start_date, c.end_date)) && c.start_date && c.start_date < td && waybackBudget > 0) {
+        for (const base of [c.official_url, c.ticket_url].filter(Boolean) as string[]) {
+          if (waybackBudget-- <= 0) break;
+          const before = new Date(Date.parse(c.start_date) - 10 * 86400000).toISOString().slice(0, 10);
+          const snap = await waybackSnapshot(base, before).catch(() => null);
+          if (!snap) continue;
+          const r3: any = await fetchProgram(snap).catch(() => ({} as any));
+          if (r3.program && !staleProgram(r3.program.days, c.start_date, c.end_date)) {
+            r = r3; r.program.archived = true;
+            log("success", "programação", `Programação recuperada do Internet Archive: ${c.name}`, { congress_id: c.id, snapshot: snap });
+            break;
+          }
+          await new Promise((res) => setTimeout(res, 1500));
+        }
       }
       const now = new Date().toISOString();
       if (r.program && staleProgram(r.program.days, c.start_date, c.end_date)) {

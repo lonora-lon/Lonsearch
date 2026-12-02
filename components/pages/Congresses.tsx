@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Congress } from "../store";
 import { admin, loadProgramItems } from "../store";
 import type { Nav } from "../App";
-import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle } from "../ui";
+import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle, buildSeries, MONTHS } from "../ui";
 
 export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
-  const [tab, setTab] = useState<"proximos" | "realizados" | "todos">("proximos");
+  const [tab, setTab] = useState<"proximos" | "realizados" | "todos" | "previstos">("proximos");
+  const predicted = useMemo(() => buildSeries(ls.congresses).filter((x) => x.predicted).sort((a, b) => a.predicted!.localeCompare(b.predicted!)), [ls.congresses]);
   const [q, setQ] = useState("");
   const [region, setRegion] = useState("Todas");
   const [status, setStatus] = useState("Todos");
@@ -58,7 +59,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
     <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
         <div><h1>Congressos</h1><p>Vasculares e endovasculares no Brasil · desde 2021 · programação ao lado de cada um</p></div>
-        <Seg value={tab} onChange={setTab} options={[{ v: "proximos", l: `Próximos · ${counts.proximos}` }, { v: "realizados", l: `Realizados · ${counts.realizados}` }, { v: "todos", l: `Todos · ${counts.todos}` }]} />
+        <Seg value={tab} onChange={setTab} options={[{ v: "proximos", l: `Próximos · ${counts.proximos}` }, { v: "realizados", l: `Realizados · ${counts.realizados}` }, { v: "todos", l: `Todos · ${counts.todos}` }, { v: "previstos", l: `Previstos · ${predicted.length}` }]} />
       </div>
       <div className="row wrap" style={{ marginBottom: 18 }}>
         <SearchInput value={q} onChange={setQ} placeholder="Buscar congresso, cidade, local, fonte…" width={320} />
@@ -70,7 +71,23 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
       <div className="md-split">
         <div className="card pane" style={{ padding: 6 }}>
-          {groups.map(([k, cs]) => (
+          {tab === "previstos" && (
+            <>
+              <div className="faint" style={{ fontSize: 11.5, padding: "8px 12px 4px", lineHeight: 1.5 }}>Edições que ainda não foram anunciadas, previstas pelo intervalo entre as edições anteriores.</div>
+              {predicted.map((p) => (
+                <div key={p.id} className={`list-row ${selected?.id === p.last.id ? "sel" : ""}`} onClick={() => nav.go("congressos", p.last.id)} style={{ alignItems: "flex-start" }}>
+                  <div className="date-chip" style={{ borderStyle: "dashed", background: "transparent" }}><b style={{ fontSize: 13 }}>{MONTHS[Number(p.predicted!.slice(5, 7)) - 1]}</b><span>{p.predicted!.slice(0, 4)}</span></div>
+                  <div className="grow">
+                    <div style={{ fontWeight: 600, lineHeight: 1.3, fontSize: 12.5 }}>{p.label}</div>
+                    <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>{p.basis}</div>
+                    <div className="row wrap" style={{ marginTop: 6, gap: 5 }}><span className="pill" style={{ borderStyle: "dashed" }}>Previsto · não anunciado</span>{p.last.state && <span className="pill">{p.last.state}</span>}</div>
+                  </div>
+                </div>
+              ))}
+              {!predicted.length && <div className="empty">Sem previsões ainda.</div>}
+            </>
+          )}
+          {tab !== "previstos" && groups.map(([k, cs]) => (
             <div key={k}>
               <div className="group-h"><span>{monthTitle(k)}</span><span style={{ opacity: .6 }}>{cs.length}</span></div>
               {cs.map((c) => (
@@ -89,7 +106,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
               ))}
             </div>
           ))}
-          {!list.length && <div className="empty">Nenhum congresso com esses filtros.</div>}
+          {tab !== "previstos" && !list.length && <div className="empty">Nenhum congresso com esses filtros.</div>}
         </div>
         <div className="pane detail-anchor">{selected ? <Detail key={selected.id} c={selected} ls={ls} nav={nav} /> : <div className="card empty">Selecione um congresso</div>}</div>
       </div>

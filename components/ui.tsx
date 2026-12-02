@@ -149,16 +149,20 @@ export function whenLabel(c: { start_date: string | null; end_date: string | nul
   const a = Math.abs(n);
   return a < 60 ? `Realizado há ${a} dias` : a < 365 ? `Realizado há ${Math.round(a / 30)} meses` : `Realizado há ${(a / 365).toFixed(1).replace(".0", "").replace(".", ",")} ano${a >= 547 ? "s" : ""}`;
 }
+const GENERIC = new Set(["encontro", "congresso", "simposio", "jornada", "forum", "cirurgia", "vascular", "angiologia", "endovascular", "brasileiro", "internacional", "nacional", "evento", "hibrido", "edicao", "angiologia", "interativo"]);
+const kindOf = (n: string) => { const t = normTxt(n); return /simposio/.test(t) ? "s" : /jornada/.test(t) ? "j" : /encontro/.test(t) ? "e" : /congress/.test(t) ? "c" : "o"; };
 export function sameSeries(a: { name: string }, b: { name: string }): boolean {
   const A = acronyms(a.name), B = acronyms(b.name);
   if (A.some((x) => B.includes(x))) return true;
   const ta = new Set(nameTokens(a.name)), tb = new Set(nameTokens(b.name));
   if (!ta.size || !tb.size) return false;
   let i = 0; ta.forEach((x) => tb.has(x) && i++);
-  const kindA = /congress/.test(normTxt(a.name)) ? "c" : /simp[oó]sio/i.test(a.name) ? "s" : /encontro/i.test(a.name) ? "e" : "o";
-  const kindB = /congress/.test(normTxt(b.name)) ? "c" : /simp[oó]sio/i.test(b.name) ? "s" : /encontro/i.test(b.name) ? "e" : "o";
-  if (kindA !== kindB) return false;
-  return i / (ta.size + tb.size - i) >= 0.6;
+  if (i / (ta.size + tb.size - i) >= 0.6) return true;
+  // núcleo distintivo (sem palavras genéricas) de um contido no outro, mesmo tipo de evento
+  const da = [...ta].filter((x) => !GENERIC.has(x)), db = [...tb].filter((x) => !GENERIC.has(x));
+  const [small, bigSet] = da.length <= db.length ? [da, tb] : [db, ta];
+  const sameKind = kindOf(a.name) === kindOf(b.name) || kindOf(a.name) === "c" || kindOf(b.name) === "c";
+  return sameKind && small.length >= 2 && small.every((x) => bigSet.has(x)) && !(kindOf(a.name) === "s" || kindOf(b.name) === "s") ;
 }
 export const monthKey = (s?: string | null) => (s ? s.slice(0, 7) : "s-d");
 export const monthTitle = (k: string) => (k === "s-d" ? "Data a definir" : `${MONTHS_FULL[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`);
@@ -172,4 +176,40 @@ export function TrustPill({ status }: { status: string }) {
   if (status === "descartado") return <span className="pill err">Descartado</span>;
   if (status === "confirmado") return <span className="pill ok">✓ Verificado</span>;
   return <span className="pill warn">A verificar</span>;
+}
+
+// ---------- Marca (série) × edição, com previsão da próxima ----------
+export type Series = { id: string; label: string; editions: Congress[]; last: Congress; predicted?: string; basis: string };
+export function seriesLabel(name: string): string {
+  return name
+    .replace(/\b(19|20)\d{2}\b/g, "")
+    .replace(/^\s*(\d{1,3}\s*[ºª°o]?|[IVXLC]{1,7})\s+/i, "")
+    .replace(/\s+(\d{1,3}\s*[ºª°]|[IVXLC]{1,7})\s+(?=[A-ZÀ-Ú])/g, " ")
+    .replace(/\s+\/\s.*$/, "").replace(/\s*[–—|/-]\s*$/, "").replace(/\s{2,}/g, " ").trim();
+}
+export function buildSeries(list: Congress[]): Series[] {
+  const live = list.filter((c) => c.status !== "descartado" && c.start_date).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
+  const out: Series[] = [];
+  for (const c of live) {
+    const s = out.find((x) => x.editions.some((e) => sameSeries(e, c)) && !x.editions.some((e) => e.start_date!.slice(0, 4) === c.start_date!.slice(0, 4)));
+    if (s) { s.editions.push(c); s.last = c; } else out.push({ id: c.id, label: "", editions: [c], last: c, basis: "" });
+  }
+  const t = today();
+  const future = live.filter((c) => phase(c) !== "passado");
+  for (const s of out) {
+    s.label = seriesLabel(s.last.name);
+    if (s.editions.length < 2 || phase(s.last) !== "passado") continue;
+    if (future.some((f) => s.editions.some((e) => sameSeries(e, f)))) continue; // próxima edição já cadastrada
+    const ds = s.editions.map((e) => Date.parse(e.start_date!));
+    const gaps = ds.slice(1).map((d, i) => d - ds[i]);
+    const avgDays = gaps.reduce((a, b) => a + b, 0) / gaps.length / 86400000;
+    const gapDays = avgDays > 540 ? 730 : 365; // anual ou bienal
+    const gap = gapDays * 86400000;
+    let next = ds[ds.length - 1] + gap;
+    while (new Date(next).toISOString().slice(0, 10) < t) next += gap;
+    s.predicted = new Date(next).toISOString().slice(0, 10);
+    s.id = s.last.id;
+    s.basis = `${s.editions.length} edições: ${s.editions.map((e) => e.start_date!.slice(0, 4)).join(", ")}`;
+  }
+  return out;
 }
