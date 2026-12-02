@@ -11,6 +11,8 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   const [region, setRegion] = useState("Todas");
   const [status, setStatus] = useState("Todos");
   const [prog, setProg] = useState("Todas");
+  const [year, setYear] = useState("Todos");
+  const years = useMemo(() => Array.from(new Set(ls.congresses.map((c) => c.start_date?.slice(0, 4)).filter(Boolean) as string[])).sort().reverse(), [ls.congresses]);
   const topRef = useRef<HTMLDivElement>(null);
 
   const counts = useMemo(() => {
@@ -30,12 +32,13 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
     if (tab === "proximos") l = l.filter((c) => phase(c) !== "passado");
     if (tab === "realizados") l = l.filter((c) => phase(c) === "passado");
     if (region !== "Todas") l = l.filter((c) => c.region === region);
+    if (year !== "Todos") l = l.filter((c) => c.start_date?.startsWith(year));
     if (prog === "Com programação") l = l.filter((c) => c.program_status === "encontrada");
     if (prog === "Sem programação") l = l.filter((c) => c.program_status !== "encontrada");
     if (q) { const n = normTxt(q); l = l.filter((c) => normTxt(`${c.name} ${c.city} ${c.state} ${c.venue} ${c.sources.join(" ")}`).includes(n)); }
     l.sort((a, b) => (tab === "realizados" ? -1 : 1) * (a.start_date || "9").localeCompare(b.start_date || "9"));
     return l;
-  }, [ls.congresses, q, region, status, prog, tab]);
+  }, [ls.congresses, q, region, status, prog, tab, year]);
 
   const groups = useMemo(() => {
     const m = new Map<string, Congress[]>();
@@ -54,11 +57,12 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   return (
     <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
-        <div><h1>Congressos</h1><p>Vasculares e endovasculares no Brasil · desde 2024 · programação ao lado de cada um</p></div>
+        <div><h1>Congressos</h1><p>Vasculares e endovasculares no Brasil · desde 2021 · programação ao lado de cada um</p></div>
         <Seg value={tab} onChange={setTab} options={[{ v: "proximos", l: `Próximos · ${counts.proximos}` }, { v: "realizados", l: `Realizados · ${counts.realizados}` }, { v: "todos", l: `Todos · ${counts.todos}` }]} />
       </div>
       <div className="row wrap" style={{ marginBottom: 18 }}>
         <SearchInput value={q} onChange={setQ} placeholder="Buscar congresso, cidade, local, fonte…" width={320} />
+        <Select value={year} onChange={(v) => { setYear(v); if (v !== "Todos") setTab("todos"); }} options={[{ v: "Todos", l: "Todos os anos" }, ...years.map((y) => ({ v: y, l: y }))]} />
         <Select value={status} onChange={setStatus} options={[{ v: "Todos", l: "Todos os status" }, { v: "Confirmados", l: "Confirmados" }, { v: "A confirmar", l: "A confirmar" }, { v: "Novos", l: "Novos (7 dias)" }, { v: "Descartados", l: "Descartados" }]} />
         <Select value={region} onChange={setRegion} options={[{ v: "Todas", l: "Todas as regiões" }, ...REGIONS.filter((r) => r !== "Internacional").map((r) => ({ v: r, l: r }))]} />
         <Select value={prog} onChange={setProg} options={[{ v: "Todas", l: "Com e sem programação" }, { v: "Com programação", l: "Com programação" }, { v: "Sem programação", l: "Sem programação" }]} />

@@ -34,7 +34,7 @@ export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "SBACV-RJ · eventos", kind: "site", layer: "sociedade", url: "https://sbacvrj.com.br/eventos", config: { agenda: true, trusted: true } },
   { name: "AMB · agenda de eventos médicos", kind: "site", layer: "sociedade", url: "https://amb.org.br", config: { wpEvents: "evento", trusted: false } },
   { name: "SOBRICE · eventos", kind: "site", layer: "sociedade", url: "https://sobrice.org.br/eventos/", config: { agenda: true, trusted: false } },
-  { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular, congresso endovascular", config: { days: 1100 } },
+  { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular, congresso endovascular", config: { days: 2250 } },
   { name: "Busca web (Brave)", kind: "brave", layer: "web", query: "congresso cirurgia vascular 2027, simpósio endovascular 2027, encontro angiologia 2027", enabled: false, config: {} },
   { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
 ];
@@ -179,7 +179,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         if (!name) { rej(c.sourceName, "sem nome"); continue; }
         if (!c.start_date) { rej(c.sourceName, "sem data"); continue; }
         const end = c.end_date || c.start_date;
-        if (end < HISTORY_FROM) { rej(c.sourceName, "anterior a 2024"); continue; }
+        if (end < HISTORY_FROM) { rej(c.sourceName, "anterior a 2021"); continue; }
         const kind = eventKind(name, c.kindHint);
         const vsName = vascularScore(name);
         const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);

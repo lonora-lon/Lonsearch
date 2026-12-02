@@ -1,7 +1,7 @@
 # LonSearch — contexto do projeto
 
 Radar automático de **congressos vasculares e endovasculares no Brasil**, da Lonora/Longecta (dono: Thiago Ferrari).
-Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2024**.
+Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
 
 ## Regras de produto (não quebrar)
 - **Sem IA** em nenhuma etapa do robô: só coleta, regras, regex, pontuação.
@@ -9,7 +9,7 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
 - **Só área vascular**: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares.
 - **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
 - **Sem viés Longecta**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
-- **Histórico desde 01/01/2024** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
+- **Histórico desde 01/01/2021** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
 - Programação de **edição anterior** nunca pode ser associada à edição atual (`staleProgram` em `run.ts`).
 
 ## Regras de interface
@@ -48,7 +48,7 @@ Fluxo de `run.ts → crawl()`:
    - `brave`: busca web opcional (precisa `BRAVE_API_KEY`; desligada).
    - `domain`: sentinela — testa o domínio do ano seguinte (ex.: cbev2027 → cbev2028).
    - Eventbrite bloqueia robô (desligado). Bing/DuckDuckGo/Mojeek bloqueiam servidor.
-2. **Filtro** (área vascular, tipo de evento, Brasil, ≥2024, nome genérico, liga/ação de saúde).
+2. **Filtro** (área vascular, tipo de evento, Brasil, ≥2021, nome genérico, liga/ação de saúde).
 3. **Deduplicação** (`dedupe.ts`): tokens do nome sem edição/ano, sigla em comum, data, domínio oficial.
 4. **Site oficial** a partir da página da Sympla.
 5. **Verificação profunda** (`verify.ts`): abre site oficial + página do evento e pontua 13 evidências (programação, inscrições, comissão, temas livres, patrocínio, palestrantes, local, sociedade, datas batem, ano, conteúdo vascular, multi-dia) e sinais negativos (live/aula, liga acadêmica, campanha, curso, URL de curso). Define confirmado / a confirmar / descartado e **corrige local** (estado pelo nome do congresso: "Mineiro" → MG, "Foz Vascular" → Foz do Iguaçu/PR…).

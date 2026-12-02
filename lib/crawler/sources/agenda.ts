@@ -49,7 +49,7 @@ export async function readAgenda(url: string, src: { name: string; id: string; t
 /** Eventos publicados como "posts" de WordPress (ex.: AMB), título no padrão "14 a 17/04/27 Nome do congresso". */
 export async function readWpEvents(base: string, type: string, src: { name: string; id: string }): Promise<Candidate[]> {
   const out: Candidate[] = [];
-  for (let page = 1; page <= 8; page++) {
+  for (let page = 1; page <= 12; page++) {
     const r = await get(`${base.replace(/\/$/, "")}/wp-json/wp/v2/${type}?per_page=50&page=${page}&_fields=title,link,content,date`, { timeout: 30000 });
     if (!r.ok) break;
     let arr: any[] = [];

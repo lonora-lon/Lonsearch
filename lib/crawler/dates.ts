@@ -102,7 +102,7 @@ export function findRanges(textRaw: string, refYear?: number): Range[] {
 }
 
 /** Primeiro intervalo plausível e futuro (ou em andamento). */
-export const HISTORY_FROM = "2024-01-01";
+export const HISTORY_FROM = "2021-01-01";
 
 export function bestRange(text: string, refYear?: number, minDate?: string): { start: string; end: string } | null {
   const today = minDate || new Date().toISOString().slice(0, 10);

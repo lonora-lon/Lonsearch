@@ -113,7 +113,7 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
 
       <div data-g="4" style={{ marginTop: 16 }}>
         <Kpi label="Próximos" value={upcoming.length} hint="congressos vasculares no Brasil" />
-        <Kpi label="Realizados" value={past.length} hint="desde 2024" />
+        <Kpi label="Realizados" value={past.length} hint="desde 2021" />
         <Kpi label="Com programação" value={`${withProg}/${upcoming.length}`} hint="entre os próximos" />
         <Kpi label="Palestrantes" value={speakers} hint={`${ls.apps.length} participações mapeadas`} />
       </div>

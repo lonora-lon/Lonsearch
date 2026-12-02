@@ -48,13 +48,13 @@ export async function readOfficialSite(url: string, fallbackName?: string): Prom
 export const site: Adapter = async (src, log) => {
   if (src.config?.wpEvents) {
     const items = await readWpEvents(src.url!, src.config.wpEvents, { name: src.name, id: src.id });
-    log("info", "coleta", `${src.name} · ${items.length} eventos desde 2024 (todas as especialidades, filtro vascular a seguir)`);
+    log("info", "coleta", `${src.name} · ${items.length} eventos desde 2021 (todas as especialidades, filtro vascular a seguir)`);
     return { candidates: items, signals: [] };
   }
   if (src.config?.agenda) {
     const a = await readAgenda(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });
     if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
-    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2024`);
+    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021`);
     return { candidates: a.items, signals: [] };
   }
   const s = await readOfficialSite(src.url!, src.config?.name);
