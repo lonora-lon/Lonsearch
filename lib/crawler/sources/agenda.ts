@@ -30,7 +30,7 @@ export async function readAgenda(url: string, src: { name: string; id: string; t
       }
     }
     if (!title) continue;
-    title = title.replace(/\s*(mais informa[cç][oõ]es|saiba mais|inscreva-se|leia mais).*$/i, "").trim();
+    title = title.replace(/\s*(mais informa[cç][oõ]es|saiba mais|inscreva-se|leia mais).*$/i, "").replace(/,?\s+(de|em|no|na|dia|dias)\s+\d{1,2}\b.*$/i, "").replace(/,\s+(no|na|em)\s+.*$/i, "").replace(/[.,;\s]+$/, "").trim();
     const key = title.toLowerCase() + rg.start;
     if (seen.has(key)) continue;
     seen.add(key);

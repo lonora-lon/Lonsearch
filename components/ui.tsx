@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import type { Congress } from "./store";
+import { nameTokens, acronyms } from "@/lib/crawler/dedupe";
 
 export const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const MONTHS_FULL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -129,3 +130,32 @@ export function SearchInput({ value, onChange, placeholder, width }: { value: st
 }
 
 export const normTxt = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// ---------- Tempo / edições ----------
+
+export type Phase = "futuro" | "agora" | "passado";
+export function phase(c: { start_date: string | null; end_date: string | null }): Phase {
+  const t = today();
+  if (!c.start_date) return "futuro";
+  if (c.start_date > t) return "futuro";
+  if ((c.end_date || c.start_date) >= t) return "agora";
+  return "passado";
+}
+export function whenLabel(c: { start_date: string | null; end_date: string | null }): string {
+  const p = phase(c);
+  if (p === "agora") return "Acontecendo agora";
+  const n = daysUntil(p === "futuro" ? c.start_date : c.end_date || c.start_date) ?? 0;
+  if (p === "futuro") return n <= 1 ? "Começa amanhã" : n < 60 ? `Em ${n} dias` : `Em ${Math.round(n / 30)} meses`;
+  const a = Math.abs(n);
+  return a < 60 ? `Realizado há ${a} dias` : a < 365 ? `Realizado há ${Math.round(a / 30)} meses` : `Realizado há ${(a / 365).toFixed(1).replace(".0", "").replace(".", ",")} ano${a >= 547 ? "s" : ""}`;
+}
+export function sameSeries(a: { name: string }, b: { name: string }): boolean {
+  const A = acronyms(a.name), B = acronyms(b.name);
+  if (A.some((x) => B.includes(x))) return true;
+  const ta = new Set(nameTokens(a.name)), tb = new Set(nameTokens(b.name));
+  if (!ta.size || !tb.size) return false;
+  let i = 0; ta.forEach((x) => tb.has(x) && i++);
+  return i / (ta.size + tb.size - i) >= 0.6 || (i >= 4 && i / Math.min(ta.size, tb.size) >= 0.8);
+}
+export const monthKey = (s?: string | null) => (s ? s.slice(0, 7) : "s-d");
+export const monthTitle = (k: string) => (k === "s-d" ? "Data a definir" : `${MONTHS_FULL[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`);

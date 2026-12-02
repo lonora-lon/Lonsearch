@@ -14,13 +14,13 @@ const count = (l: Congress[], f: (c: Congress) => string | null | undefined) => 
 
 export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
   const years = Array.from(new Set(ls.congresses.map((c) => c.start_date?.slice(0, 4)).filter(Boolean) as string[])).sort();
-  const [year, setYear] = useState("Próximos 12 meses");
+  const [year, setYear] = useState("Todos");
   const [region, setRegion] = useState("Todas");
   const [uf, setUf] = useState("Todas");
   const [size, setSize] = useState("Todos");
   const [kind, setKind] = useState("Todos");
   const [scope, setScope] = useState("Todos");
-  const [status, setStatus] = useState("Ativos");
+  const [status, setStatus] = useState("Todos");
   const [prog, setProg] = useState("Todas");
 
   const base = useMemo(() => {
@@ -62,7 +62,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
   const ufData = count(base.filter((c) => c.state), (c) => c.state).slice(0, 10);
   const srcData = (() => { const m = new Map<string, number>(); base.forEach((c) => c.sources.forEach((s) => m.set(s, (m.get(s) || 0) + 1))); return [...m.entries()].map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v).slice(0, 8); })();
   const speakersIn = new Set(ls.apps.filter((a) => base.some((c) => c.id === a.congress_id)).map((a) => a.person_id)).size;
-  const reset = () => { setRegion("Todas"); setUf("Todas"); setSize("Todos"); setKind("Todos"); setScope("Todos"); setProg("Todas"); setStatus("Ativos"); setYear("Próximos 12 meses"); };
+  const reset = () => { setRegion("Todas"); setUf("Todas"); setSize("Todos"); setKind("Todos"); setScope("Todos"); setProg("Todas"); setStatus("Todos"); setYear("Todos"); };
   const kinds = Array.from(new Set(ls.congresses.map((c) => c.kind).filter(Boolean) as string[]));
   const ufs = Array.from(new Set(ls.congresses.map((c) => c.state).filter(Boolean) as string[])).sort();
 

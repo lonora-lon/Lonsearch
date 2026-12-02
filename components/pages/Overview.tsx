@@ -62,7 +62,7 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
           <div className="grow" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <span className="label">Robô de busca</span>
             <div style={{ fontSize: 22, fontWeight: 650, letterSpacing: "-0.025em", lineHeight: 1.2 }}>
-              {ls.running ? "Varrendo as fontes agora" : `${active.length} congressos vasculares ativos no radar`}
+              {ls.running ? "Varrendo as fontes agora" : `${active.length} congressos vasculares pela frente no Brasil`}
             </div>
             <div className="muted" style={{ lineHeight: 1.55 }}>
               {ls.running ? `Iniciada ${ago(ls.running.started_at)} · acompanhe ao lado em tempo real.` : last ? `Última busca ${ago(last.finished_at || last.started_at)} · ${last.new_count} novos · ${last.programs_found} programações lidas.` : "Nenhuma busca ainda."}
@@ -81,8 +81,8 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
 
       <div className="grid" data-g="4" style={{ marginTop: 16 }}>
-        <Kpi label="Congressos ativos" value={active.length} hint={`${thisYear} em ${new Date().getFullYear() + 1}`} />
-        <Kpi label="Novos · 7 dias" value={ls.congresses.filter(isNew).length} hint="detectados pelo robô" />
+        <Kpi label="Próximos congressos" value={active.length} hint={`${thisYear} em ${new Date().getFullYear() + 1}`} />
+        <Kpi label="Realizados desde 2024" value={ls.congresses.filter((c) => c.status !== "descartado" && !isActive(c)).length} hint="histórico mapeado" />
         <Kpi label="Com programação" value={withProg} hint={`${active.length ? Math.round((withProg / active.length) * 100) : 0}% dos ativos`} />
         <Kpi label="Palestrantes" value={speakers} hint={`${ls.apps.length} participações mapeadas`} />
       </div>

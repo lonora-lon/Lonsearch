@@ -1,0 +1,73 @@
+# LonSearch — contexto do projeto
+
+Radar automático de **congressos vasculares e endovasculares no Brasil**, da Lonora/Longecta (dono: Thiago Ferrari).
+Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2024**.
+
+## Regras de produto (não quebrar)
+- **Sem IA** em nenhuma etapa do robô: só coleta, regras, regex, pontuação.
+- **Só Brasil** por enquanto. Evento fora do país é descartado.
+- **Só área vascular**: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares.
+- **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
+- **Sem viés Longecta**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
+- **Histórico desde 01/01/2024** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
+- Programação de **edição anterior** nunca pode ser associada à edição atual (`staleProgram` em `run.ts`).
+
+## Regras de interface
+- Identidade da referência do Thiago: cinza-gelo (#ECF0F4), vidro fosco, rótulos pequenos em caixa alta, campos claros, botão preto em pílula, formas 3D suaves (`components/Orb.tsx`). Percepção premium padrão Apple.
+- **Tela cheia** e responsiva (desktop, tablet, celular).
+- **Sem rolagem interna** em listas e painéis: a página rola. Exceção: console de logs.
+- Textos em português do Brasil, diretos.
+
+## Arquitetura
+- **Next.js 15** (App Router) na Vercel: time **Lonora** (`team_doS3Uv51BNGy78mNyuykZzkt`), projeto **lonsea** (`prj_mgeVYycbctaj5eM710SSyC6V8CeL`), região gru1. Deploy automático a cada push em `main` do repo `lonora-lon/Lonsearch`.
+- **Supabase** projeto **LonBrain** (`xaadhhcqkgwnbizclmqx`). Tabelas do LonSearch têm prefixo `ls_` e não tocam nas tabelas do LonBrain.
+- **Leitura**: o navegador lê direto do Supabase com a chave pública (RLS só permite SELECT nas `ls_*`) e recebe tudo em tempo real (Supabase Realtime).
+- **Escrita**: só via Edge Function **`ls-gateway`** (service role). Ela aceita:
+  - `secret` (chave em `ls_private.k='secret'`, usada localmente via `LS_SECRET`), ou
+  - `token` assinado pelo próprio gateway (login do painel ou ticket da busca automática).
+  - Ações públicas: `login` (senha em `ls_private.k='app_password'`), `verify`, `cron_ticket` (libera 1 busca automática a cada 12h).
+- **Não há variáveis de ambiente obrigatórias na Vercel** (o conector não tem permissão de criá-las). Chave pública do Supabase está como padrão em `lib/supa.ts`.
+- Trocar a senha do painel: `update ls_private set v='NOVA' where k='app_password';` (cache de 60s no gateway).
+
+## Tabelas
+`ls_sources` (fontes) · `ls_runs` (buscas) · `ls_logs` (logs ao vivo) · `ls_congresses` · `ls_programs` (itens da programação em jsonb) · `ls_people` (palestrantes) · `ls_appearances` (participações) · `ls_signals` (radar) · `ls_private` (segredos, sem acesso público).
+`ls_congresses.raw` guarda `verify` (checklist da verificação), `name_rank`, `program_hash`.
+
+## Robô (`lib/crawler/`)
+Fluxo de `run.ts → crawl()`:
+1. **Coleta** (4 em paralelo) pelas fontes de `ls_sources` (instaladas a partir de `DEFAULT_SOURCES` se a tabela estiver vazia):
+   - `sympla`: API de busca da Sympla (`/api/discovery-bff/search?q=`), 15 termos.
+   - `tribe`: agendas WordPress The Events Calendar (`/wp-json/tribe/events/v1/events`) — SBACV Nacional, SP, RJ, PE.
+   - `site` + `config.agenda`: leitor genérico de páginas de agenda (`sources/agenda.ts`) — regionais SBACV (PR, RS, MG, GO, SC, SP, RJ), SOBRICE.
+   - `site` + `config.wpEvents`: posts de eventos WordPress (AMB `/wp-json/wp/v2/evento`, todas as especialidades → filtro vascular).
+   - `rss`: Google Notícias → Radar; vira candidato se tiver nome + data.
+   - `brave`: busca web opcional (precisa `BRAVE_API_KEY`; desligada).
+   - `domain`: sentinela — testa o domínio do ano seguinte (ex.: cbev2027 → cbev2028).
+   - Eventbrite bloqueia robô (desligado). Bing/DuckDuckGo/Mojeek bloqueiam servidor.
+2. **Filtro** (área vascular, tipo de evento, Brasil, ≥2024, nome genérico, liga/ação de saúde).
+3. **Deduplicação** (`dedupe.ts`): tokens do nome sem edição/ano, sigla em comum, data, domínio oficial.
+4. **Site oficial** a partir da página da Sympla.
+5. **Verificação profunda** (`verify.ts`): abre site oficial + página do evento e pontua 13 evidências (programação, inscrições, comissão, temas livres, patrocínio, palestrantes, local, sociedade, datas batem, ano, conteúdo vascular, multi-dia) e sinais negativos (live/aula, liga acadêmica, campanha, curso, URL de curso). Define confirmado / a confirmar / descartado e **corrige local** (estado pelo nome do congresso: "Mineiro" → MG, "Foz Vascular" → Foz do Iguaçu/PR…).
+6. **Vizinhança**: segue links de outros congressos citados nos sites oficiais.
+7. **Programação** (`program.ts`): acha link/PDF de programação (site oficial, depois página do evento), lê HTML ou PDF (`unpdf`), extrai dia/horário/título/palestrantes/papéis. Rejeita programação de edição anterior.
+8. **Palestrantes**: chave = primeiro + último nome normalizados; recontagem e limpeza de órfãos.
+Logs vão em lote para `ls_logs` (aparecem ao vivo no painel).
+
+Busca automática: Vercel Cron `0 9 * * *` (06:00 Brasília) → `/api/cron`. Manual: botão "Buscar agora" → `/api/run` (roda em `after()`, maxDuration 300s).
+
+## Painel (`components/`)
+Páginas: Visão geral · Calendário (mês/ano, cor por região) · Congressos (Próximos/Realizados/Todos, agrupado por mês, edições, checklist de verificação, programação ao lado) · Palestrantes (busca, A–Z, filtros, perfil com acontecendo/próximos/realizados, temas, "divide mesa com") · Indicadores (8 filtros, gráficos clicáveis) · Radar · Buscas e logs · Fontes.
+
+## Rodar local
+```bash
+npm install
+# .env.local (não versionado): LS_SECRET=... (valor em ls_private.k='secret')
+npm run dev          # painel
+npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
+```
+`scripts/reset.ts` (fora do git) apaga todos os dados `ls_*` — só usar com aviso ao Thiago.
+
+## Pendências conhecidas
+- Cobertura limitada por falta de busca web aberta: com chave Brave (plano gratuito), ligar a fonte "Busca web (Brave)" — guardar a chave no Supabase, não na Vercel.
+- Poucas programações legíveis ainda (muitos congressos não publicaram ou o site mostra outra edição) → página Palestrantes ainda vazia.
+- Página do evento da SBACV às vezes responde 503; o robô tenta de novo na próxima busca.

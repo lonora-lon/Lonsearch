@@ -81,8 +81,19 @@ a { color: inherit; }
 
 .main { background: linear-gradient(180deg, #eef1f4, #e7ebef); box-shadow: 1px 0 0 rgba(255,255,255,.9) inset; overflow: hidden; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .page { padding: 32px clamp(18px, 3vw, 44px) 40px; overflow: auto; flex: 1; min-height: 0; }
-.list-pane { max-height: calc(100dvh - 250px); overflow: auto; }
-.prog-scroll { max-height: calc(100dvh - 330px); overflow: auto; padding-right: 4px; }
+.list-pane { }
+.prog-scroll { }
+.group-h { display: flex; align-items: baseline; gap: 8px; padding: 14px 12px 6px; font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--label); }
+.group-h:first-child { padding-top: 6px; }
+.tl { position: relative; padding-left: 18px; }
+.tl::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: rgba(15,23,42,.1); }
+.tl-dot { position: absolute; left: 0; top: 4px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid #0b0b14; }
+.tl-dot.past { border-color: #b9c1ca; }
+.tl-dot.now { background: #34c759; border-color: #34c759; }
+.chip-link { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: rgba(255,255,255,.7); border: 1px solid rgba(255,255,255,.95); font-size: 12px; font-weight: 550; color: var(--ink-2); cursor: pointer; box-shadow: 0 3px 8px -6px rgba(30,41,59,.4); transition: background .15s; }
+.chip-link:hover { background: #fff; }
+.chip-link.on { background: var(--black); color: #fff; border-color: var(--black); }
+.countdown { font-size: 44px; font-weight: 650; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* grids responsivos */
 [data-g] { display: grid; gap: 16px; }
@@ -269,8 +280,6 @@ a { color: inherit; }
   .main { overflow: visible; box-shadow: none; }
   .page { overflow: visible; }
   .split, .split[data-g="runs"], [data-g="hero"], [data-g="add"] { grid-template-columns: 1fr; }
-  .list-pane { max-height: 46dvh; }
-  .prog-scroll { max-height: none; }
   .sticky { position: static; }
   .login-card { grid-template-columns: 1fr; }
   .login-right { display: none; }

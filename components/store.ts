@@ -7,7 +7,7 @@ export type Congress = {
   city: string | null; state: string | null; country: string | null; region: string | null; venue: string | null;
   scope: string | null; size: string | null; official_url: string | null; ticket_url: string | null; image_url: string | null;
   score: number; status: string; sources: string[]; source_count: number; first_seen_at: string; last_seen_at: string;
-  program_status: string; program_url: string | null; program_checked_at: string | null;
+  program_status: string; program_url: string | null; program_checked_at: string | null; raw?: any;
 };
 export type ProgramMeta = { congress_id: string; url: string; format: string; item_count: number; quality: number; fetched_at: string; days: string[] };
 export type Run = { id: string; trigger: string; status: string; started_at: string; finished_at: string | null; duration_ms: number | null; sources_total: number; sources_ok: number; sources_error: number; requests: number; candidates: number; accepted: number; new_count: number; updated_count: number; programs_found: number; signals: number };
@@ -50,7 +50,7 @@ export function useLS() {
     let alive = true;
     (async () => {
       const [c, p, r, s, sg] = await Promise.all([
-        readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at"),
+        readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw"),
         readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
         supa().from("ls_runs").select("*").order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
         readAll<SourceRow>("ls_sources", "*"),
