@@ -3,7 +3,8 @@ import type { Adapter, Candidate } from "../types";
 import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE, vascularScore } from "../text";
 import { bestRange, toDate, yearIn, HISTORY_FROM } from "../dates";
 import { detectGeo } from "../geo";
-import { readAgenda, readWpEvents } from "./agenda";
+import { expandName } from "../text";
+import { readAgenda, readWpEvents, readCards } from "./agenda";
 
 /** Lê um site oficial de congresso e extrai nome, datas e local. */
 export async function readOfficialSite(url: string, fallbackName?: string): Promise<Partial<Candidate> & { ok: boolean; error?: string; html?: string; finalUrl?: string }> {
@@ -48,8 +49,14 @@ export async function readOfficialSite(url: string, fallbackName?: string): Prom
 export const site: Adapter = async (src, log) => {
   if (src.config?.wpEvents) {
     const items = await readWpEvents(src.url!, src.config.wpEvents, { name: src.name, id: src.id });
-    log("info", "coleta", `${src.name} · ${items.length} eventos desde 2021 (todas as especialidades, filtro vascular a seguir)`);
+    log("info", "coleta", `${src.name} · ${items.length} eventos desde 2021 (todas as especialidades, filtro da área a seguir)`);
     return { candidates: items, signals: [] };
+  }
+  if (src.config?.cards) {
+    const a = await readCards(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });
+    if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
+    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021`);
+    return { candidates: a.items.map(expandName), signals: [] };
   }
   if (src.config?.agenda) {
     const a = await readAgenda(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });

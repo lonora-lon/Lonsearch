@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 
 export const metadata: Metadata = {
   title: "LonSearch",
-  description: "Radar de congressos da área vascular",
+  description: "Radar de congressos médicos · Vascular, Urologia, Cardiologia",
   icons: { icon: "/icon.svg" },
 };
 

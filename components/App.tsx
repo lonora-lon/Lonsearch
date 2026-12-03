@@ -1,7 +1,8 @@
 "use client";
 import type React from "react";
 import { useEffect, useState, useCallback } from "react";
-import { useLS } from "./store";
+import { useLS, type Area } from "./store";
+import Home, { AREA_META } from "./pages/Home";
 import { Icon, isActive } from "./ui";
 import Overview from "./pages/Overview";
 import CalendarPage from "./pages/Calendar";
@@ -16,29 +17,38 @@ import Sponsors from "./pages/Sponsors";
 export type Page = "visao" | "calendario" | "congressos" | "palestrantes" | "patrocinadores" | "indicadores" | "radar" | "buscas" | "fontes";
 export type Nav = { go: (p: Page, sel?: string) => void; sel?: string };
 
-export async function triggerRun() {
-  const r = await fetch("/api/run", { method: "POST" });
+export async function triggerRun(area: Area = "vascular") {
+  const r = await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ area }) });
   return r.json();
 }
 
-export default function App() {
-  const ls = useLS();
-  const [page, setPage] = useState<Page>("visao");
-  const [sel, setSel] = useState<string | undefined>();
+const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia"];
+function parseHash(): { area?: Area; page: Page; sel?: string } {
+  const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  if (!parts.length) return { page: "visao" };
+  if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: (parts[1] as Page) || "visao", sel: parts[2] ? decodeURIComponent(parts[2]) : undefined };
+  return { area: "vascular", page: parts[0] as Page, sel: parts[1] ? decodeURIComponent(parts[1]) : undefined };
+}
 
+export default function App() {
+  const [route, setRoute] = useState<{ area?: Area; page: Page; sel?: string }>({ page: "visao" });
+  const [booted, setBooted] = useState(false);
   useEffect(() => {
-    const read = () => {
-      const [p, s] = (window.location.hash.replace("#/", "") || "visao").split("/");
-      setPage((p as Page) || "visao"); setSel(s ? decodeURIComponent(s) : undefined);
-    };
-    read();
+    const read = () => setRoute(parseHash());
+    read(); setBooted(true);
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  if (!booted) return null;
+  if (!route.area) return <Home />;
+  return <AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} />;
+}
 
+function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) {
+  const ls = useLS(area);
   const go = useCallback((p: Page, s?: string) => {
-    window.location.hash = `/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
-  }, []);
+    window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
+  }, [area]);
   const nav: Nav = { go, sel };
 
   const active = ls.congresses.filter(isActive).length;
@@ -60,7 +70,14 @@ export default function App() {
     <div className="stage">
       <div className="frame">
         <aside className="side">
-          <div className="brand"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
+          <a href="#/" className="brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></a>
+          <div className="area-switch">
+            {AREA_IDS.map((a) => (
+              <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page}`; }} title={AREA_META[a].label}>
+                <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
+              </button>
+            ))}
+          </div>
           {["Painel", "Robô"].map((g) => (
             <div key={g} className="nav-group">
               <div className="nav-label">{g}</div>
@@ -76,7 +93,7 @@ export default function App() {
               <span className={`dot ${ls.running ? "run" : ls.connected ? "on" : ""}`} />
               {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
             </span>
-            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · 06:00</small>
+            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40" } as const)[area]}</small>
             <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora</small>
           </div>
         </aside>

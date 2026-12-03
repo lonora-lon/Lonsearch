@@ -42,7 +42,7 @@ export const rss: Adapter = async (src, log) => {
         cands.push({ name: cleanName(nm), start_date: rg.start, end_date: rg.end, city: g.city || null, state: g.state || null, country: g.country || null, ticket_url: link, structured: false, trusted: false, sourceName: src.name, sourceId: src.id, raw: { platform: "noticia" } });
       }
     }
-    log("info", "coleta", `Notícias · "${q}" → ${items.length} matérias, ${kept} citam congresso vascular`);
+    log("info", "coleta", `Notícias · "${q}" → ${items.length} matérias, ${kept} citam congresso da área`);
   }
   const uniq = new Map(signals.map((s) => [s.key, s]));
   return { candidates: cands, signals: [...uniq.values()] };

@@ -27,7 +27,9 @@ function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"):
   return copy;
 }
 
-export function useLS() {
+export type Area = "vascular" | "urologia" | "cardiologia";
+
+export function useLS(area: Area = "vascular") {
   const [ready, setReady] = useState(false);
   const [congresses, setCongresses] = useState<Congress[]>([]);
   const [programs, setPrograms] = useState<ProgramMeta[]>([]);
@@ -47,6 +49,8 @@ export function useLS() {
   const spTimer = useRef<any>(null);
   const peopleTimer = useRef<any>(null);
 
+  const areaRef = useRef(area); areaRef.current = area;
+  const runIds = useRef<Set<string>>(new Set());
   const loadPeople = useCallback(async () => {
     const [p, a] = await Promise.all([
       readAll<Person>("ls_people", "id,key,name,title,congress_count,appearance_count"),
@@ -59,14 +63,15 @@ export function useLS() {
     let alive = true;
     (async () => {
       const [c, p, r, s, sg] = await Promise.all([
-        readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw"),
+        readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw", (q) => q.eq("area", area)),
         readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
-        supa().from("ls_runs").select("*").order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
-        readAll<SourceRow>("ls_sources", "*"),
-        readAll<SignalRow>("ls_signals", "*"),
+        supa().from("ls_runs").select("*").eq("area", area).order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
+        readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)),
+        readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)),
       ]);
       if (!alive) return;
       setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg);
+      runIds.current = new Set(r.map((x) => x.id));
       if (r[0]) {
         const { data } = await supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000);
         if (alive) setLogs((data as LogRow[]) || []);
@@ -77,19 +82,21 @@ export function useLS() {
     })();
 
     const ch = supa()
-      .channel("lonsearch-live")
+      .channel("lonsearch-live-" + area)
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_congresses" }, (e: any) => {
         if (e.eventType === "DELETE") setCongresses((l) => l.filter((x) => x.id !== e.old.id));
-        else setCongresses((l) => upsertBy(l, e.new));
+        else if ((e.new.area || "vascular") === areaRef.current) setCongresses((l) => upsertBy(l, e.new));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_programs" }, (e: any) => {
         if (e.eventType !== "DELETE") { const { items, raw_text, ...meta } = e.new; setPrograms((l) => upsertBy(l, meta, "congress_id")); }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_runs" }, (e: any) => {
-        if (e.eventType === "INSERT") { setRuns((l) => [e.new, ...l]); setLogs([]); }
+        if ((e.new?.area || "vascular") !== areaRef.current) return;
+        if (e.eventType === "INSERT") { runIds.current.add(e.new.id); setRuns((l) => [e.new, ...l]); setLogs([]); }
         else if (e.eventType === "UPDATE") setRuns((l) => upsertBy(l, e.new));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
+        if (!runIds.current.has(e.new.run_id)) return;
         setLogs((l) => {
           const next = [...l.map((x) => (x.fresh ? { ...x, fresh: false } : x)), { ...e.new, fresh: true }];
           return next.length > 1500 ? next.slice(-1500) : next;
@@ -97,10 +104,10 @@ export function useLS() {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_sources" }, (e: any) => {
         if (e.eventType === "DELETE") setSources((l) => l.filter((x) => x.id !== e.old.id));
-        else setSources((l) => upsertBy(l, e.new));
+        else if ((e.new.area || "vascular") === areaRef.current) setSources((l) => upsertBy(l, e.new));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_signals" }, (e: any) => {
-        if (e.eventType !== "DELETE") setSignals((l) => upsertBy(l, e.new));
+        if (e.eventType !== "DELETE" && (e.new.area || "vascular") === areaRef.current) setSignals((l) => upsertBy(l, e.new));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_people" }, () => {
         clearTimeout(peopleTimer.current);
@@ -112,12 +119,18 @@ export function useLS() {
       })
       .subscribe((st) => setConnected(st === "SUBSCRIBED"));
     return () => { alive = false; supa().removeChannel(ch); };
-  }, [loadPeople, loadSponsors]);
+  }, [loadPeople, loadSponsors, area]);
 
+  const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);
+  const appsA = useMemo(() => apps.filter((a) => ids.has(a.congress_id)), [apps, ids]);
+  const peopleA = useMemo(() => { const pids = new Set(appsA.map((a) => a.person_id)); return people.filter((p) => pids.has(p.id)); }, [people, appsA]);
+  const shipsA = useMemo(() => ships.filter((x) => ids.has(x.congress_id)), [ships, ids]);
+  const sponsorsA = useMemo(() => { const sids = new Set(shipsA.map((x) => x.sponsor_id)); return sponsors.filter((x) => sids.has(x.id)); }, [sponsors, shipsA]);
+  const programsA = useMemo(() => programs.filter((p) => ids.has(p.congress_id)), [programs, ids]);
   const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
   const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
-  const progById = useMemo(() => new Map(programs.map((p) => [p.congress_id, p])), [programs]);
-  return { sponsors, ships, ready, connected, congresses, programs, runs, logs, setLogs, sources, signals, people, apps, running, byId, progById, reloadPeople: loadPeople };
+  const progById = useMemo(() => new Map(programsA.map((p) => [p.congress_id, p])), [programsA]);
+  return { area, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

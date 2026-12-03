@@ -1,4 +1,8 @@
 {
   "regions": ["gru1"],
-  "crons": [{ "path": "/api/cron", "schedule": "0 9 * * *" }]
+  "crons": [
+    { "path": "/api/cron?area=vascular", "schedule": "0 9 * * *" },
+    { "path": "/api/cron?area=urologia", "schedule": "20 9 * * *" },
+    { "path": "/api/cron?area=cardiologia", "schedule": "40 9 * * *" }
+  ]
 }

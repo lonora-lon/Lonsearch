@@ -19,7 +19,7 @@ export default function Login() {
         <form className="login-left" onSubmit={submit}>
           <div className="brand"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
           <div>
-            <h1 style={{ margin: "18px 0 6px", fontSize: 28, fontWeight: 650, letterSpacing: "-0.03em" }}>Radar de congressos vasculares</h1>
+            <h1 style={{ margin: "18px 0 6px", fontSize: 28, fontWeight: 650, letterSpacing: "-0.03em" }}>Radar de congressos médicos</h1>
             <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>Busca diária automática, programação científica e mapa de palestrantes.</p>
           </div>
           <label className="field">

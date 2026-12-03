@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Sponsor, Congress } from "../store";
 import type { Nav } from "../App";
+import { AREA_META } from "./Home";
 import { SearchInput, Select, Kpi, normTxt, fmtRange, place, regionColor, REGIONS, phase, WhenPill, Icon } from "../ui";
 
 export const TIER_ORDER = ["Diamante", "Platina", "Master", "Ouro", "Prata", "Bronze", "Apoio", "Expositor"];
@@ -40,7 +41,7 @@ export default function Sponsors({ ls, nav }: { ls: LS; nav: Nav }) {
   return (
     <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
-        <div><h1>Patrocinadores</h1><p>Empresas que patrocinam congressos vasculares no Brasil · extraídas dos sites oficiais</p></div>
+        <div><h1>Patrocinadores</h1><p>Empresas que patrocinam congressos de {AREA_META[ls.area].label.toLowerCase()} no Brasil · extraídas dos sites oficiais</p></div>
       </div>
       <div data-g="4" style={{ marginBottom: 16 }}>
         <Kpi label="Empresas" value={list.length} hint="com patrocínio no filtro" />

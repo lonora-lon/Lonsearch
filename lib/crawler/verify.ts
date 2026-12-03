@@ -38,7 +38,7 @@ const NEG: [RegExp, string, number][] = [
   [/\bcurso (pr[aá]tico|te[oó]rico|de capacita)|hands.?on\b/i, "Parece curso/treinamento", -10],
 ];
 
-const CONGRESS_HOST = /congress|simposio|encontro|jornada|forum|summit|meeting|vascular|endo|angio|flebo|cisp|cbev|cbacv|20\d\d/i;
+const CONGRESS_HOST = /congress|simposio|encontro|jornada|forum|summit|meeting|vascular|endo|angio|flebo|cisp|cbev|cbacv|uro|cardio|socesp|socerj|20\d\d/i;
 const BAD = /sympla|eventbrite|facebook|instagram|youtube|linkedin|twitter|x\.com|tiktok|whatsapp|wa\.me|google|apple|spotify|wikipedia|gov\.br|amb\.org|cfm\.org|uol|globo|bit\.ly|linktr|vimeo|zoom/i;
 
 export async function verifyCongress(c: { name: string; start_date: string | null; end_date: string | null; official_url: string | null; ticket_url: string | null; city: string | null; state: string | null; venue: string | null }, opts: { knownHosts: Set<string> }): Promise<Verdict> {
@@ -74,7 +74,7 @@ export async function verifyCongress(c: { name: string; start_date: string | nul
     add(t.includes(String(y)), `Ano ${y} citado na página`, 4);
   }
   const vs = vascularScore(`${c.name} ${text.slice(0, 6000)}`);
-  add(vs >= 6, vs >= 6 ? "Conteúdo claramente vascular" : "Pouco conteúdo vascular na página", 10);
+  add(vs >= 6, vs >= 6 ? "Conteúdo claramente da área" : "Pouco conteúdo da área na página", 10);
   if (c.start_date && c.end_date) add(c.end_date > c.start_date, c.end_date > c.start_date ? "Evento de mais de um dia" : "Evento de um dia só", 6);
   let neg = 0;
   // sinais negativos só no que descreve o evento (nome, título, descrição) — não no menu do site

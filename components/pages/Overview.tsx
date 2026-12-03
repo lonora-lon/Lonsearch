@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, LogRow, Congress } from "../store";
 import type { Nav } from "../App";
 import { triggerRun } from "../App";
+import { AREA_META } from "./Home";
 import { Orb } from "../Orb";
 import { Kpi, DateChip, place, fmtRange, hm, ago, regionColor, phase, whenLabel, daysUntil, TrustPill, monthKey, monthTitle } from "../ui";
 
@@ -30,7 +31,7 @@ export function RunButton({ ls }: { ls: LS }) {
   const [busy, setBusy] = useState(false);
   const running = !!ls.running;
   return (
-    <button className="btn btn-black" disabled={busy || running} onClick={async () => { setBusy(true); await triggerRun(); setTimeout(() => setBusy(false), 3000); }}>
+    <button className="btn btn-black" disabled={busy || running} onClick={async () => { setBusy(true); await triggerRun(ls.area); setTimeout(() => setBusy(false), 3000); }}>
       {running ? "Buscando…" : busy ? "Iniciando…" : "Buscar agora"}
     </button>
   );
@@ -112,7 +113,7 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
 
       <div data-g="4" style={{ marginTop: 16 }}>
-        <Kpi label="Próximos" value={upcoming.length} hint="congressos vasculares no Brasil" />
+        <Kpi label="Próximos" value={upcoming.length} hint={`congressos de ${AREA_META[ls.area].label.toLowerCase()} no Brasil`} />
         <Kpi label="Realizados" value={past.length} hint="desde 2021" />
         <Kpi label="Com programação" value={`${withProg}/${upcoming.length}`} hint="entre os próximos" />
         <Kpi label="Palestrantes" value={speakers} hint={`${ls.apps.length} participações mapeadas`} />

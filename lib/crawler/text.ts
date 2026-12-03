@@ -138,7 +138,52 @@ const NEG: [RegExp, number][] = [
   [/ferramentas de ia|inteligencia artificial para/, -2],
 ];
 
+// ---------- Áreas: cada motor tem seu próprio dicionário ----------
+export type AreaId = "vascular" | "urologia" | "cardiologia";
+let areaProvider: () => AreaId = () => "vascular";
+export function setAreaProvider(f: () => AreaId) { areaProvider = f; }
+export function currentArea(): AreaId { return areaProvider() || "vascular"; }
+
+const URO: [RegExp, number][] = [
+  [/urolog/, 4], [/uro.?oncolog/, 4], [/endourolog/, 4], [/androlog/, 3], [/uroginecolog/, 3], [/prostat/, 3],
+  [/litiase|nefrolit|calculo renal/, 3], [/incontinencia urinaria|bexiga|vesical/, 3], [/disfuncao eretil|sexualidade masculina/, 2],
+  [/\bsbu\b|\bcbu\b|\bauaa?\b|\bcaua\b/, 4], [/\buro\b|uretr|ureter/, 2], [/transplante renal|\brim\b|\brenal\b/, 1], [/cirurgia robotica|robotica/, 1],
+];
+const URO_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais/, -8], [/enfermagem|tecnico em/, -4], [/odontolog|fonoaudiolog|fisioterap|estetica|harmonizacao|cirurgia intima/, -5],
+  [/ginecolog|obstetric/, -2], [/nefrolog/, -2],
+];
+const CARDIO: [RegExp, number][] = [
+  [/cardiolog/, 4], [/cardiovascular/, 3], [/arritmi|eletrofisiolog/, 4], [/hemodinam/, 4], [/insuficiencia cardiaca/, 4], [/ecocardiograf/, 4],
+  [/cirurgia cardiaca|cirurgia cardiovascular/, 4], [/coronar|valvula|valvopat|estrutural/, 3], [/marcapass|estimulacao cardiaca|dispositivos cardiacos/, 3],
+  [/\bsbc\b|socesp|socerj|socergs|socemg|sbhci|sobrac|sbccv|\bderc\b|\bdeic\b|\bdic\b|\bdcc\b|\bsbcc\b/, 4], [/\bcardio|coracao|cardiac|heart/, 2],
+  [/hipertensao arterial|aterosclerose|dislipidemi|cardio.?oncolog|cardiometabolic/, 2], [/intervencionista/, 1],
+];
+const CARDIO_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais/, -8], [/odontolog|fonoaudiolog|estetica|harmonizacao/, -5], [/enfermagem|tecnico em/, -3],
+];
+function scoreWith(text: string, pos: [RegExp, number][], neg: [RegExp, number][]): number {
+  const t = norm(text);
+  let s = 0;
+  for (const [re, w] of pos) if (re.test(t)) s += w;
+  for (const [re, w] of neg) if (re.test(t)) s += w;
+  return s;
+}
+
+/** Pontuação de área do motor atual (nome histórico mantido). */
 export function vascularScore(text: string): number {
+  const a = currentArea();
+  if (a === "urologia") {
+    const t = norm(text);
+    let s = scoreWith(text, URO, URO_NEG);
+    if (/nefrolog/.test(t) && /urolog/.test(t)) s += 2;
+    return s;
+  }
+  if (a === "cardiologia") return scoreWith(text, CARDIO, CARDIO_NEG);
+  return scoreVascular(text);
+}
+
+export function scoreVascular(text: string): number {
   const t = norm(text);
   let s = 0;
   for (const [re, w] of STRONG) if (re.test(t)) s += w;
@@ -221,4 +266,25 @@ export function cleanName(s: string): string {
       .replace(/\s{2,}/g, " ")
       .trim()
   );
+}
+
+
+/** Siglas e nomes curtos publicados pelas sociedades → nome completo, por área (regra fixa, sem IA). */
+const ACRONYMS: Record<AreaId, [RegExp, string][]> = {
+  vascular: [],
+  urologia: [[/^cbu\b/i, "Congresso Brasileiro de Urologia"], [/^uro[- ]?onco\b/i, "Congresso Internacional de Uro-Oncologia"], [/^jpu\b/i, "Jornada Paulista de Urologia"]],
+  cardiologia: [[/^cbc\b/i, "Congresso Brasileiro de Cardiologia"], [/^socesp\b/i, "Congresso da SOCESP"], [/^socerj\b/i, "Congresso da SOCERJ"], [/^sbhci\b/i, "Congresso da SBHCI"], [/^sobrac\b/i, "Congresso da SOBRAC"]],
+};
+const AREA_WORD: Record<AreaId, [RegExp, string]> = {
+  vascular: [/vascul|angiolog/i, "Vascular"],
+  urologia: [/urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
+  cardiologia: [/cardio|arritm|hemodin/i, "de Cardiologia"],
+};
+export function expandName<T extends { name: string; trusted?: boolean }>(c: T): T {
+  const a = currentArea();
+  let name = c.name;
+  for (const [re, full] of ACRONYMS[a] || []) if (re.test(name)) { const yr = name.match(/20\d\d/); name = `${full}${yr ? " " + yr[0] : ""}`; break; }
+  const [has, word] = AREA_WORD[a];
+  if (c.trusted && CONGRESS_NAME_RE.test(name) && !has.test(name)) name = `${name.replace(/\s+20\d\d$/, "")} ${word}`;
+  return { ...c, name };
 }

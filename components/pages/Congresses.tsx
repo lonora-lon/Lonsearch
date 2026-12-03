@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Congress } from "../store";
 import { admin, loadProgramItems } from "../store";
 import type { Nav } from "../App";
+import { AREA_META } from "./Home";
 import { TIER_ORDER } from "./Sponsors";
 import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle, buildSeries, MONTHS } from "../ui";
 
@@ -59,7 +60,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   return (
     <div className="page fade-in md" ref={topRef}>
       <div className="page-head">
-        <div><h1>Congressos</h1><p>Vasculares e endovasculares no Brasil · desde 2021 · programação ao lado de cada um</p></div>
+        <div><h1>Congressos</h1><p>{AREA_META[ls.area].label} · Brasil · desde 2021 · programação ao lado de cada um</p></div>
         <Seg value={tab} onChange={setTab} options={[{ v: "proximos", l: `Próximos · ${counts.proximos}` }, { v: "realizados", l: `Realizados · ${counts.realizados}` }, { v: "todos", l: `Todos · ${counts.todos}` }, { v: "previstos", l: `Previstos · ${predicted.length}` }]} />
       </div>
       <div className="row wrap" style={{ marginBottom: 18 }}>
@@ -173,7 +174,7 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
             </dl>
             <div className="row wrap" style={{ gap: 6 }}>
               {c.status !== "confirmado" && c.status !== "descartado" && <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("confirmado")}>Marcar como verificado</button>}
-              {c.status !== "descartado" ? <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setStatus("descartado")}>Não é congresso vascular · descartar</button>
+              {c.status !== "descartado" ? <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setStatus("descartado")}>Não é congresso da área · descartar</button>
                 : <button className="btn btn-sm" disabled={busy} onClick={() => setStatus("a_confirmar")}>Restaurar</button>}
             </div>
           </div>

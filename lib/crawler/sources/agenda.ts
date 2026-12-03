@@ -69,3 +69,30 @@ export async function readWpEvents(base: string, type: string, src: { name: stri
   }
   return out;
 }
+
+/** Agenda em cartões: <span>dd/mm/aaaa</span> <h2>Nome</h2> <p>datas | local</p> … link (ex.: portal da SBU). */
+export async function readCards(url: string, src: { name: string; id: string; trusted?: boolean }): Promise<{ ok: boolean; error?: string; items: Candidate[] }> {
+  const r = await get(url, { timeout: 25000 });
+  if (!r.ok) return { ok: false, error: r.status ? `HTTP ${r.status}` : r.text, items: [] };
+  const out: Candidate[] = [];
+  const re = /<span>\s*(\d{2})\/(\d{2})\/(20\d\d)\s*<\/span>[\s\S]{0,400}?<h[2-4][^>]*>([\s\S]*?)<\/h[2-4]>[\s\S]{0,200}?<p[^>]*>([\s\S]*?)<\/p>[\s\S]{0,400}?(?:href="([^"]+)")?/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(r.text))) {
+    const [, d, mo, y, h, p, href] = m;
+    const name = decode(h.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    const info = decode(p.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    if (!name) continue;
+    const start = `${y}-${mo}-${d}`;
+    if (start < HISTORY_FROM) continue;
+    const rg = bestRange(`${info} ${y}`, undefined, HISTORY_FROM);
+    const place = info.split(/[|,]/).slice(1).join(" ").trim();
+    const geo = detectGeo(`${name} ${place}`);
+    out.push({
+      name: cleanName(name), start_date: start, end_date: rg && rg.start === start ? rg.end : start,
+      city: geo.city || null, state: geo.state || null, country: geo.country || (place && !geo.state ? place : null),
+      ticket_url: href || url, description: info,
+      structured: true, trusted: !!src.trusted, sourceName: src.name, sourceId: src.id, raw: { platform: "cards" },
+    });
+  }
+  return { ok: true, items: out };
+}

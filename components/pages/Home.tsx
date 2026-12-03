@@ -1,0 +1,66 @@
+"use client";
+import { useEffect, useState } from "react";
+import { supa } from "@/lib/supa";
+import type { Area } from "../store";
+
+export const AREA_META: Record<Area, { label: string; color: string; sub: string; c1: string; c2: string }> = {
+  vascular: { label: "Vascular", color: "#E5484D", sub: "Cirurgia vascular, angiologia e endovascular", c1: "#ff8a8f", c2: "#c2272d" },
+  urologia: { label: "Urologia", color: "#2F7CF6", sub: "Urologia, uro-oncologia, endourologia e andrologia", c1: "#7fb2ff", c2: "#1b5fd1" },
+  cardiologia: { label: "Cardiologia", color: "#8B5CF6", sub: "Cardiologia clínica, intervenção e arritmia", c1: "#bba0ff", c2: "#6a3fe0" },
+};
+const ORDER: Area[] = ["vascular", "urologia", "cardiologia"];
+type Stat = { next: number; total: number; running: boolean; nextName?: string; nextDate?: string };
+
+export default function Home() {
+  const [st, setSt] = useState<Partial<Record<Area, Stat>>>({});
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const [{ data: cs }, { data: rs }] = await Promise.all([
+        supa().from("ls_congresses").select("area,name,start_date,end_date,status").neq("status", "descartado").range(0, 4999),
+        supa().from("ls_runs").select("area,status").eq("status", "running"),
+      ]);
+      const out: Partial<Record<Area, Stat>> = {};
+      for (const a of ORDER) {
+        const list = (cs || []).filter((c: any) => (c.area || "vascular") === a);
+        const fut = list.filter((c: any) => (c.end_date || c.start_date || "") >= today).sort((x: any, y: any) => (x.start_date || "").localeCompare(y.start_date || ""));
+        out[a] = { next: fut.length, total: list.length, running: (rs || []).some((r: any) => (r.area || "vascular") === a), nextName: fut[0]?.name, nextDate: fut[0]?.start_date };
+      }
+      if (alive) setSt(out);
+    };
+    load();
+    const t = setInterval(load, 20000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
+  return (
+    <div className="home">
+      <div className="home-head">
+        <div className="brand" style={{ justifyContent: "center" }}><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
+        <h1>Radar de congressos médicos no Brasil</h1>
+        <p>Três motores independentes. Escolha a área.</p>
+      </div>
+      <div className="home-orbs">
+        {ORDER.map((a, i) => {
+          const m = AREA_META[a]; const s = st[a];
+          return (
+            <a key={a} href={`#/${a}/visao`} className="home-orb" style={{ ["--c1" as any]: m.c1, ["--c2" as any]: m.c2, ["--d" as any]: `${18 + i * 4}s` }}>
+              <div className="ho-ring" />
+              <div className="ho-ring ho-ring-2" />
+              <div className="ho-disc">
+                <span className="ho-label">{m.label}</span>
+                <span className="ho-num">{s ? s.next : "–"}</span>
+                <span className="ho-cap">{s ? `próximos · ${s.total} no total` : "carregando"}</span>
+                {s?.running ? <span className="ho-run"><span className="dot run" />buscando agora</span> : null}
+              </div>
+              <div className="ho-sub">{m.sub}</div>
+              {s?.nextName ? <div className="ho-next">Próximo: {s.nextName}{s.nextDate ? ` · ${new Date(s.nextDate + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}` : ""}</div> : <div className="ho-next">&nbsp;</div>}
+            </a>
+          );
+        })}
+      </div>
+      <div className="home-foot">Busca automática diária · Lonora</div>
+    </div>
+  );
+}

@@ -1,4 +1,6 @@
 import { gw, gw1, setAuth, type Op } from "../gateway";
+import { withArea, AREA_SOURCES, AREA_LABEL } from "./areas";
+import type { AreaId } from "./text";
 import { readAll } from "../supa";
 import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
@@ -109,12 +111,17 @@ function guessOfficial(html: string, base: string, name: string): string | null 
   return null;
 }
 
-export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string } = {}) {
+export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string; area?: AreaId } = {}) {
+  const area: AreaId = opts.area || "vascular";
+  return withArea(area, () => crawlArea(trigger, area, opts));
+}
+
+async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opts: { budgetMs?: number; auth?: string }) {
   setAuth(opts.auth);
   const t0 = Date.now();
   const deadline = t0 + (opts.budgetMs ?? 270_000);
   stats.requests = 0;
-  const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger } });
+  const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger, area } });
   if (run?.busy) return { busy: true, runId: run.id };
   const runId: string = run.id;
   const { log, flush } = makeLogger(runId);
@@ -122,19 +129,20 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
 
   try {
     // ---------- Fontes ----------
-    let sources = await readAll<Source>("ls_sources", "*");
+    let sources = await readAll<Source>("ls_sources", "*", (q) => q.eq("area", area));
     if (!sources.length) {
-      await gw(DEFAULT_SOURCES.map((s) => ({ action: "insert", table: "ls_sources", payload: s } as Op)));
-      sources = await readAll<Source>("ls_sources", "*");
+      const defs = area === "vascular" ? DEFAULT_SOURCES : AREA_SOURCES[area];
+      await gw(defs.map((s) => ({ action: "insert", table: "ls_sources", payload: { ...s, area } } as Op)));
+      sources = await readAll<Source>("ls_sources", "*", (q) => q.eq("area", area));
       log("info", "setup", `Fontes padrão instaladas (${sources.length})`);
     }
     const active = sources.filter((s) => s.enabled && s.kind !== "domain");
     const sentinel = sources.find((s) => s.kind === "domain" && s.enabled);
     S.sources_total = active.length + (sentinel ? 1 : 0);
-    log("info", "início", `Busca iniciada · ${S.sources_total} fontes ativas em ${new Set(active.map((s) => s.layer)).size + (sentinel ? 1 : 0)} camadas`);
+    log("info", "início", `Busca ${AREA_LABEL[area]} iniciada · ${S.sources_total} fontes ativas em ${new Set(active.map((s) => s.layer)).size + (sentinel ? 1 : 0)} camadas`);
 
-    const existing = await readAll<Row>("ls_congresses", "*");
-    const signalKeys = new Set((await readAll<Row>("ls_signals", "key")).map((r) => r.key));
+    const existing = await readAll<Row>("ls_congresses", "*", (q) => q.eq("area", area));
+    const signalKeys = new Set((await readAll<Row>("ls_signals", "key", (q) => q.eq("area", area))).map((r) => r.key));
     log("info", "início", `Base atual: ${existing.length} congressos cadastrados`);
 
     // ---------- Coleta (camadas em paralelo, 4 por vez) ----------
@@ -190,7 +198,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
         const society = c.raw?.platform === "tribe" && c.trusted;
         const okArea = society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
-        if (!okArea) { rej(c.sourceName, "fora da área vascular"); continue; }
+        if (!okArea) { rej(c.sourceName, "fora da área"); continue; }
         let state = c.state ? (c.state.length === 2 ? c.state.toUpperCase() : ufFromName(c.state)) : undefined;
         let city = c.city || undefined;
         let country = c.country || undefined;
@@ -244,7 +252,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
           if (addedSource && !newKeys.has(match.key)) { S.updated_count++; log("info", "dedup", `Confirmado por mais uma fonte: ${match.name} (+${c.sourceName}, agora ${srcs.length} fontes)`); }
         } else {
           const row: Row = {
-            key: congressKey(c.name, c.start_date), name: c.name, kind: c.kind, start_date: c.start_date, end_date: c.end_date,
+            area, key: (area === "vascular" ? "" : area + ":") + congressKey(c.name, c.start_date), name: c.name, kind: c.kind, start_date: c.start_date, end_date: c.end_date,
             city: c.city, state: c.state, country: c.country, region: c.region, venue: c.venue || null, scope: c.scope, size: c.size,
             official_url: c.official_url || null, ticket_url: c.ticket_url || null, image_url: c.image_url || null,
             score: c.score, status: c.score >= 70 ? "confirmado" : "a_confirmar", sources: [c.sourceName], source_count: 1,
@@ -329,7 +337,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
     if (allSignals.length) {
       const sigRows = allSignals.map((s) => {
         const m = s.detected_name ? pool_.filter((p) => p.id).map((p) => ({ p, sim: jaccard(s.detected_name!, p.name) })).sort((a, b) => b.sim - a.sim)[0] : undefined;
-        return { ...s, congress_id: m && m.sim >= 0.6 ? m.p.id : null, last_seen_at: new Date().toISOString() };
+        return { ...s, area, key: (area === "vascular" ? "" : area + ":") + s.key, congress_id: m && m.sim >= 0.6 ? m.p.id : null, last_seen_at: new Date().toISOString() };
       });
       const fresh = sigRows.filter((s) => !signalKeys.has(s.key));
       for (let i = 0; i < sigRows.length; i += 20) await gw(sigRows.slice(i, i + 20).map((p) => ({ action: "upsert", table: "ls_signals", payload: p, onConflict: "key" } as Op)));
@@ -344,7 +352,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
       const hosts = new Set(pool_.map((p) => hostOf(p.official_url)).filter(Boolean));
       const targets = Array.from(new Set(pool_.map((p) => hostOf(p.official_url)).filter((h) => /20\d\d/.test(h))))
         .map((h) => { const y = Number(h.match(/20\d\d/)![0]); return { from: h, to: h.replace(String(y), String(y + 1)), y: y + 1 }; })
-        .filter((t) => !hosts.has(t.to) && !signalKeys.has("d-" + t.to));
+        .filter((t) => !hosts.has(t.to) && !signalKeys.has((area === "vascular" ? "" : area + ":") + "d-" + t.to));
       log("info", "sentinela", `Sentinela · testando ${targets.length} domínios de próximas edições`, undefined);
       let hits = 0;
       await pool(targets, 5, async (t) => {
@@ -352,7 +360,7 @@ export async function crawl(trigger: "cron" | "manual" | "local", opts: { budget
         if (r.ok && r.text && r.text.includes(String(t.y))) {
           hits++;
           const title = titleOf(r.text) || t.to;
-          await gw1({ action: "upsert", table: "ls_signals", onConflict: "key", payload: { key: "d-" + t.to, kind: "dominio", title: `Site da próxima edição no ar: ${t.to}`, url: `https://${t.to}/`, publisher: t.to, detected_name: cleanName(title).slice(0, 140), last_seen_at: new Date().toISOString() } });
+          await gw1({ action: "upsert", table: "ls_signals", onConflict: "key", payload: { area, key: (area === "vascular" ? "" : area + ":") + "d-" + t.to, kind: "dominio", title: `Site da próxima edição no ar: ${t.to}`, url: `https://${t.to}/`, publisher: t.to, detected_name: cleanName(title).slice(0, 140), last_seen_at: new Date().toISOString() } });
           log("success", "sentinela", `Site da próxima edição detectado: ${t.to} (a partir de ${t.from})`, undefined, sentinel.id);
         }
       });
