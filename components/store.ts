@@ -28,6 +28,7 @@ function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"):
 }
 
 export type Area = "vascular" | "urologia" | "cardiologia";
+export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string };
 
 export function useLS(area: Area = "vascular") {
   const [ready, setReady] = useState(false);
@@ -41,6 +42,7 @@ export function useLS(area: Area = "vascular") {
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+  const [files, setFiles] = useState<ProgramFile[]>([]);
   const [ships, setShips] = useState<Sponsorship[]>([]);
   const loadSponsors = useCallback(async () => {
     const [a, b] = await Promise.all([readAll<Sponsor>("ls_sponsors", "id,key,name,website,congress_count"), readAll<Sponsorship>("ls_sponsorships", "id,sponsor_id,congress_id,tier,source_url,archived")]);
@@ -69,8 +71,9 @@ export function useLS(area: Area = "vascular") {
         readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)),
         readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)),
       ]);
+      const pf = await readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]);
       if (!alive) return;
-      setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg);
+      setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg); setFiles(pf);
       runIds.current = new Set(r.map((x) => x.id));
       if (r[0]) {
         const { data } = await supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000);
@@ -86,6 +89,10 @@ export function useLS(area: Area = "vascular") {
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_congresses" }, (e: any) => {
         if (e.eventType === "DELETE") setCongresses((l) => l.filter((x) => x.id !== e.old.id));
         else if ((e.new.area || "vascular") === areaRef.current) setCongresses((l) => upsertBy(l, e.new));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "ls_program_files" }, (e: any) => {
+        if (e.eventType === "DELETE") setFiles((l) => l.filter((x) => x.id !== e.old.id));
+        else if ((e.new.area || "vascular") === areaRef.current) setFiles((l) => upsertBy(l, e.new));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_programs" }, (e: any) => {
         if (e.eventType !== "DELETE") { const { items, raw_text, ...meta } = e.new; setPrograms((l) => upsertBy(l, meta, "congress_id")); }
@@ -130,7 +137,13 @@ export function useLS(area: Area = "vascular") {
   const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
   const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
   const progById = useMemo(() => new Map(programsA.map((p) => [p.congress_id, p])), [programsA]);
-  return { area, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
+  const filesBy = useMemo(() => {
+    const m = new Map<string, ProgramFile[]>();
+    for (const f of files) { if (!m.has(f.congress_id)) m.set(f.congress_id, []); m.get(f.congress_id)!.push(f); }
+    for (const l of m.values()) l.sort((a, b) => b.captured_at.localeCompare(a.captured_at));
+    return m;
+  }, [files]);
+  return { area, files, filesBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

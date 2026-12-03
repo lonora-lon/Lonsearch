@@ -5,6 +5,7 @@ import { readAll } from "../supa";
 import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
 import { sympla } from "./sources/sympla";
+import { archiveProgram } from "./programFiles";
 import { direve } from "./sources/direve";
 import { tribe } from "./sources/tribe";
 import { eventbrite } from "./sources/eventbrite";
@@ -75,7 +76,7 @@ function makeLogger(runId: string) {
 }
 
 const MES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12, feb: 2, apr: 4, may: 5, aug: 8, sep: 9, oct: 10, dec: 12 };
-function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
+export function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
   if (!start || !days.length) return false;
   const y = Number(start.slice(0, 4));
   const lo = Date.parse(start) - 2 * 86400000, hi = Date.parse(end || start) + 2 * 86400000;
@@ -261,6 +262,13 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
           if (rk > (match.raw?.name_rank ?? 0) && match.name !== c.name) { upd.name = c.name; upd.raw = { ...(match.raw || {}), name_rank: rk }; }
           for (const f of ["city", "state", "country", "region", "venue", "official_url", "ticket_url", "image_url"]) if (!upd[f] && (c as any)[f]) upd[f] = (c as any)[f];
           upd.sources = srcs;
+          {
+            const base = upd.raw || match.raw || {};
+            const og: { s: string; u?: string }[] = Array.isArray(base.origins) ? [...base.origins] : [];
+            if (c.ticket_url && !og.some((o) => o.u === c.ticket_url)) og.push({ s: c.sourceName, u: c.ticket_url });
+            else if (!og.some((o) => o.s === c.sourceName)) og.push({ s: c.sourceName });
+            upd.raw = { ...base, origins: og.slice(0, 12) };
+          }
           upd.source_count = srcs.length;
           upd.score = Math.min(100, Math.max(match.score || 0, c.score) + (srcs.length - 1) * 10);
           if (upd.status !== "descartado" && !match.raw?.verify) upd.status = upd.score >= 70 ? "confirmado" : "a_confirmar";
@@ -275,7 +283,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
             city: c.city, state: c.state, country: c.country, region: c.region, venue: c.venue || null, scope: c.scope, size: c.size,
             official_url: c.official_url || null, ticket_url: c.ticket_url || null, image_url: c.image_url || null,
             score: c.score, status: c.score >= 70 ? "confirmado" : "a_confirmar", sources: [c.sourceName], source_count: 1,
-            last_run_id: runId, raw: { ...(c.raw || {}), name_rank: nameRank(c) },
+            last_run_id: runId, raw: { ...(c.raw || {}), name_rank: nameRank(c), origins: [{ s: c.sourceName, u: c.ticket_url || undefined }] },
           };
           if (pool_.some((p) => p.key === row.key)) row.key += "-" + hash(c.name).slice(0, 4);
           pool_.push(row); touched.set(row.key, row); newKeys.add(row.key);
@@ -435,7 +443,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         const h = hash(JSON.stringify(pr.items));
         const changed = c.program_status !== "encontrada" || (c.raw?.program_hash && c.raw.program_hash !== h);
         await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: c.id, url: pr.url, format: pr.format, items: pr.items, days: pr.days, item_count: pr.items.length, raw_text: pr.text, hash: h, quality: pr.quality, fetched_at: now } });
-        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", program_url: pr.url, program_checked_at: now, raw: { ...(c.raw || {}), program_hash: h } } });
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", program_url: pr.url, program_checked_at: now, raw: (c.raw = { ...(c.raw || {}), program_hash: h }) } });
         S.programs_found++;
         log("success", "programação", `${changed ? "Programação encontrada" : "Programação revisada"}: ${c.name} · ${pr.items.length} atividades · leitura ${pr.quality}%`, { congress_id: c.id });
         if (changed || c.program_status !== "encontrada") await savePeople(c.id, pr.items);
@@ -444,6 +452,36 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         log("info", "programação", `${c.name}: ${r.note}`);
       }
     });
+
+    // ---------- Pasta de programações (arquivo original, sem interpretar) ----------
+    if (Date.now() < deadline - 40_000) {
+      const files = await readAll<{ congress_id: string; hash: string }>("ls_program_files", "congress_id,hash", (q) => q.eq("area", area));
+      const known = new Map<string, Set<string>>();
+      for (const f of files) { if (!known.has(f.congress_id)) known.set(f.congress_id, new Set()); known.get(f.congress_id)!.add(f.hash); }
+      const shared = new Map<string, number>();
+      for (const p of pool_) if (p.ticket_url) shared.set(p.ticket_url, (shared.get(p.ticket_url) || 0) + 1);
+      const age = (p: Row) => (p.raw?.files_checked_at ? (Date.now() - Date.parse(p.raw.files_checked_at)) / 86400000 : 999);
+      const fileCands = pool_
+        .filter((p) => p.id && p.status !== "descartado" && (p.official_url || p.ticket_url))
+        .filter((p) => {
+          const future = (p.end_date || p.start_date || "") >= td;
+          if (future) return age(p) > 2;
+          return !known.has(p.id!) && age(p) > 10;
+        })
+        .sort((a, b) => Number((b.end_date || b.start_date || "") >= td) - Number((a.end_date || a.start_date || "") >= td) || age(b) - age(a))
+        .slice(0, 40);
+      if (fileCands.length) log("info", "programação", `Procurando o arquivo da programação de ${fileCands.length} congressos (PDF, imagem, planilha, documento ou página)`);
+      let wb = 8;
+      await pool(fileCands, 3, async (c) => {
+        if (Date.now() > deadline - 20_000) return;
+        const set = known.get(c.id!) || new Set<string>();
+        const cc = { ...c, id: c.id!, ticket_url: (shared.get(c.ticket_url || "") || 0) > 1 ? null : c.ticket_url };
+        const r = await archiveProgram(cc as any, area, set, (days) => staleProgram(days, c.start_date, c.end_date), { wayback: () => wb-- > 0 }).catch(() => ({ saved: 0 } as any));
+        c.raw = { ...(c.raw || {}), files_checked_at: new Date().toISOString() };
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, raw: c.raw } });
+        if (r.saved) { S.programs_found++; log("success", "programação", `Programação guardada na pasta: ${c.name} · ${r.saved} arquivo(s) · ${r.where}`, { congress_id: c.id }); }
+      });
+    }
 
     // ---------- Patrocinadores ----------
     const spCands = pool_

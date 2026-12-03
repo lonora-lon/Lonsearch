@@ -3,19 +3,17 @@ import type React from "react";
 import { useEffect, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
-import { Icon, isActive } from "./ui";
-import Overview from "./pages/Overview";
-import CalendarPage from "./pages/Calendar";
-import Congresses from "./pages/Congresses";
-import People from "./pages/People";
-import Insights from "./pages/Insights";
+import { Icon } from "./ui";
+import CongressList from "./pages/CongressList";
+import ProgramFolder from "./pages/ProgramFolder";
 import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
-import Sponsors from "./pages/Sponsors";
 
-export type Page = "visao" | "calendario" | "congressos" | "palestrantes" | "patrocinadores" | "indicadores" | "radar" | "buscas" | "fontes";
-export type Nav = { go: (p: Page, sel?: string) => void; sel?: string };
+export type Page = "congressos" | "programacoes" | "radar" | "buscas" | "fontes";
+const PAGES: Page[] = ["congressos", "programacoes", "radar", "buscas", "fontes"];
+const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
+export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
 export async function triggerRun(area: Area = "vascular") {
   const r = await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ area }) });
@@ -25,13 +23,13 @@ export async function triggerRun(area: Area = "vascular") {
 const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia"];
 function parseHash(): { area?: Area; page: Page; sel?: string } {
   const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  if (!parts.length) return { page: "visao" };
-  if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: (parts[1] as Page) || "visao", sel: parts[2] ? decodeURIComponent(parts[2]) : undefined };
-  return { area: "vascular", page: parts[0] as Page, sel: parts[1] ? decodeURIComponent(parts[1]) : undefined };
+  if (!parts.length) return { page: "congressos" };
+  if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: asPage(parts[1]), sel: parts[2] ? decodeURIComponent(parts[2]) : undefined };
+  return { area: "vascular", page: asPage(parts[0]), sel: parts[1] ? decodeURIComponent(parts[1]) : undefined };
 }
 
 export default function App() {
-  const [route, setRoute] = useState<{ area?: Area; page: Page; sel?: string }>({ page: "visao" });
+  const [route, setRoute] = useState<{ area?: Area; page: Page; sel?: string }>({ page: "congressos" });
   const [booted, setBooted] = useState(false);
   useEffect(() => {
     const read = () => setRoute(parseHash());
@@ -46,24 +44,22 @@ export default function App() {
 
 function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) {
   const ls = useLS(area);
-  const go = useCallback((p: Page, s?: string) => {
+  const go = useCallback((p: string, s?: string) => {
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
   }, [area]);
   const nav: Nav = { go, sel };
 
-  const active = ls.congresses.filter(isActive).length;
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
+  const live = ls.congresses.filter((c) => c.status !== "descartado");
+  const withFiles = live.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
-    { p: "visao", l: "Visão geral", i: Icon.home, group: "Painel" },
-    { p: "calendario", l: "Calendário", i: Icon.cal, group: "Painel" },
-    { p: "congressos", l: "Congressos", i: Icon.list, n: active, group: "Painel" },
-    { p: "palestrantes", l: "Palestrantes", i: Icon.people, n: ls.people.filter((x) => x.appearance_count > 0).length, group: "Painel" },
-    { p: "patrocinadores", l: "Patrocinadores", i: Icon.src, n: ls.sponsors.filter((x) => x.congress_count > 0).length || undefined, group: "Painel" },
-    { p: "indicadores", l: "Indicadores", i: Icon.chart, group: "Painel" },
+    { p: "congressos", l: "Congressos", i: Icon.list, n: live.length, group: "Painel" },
+    { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
     { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
     { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
     { p: "fontes", l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
   ];
+
   const last = ls.runs.find((r) => r.status !== "running");
 
   return (
@@ -100,12 +96,8 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
         <main className="main">
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
-          ) : page === "visao" ? <Overview ls={ls} nav={nav} />
-            : page === "calendario" ? <CalendarPage ls={ls} nav={nav} />
-            : page === "congressos" ? <Congresses ls={ls} nav={nav} />
-            : page === "palestrantes" ? <People ls={ls} nav={nav} />
-            : page === "patrocinadores" ? <Sponsors ls={ls} nav={nav} />
-            : page === "indicadores" ? <Insights ls={ls} nav={nav} />
+          ) : page === "congressos" ? <CongressList ls={ls} nav={nav} />
+            : page === "programacoes" ? <ProgramFolder ls={ls} nav={nav} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />
             : page === "buscas" ? <Runs ls={ls} nav={nav} />
             : <Sources ls={ls} nav={nav} />}

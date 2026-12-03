@@ -201,7 +201,7 @@ export function programLinks(html: string, base: string): string[] {
   return scored.sort((a, b) => b.s - a.s).map((x) => x.href).filter((h) => (seen.has(h) ? false : (seen.add(h), true))).slice(0, 4);
 }
 
-async function pdfLines(buf: ArrayBuffer): Promise<string[]> {
+export async function pdfLines(buf: ArrayBuffer): Promise<string[]> {
   const { extractText, getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(new Uint8Array(buf));
   const { text } = await extractText(pdf, { mergePages: false });
