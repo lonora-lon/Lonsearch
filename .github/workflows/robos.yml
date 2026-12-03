@@ -16,12 +16,12 @@ permissions:
   contents: read
   id-token: write
 
-concurrency:
-  group: robos-lonsearch
-  cancel-in-progress: false
-
 jobs:
   robos:
+    # fila no nível do job: execuções puladas não ocupam nem cancelam a fila
+    concurrency:
+      group: robos-lonsearch
+      cancel-in-progress: false
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]') || contains(github.event.head_commit.message, '[investigar]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -58,7 +58,7 @@ jobs:
 
       - name: Navegador (Chromium)
         if: github.event_name != 'push' || contains(env.MSG, '[navegador]')
-        run: npx playwright install --with-deps chromium
+        run: npx playwright-core install --with-deps chromium
 
       - name: Robô de navegador
         if: github.event_name != 'push' || contains(env.MSG, '[navegador]')

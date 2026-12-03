@@ -47,6 +47,22 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
 - Testadas e descartadas: Even3 e Doity (resultados só no navegador), SOCESP/SBHCI (403), sites estaduais da SBC e seccionais da SBU (fora do ar ou sem agenda legível daqui). SOCERGS/SOBRAC/SBU-DF têm agenda fraca (datas erradas).
 - Ideia futura: anais em PDF das revistas da SBC (ijcscardiol.org / abccardiol.org, WP media API) para histórico de congressos estaduais de cardiologia.
 
+## Painel simplificado + pasta de programações (dez/2026)
+- Menu por área: **Congressos · Programações · Radar · Buscas e logs · Fontes** (as telas antigas continuam no código, fora do menu; restauração: branch `restauracao-v1-painel-completo`).
+- Congressos: uma linha por edição (data, nome, local, fonte com link via `raw.origins`, botão azul de download). Filtros passados/acontecendo/futuros, ano e busca.
+- Programações: arquivo ORIGINAL (PDF, imagem, planilha, documento, página, JSON) no bucket público `ls-programas`, ficha em `ls_program_files` (nota, tipo, completude, método, status aprovado/revisar, gerado). Aba "Não encontradas" mostra a última investigação (`ls_investigations`).
+- Visual "soft" (ref. do Thiago): fundo com luz difusa, vidro fosco, sem linhas/bordas, cartões soltos, pílulas, fonte Outfit.
+
+## Motor de investigação v2 (`lib/crawler/hunt/`) — sem IA
+- `net.ts`: só endereços públicos (anti-SSRF), robots.txt, ritmo por site, teto de tamanho, ETag/Last-Modified, tipo real pelo conteúdo, Drive/Docs/Dropbox → download direto.
+- `classify.ts`: identidade da edição (siglas, nº da edição, ano), **nota 0–100** (+nome 25, +ano 20, +horários 15, +termo de programação 15, +sessões 10, +salas 5, +papéis 5, +oficial 5; −comercial 40, −regulamento 40, −certificado 50; outra edição = eliminado), tipo e completude, prioridade de links.
+- `investigate.ts`: fila central com prioridade por evidência → fontes diretas e mapa do site → **Internet Archive CDX** → **Common Crawl** (trecho do WARC) → **busca web Brave + RRF** (só com chave em `ls_private.k='brave_key'`) → pistas descobertas. ≥70 aprovado, 45–69 "a conferir", <45 descartado com motivo. Páginas que montam a programação no navegador e revistas digitais vão para o robô de navegador (`stats.navegador`). Outros congressos achados no caminho → cadastro pelos filtros normais.
+- `run.ts`: estágio de investigação na busca diária + cron `modo=programas` (13:00/13:20/13:40 UTC) só de programações. Sentinela agora testa edições +1/+2 (vivas) e −1…−4 (Internet Archive). Agendas (`config.agenda`/`cards`) relidas em versões antigas do Internet Archive (`config.history_done`).
+- **GitHub Actions** (`.github/workflows/robos.yml`): credencial por **OIDC do GitHub** trocada no gateway (`oidc_ticket`, só repo lonora-lon/lonsearch na main) — nenhum segredo no repositório. Commit com `[bench v1]`, `[bench v2]`, `[investigar]` ou `[navegador]` dispara; navegador roda todo dia 07:30 BRT.
+- `worker/browser-robot.ts` (Playwright/Chromium, independente da infraestrutura): clica em dias/abas, captura JSON e PDFs da rede, monta flipbook em PDF, imprime página de programação em PDF (`generated=true`). Não contorna CAPTCHA/Cloudflare.
+- **Base de teste**: `bench/congressos.json` (40 edições, 5 níveis) · `scripts/bench.ts v1|v2` grava em `ls_bench`.
+- Gateway: código versionado em `supabase/functions/ls-gateway/index.ts` (publicar com o conector do Supabase).
+
 ## Tabelas
 `ls_sources` (fontes) · `ls_runs` (buscas) · `ls_logs` (logs ao vivo) · `ls_congresses` · `ls_programs` (itens da programação em jsonb) · `ls_people` (palestrantes) · `ls_appearances` (participações) · `ls_signals` (radar) · `ls_private` (segredos, sem acesso público).
 `ls_congresses.raw` guarda `verify` (checklist da verificação), `name_rank`, `program_hash`.

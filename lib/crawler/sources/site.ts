@@ -1,3 +1,5 @@
+import { waybackSnapshots } from "../hunt/archive";
+import { gw1 } from "../../gateway";
 import { get } from "../http";
 import type { Adapter, Candidate } from "../types";
 import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE, vascularScore } from "../text";
@@ -78,14 +80,17 @@ export const site: Adapter = async (src, log) => {
         a.items.push(...more.items);
       }
     }
-    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021`);
-    return { candidates: a.items.map(expandName), signals: [] };
+    const hist = await agendaHistory(src, (u) => reader(u, meta), log);
+    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021${hist.length ? ` + ${hist.length} de versões antigas da agenda` : ""}`);
+    return { candidates: [...a.items, ...hist].map(expandName), signals: [] };
   }
   if (src.config?.agenda) {
-    const a = await readAgenda(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });
+    const meta = { name: src.name, id: src.id, trusted: src.config?.trusted };
+    const a = await readAgenda(src.url!, meta);
     if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
-    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021`);
-    return { candidates: a.items, signals: [] };
+    const hist = await agendaHistory(src, (u) => readAgenda(u, meta), log);
+    log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021${hist.length ? ` + ${hist.length} de versões antigas da agenda` : ""}`);
+    return { candidates: [...a.items, ...hist], signals: [] };
   }
   const s = await readOfficialSite(src.url!, src.config?.name);
   if (!s.ok) throw new Error(`site fora do ar (${s.error})`);
@@ -99,3 +104,29 @@ export const site: Adapter = async (src, log) => {
   log("info", "coleta", `${src.name} · ${c.name}${c.start_date ? ` · ${c.start_date}` : ""}`);
   return { candidates: [c], signals: [] };
 };
+
+/**
+ * Agenda no tempo: relê versões antigas da mesma página de agenda guardadas no Internet Archive
+ * (uma por mês desde 2021), com o mesmo leitor. Recupera congressos que já saíram da agenda atual.
+ * Incremental: até 4 versões novas por busca, lembrando as já lidas em config.history_done.
+ */
+async function agendaHistory(src: any, reader: (url: string) => Promise<{ ok: boolean; items: Candidate[] }>, log: any): Promise<Candidate[]> {
+  if (!src.url || src.config?.history === false || !src.id) return [];
+  try {
+    const caps = await waybackSnapshots(src.url, new Date("2021-01-01"), new Date(), 120);
+    const done = new Set<string>(src.config?.history_done || []);
+    const todo = caps.filter((c) => !done.has(c.ts.slice(0, 6)));
+    if (!todo.length) return [];
+    const step = Math.max(1, Math.floor(todo.length / 4));
+    const pick = todo.filter((_, i) => i % step === 0).slice(0, 4);
+    const out: Candidate[] = [];
+    for (const cap of pick) {
+      const r = await reader(cap.raw).catch(() => ({ ok: false, items: [] as Candidate[] }));
+      if (r.ok) out.push(...r.items.map((it) => ({ ...it, raw: { ...(it.raw || {}), archived: cap.ts } })));
+      done.add(cap.ts.slice(0, 6));
+    }
+    await gw1({ action: "update", table: "ls_sources", payload: { id: src.id, config: { ...(src.config || {}), history_done: [...done].sort() } } }).catch(() => {});
+    log("info", "coleta", `${src.name} · Internet Archive: ${pick.length} versões antigas da agenda lidas (${pick.map((c) => c.ts.slice(0, 4) + "/" + c.ts.slice(4, 6)).join(", ")}) · ${caps.length - done.size} ainda por ler`);
+    return out;
+  } catch { return []; }
+}

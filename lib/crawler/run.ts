@@ -6,6 +6,7 @@ import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
 import { sympla } from "./sources/sympla";
 import { investigate, persistInvestigation } from "./hunt/investigate";
+import { waybackSnapshots } from "./hunt/archive";
 import { direve } from "./sources/direve";
 import { tribe } from "./sources/tribe";
 import { eventbrite } from "./sources/eventbrite";
@@ -380,7 +381,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       const ts = Date.now();
       const hosts = new Set(pool_.map((p) => hostOf(p.official_url)).filter(Boolean));
       const targets = Array.from(new Set(pool_.map((p) => hostOf(p.official_url)).filter((h) => /20\d\d/.test(h))))
-        .map((h) => { const y = Number(h.match(/20\d\d/)![0]); return { from: h, to: h.replace(String(y), String(y + 1)), y: y + 1 }; })
+        .flatMap((h) => { const y = Number(h.match(/20\d\d/)![0]); return [1, 2].map((k) => ({ from: h, to: h.replace(String(y), String(y + k)), y: y + k })); })
         .filter((t) => !hosts.has(t.to) && !signalKeys.has((area === "vascular" ? "" : area + ":") + "d-" + t.to));
       log("info", "sentinela", `Sentinela · testando ${targets.length} domínios de próximas edições`, undefined);
       let hits = 0;
@@ -393,6 +394,24 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
           log("success", "sentinela", `Site da próxima edição detectado: ${t.to} (a partir de ${t.from})`, undefined, sentinel.id);
         }
       });
+      // edições anteriores pelo padrão do domínio (cbev2027 → cbev2025, cbev2023…): procura a cópia guardada no Internet Archive
+      const pastT = Array.from(new Set(pool_.map((p) => hostOf(p.official_url)).filter((h) => /20\d\d/.test(h))))
+        .flatMap((h) => { const y = Number(h.match(/20\d\d/)![0]); return [1, 2, 3, 4].map((k) => ({ from: h, to: h.replace(String(y), String(y - k)), y: y - k })); })
+        .filter((t) => t.y >= 2021 && !hosts.has(t.to) && !signalKeys.has((area === "vascular" ? "" : area + ":") + "d-" + t.to))
+        .slice(0, 12);
+      if (pastT.length && Date.now() < deadline - 90_000) {
+        const found: Candidate[] = [];
+        await pool(pastT, 3, async (t) => {
+          const caps = await waybackSnapshots(`${t.to}/`, new Date(`${t.y - 1}-01-01`), new Date(`${t.y}-12-31`), 4).catch(() => []);
+          if (!caps.length) return;
+          const s2 = await readOfficialSite(caps[caps.length - 1].raw).catch(() => ({ ok: false } as any));
+          if (s2.ok && s2.start_date?.startsWith(String(t.y)) && s2.name) {
+            found.push({ ...(s2 as any), official_url: `https://${t.to}/`, ticket_url: caps[caps.length - 1].raw, trusted: false, sourceName: "Edições vizinhas (Internet Archive)", sourceId: sentinel.id, raw: { platform: "site", archived: caps[caps.length - 1].ts } });
+            await gw1({ action: "upsert", table: "ls_signals", onConflict: "key", payload: { area, key: (area === "vascular" ? "" : area + ":") + "d-" + t.to, kind: "dominio", title: `Edição anterior encontrada no Internet Archive: ${t.to}`, url: caps[caps.length - 1].raw, publisher: t.to, detected_name: cleanName(s2.name).slice(0, 140), last_seen_at: new Date().toISOString() } }).catch(() => {});
+          }
+        });
+        if (found.length) { log("success", "sentinela", `Edições anteriores recuperadas pelo padrão do domínio: ${found.map((f) => f.name).join(", ")}`, undefined, sentinel.id); await ingest(found, "Edições vizinhas"); }
+      }
       S.signals += hits;
       perSource.set(sentinel.id, { found: hits, ms: Date.now() - ts, status: "ok" });
       S.sources_ok++;
