@@ -138,3 +138,60 @@ export async function readHeadingCards(url: string, src: { name: string; id: str
   }
   return { ok: true, items: out };
 }
+
+const MES_UP: Record<string, string> = { JAN: "01", FEV: "02", MAR: "03", ABR: "04", MAI: "05", JUN: "06", JUL: "07", AGO: "08", SET: "09", OUT: "10", NOV: "11", DEZ: "12" };
+/** Calendário editorial por especialidade (ex.: usebip "Calendário de Congressos Médicos AAAA"): blocos "UF Especialidade / 4–7 SET / Nome / … / Local (UF)". */
+export async function readSpecialtyCalendar(url: string, src: { name: string; id: string }): Promise<{ ok: boolean; error?: string; items: Candidate[] }> {
+  const r = await get(url, { timeout: 30000 });
+  if (!r.ok) return { ok: false, error: r.status ? `HTTP ${r.status}` : r.text, items: [] };
+  const year = (url.match(/(20\d\d)(?!.*20\d\d)/) || [])[1];
+  if (!year) return { ok: false, error: "sem ano na URL", items: [] };
+  const text = decode(r.text.replace(/<\/?[a-z][^>\n]*>/gi, "\n")).replace(/\r/g, "");
+  const L = text.split("\n").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const out: Candidate[] = [];
+  const DR = /^(\d{1,2})(?:\s*([A-Z]{3}))?\s*(?:[–-]\s*(\d{1,2}))?\s+([A-Z]{3})$/;
+  const MES_LO: Record<string, string> = Object.fromEntries(Object.entries(MES_UP).map(([k, v]) => [k.toLowerCase(), v]));
+  const seen = new Set<string>();
+  const push = (c: Candidate) => { const k = c.name.toLowerCase() + c.start_date; if (!seen.has(k)) { seen.add(k); out.push(c); } };
+  // Formato "Especialidade 21–23 out · Cidade (UF)" + nome na linha seguinte
+  const D2 = /^(.{3,60}?) (\d{1,2})(?:\s*([a-z]{3}))?\s*(?:[–-]\s*(\d{1,2}))?\s+([a-z]{3})\s*·\s*(.+)$/i;
+  for (let i = 0; i < L.length - 1; i++) {
+    const m = L[i].match(D2);
+    if (!m || !MES_LO[m[5].toLowerCase()]) continue;
+    const name = L[i + 1].replace(/\s+(Novo|Acompanhar)$/i, "");
+    if (!/[a-zà-ú]{3}/i.test(name) || name.length > 220) continue;
+    const me = MES_LO[m[5].toLowerCase()], ms = m[3] ? MES_LO[m[3].toLowerCase()] || me : me;
+    const start = `${year}-${ms}-${m[2].padStart(2, "0")}`, end = `${year}-${me}-${(m[4] || m[2]).padStart(2, "0")}`;
+    if (start < HISTORY_FROM) continue;
+    const pm = m[6].match(/^(.*?)\s*\(([A-Z]{2})\)\s*$/);
+    push({
+      name: cleanName(name), start_date: start, end_date: end < start ? start : end,
+      city: pm && !/confirmar/i.test(pm[1]) ? pm[1].split(/[–-]/).pop()!.trim() : null, state: pm ? pm[2] : null, country: "Brasil",
+      ticket_url: url, description: `Especialidade: ${m[1]}`,
+      structured: true, trusted: false, sourceName: src.name, sourceId: src.id, raw: { platform: "calendario", specialty: m[1] },
+    });
+  }
+  for (let i = 1; i < L.length - 3; i++) {
+    const m = L[i].match(DR);
+    if (!m || !MES_UP[m[4]]) continue;
+    const head = L[i - 1].match(/^([A-Z]{2}) (.{3,60})$/);
+    if (!head) continue;
+    const name = L[i + 1];
+    if (!/[a-zà-ú]{3}/i.test(name) || name.length > 220) continue;
+    const spec = head[2];
+    const placeLine = L.slice(i + 2, i + 5).find((x) => /\([A-Z]{2}\)\s*$/.test(x)) || "";
+    const me = MES_UP[m[4]], ms = m[2] ? MES_UP[m[2]] || me : me;
+    const start = `${year}-${ms}-${m[1].padStart(2, "0")}`;
+    const end = `${year}-${me}-${(m[3] || m[1]).padStart(2, "0")}`;
+    if (start < HISTORY_FROM) continue;
+    const cityM = placeLine.match(/(?:,\s*)?([^,]+?)\s*\(([A-Z]{2})\)\s*$/);
+    const venue = placeLine.includes(",") ? placeLine.split(",").slice(0, -1).join(",").trim() : null;
+    push({
+      name: cleanName(name), start_date: start, end_date: end < start ? start : end,
+      city: cityM ? cityM[1].trim() : null, state: head[1], country: "Brasil", venue,
+      ticket_url: url, description: `Especialidade: ${spec}`,
+      structured: true, trusted: false, sourceName: src.name, sourceId: src.id, raw: { platform: "calendario", specialty: spec },
+    });
+  }
+  return { ok: true, items: out };
+}

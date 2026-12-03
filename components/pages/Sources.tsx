@@ -6,7 +6,8 @@ import type { Nav } from "../App";
 import { ago, Icon } from "../ui";
 
 const LAYERS: { k: string; l: string; d: string }[] = [
-  { k: "sociedade", l: "Agendas das sociedades", d: "Calendários oficiais estruturados (SBACV e regionais)" },
+  { k: "sociedade", l: "Agendas das sociedades", d: "Calendários oficiais das sociedades nacionais e regionais" },
+  { k: "agregador", l: "Diretórios e calendários", d: "DIREVE (BVS/OPAS) e calendários editoriais de congressos · histórico desde 2021" },
   { k: "plataforma", l: "Plataformas de inscrição", d: "Busca por termos na Sympla e similares" },
   { k: "oficial", l: "Sites oficiais", d: "Monitoramento direto de datas e programação" },
   { k: "noticias", l: "Notícias", d: "Google Notícias → Radar de pistas" },

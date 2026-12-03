@@ -145,7 +145,7 @@ export function setAreaProvider(f: () => AreaId) { areaProvider = f; }
 export function currentArea(): AreaId { return areaProvider() || "vascular"; }
 
 const URO: [RegExp, number][] = [
-  [/urolog/, 4], [/uro.?oncolog/, 4], [/endourolog/, 4], [/androlog/, 3], [/uroginecolog/, 3], [/prostat/, 3],
+  [/(?<!e)urolog/, 4], [/uro.?oncolog/, 4], [/endourolog/, 4], [/androlog/, 3], [/uroginecolog/, 3], [/prostat/, 3],
   [/litiase|nefrolit|calculo renal/, 3], [/incontinencia urinaria|bexiga|vesical/, 3], [/disfuncao eretil|sexualidade masculina/, 2],
   [/\bsbu\b|\bcbu\b|\bauaa?\b|\bcaua\b/, 4], [/\buro\b|uretr|ureter/, 2], [/transplante renal|\brim\b|\brenal\b/, 1], [/cirurgia robotica|robotica/, 1],
 ];
@@ -177,7 +177,7 @@ export function vascularScore(text: string): number {
   if (a === "urologia") {
     const t = norm(text);
     let s = scoreWith(text, URO, URO_NEG);
-    if (/nefrolog/.test(t) && /urolog/.test(t)) s += 2;
+    if (/nefrolog/.test(t) && /(?<!e)urolog/.test(t)) s += 2;
     return s;
   }
   if (a === "cardiologia") return scoreWith(text, CARDIO, CARDIO_NEG);
@@ -241,7 +241,7 @@ export function sizeOf(kind: string, scope: string, start?: string | null, end?:
 }
 
 export const CONGRESS_NAME_RE =
-  /((?:\b\d{1,3}\s*[ºª°o]?\s+|\b[IVXLC]{1,7}\s+)?(?:Congresso|Simp[óo]sio|Encontro|Jornada|F[óo]rum|Summit|Meeting|Symposium|Congress)\b[^|–—\-:;,.!?"“”()]{4,120})/i;
+  /((?:\b\d{1,3}\s*[ºª°o]?\s+|\b[IVXLC]{1,7}\s+)?(?:Congresso|Simp[óo]sio|Encontro|Jornada|F[óo]rum|Summit|Meeting|Symposium|Congress)\b(?:[^|–—\-:;,.!?"“”()]|(?<=[A-Za-zÀ-ú])-(?=[A-Za-zÀ-ú])){4,120})/i;
 
 export function titleCase(s: string): string {
   if (s !== s.toUpperCase()) return s.trim();
@@ -264,6 +264,7 @@ export function cleanName(s: string): string {
     decode(s)
       .replace(/\s*[|·•]\s*(home|inicio|início|site oficial|official site|inscri[çc][õo]es.*)$/i, "")
       .replace(/\s+-\s+(home|inicio|início)$/i, "")
+      .replace(/\s+(em|neste|nesta|a partir de)\s+(janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b.*$/i, "")
       .replace(/\s+(acontece|acontecer[áa]|ser[áa] realizad[oa]|ocorre|ocorrer[áa]|come[çc]a|ter[áa]|re[úu]ne|abre|chega|est[áa] chegando)\b.*$/i, "")
       .replace(/\s{2,}/g, " ")
       .trim()
@@ -279,7 +280,7 @@ const ACRONYMS: Record<AreaId, [RegExp, string][]> = {
 };
 const AREA_WORD: Record<AreaId, [RegExp, string]> = {
   vascular: [/vascul|angiolog/i, "Vascular"],
-  urologia: [/urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
+  urologia: [/(?<!e)urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
   cardiologia: [/card[ií]|arritm|hemodin|hipertens|coronar|valv|ecocardio|\bdeic\b|\bsbhci\b|\bsobrac\b/i, "de Cardiologia"],
 };
 export function expandName<T extends { name: string; trusted?: boolean }>(c: T): T {

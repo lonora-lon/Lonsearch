@@ -5,6 +5,7 @@ import { readAll } from "../supa";
 import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
 import { sympla } from "./sources/sympla";
+import { direve } from "./sources/direve";
 import { tribe } from "./sources/tribe";
 import { eventbrite } from "./sources/eventbrite";
 import { site } from "./sources/site";
@@ -19,7 +20,7 @@ import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
 import { findRanges, HISTORY_FROM } from "./dates";
 
-const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss, brave };
+const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss, brave, direve };
 
 export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "Sympla", kind: "sympla", layer: "plataforma", query: "vascular, angiologia, endovascular, cirurgia vascular, flebologia, ecografia vascular, doppler vascular, aorta, pé diabético, linfedema, varizes, acesso vascular, angiorradiologia, trombose, radiologia intervencionista", config: {} },
@@ -37,6 +38,9 @@ export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "SBACV-RJ · eventos", kind: "site", layer: "sociedade", url: "https://sbacvrj.com.br/eventos", config: { agenda: true, trusted: true } },
   { name: "AMB · agenda de eventos médicos", kind: "site", layer: "sociedade", url: "https://amb.org.br", config: { wpEvents: "evento", trusted: false } },
   { name: "SOBRICE · eventos", kind: "site", layer: "sociedade", url: "https://sobrice.org.br/eventos/", config: { agenda: true, trusted: false } },
+  { name: "Calendário de congressos médicos (bip)", kind: "site", layer: "agregador", url: "https://www.usebip.com/blogs/bip-insights/calendario-de-congressos-medicos-2027", config: { calendar: "https://www.usebip.com/blogs/bip-insights/calendario-de-congressos-medicos-{y}" } },
+  { name: "DIREVE · diretório de eventos em saúde (BVS)", kind: "direve", layer: "agregador", query: "angiologia, cirurgia vascular, endovascular, flebologia, ecografia vascular, linfologia", config: {} },
+  { name: "Google Notícias · regionais", kind: "rss", layer: "noticias", query: "encontro mineiro de angiologia, encontro pernambucano de angiologia, encontro de angiologia rio de janeiro, encontro paranaense de angiologia, congresso norte nordeste de angiologia, encontro sul brasileiro de angiologia, simpósio cirurgia vascular interior, simpósio de flebologia, congresso de linfologia, congresso de ecografia vascular, encontro goiano de angiologia, encontro catarinense de angiologia, jornada gaúcha de cirurgia vascular, simpósio de cirurgia endovascular, congresso brasileiro de angiologia e cirurgia vascular", config: { days: 2250 } },
   { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso cirurgia vascular, congresso angiologia, simpósio endovascular, encontro cirurgia vascular, congresso vascular 2027, jornada angiologia, simpósio cirurgia vascular, congresso endovascular", config: { days: 2250 } },
   { name: "Busca web (Brave)", kind: "brave", layer: "web", query: "congresso cirurgia vascular 2027, simpósio endovascular 2027, encontro angiologia 2027", enabled: false, config: {} },
   { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
@@ -130,6 +134,19 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
   try {
     // ---------- Fontes ----------
     let sources = await readAll<Source>("ls_sources", "*", (q) => q.eq("area", area));
+    if (sources.length) {
+      // Fontes novas do catálogo padrão entram sozinhas (não reativa as que foram desligadas no painel)
+      const defs = area === "vascular" ? DEFAULT_SOURCES : AREA_SOURCES[area];
+      const have = new Set(sources.map((s) => s.name));
+      const missing = defs.filter((d) => d.name && !have.has(d.name));
+      if (missing.length) {
+        const res = await gw(missing.map((s) => ({ action: "insert", table: "ls_sources", payload: { ...s, area } } as Op)));
+        const okN = missing.filter((_, i) => !res[i]?.error);
+        if (okN.length) log("info", "início", `${okN.length} fontes novas instaladas: ${okN.map((m) => m.name).join(", ")}`);
+        missing.forEach((m, i) => { if (res[i]?.error) log("warn", "início", `Não foi possível instalar a fonte ${m.name}: ${res[i].error}`); });
+        sources = await readAll<Source>("ls_sources", "*", (q) => q.eq("area", area));
+      }
+    }
     if (!sources.length) {
       const defs = area === "vascular" ? DEFAULT_SOURCES : AREA_SOURCES[area];
       await gw(defs.map((s) => ({ action: "insert", table: "ls_sources", payload: { ...s, area } } as Op)));
@@ -194,11 +211,12 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
         const congressLike = /congress|simp[oó]sio|encontro|jornada|f[oó]rum|summit|meeting|symposium/i.test(name);
         if (/^(la[a-z]{2,4}\b|liga acad|mutir[aã]o|check ?up|pulse ia|campanha|a[cç][aã]o (social|solid)|dia (nacional|mundial)|caminhada|corrida)/i.test(name) || /\bliga acad[eê]mica\b|[–|-]\s*tema\s*:/i.test(name)) { rej(c.sourceName, "liga acadêmica / ação de saúde"); continue; }
+        if (/^\[?online\]?\b|fisioterap|enfermagem|nutricionist|t[eé]cnicos? em|farmac[eê]utic|odontolog|veterin/i.test(name)) { rej(c.sourceName, "não é congresso médico da área"); continue; }
         if (/^(departamento|reuni[aã]o|webinar|live|aula|sess[aã]o|pemc|clube de revista|grand round)\b/i.test(name)) { rej(c.sourceName, "reunião / sessão (não é congresso)"); continue; }
         if (!congressLike && (/^(sbacv|sobrice|sbacvsp|sociedade|associa[cç][aã]o|regional|diretoria|agenda|eventos?)\b/i.test(name) || name.length < 18)) { rej(c.sourceName, "nome genérico (não é congresso)"); continue; }
         if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
         const society = c.raw?.platform === "tribe" && c.trusted;
-        const okArea = society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
+        const okArea = c.raw?.specialty ? vascularScore(c.raw.specialty) >= 3 : society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
         if (!okArea) { rej(c.sourceName, "fora da área"); continue; }
         let state = c.state ? (c.state.length === 2 ? c.state.toUpperCase() : ufFromName(c.state)) : undefined;
         let city = c.city || undefined;

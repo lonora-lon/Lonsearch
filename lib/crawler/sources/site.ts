@@ -4,7 +4,7 @@ import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE,
 import { bestRange, toDate, yearIn, HISTORY_FROM } from "../dates";
 import { detectGeo } from "../geo";
 import { expandName } from "../text";
-import { readAgenda, readWpEvents, readCards, readHeadingCards } from "./agenda";
+import { readAgenda, readWpEvents, readCards, readHeadingCards, readSpecialtyCalendar } from "./agenda";
 
 /** Lê um site oficial de congresso e extrai nome, datas e local. */
 export async function readOfficialSite(url: string, fallbackName?: string): Promise<Partial<Candidate> & { ok: boolean; error?: string; html?: string; finalUrl?: string }> {
@@ -50,6 +50,19 @@ export const site: Adapter = async (src, log) => {
   if (src.config?.wpEvents) {
     const items = await readWpEvents(src.url!, src.config.wpEvents, { name: src.name, id: src.id });
     log("info", "coleta", `${src.name} · ${items.length} eventos desde 2021 (todas as especialidades, filtro da área a seguir)`);
+    return { candidates: items, signals: [] };
+  }
+  if (src.config?.calendar) {
+    // URL com {y}: lê do ano passado até o próximo (páginas que ainda não existem são ignoradas)
+    const y0 = new Date().getFullYear();
+    const items: any[] = [];
+    let ok = 0;
+    for (let y = Math.max(2021, y0 - 1); y <= y0 + 1; y++) {
+      const r = await readSpecialtyCalendar(String(src.config.calendar).replace("{y}", String(y)), { name: src.name, id: src.id });
+      if (r.ok) { ok++; items.push(...r.items); }
+    }
+    if (!ok) throw new Error("calendário fora do ar");
+    log("info", "coleta", `${src.name} · ${items.length} congressos de todas as especialidades (filtro da área a seguir)`);
     return { candidates: items, signals: [] };
   }
   if (src.config?.cards) {

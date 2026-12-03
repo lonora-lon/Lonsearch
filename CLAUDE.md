@@ -41,7 +41,11 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
 - Gateway `ls-gateway`: `start_run` e `cron_ticket` por área. `/api/run` recebe `{area}`; `/api/cron?area=`. Crons: vascular 06:00, urologia 06:20, cardiologia 06:40 (Brasília).
 - Painel: `#/` = tela inicial (`components/pages/Home.tsx`, 3 círculos girando com contagem); `#/<area>/<página>/<sel>`; `#/<página>` antigo = vascular. `useLS(area)` filtra tudo pela área; troca de área no menu lateral.
 - Rodar local: `npx tsx scripts/run-local.ts urologia|cardiologia`.
-- Fontes: Urologia → Sympla, SBU Nacional (congressos), SBU-RJ (tribe), AMB, Google Notícias, Sentinela. Cardiologia → Sympla, SBC (agenda nacional + regionais), SOCERJ (tribe), AMB, Google Notícias, Sentinela. SOCESP bloqueia robô (403). Sites da SBU e da SBC só listam edições futuras → histórico vem de notícias/Sympla/AMB.
+- Fontes: Urologia → Sympla, SBU Nacional (congressos), SBU-RJ (tribe), AMB, Google Notícias + "Notícias · regionais" (≈20 congressos/jornadas estaduais), calendário bip, DIREVE, Sentinela. Cardiologia → Sympla, SBC (agenda nacional + regionais), SOCERJ (tribe), AMB, Google Notícias + regionais (≈25 estaduais/departamentos), calendário bip, DIREVE, Sentinela. Vascular ganhou bip, DIREVE e Notícias · regionais.
+- **Agregadores (camada `agregador`)**: `direve` (BVS/OPAS, `sources/direve.ts`, diretório de eventos com datas e histórico, paginado, 403 se muitas buscas seguidas → espera e tenta de novo) e calendário editorial **usebip** (`readSpecialtyCalendar`, `config.calendar` com `{y}`; filtra pela ESPECIALIDADE declarada, não pelo nome).
+- Fontes novas do catálogo (`DEFAULT_SOURCES`/`AREA_SOURCES`) são instaladas sozinhas na próxima busca (por nome); as desligadas no painel não voltam.
+- Testadas e descartadas: Even3 e Doity (resultados só no navegador), SOCESP/SBHCI (403), sites estaduais da SBC e seccionais da SBU (fora do ar ou sem agenda legível daqui). SOCERGS/SOBRAC/SBU-DF têm agenda fraca (datas erradas).
+- Ideia futura: anais em PDF das revistas da SBC (ijcscardiol.org / abccardiol.org, WP media API) para histórico de congressos estaduais de cardiologia.
 
 ## Tabelas
 `ls_sources` (fontes) · `ls_runs` (buscas) · `ls_logs` (logs ao vivo) · `ls_congresses` · `ls_programs` (itens da programação em jsonb) · `ls_people` (palestrantes) · `ls_appearances` (participações) · `ls_signals` (radar) · `ls_private` (segredos, sem acesso público).
