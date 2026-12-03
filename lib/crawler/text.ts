@@ -172,6 +172,7 @@ const ONCO: [RegExp, number][] = [
 const ONCO_NEG: [RegExp, number][] = [
   [/veterin|pequenos animais/, -8], [/odontolog|fonoaudiolog|estetica|harmonizacao/, -5], [/enfermagem|tecnico em|farmaceutic/, -3],
   [/campanha|outubro rosa|novembro azul|corrida|caminhada/, -4], [/psico.?oncolog/, -2],
+  [/farmacia|fononcolog|capacitacao|webconferencia|desconto|associado|programa de educ|educacao continuada/, -6],
 ];
 function scoreWith(text: string, pos: [RegExp, number][], neg: [RegExp, number][]): number {
   const t = norm(text);
