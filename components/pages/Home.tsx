@@ -7,8 +7,9 @@ export const AREA_META: Record<Area, { label: string; color: string; sub: string
   vascular: { label: "Vascular", color: "#E5484D", sub: "Cirurgia vascular, angiologia e endovascular", c1: "#ff8a8f", c2: "#c2272d" },
   urologia: { label: "Urologia", color: "#2F7CF6", sub: "Urologia, uro-oncologia, endourologia e andrologia", c1: "#7fb2ff", c2: "#1b5fd1" },
   cardiologia: { label: "Cardiologia", color: "#8B5CF6", sub: "Cardiologia clínica, intervenção e arritmia", c1: "#bba0ff", c2: "#6a3fe0" },
+  oncologia: { label: "Oncologia", color: "#12A594", sub: "Oncologia clínica, radioterapia, cirurgia oncológica e mastologia", c1: "#6fe0cf", c2: "#0b7f71" },
 };
-const ORDER: Area[] = ["vascular", "urologia", "cardiologia"];
+const ORDER: Area[] = ["vascular", "urologia", "cardiologia", "oncologia"];
 type Stat = { next: number; total: number; running: boolean; nextName?: string; nextDate?: string };
 
 export default function Home() {
@@ -39,7 +40,7 @@ export default function Home() {
       <div className="home-head">
         <div className="brand" style={{ justifyContent: "center" }}><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
         <h1>Radar de congressos médicos no Brasil</h1>
-        <p>Três motores independentes. Escolha a área.</p>
+        <p>Quatro motores independentes. Escolha a área.</p>
       </div>
       <div className="home-orbs">
         {ORDER.map((a, i) => {

@@ -36,6 +36,10 @@ export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "SBACV-MG · site", kind: "site", layer: "sociedade", url: "https://www.sbacvmg.com.br/", config: { agenda: true, trusted: true } },
   { name: "SBACV-GO · site", kind: "site", layer: "sociedade", url: "https://www.sbacv-go.com.br/", config: { agenda: true, trusted: true } },
   { name: "SBACV-SC · site", kind: "site", layer: "sociedade", url: "https://www.sbacvsc.com.br/", config: { agenda: true, trusted: true } },
+  { name: "SBACV-BA · site", kind: "site", layer: "sociedade", url: "https://sbacvba.com.br/", config: { agenda: true, trusted: true } },
+  { name: "Levita · agenda de congressos (vascular)", kind: "site", layer: "agregador", url: "https://www.levitatur.com.br/congressos-e-eventos/vascular", config: { agenda: true, trusted: false } },
+  { name: "Levita · agenda de congressos (endovascular)", kind: "site", layer: "agregador", url: "https://www.levitatur.com.br/congressos-e-eventos/endovascular", config: { agenda: true, trusted: false } },
+  { name: "ABM Educação Permanente (BA) · agenda", kind: "site", layer: "agregador", url: "https://www.abmeducacaopermanente.org.br/eventos/", config: { agenda: true, trusted: false } },
   { name: "SBACV-SP · eventos", kind: "site", layer: "sociedade", url: "https://sbacvsp.com.br/eventos", config: { agenda: true, trusted: true } },
   { name: "SBACV-RJ · eventos", kind: "site", layer: "sociedade", url: "https://sbacvrj.com.br/eventos", config: { agenda: true, trusted: true } },
   { name: "AMB · agenda de eventos médicos", kind: "site", layer: "sociedade", url: "https://amb.org.br", config: { wpEvents: "evento", trusted: false } },
@@ -419,7 +423,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
 
     // ---------- Programação científica ----------
     const progCands = pool_
-      .filter((p) => p.id && (p.official_url || p.ticket_url) && p.status !== "descartado")
+      .filter((p) => p.id && (p.official_url || p.ticket_url) && p.status !== "descartado" && !p.raw?.manual_program)
       .filter((p) => (p.end_date || p.start_date) >= td || !p.program_checked_at || (p.program_status !== "encontrada" && Date.now() - Date.parse(p.program_checked_at) > 7 * 86400000))
       .filter((p) => {
         const age = p.program_checked_at ? (Date.now() - Date.parse(p.program_checked_at)) / 86400000 : 999;

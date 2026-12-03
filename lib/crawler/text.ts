@@ -139,7 +139,7 @@ const NEG: [RegExp, number][] = [
 ];
 
 // ---------- Áreas: cada motor tem seu próprio dicionário ----------
-export type AreaId = "vascular" | "urologia" | "cardiologia";
+export type AreaId = "vascular" | "urologia" | "cardiologia" | "oncologia";
 let areaProvider: () => AreaId = () => "vascular";
 export function setAreaProvider(f: () => AreaId) { areaProvider = f; }
 export function currentArea(): AreaId { return areaProvider() || "vascular"; }
@@ -163,6 +163,16 @@ const CARDIO_NEG: [RegExp, number][] = [
   [/veterin|pequenos animais/, -8], [/odontolog|fonoaudiolog|estetica|harmonizacao/, -5], [/enfermagem|tecnico em/, -3],
   [/angiolog|cirurgia vascular|flebolog|linfolog|\bsbacv\b/, -5],
 ];
+const ONCO: [RegExp, number][] = [
+  [/oncolog/, 4], [/cancerolog/, 4], [/\bcancer|\bcancro/, 3], [/radioterap|radio.?oncolog|radiocirurgia/, 4], [/hemato.?oncolog|onco.?hematolog/, 4],
+  [/mastolog|neoplasias? (da|das) mama/, 3], [/cirurgia oncolog/, 4], [/quimioterap|imunoterap|terapia alvo/, 2], [/tumor|tumores|neoplas|carcinoma|sarcoma|melanoma/, 2],
+  [/leucem|linfoma|mieloma|transplante de medula|terapia celular/, 2], [/hematolog/, 2], [/uro.?oncolog/, 2], [/oncobiolog|oncogenetic/, 3],
+  [/\bsboc\b|\bsbco\b|\bsbrt\b|sobope|\bsbm\b|gbecam|lacog|concan|\binca\b|\bicesp\b|\babhh\b|\bgraacc\b|oncoclinicas|oncologia d.?or|\bsbtmo\b/, 4],
+];
+const ONCO_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais/, -8], [/odontolog|fonoaudiolog|estetica|harmonizacao/, -5], [/enfermagem|tecnico em|farmaceutic/, -3],
+  [/campanha|outubro rosa|novembro azul|corrida|caminhada/, -4], [/psico.?oncolog/, -2],
+];
 function scoreWith(text: string, pos: [RegExp, number][], neg: [RegExp, number][]): number {
   const t = norm(text);
   let s = 0;
@@ -181,6 +191,7 @@ export function vascularScore(text: string): number {
     return s;
   }
   if (a === "cardiologia") return scoreWith(text, CARDIO, CARDIO_NEG);
+  if (a === "oncologia") return scoreWith(text, ONCO, ONCO_NEG);
   return scoreVascular(text);
 }
 
@@ -276,11 +287,13 @@ export function cleanName(s: string): string {
 const ACRONYMS: Record<AreaId, [RegExp, string][]> = {
   vascular: [],
   urologia: [[/^cbu\b/i, "Congresso Brasileiro de Urologia"], [/^uro[- ]?onco\b/i, "Congresso Internacional de Uro-Oncologia"], [/^jpu\b/i, "Jornada Paulista de Urologia"]],
+  oncologia: [[/^sboc\b/i, "Congresso Brasileiro de Oncologia Clínica"], [/^sbrt\b/i, "Congresso da Sociedade Brasileira de Radioterapia"], [/^sbco\b/i, "Congresso Brasileiro de Cirurgia Oncológica"], [/^concan\b/i, "Congresso Brasileiro de Cancerologia"], [/^hemo\b/i, "Congresso Brasileiro de Hematologia, Hemoterapia e Terapia Celular"]],
   cardiologia: [[/^cbc\b/i, "Congresso Brasileiro de Cardiologia"], [/^socesp\b/i, "Congresso da SOCESP"], [/^socerj\b/i, "Congresso da SOCERJ"], [/^sbhci\b/i, "Congresso da SBHCI"], [/^sobrac\b/i, "Congresso da SOBRAC"]],
 };
 const AREA_WORD: Record<AreaId, [RegExp, string]> = {
   vascular: [/vascul|angiolog/i, "Vascular"],
   urologia: [/(?<!e)urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
+  oncologia: [/oncolog|c[aâ]ncer|cancerolog|radioterap|mastolog|hematolog|tumor|neoplas|\bsboc\b|\bsbco\b|\bsbrt\b/i, "de Oncologia"],
   cardiologia: [/card[ií]|arritm|hemodin|hipertens|coronar|valv|ecocardio|\bdeic\b|\bsbhci\b|\bsobrac\b/i, "de Cardiologia"],
 };
 export function expandName<T extends { name: string; trusted?: boolean }>(c: T): T {

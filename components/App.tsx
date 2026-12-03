@@ -6,12 +6,13 @@ import Home, { AREA_META } from "./pages/Home";
 import { Icon } from "./ui";
 import CongressList from "./pages/CongressList";
 import ProgramFolder from "./pages/ProgramFolder";
+import { ProgramGrid, TalksBase, Doctors } from "./pages/Talks";
 import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
-export type Page = "congressos" | "programacoes" | "radar" | "buscas" | "fontes";
-const PAGES: Page[] = ["congressos", "programacoes", "radar", "buscas", "fontes"];
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -20,7 +21,7 @@ export async function triggerRun(area: Area = "vascular") {
   return r.json();
 }
 
-const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia"];
+const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia"];
 function parseHash(): { area?: Area; page: Page; sel?: string } {
   const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) return { page: "congressos" };
@@ -55,6 +56,8 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     { p: "congressos", l: "Congressos", i: Icon.list, n: live.length, group: "Painel" },
     { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
+    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Painel" },
+    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Painel" },
     { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
     { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
     { p: "fontes", l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
@@ -89,7 +92,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
               <span className={`dot ${ls.running ? "run" : ls.connected ? "on" : ""}`} />
               {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
             </span>
-            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40" } as const)[area]}</small>
+            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00" } as const)[area]}</small>
             <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora</small>
           </div>
         </aside>
@@ -97,7 +100,9 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
           ) : page === "congressos" ? <CongressList ls={ls} nav={nav} />
-            : page === "programacoes" ? <ProgramFolder ls={ls} nav={nav} />
+            : page === "programacoes" ? (sel ? <ProgramGrid ls={ls} nav={nav} id={sel} /> : <ProgramFolder ls={ls} nav={nav} />)
+            : page === "palestras" ? <TalksBase ls={ls} nav={nav} />
+            : page === "medicos" ? <Doctors ls={ls} nav={nav} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />
             : page === "buscas" ? <Runs ls={ls} nav={nav} />
             : <Sources ls={ls} nav={nav} />}

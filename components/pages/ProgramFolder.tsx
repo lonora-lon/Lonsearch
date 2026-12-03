@@ -36,11 +36,14 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
   );
 }
 
-export default function ProgramFolder({ ls }: { ls: LS; nav: Nav }) {
+export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
   const [tab, setTab] = useState<"com" | "sem">("com");
   const all = ls.congresses.filter((c) => c.status !== "descartado");
-  const withFiles = all.filter((c) => (ls.filesBy.get(c.id) || []).length);
-  const without = all.filter((c) => !(ls.filesBy.get(c.id) || []).length);
+  const nTalks = new Map<string, number>();
+  for (const a of ls.apps) nTalks.set(a.congress_id, (nTalks.get(a.congress_id) || 0) + 1);
+  const has = (id: string) => (ls.filesBy.get(id) || []).length > 0 || (nTalks.get(id) || 0) > 0;
+  const withFiles = all.filter((c) => has(c.id));
+  const without = all.filter((c) => !has(c.id));
   const f = useListFilter(tab === "com" ? withFiles : without);
   const fileCount = withFiles.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
 
@@ -71,10 +74,12 @@ export default function ProgramFolder({ ls }: { ls: LS; nav: Nav }) {
                 <div>
                   <b>{c.name}</b>
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
+                  {nTalks.get(c.id) ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
                 </div>
               </div>
               {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (
                 <div className="lx-files">
+                  {!files.length ? <div className="lx-inv">Programação lida pela Pesquisa IA (arquivo original não pôde ser baixado). {c.program_url ? <a href={c.program_url} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
                   {files.map((x: ProgramFile) => (
                     <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
                       <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>

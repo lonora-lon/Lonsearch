@@ -6,7 +6,7 @@ import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE,
 import { bestRange, toDate, yearIn, HISTORY_FROM } from "../dates";
 import { detectGeo } from "../geo";
 import { expandName } from "../text";
-import { readAgenda, readWpEvents, readCards, readHeadingCards, readSpecialtyCalendar } from "./agenda";
+import { readAgenda, readDatedLinks, readWpEvents, readCards, readHeadingCards, readSpecialtyCalendar } from "./agenda";
 
 /** Lê um site oficial de congresso e extrai nome, datas e local. */
 export async function readOfficialSite(url: string, fallbackName?: string): Promise<Partial<Candidate> & { ok: boolean; error?: string; html?: string; finalUrl?: string }> {
@@ -72,23 +72,22 @@ export const site: Adapter = async (src, log) => {
     const meta = { name: src.name, id: src.id, trusted: src.config?.trusted };
     const a = await reader(src.url!, meta);
     if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
-    if (src.config.pageParam) {
-      for (let n = 2; n <= 15; n++) {
-        const u = new URL(src.url!); u.searchParams.set(src.config.pageParam, String(n));
-        const more = await reader(u.toString(), meta);
-        if (!more.ok || !more.items.length) break;
-        a.items.push(...more.items);
-      }
-    }
+    a.items.push(...(await morePages(src, (u) => reader(u, meta), a.items)));
     const hist = await agendaHistory(src, (u) => reader(u, meta), log);
     log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021${hist.length ? ` + ${hist.length} de versões antigas da agenda` : ""}`);
     return { candidates: [...a.items, ...hist].map(expandName), signals: [] };
   }
   if (src.config?.agenda) {
     const meta = { name: src.name, id: src.id, trusted: src.config?.trusted };
-    const a = await readAgenda(src.url!, meta);
+    const both = async (u: string) => {
+      const [x, y] = await Promise.all([readAgenda(u, meta), readDatedLinks(u, meta)]);
+      const have = new Set(x.items.map((i) => i.start_date + "|" + i.name.toLowerCase().slice(0, 20)));
+      return { ok: x.ok || y.ok, error: x.error || y.error, items: [...x.items, ...y.items.filter((i) => !have.has(i.start_date + "|" + i.name.toLowerCase().slice(0, 20)))] };
+    };
+    const a = await both(src.url!);
     if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
-    const hist = await agendaHistory(src, (u) => readAgenda(u, meta), log);
+    a.items.push(...(await morePages(src, both, a.items)));
+    const hist = await agendaHistory(src, both, log);
     log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021${hist.length ? ` + ${hist.length} de versões antigas da agenda` : ""}`);
     return { candidates: [...a.items, ...hist], signals: [] };
   }
@@ -104,6 +103,24 @@ export const site: Adapter = async (src, log) => {
   log("info", "coleta", `${src.name} · ${c.name}${c.start_date ? ` · ${c.start_date}` : ""}`);
   return { candidates: [c], signals: [] };
 };
+
+/** Páginas seguintes de uma agenda: `pageParam` (?param=n) ou `pagePath` (endereço com {n}). Para quando a página vem vazia ou repetida. */
+async function morePages(src: any, read: (u: string) => Promise<{ ok: boolean; items: Candidate[] }>, first: Candidate[]) {
+  const out: Candidate[] = [];
+  if (!src.config?.pageParam && !src.config?.pagePath) return out;
+  const seen = new Set(first.map((i) => i.start_date + "|" + i.name));
+  for (let n = 2; n <= (src.config.maxPages || 15); n++) {
+    let u: string;
+    if (src.config.pagePath) u = String(src.config.pagePath).replace("{n}", String(n));
+    else { const x = new URL(src.url!); x.searchParams.set(src.config.pageParam, String(n)); u = x.toString(); }
+    const more = await read(u);
+    const fresh = (more.ok ? more.items : []).filter((i) => !seen.has(i.start_date + "|" + i.name));
+    if (!fresh.length) break;
+    fresh.forEach((i) => seen.add(i.start_date + "|" + i.name));
+    out.push(...fresh);
+  }
+  return out;
+}
 
 /**
  * Agenda no tempo: relê versões antigas da mesma página de agenda guardadas no Internet Archive

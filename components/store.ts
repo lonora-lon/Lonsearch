@@ -17,7 +17,7 @@ export type SignalRow = { id: string; key: string; kind: string; title: string; 
 export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number };
 export type Sponsor = { id: string; key: string; name: string; website: string | null; congress_count: number };
 export type Sponsorship = { id: string; sponsor_id: string; congress_id: string; tier: string | null; source_url: string | null; archived: boolean };
-export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null };
+export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null; source_url?: string | null; origin?: string | null };
 
 function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"): T[] {
   const i = list.findIndex((x) => x[key] === row[key]);
@@ -27,7 +27,7 @@ function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"):
   return copy;
 }
 
-export type Area = "vascular" | "urologia" | "cardiologia";
+export type Area = "vascular" | "urologia" | "cardiologia" | "oncologia";
 export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string; score: number | null; doc_type: string | null; completeness: string | null; method: string | null; generated: boolean | null };
 export type Investigation = { id: string; congress_id: string; started_at: string; result: string; strategies: { nome: string; status: string; achados: number; ms: number; nota?: string }[] | null; queries: string[] | null; rejected: { url: string; motivo: string }[] | null; stats: any };
 
@@ -40,6 +40,7 @@ export function useLS(area: Area = "vascular") {
   const [sources, setSources] = useState<SourceRow[]>([]);
   const [signals, setSignals] = useState<SignalRow[]>([]);
   const [people, setPeople] = useState<Person[]>([]);
+  const [peopleReady, setPeopleReady] = useState(false);
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
@@ -58,9 +59,9 @@ export function useLS(area: Area = "vascular") {
   const loadPeople = useCallback(async () => {
     const [p, a] = await Promise.all([
       readAll<Person>("ls_people", "id,key,name,title,congress_count,appearance_count"),
-      readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time"),
+      readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin"),
     ]);
-    setPeople(p); setApps(a);
+    setPeople(p); setApps(a); setPeopleReady(true);
   }, []);
 
   useEffect(() => {
@@ -149,7 +150,7 @@ export function useLS(area: Area = "vascular") {
     return m;
   }, [files]);
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
-  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
+  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

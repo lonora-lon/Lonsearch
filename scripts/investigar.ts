@@ -1,5 +1,5 @@
 // Varredura completa com o motor v2 (roda no GitHub Actions, onde Internet Archive e Common Crawl respondem).
-// Uso: npx tsx scripts/investigar.ts [vascular urologia cardiologia]
+// Uso: npx tsx scripts/investigar.ts [vascular urologia cardiologia oncologia]
 import { readAll } from "../lib/supa";
 import { gw1 } from "../lib/gateway";
 import { investigate, persistInvestigation } from "../lib/crawler/hunt/investigate";
@@ -7,7 +7,7 @@ import { staleProgram } from "../lib/crawler/run";
 import { withArea } from "../lib/crawler/areas";
 
 (async () => {
-  const areas = process.argv.slice(2).length ? process.argv.slice(2) : ["vascular", "urologia", "cardiologia"];
+  const areas = process.argv.slice(2).length ? process.argv.slice(2) : ["vascular", "urologia", "cardiologia", "oncologia"];
   const tot = { olhados: 0, encontradas: 0, revisar: 0, arquivos: 0 };
   for (const area of areas) {
     const cs = await readAll<any>("ls_congresses", "id,name,start_date,end_date,official_url,ticket_url,program_url,status,raw,sources", (q) => q.eq("area", area).neq("status", "descartado"));

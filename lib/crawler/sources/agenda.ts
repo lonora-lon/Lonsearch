@@ -18,9 +18,13 @@ export async function readAgenda(url: string, src: { name: string; id: string; t
     const l = lines[i];
     if (l.length > 260 || !findRanges(l).length) continue;
     const join = /^[-–—]\s*\d/.test(lines[i + 1] || "") ? `${l} ${lines[i + 1]}` : l;
-    const rg = bestRange(join, undefined, HISTORY_FROM);
+    let rg = bestRange(join, undefined, HISTORY_FROM);
     if (!rg) continue;
     let title = l.replace(DATE_HEAD, "").replace(/^[\s|:–—-]+/, "").trim();
+    if (/^\(?(encerrado|esgotado|realizado|finalizado)\)?$/i.test(title)) title = "";
+    // agenda com o nome na linha de cima da data (ex.: Levita: "Jornada Paulista de Urologia 2027 ⏎ 21 a 24/04/2027 ⏎ local")
+    const prev = lines[i - 1] || "";
+    if ((title.length < 8 || !/[a-zà-ú]{3}/i.test(title)) && prev.length >= 8 && prev.length < 220 && CONGRESS_NAME_RE.test(prev) && !findRanges(prev).length) title = prev;
     if (title.length < 8 || !/[a-zà-ú]{3}/i.test(title)) {
       title = "";
       for (let k = i + 1; k <= i + 3 && k < lines.length; k++) {
@@ -31,6 +35,9 @@ export async function readAgenda(url: string, src: { name: string; id: string; t
     }
     if (!title) continue;
     title = title.replace(/\s*(mais informa[cç][oõ]es|saiba mais|inscreva-se|leia mais).*$/i, "").replace(/,?\s+(de|em|no|na|dia|dias)\s+\d{1,2}\b.*$/i, "").replace(/,\s+(no|na|em)\s+.*$/i, "").replace(/[.,;\s]+$/, "").trim();
+    // data sem ano ("24 a 26 de setembro") + ano no título ("Congresso SOCERGS 2026") → vale o ano do título
+    const ty = Number((title.match(/\b(20[2-3]\d)\b/) || [])[1]);
+    if (ty && !/\b20\d\d\b/.test(join.replace(title, "")) && rg.start.slice(0, 4) !== String(ty)) { const r2 = bestRange(join.replace(title, ""), ty, HISTORY_FROM); if (r2 && r2.start.startsWith(String(ty))) rg = r2; }
     const key = title.toLowerCase() + rg.start;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -192,6 +199,26 @@ export async function readSpecialtyCalendar(url: string, src: { name: string; id
       ticket_url: url, description: `Especialidade: ${spec}`,
       structured: true, trusted: false, sourceName: src.name, sourceId: src.id, raw: { platform: "calendario", specialty: spec },
     });
+  }
+  return { ok: true, items: out };
+}
+
+/** Agendas que põem a data no endereço do evento (ex.: ABM Educação Permanente: /eventos/2024/11/28/nome.html). */
+export async function readDatedLinks(url: string, src: { name: string; id: string; trusted?: boolean }): Promise<{ ok: boolean; error?: string; items: Candidate[] }> {
+  const r = await get(url, { timeout: 25000 });
+  if (!r.ok) return { ok: false, error: r.status ? `HTTP ${r.status}` : r.text, items: [] };
+  const out: Candidate[] = [];
+  const seen = new Set<string>();
+  for (const h of links(r.text, r.url)) {
+    const m = h.href.match(/\/(20\d\d)\/(0[1-9]|1[0-2])\/(0[1-9]|[12]\d|3[01])\/[^/?#]+/);
+    if (!m || !h.text || h.text.length < 8 || /^(saiba mais|leia mais|inscreva)/i.test(h.text)) continue;
+    const start = `${m[1]}-${m[2]}-${m[3]}`;
+    if (start < HISTORY_FROM || seen.has(h.href)) continue;
+    seen.add(h.href);
+    const title = h.text.replace(/\s+/g, " ").trim();
+    const name = title === title.toUpperCase() ? title.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, s, c) => s + c.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g, (w) => w.toLowerCase()) : title;
+    const geo = detectGeo(name);
+    out.push({ name: cleanName(name), start_date: start, end_date: start, city: geo.city || null, state: geo.state || null, country: geo.country || null, ticket_url: h.href, structured: false, trusted: !!src.trusted, sourceName: src.name, sourceId: src.id, raw: { platform: "agenda" } });
   }
   return { ok: true, items: out };
 }

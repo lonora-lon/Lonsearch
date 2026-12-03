@@ -1,13 +1,13 @@
 # LonSearch — contexto do projeto
 
-Radar automático de **congressos médicos no Brasil em 3 áreas — Vascular, Urologia e Cardiologia** — da Lonora/Longecta (dono: Thiago Ferrari).
-São **3 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 3 círculos.
+Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora/Longecta (dono: Thiago Ferrari).
+São **4 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 4 círculos.
 Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
 
 ## Regras de produto (não quebrar)
 - **Sem IA** em nenhuma etapa do robô: só coleta, regras, regex, pontuação.
 - **Só Brasil** por enquanto. Evento fora do país é descartado.
-- **Só a área do motor**. Vascular: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares. Urologia: urologia, uro-oncologia, endourologia, andrologia, uroginecologia. Cardiologia: cardiologia clínica, hemodinâmica, arritmia, eco, IC, cirurgia cardíaca (angiologia/cirurgia vascular pesa contra).
+- **Só a área do motor**. Vascular: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares. Urologia: urologia, uro-oncologia, endourologia, andrologia, uroginecologia. Cardiologia: cardiologia clínica, hemodinâmica, arritmia, eco, IC, cirurgia cardíaca (angiologia/cirurgia vascular pesa contra). Oncologia: oncologia clínica, radioterapia, cirurgia oncológica, mastologia, onco-hematologia, oncologia pediátrica, uro-oncologia (veterinária, campanhas e corridas pesam contra).
 - **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
 - **Sem viés Longecta**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
 - **Histórico desde 01/01/2021** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
@@ -121,3 +121,10 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - Cobertura limitada por falta de busca web aberta: com chave Brave (plano gratuito), ligar a fonte "Busca web (Brave)" — guardar a chave no Supabase, não na Vercel.
 - Poucas programações legíveis ainda (muitos congressos não publicaram ou o site mostra outra edição) → página Palestrantes ainda vazia.
 - Página do evento da SBACV às vezes responde 503; o robô tenta de novo na próxima busca.
+
+## Oncologia + Pesquisa IA + Palestras/Médicos (dez/2026)
+- **4ª área `oncologia`** (cor #12A594): pontuador `ONCO` em `text.ts`, `AREA_SOURCES.oncologia` (Sympla, SBOC, SBCO, AMB, Google Notícias + regionais, bip, ABM, Levita, DIREVE, Sentinela). Crons 10:00 e 14:00 UTC. Gateway v10 aceita `oncologia`.
+- **Pesquisa IA** (listas que o Thiago traz do GPT): `scripts/ia-ler-programacoes.ts lista.json <area> saida.json` baixa e lê cada programação → revisar a saída (zerar palestras de leitura ruim, `link_bloqueado` para 403/JS) → `scripts/importar-ia.ts saida.json [índices]` (`DRY=1` mostra o casamento antes). Casamento **estrito**: mesma área, datas a até 3 dias e metade dos termos distintivos (ou mesma edição; mesmo site só com termo em comum); mesma edição + mesmo ano com data diferente → liga e marca `raw.data_divergente`. Completa cidade/UF/local vazios. Palestras entram com `origin='ia'` e `source_url`.
+- Já importado: listas/PDFs de vascular, urologia, cardiologia e oncologia (≈5,7 mil participações). Sites iweventos/top10mamahaoc/SOCESP etc. dão 403 → congresso entra com o link, sem grade.
+- **Painel**: Programações → "Ver programação em planilha" (`ProgramGrid`, `#/<area>/programacoes/<id>`); abas **Palestras** (base geral, filtros ano/congresso/papel, exportar) e **Médicos** (ranking congressos/palestras/mesas, perfil com todas as participações) em `components/pages/Talks.tsx`. Exportação = CSV com BOM e `;` (abre no Excel).
+- Fontes novas: ABM Educação Permanente (agenda com data no endereço → `readDatedLinks`), Levita (vascular, endovascular, urologia, cardiologia, oncologia; título na linha acima da data), SBACV-BA, SOCERGS (paginado `pagePath`), SBHCI, SPC-PR, SBU notícias de congressos (paginado), SBU-SC realizados. `readAgenda` usa o ano do título quando a data não tem ano. Testadas e descartadas: SMC (datas de publicação), SBU-DF e histórico da SBACV-PR (datas erradas), SBRT/SOBOPE (sem agenda legível).

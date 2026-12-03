@@ -16,6 +16,10 @@
    "schedule": "40 9 * * *"
   },
   {
+   "path": "/api/cron?area=oncologia",
+   "schedule": "0 10 * * *"
+  },
+  {
    "path": "/api/cron?area=vascular&modo=programas",
    "schedule": "0 13 * * *"
   },
@@ -26,6 +30,10 @@
   {
    "path": "/api/cron?area=cardiologia&modo=programas",
    "schedule": "40 13 * * *"
+  },
+  {
+   "path": "/api/cron?area=oncologia&modo=programas",
+   "schedule": "0 14 * * *"
   }
  ]
 }
