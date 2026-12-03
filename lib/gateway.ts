@@ -2,9 +2,9 @@
 // Autenticação: chave LS_SECRET (uso local) ou token assinado pelo próprio gateway (login / busca automática).
 const GATEWAY = process.env.LS_GATEWAY_URL || "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway";
 
-export type Op = { action: "insert" | "upsert" | "update" | "remove" | "start_run"; table?: string; payload?: any; match?: string; onConflict?: string };
+export type Op = { action: "insert" | "upsert" | "update" | "remove" | "start_run" | "upload_url" | "remove_file"; table?: string; payload?: any; match?: string; onConflict?: string };
 
-let authToken: string | undefined;
+let authToken: string | undefined = process.env.LS_TOKEN || undefined;
 export function setAuth(token?: string) { if (token) authToken = token; }
 
 export async function gwPublic(body: Record<string, any>): Promise<any> {
@@ -37,4 +37,19 @@ export async function gw1(op: Op): Promise<any> {
   const [r] = await gw([op]);
   if (r && typeof r === "object" && "error" in r && r.error) throw new Error(String(r.error));
   return r;
+}
+
+/** Configuração do robô guardada no Supabase (ex.: chave da busca web). */
+let confCache: Promise<{ brave_key?: string | null }> | null = null;
+export function robotConf(): Promise<{ brave_key?: string | null }> {
+  if (!confCache) confCache = (async () => {
+    const secret = process.env.LS_SECRET;
+    const tk = authToken;
+    if (!secret && !tk) return {};
+    try {
+      const r = await fetch(GATEWAY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(secret ? { secret, action: "conf" } : { token: tk, action: "conf" }) });
+      return r.ok ? await r.json() : {};
+    } catch { return {}; }
+  })();
+  return confCache;
 }

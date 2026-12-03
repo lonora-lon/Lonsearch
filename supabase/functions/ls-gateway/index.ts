@@ -1,8 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 // Gateway de escrita do LonSearch (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench"]);
+// Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
+const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+const GH_REPO = "lonora-lon/lonsearch";
 const AREAS = new Set(["vascular", "urologia", "cardiologia"]);
 const BUCKET = "ls-programas";
 let cache: { secret: string; password: string; brave: string; at: number } | null = null;
@@ -53,6 +57,13 @@ Deno.serve(async (req) => {
     return json({ token: await sign("user", 60 * 86400_000) });
   }
   if (action === "verify") return json({ ok: !!(await verify(token)) });
+  if (action === "oidc_ticket") {
+    try {
+      const { payload } = await jwtVerify(String(body.jwt || ""), GH_JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: "lonsearch" });
+      if (String(payload.repository || "").toLowerCase() !== GH_REPO || payload.ref !== "refs/heads/main") return json({ error: "repositório não autorizado" }, 403);
+      return json({ token: await sign("worker", 3 * 3600_000) });
+    } catch (e) { return json({ error: "oidc inválido" }, 401); }
+  }
   if (action === "cron_ticket") {
     const area = AREAS.has(body.area) ? body.area : "vascular";
     const since = new Date(Date.now() - 12 * 3600_000).toISOString();

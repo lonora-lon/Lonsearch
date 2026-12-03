@@ -1,0 +1,292 @@
+{
+ "descricao": "Base de teste do caçador de programações: 40 edições em 5 níveis. 'publica': sim = programação pública confirmada; ? = ainda não verificado por pesquisa manual.",
+ "niveis": {
+  "1": "programação no site oficial",
+  "2": "escondida em página interna ou plataforma externa",
+  "3": "programação interativa (JavaScript)",
+  "4": "só em fontes secundárias",
+  "5": "edição antiga, site fora do ar"
+ },
+ "congressos": [
+  {
+   "nivel": 1,
+   "id": "1ee583ff-8343-4294-a9bc-ba17e1cb5f01",
+   "rotulo": "Bahia Vascular 2026",
+   "publica": "sim",
+   "pista": "bahiavascular2026.com.br/programacao"
+  },
+  {
+   "nivel": 1,
+   "id": "f234489f-9d8f-4c5c-8c5e-4abfb1aa1c97",
+   "rotulo": "53º Paranaense de Cardiologia 2027",
+   "publica": "sim",
+   "pista": "congressoprcardio.com.br"
+  },
+  {
+   "nivel": 1,
+   "id": "147f7b8e-06d6-4956-a57c-c9951593e959",
+   "rotulo": "28ª Jornada Carioca de Urologia 2026",
+   "publica": "sim",
+   "pista": "sburj.com.br/28jornadacarioca"
+  },
+  {
+   "nivel": 1,
+   "id": "8c7f35c6-4758-451a-bbd3-1bd302a40512",
+   "rotulo": "SOBRAC 2026",
+   "publica": "sim",
+   "pista": "sobrac.org/sobrac2026/grade-cientifica"
+  },
+  {
+   "nivel": 1,
+   "id": "a52779f1-54e8-4068-a802-e2001e0dc2b0",
+   "rotulo": "44º Congresso SOCERJ 2027",
+   "publica": "sim",
+   "pista": "socerj.org.br/44congresso/programacao"
+  },
+  {
+   "nivel": 1,
+   "id": "52611fcf-2904-4d42-a6cb-cefcef19aa1c",
+   "rotulo": "DEIC 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 1,
+   "id": "ef5841f5-d2e2-4153-94a4-0174c9841057",
+   "rotulo": "29º Cardiopatias Congênitas 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 1,
+   "id": "1ba70dba-47e6-47dd-b170-121645f04b1b",
+   "rotulo": "CBEV 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 1,
+   "id": "57181a33-96b4-4c9a-90bb-64def5112669",
+   "rotulo": "CISP 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 1,
+   "id": "16b78872-1e3b-4cf3-abd0-d6c2494a0e4d",
+   "rotulo": "31º Encontro Pernambucano 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 2,
+   "id": "eef9a1db-6143-4af2-b2f2-c9943656931e",
+   "rotulo": "XIII Encontro Norte Nordeste 2023",
+   "publica": "sim",
+   "pista": "sbacv.org.br/wp-content/uploads/2023/05/PROGRAMAC"
+  },
+  {
+   "nivel": 2,
+   "id": "c070d5d3-7775-4681-a8bb-72e7ce5878a6",
+   "rotulo": "VIII Jornada Sul-Matogrossense 2023",
+   "publica": "sim",
+   "pista": "programacao-VIII-JORNADA-SUL-MATOGROSSENSE"
+  },
+  {
+   "nivel": 2,
+   "id": "efb120c1-e7d5-4239-8ee6-81cbe5e8c6cd",
+   "rotulo": "7º Controvérsias 2022",
+   "publica": "sim",
+   "pista": "Programacao_20220527_CONTROVERSIAS"
+  },
+  {
+   "nivel": 2,
+   "id": "757f0d65-a1b6-4ded-9b97-cc631c9497cb",
+   "rotulo": "40º Encontro Carioca 2026",
+   "publica": "sim",
+   "pista": "sbacvrj.com.br/encontro-carioca"
+  },
+  {
+   "nivel": 2,
+   "id": "915a982c-56b8-4760-8099-08e31c7810f8",
+   "rotulo": "Jornada Vascular Capixaba 2023",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 2,
+   "id": "a09e67f5-d9f1-446a-b36b-65c0e7635f02",
+   "rotulo": "VII Jornada Baiana 2023",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 2,
+   "id": "6b0f8980-4311-440e-aeea-1c8ad2cb9f97",
+   "rotulo": "Jornada Paraná Vascular Oeste 2023",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 2,
+   "id": "6abd72f0-51cd-4500-9253-21a4499c6294",
+   "rotulo": "2ª Jornada de Urologia Niterói 2025",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 3,
+   "id": "4a1719dc-6a15-41a2-a8ef-27c87f43021c",
+   "rotulo": "82º CBC 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 3,
+   "id": "ba02bd15-00cb-4ed2-a7cf-1043c1673aa1",
+   "rotulo": "DHA / Hyperworld 2027",
+   "publica": "sim",
+   "pista": "iweventos.com.br/evento/dha2027"
+  },
+  {
+   "nivel": 3,
+   "id": "b5e5bf35-300f-4fea-a224-237fff3eb388",
+   "rotulo": "81º CBC + WCC 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 3,
+   "id": "49635843-8b34-4df5-942d-26afae9b0515",
+   "rotulo": "SOLACI / SBHCI 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 3,
+   "id": "6a7e8e8c-cec2-4871-bb41-3ba90ee61dd2",
+   "rotulo": "DEIC 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "cfe9db3e-b0c1-4d7a-a95d-b29bdf492b77",
+   "rotulo": "36º Mineiro de Cardiologia 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "d3638387-8470-4de5-80c2-9ef8411c2db6",
+   "rotulo": "24º Cardiologia de Brasília 2027",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "4f670df4-1d5b-4049-8d24-84597903dcb2",
+   "rotulo": "41º CBU 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "be3000ac-9b6d-4ccb-b9b3-be239ec8df93",
+   "rotulo": "XIX CPU 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "cd0510ea-7bd8-4a40-af8f-5b4252379526",
+   "rotulo": "XVII Sul-Brasileiro de Urologia 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "2c1d8dbc-20ca-4345-9f04-e0c104580f38",
+   "rotulo": "Norte-Nordeste de Urologia 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "7cb75240-dfec-4cb6-b4ec-43f67eda2905",
+   "rotulo": "Uro-Oncologia 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 4,
+   "id": "d4c38a43-1a0d-4d10-9610-5354836072d1",
+   "rotulo": "XI Simpósio Einstein de Cardiologia 2026",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "56277689-edc7-4e73-8f86-483821109c3c",
+   "rotulo": "SIF 2021",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "339ab8dc-d39e-49e3-9ad3-158b3ca7930d",
+   "rotulo": "Paraná Vascular 2021",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "84d52a44-f99b-4d9a-bc81-ebfe98077453",
+   "rotulo": "XIX Encontro São Paulo 2021",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "8646ae3c-722e-407c-83fd-4d5cc53ae56d",
+   "rotulo": "TECNOVASC 2022",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "a3c18449-6f52-4e7a-b070-5f0cbca41de7",
+   "rotulo": "77º CBC 2022",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "2e14a6ac-d0da-4603-8c68-d947071627ab",
+   "rotulo": "43º SOCESP 2023",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "6d703f12-7452-43d4-ac19-1eedb30f162e",
+   "rotulo": "41º SOBRAC 2024",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "ab66ddb8-a45b-4ca4-acfa-3553a1e7b375",
+   "rotulo": "XVII Jornada Paulista de Urologia 2023",
+   "publica": "?",
+   "pista": ""
+  },
+  {
+   "nivel": 5,
+   "id": "df4890af-2ef5-4e0c-b248-ebacb2385759",
+   "rotulo": "XV Uro-Oncologia 2024",
+   "publica": "?",
+   "pista": ""
+  }
+ ]
+}

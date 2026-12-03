@@ -1,0 +1,61 @@
+name: Robôs LonSearch
+
+# Roda fora da Vercel o que precisa de mais tempo ou de navegador:
+#  - teste de desempenho do caçador de programações (commit com [bench v1] ou [bench v2])
+#  - robô de navegador (todo dia 07:30 de Brasília, ou commit com [navegador])
+# A credencial vem do OIDC do GitHub, trocada no gateway do Supabase: nenhum segredo fica no repositório.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: robos-lonsearch
+  cancel-in-progress: false
+
+jobs:
+  robos:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GATEWAY: https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway
+      MSG: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+
+      - name: Credencial temporária (OIDC → gateway)
+        run: |
+          JWT=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lonsearch" | jq -r .value)
+          TK=$(curl -sf -X POST "$GATEWAY" -H 'content-type: application/json' -d "{\"action\":\"oidc_ticket\",\"jwt\":\"$JWT\"}" | jq -r .token)
+          test -n "$TK" && test "$TK" != "null"
+          echo "::add-mask::$TK"
+          echo "LS_TOKEN=$TK" >> "$GITHUB_ENV"
+
+      - name: Teste de desempenho v1 (versão anterior)
+        if: contains(env.MSG, '[bench v1]') || contains(env.MSG, '[bench todos]')
+        run: npx tsx scripts/bench.ts v1 "v1 · ${{ github.sha }}"
+
+      - name: Teste de desempenho v2 (motor de investigação)
+        if: contains(env.MSG, '[bench v2]') || contains(env.MSG, '[bench todos]')
+        run: npx tsx scripts/bench.ts v2 "v2 · ${{ github.sha }}"
+
+      - name: Navegador (Chromium)
+        if: github.event_name != 'push' || contains(env.MSG, '[navegador]')
+        run: npx playwright install --with-deps chromium
+
+      - name: Robô de navegador
+        if: github.event_name != 'push' || contains(env.MSG, '[navegador]')
+        run: npx tsx worker/browser-robot.ts

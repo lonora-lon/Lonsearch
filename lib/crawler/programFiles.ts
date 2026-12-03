@@ -176,8 +176,8 @@ export async function storeProgramFile(c: Cong, area: string, f: Found, known: S
 /** Fluxo completo para um congresso: site oficial → página do evento → Internet Archive (edições passadas). */
 export async function archiveProgram(
   c: Cong, area: string, known: Set<string>, isStale: (days: string[]) => boolean,
-  opts: { wayback?: () => boolean; log?: (m: string) => void } = {},
-): Promise<{ saved: number; where?: string }> {
+  opts: { wayback?: () => boolean; log?: (m: string) => void; dryRun?: boolean } = {},
+): Promise<{ saved: number; where?: string; found?: { url: string; kind: string }[] }> {
   const today = new Date().toISOString().slice(0, 10);
   const year = Number((c.start_date || "").slice(0, 4));
   const past = !!c.start_date && (c.end_date || c.start_date) < today;
@@ -201,6 +201,7 @@ export async function archiveProgram(
     const snap = await waybackSnapshot(c.official_url, before).catch(() => null);
     if (snap) { found = await huntProgramFiles(snap, c, isStale, opts.log).catch(() => []); if (found.length) where = "Internet Archive"; }
   }
+  if (opts.dryRun) return { saved: found.length, where, found: found.map((f) => ({ url: f.url, kind: f.kind })) };
   let saved = 0;
   for (const f of found) if ((await storeProgramFile(c, area, f, known)) === "novo") saved++;
   return { saved, where };
