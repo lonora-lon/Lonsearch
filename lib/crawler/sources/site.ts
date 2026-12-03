@@ -4,7 +4,7 @@ import { jsonLd, metaContent, titleOf, htmlToLines, cleanName, CONGRESS_NAME_RE,
 import { bestRange, toDate, yearIn, HISTORY_FROM } from "../dates";
 import { detectGeo } from "../geo";
 import { expandName } from "../text";
-import { readAgenda, readWpEvents, readCards } from "./agenda";
+import { readAgenda, readWpEvents, readCards, readHeadingCards } from "./agenda";
 
 /** Lê um site oficial de congresso e extrai nome, datas e local. */
 export async function readOfficialSite(url: string, fallbackName?: string): Promise<Partial<Candidate> & { ok: boolean; error?: string; html?: string; finalUrl?: string }> {
@@ -53,8 +53,18 @@ export const site: Adapter = async (src, log) => {
     return { candidates: items, signals: [] };
   }
   if (src.config?.cards) {
-    const a = await readCards(src.url!, { name: src.name, id: src.id, trusted: src.config?.trusted });
+    const reader = src.config.cards === "heading" ? readHeadingCards : readCards;
+    const meta = { name: src.name, id: src.id, trusted: src.config?.trusted };
+    const a = await reader(src.url!, meta);
     if (!a.ok) throw new Error(`agenda fora do ar (${a.error})`);
+    if (src.config.pageParam) {
+      for (let n = 2; n <= 15; n++) {
+        const u = new URL(src.url!); u.searchParams.set(src.config.pageParam, String(n));
+        const more = await reader(u.toString(), meta);
+        if (!more.ok || !more.items.length) break;
+        a.items.push(...more.items);
+      }
+    }
     log("info", "coleta", `${src.name} · agenda → ${a.items.length} eventos desde 2021`);
     return { candidates: a.items.map(expandName), signals: [] };
   }

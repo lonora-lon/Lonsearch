@@ -20,5 +20,12 @@ export const AREA_SOURCES: Record<AreaId, Partial<Source>[]> = {
     { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso urologia, congresso brasileiro de urologia, jornada urologia, simpósio uro-oncologia, encontro urologia, congresso endourologia, jornada paulista de urologia", config: { days: 2250 } },
     { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
   ],
-  cardiologia: [],
+  cardiologia: [
+    { name: "Sympla", kind: "sympla", layer: "plataforma", query: "cardiologia, congresso de cardiologia, jornada de cardiologia, simpósio de cardiologia, arritmia, hemodinâmica, ecocardiografia, insuficiência cardíaca, cardiologia intervencionista, cardio-oncologia", config: {} },
+    { name: "SBC · agenda de eventos", kind: "site", layer: "sociedade", url: "https://www.portal.cardiol.br/eventos", config: { cards: "heading", pageParam: "49e0fd7f_page", trusted: true } },
+    { name: "SOCERJ", kind: "tribe", layer: "sociedade", url: "https://socerj.org.br", config: { trusted: true } },
+    { name: "AMB · agenda de eventos médicos", kind: "site", layer: "sociedade", url: "https://amb.org.br", config: { wpEvents: "evento", trusted: false } },
+    { name: "Google Notícias", kind: "rss", layer: "noticias", query: "congresso brasileiro de cardiologia, congresso de cardiologia, congresso socesp, congresso socerj, congresso sbhci, congresso sobrac, jornada de cardiologia, simpósio de cardiologia, congresso de hemodinâmica, congresso de arritmia", config: { days: 2250 } },
+    { name: "Sentinela de domínios", kind: "domain", layer: "sentinela", config: {} },
+  ],
 };

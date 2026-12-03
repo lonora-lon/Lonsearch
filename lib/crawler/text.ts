@@ -161,6 +161,7 @@ const CARDIO: [RegExp, number][] = [
 ];
 const CARDIO_NEG: [RegExp, number][] = [
   [/veterin|pequenos animais/, -8], [/odontolog|fonoaudiolog|estetica|harmonizacao/, -5], [/enfermagem|tecnico em/, -3],
+  [/angiolog|cirurgia vascular|flebolog|linfolog|\bsbacv\b/, -5],
 ];
 function scoreWith(text: string, pos: [RegExp, number][], neg: [RegExp, number][]): number {
   const t = norm(text);
@@ -263,6 +264,7 @@ export function cleanName(s: string): string {
     decode(s)
       .replace(/\s*[|·•]\s*(home|inicio|início|site oficial|official site|inscri[çc][õo]es.*)$/i, "")
       .replace(/\s+-\s+(home|inicio|início)$/i, "")
+      .replace(/\s+(acontece|acontecer[áa]|ser[áa] realizad[oa]|ocorre|ocorrer[áa]|come[çc]a|ter[áa]|re[úu]ne|abre|chega|est[áa] chegando)\b.*$/i, "")
       .replace(/\s{2,}/g, " ")
       .trim()
   );
@@ -278,7 +280,7 @@ const ACRONYMS: Record<AreaId, [RegExp, string][]> = {
 const AREA_WORD: Record<AreaId, [RegExp, string]> = {
   vascular: [/vascul|angiolog/i, "Vascular"],
   urologia: [/urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
-  cardiologia: [/cardio|arritm|hemodin/i, "de Cardiologia"],
+  cardiologia: [/card[ií]|arritm|hemodin|hipertens|coronar|valv|ecocardio|\bdeic\b|\bsbhci\b|\bsobrac\b/i, "de Cardiologia"],
 };
 export function expandName<T extends { name: string; trusted?: boolean }>(c: T): T {
   const a = currentArea();

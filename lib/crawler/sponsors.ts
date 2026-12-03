@@ -3,6 +3,19 @@ import { decode, links, hostOf, norm } from "./text";
 
 // Dicionário de empresas do mercado vascular/endovascular/flebologia (precisão alta). Nome canônico → padrões.
 const COMPANIES: [string, RegExp][] = [
+  // Urologia
+  ["Astellas", /astellas/], ["Ipsen", /\bipsen\b/], ["Janssen", /janssen/], ["Karl Storz", /karl ?storz|\bstorz\b/], ["Olympus", /olympus/],
+  ["Coloplast", /coloplast/], ["Richard Wolf", /richard ?wolf/], ["Intuitive (da Vinci)", /intuitive|da ?vinci/], ["Lumenis", /lumenis/],
+  ["AbbVie", /abbvie/], ["Ferring", /ferring/],
+  ["MSD", /\bmsd\b/], ["Eli Lilly", /\blilly\b/], ["Apsen", /apsen/], ["Besins", /besins/], ["Myovant", /myovant/], ["Accord", /accord ?health/],
+  ["Uroplasty", /uroplasty/], ["Rocamed", /rocamed/], ["Dornier", /dornier/], ["Quanta System", /quanta ?system/], ["Promedon", /promedon/],
+  // Cardiologia
+  ["Edwards Lifesciences", /edwards/], ["Boehringer Ingelheim", /boehringer/],
+  ["Novo Nordisk", /novo ?nordisk/], ["Amgen", /amgen/], ["Biosensors", /biosensors/], ["Meril", /\bmeril\b/],
+  ["MicroPort", /microport/], ["Scitech", /scitech/], ["Braile Biomédica", /braile/], ["Lepu Medical", /lepu/], ["Siemens Healthineers", /siemens/],
+  ["GE HealthCare", /\bge ?health|gehealthcare/], ["Canon Medical", /canon ?medical/], ["Torrent", /torrent/],
+  ["Biolab", /biolab/], ["Zoll", /\bzoll\b/], ["Getinge", /getinge|maquet/], ["Abiomed", /abiomed|impella/],
+
   ["Medtronic", /medtronic/], ["Abbott", /\babbott\b/], ["Boston Scientific", /boston ?scientific|bsci/], ["Cook Medical", /\bcook ?medical|\bcookmedical/],
   ["W. L. Gore", /\bgore\b|goremedical|w\.? ?l\.? ?gore/], ["BD (Bard)", /\bbd\b|becton|\bbard\b|bdbrasil/], ["Terumo", /terumo/], ["Philips", /philips/],
   ["Biotronik", /biotronik/], ["Cordis", /cordis/], ["Penumbra", /penumbra/], ["Shockwave Medical", /shockwave/], ["iVascular", /ivascular/],

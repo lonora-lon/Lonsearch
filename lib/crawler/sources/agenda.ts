@@ -96,3 +96,45 @@ export async function readCards(url: string, src: { name: string; id: string; tr
   }
   return { ok: true, items: out };
 }
+
+const UF_NAME: [string, string][] = [["Acre","AC"],["Alagoas","AL"],["Amap[áa]","AP"],["Amazonas","AM"],["Bahia","BA"],["Cear[áa]","CE"],["Distrito Federal","DF"],["Esp[íi]rito Santo","ES"],["Goi[áa]s","GO"],["Maranh[ãa]o","MA"],["Mato Grosso do Sul","MS"],["Mato Grosso","MT"],["Minas Gerais","MG"],["Par[áa]","PA"],["Para[íi]ba","PB"],["Paran[áa]","PR"],["Pernambuco","PE"],["Piau[íi]","PI"],["Rio de Janeiro","RJ"],["Rio Grande do Norte","RN"],["Rio Grande do Sul","RS"],["Rond[ôo]nia","RO"],["Roraima","RR"],["Santa Catarina","SC"],["S[ãa]o Paulo","SP"],["Sergipe","SE"],["Tocantins","TO"]];
+const MES: Record<string, string> = { jan: "01", fev: "02", mar: "03", abr: "04", mai: "05", jun: "06", jul: "07", ago: "08", set: "09", out: "10", nov: "11", dez: "12" };
+/** Cartões com título em <h2–h4> e, logo abaixo, local + datas curtas ("8 A 10 abr 27", "30 set A 2 out 27") — ex.: agenda da SBC. */
+export async function readHeadingCards(url: string, src: { name: string; id: string; trusted?: boolean }): Promise<{ ok: boolean; error?: string; items: Candidate[] }> {
+  const r = await get(url, { timeout: 25000 });
+  if (!r.ok) return { ok: false, error: r.status ? `HTTP ${r.status}` : r.text, items: [] };
+  const parts = r.text.split(/<h[2-4][^>]*>/i).slice(1);
+  const out: Candidate[] = [];
+  const DR = /(\d{1,2})\s*(?:([a-z]{3})[a-zç]*\.?\s*)?(?:a|até|-|–)\s*(\d{1,2})\s*([a-z]{3})[a-zç]*\.?\s*(?:de\s*)?(\d{2}|20\d\d)\b|(\d{1,2})\s*([a-z]{3})[a-zç]*\.?\s*(?:de\s*)?(\d{2}|20\d\d)\b/i;
+  for (const p of parts) {
+    const end = p.search(/<\/h[2-4]>/i);
+    if (end < 0) continue;
+    const name = decode(p.slice(0, end).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    if (!name || name.length < 6 || name.length > 200) continue;
+    const body = p.slice(end, end + 2500);
+    const text = decode(body.replace(/<[^>]+>/g, "\n")).split("\n").map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const stop = text.findIndex((t) => /saiba mais|leia mais|inscreva/i.test(t));
+    const head = text.slice(0, stop > 0 ? stop : 6);
+    const place = head.find((t) => !/\d/.test(t) && t.length > 3 && t.length < 80) || "";
+    const dl = head.join(" ");
+    if (!DR.test(dl)) continue;
+    const m = dl.match(DR)!;
+    const yy = (y: string) => (y.length === 2 ? "20" + y : y);
+    let start: string, endD: string;
+    if (m[1]) { const y = yy(m[5]); const me = MES[m[4].toLowerCase()]; const ms = m[2] ? MES[m[2].toLowerCase()] || me : me; if (!me) continue; start = `${y}-${ms}-${m[1].padStart(2, "0")}`; endD = `${y}-${me}-${m[3].padStart(2, "0")}`; }
+    else { const y = yy(m[8]); const me = MES[m[7].toLowerCase()]; if (!me) continue; start = endD = `${y}-${me}-${m[6].padStart(2, "0")}`; }
+    if (start < HISTORY_FROM) continue;
+    const href = (body.match(/href="(https?:\/\/[^"#]+)"/i) || [])[1];
+    const uf = UF_NAME.find(([n]) => new RegExp(`,\\s*${n}$`, "i").test(place));
+    const geo0 = detectGeo(`${name} ${place}`);
+    const geo = geo0.state || !uf ? geo0 : { ...geo0, state: uf[1], city: place.split(",")[0].trim(), country: "Brasil" };
+    const foreign = !geo.state && /,\s*(EUA|USA|Portugal|Espanha|Fran[cç]a|Alemanha|It[aá]lia|Holanda|Inglaterra|Reino Unido|Argentina|Chile|Uruguai|Paraguai|Col[oô]mbia|M[eé]xico|Peru|Canad[aá]|Jap[aã]o|China|[A-Z][a-z]+, [A-Z]{2,}$)/.test(place);
+    out.push({
+      name: cleanName(name), start_date: start, end_date: endD,
+      city: geo.city || null, state: geo.state || null, country: geo.country || (foreign ? place.split(",").pop()!.trim() : null),
+      official_url: href && !/cardiol\.br|instagram|facebook|whatsapp/.test(href) ? href : null, ticket_url: href || url, description: place,
+      structured: true, trusted: !!src.trusted, sourceName: src.name, sourceId: src.id, raw: { platform: "cards" },
+    });
+  }
+  return { ok: true, items: out };
+}

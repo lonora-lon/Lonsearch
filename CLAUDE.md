@@ -1,12 +1,13 @@
 # LonSearch — contexto do projeto
 
-Radar automático de **congressos vasculares e endovasculares no Brasil**, da Lonora/Longecta (dono: Thiago Ferrari).
+Radar automático de **congressos médicos no Brasil em 3 áreas — Vascular, Urologia e Cardiologia** — da Lonora/Longecta (dono: Thiago Ferrari).
+São **3 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 3 círculos.
 Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
 
 ## Regras de produto (não quebrar)
 - **Sem IA** em nenhuma etapa do robô: só coleta, regras, regex, pontuação.
 - **Só Brasil** por enquanto. Evento fora do país é descartado.
-- **Só área vascular**: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares.
+- **Só a área do motor**. Vascular: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares. Urologia: urologia, uro-oncologia, endourologia, andrologia, uroginecologia. Cardiologia: cardiologia clínica, hemodinâmica, arritmia, eco, IC, cirurgia cardíaca (angiologia/cirurgia vascular pesa contra).
 - **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
 - **Sem viés Longecta**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
 - **Histórico desde 01/01/2021** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
@@ -32,6 +33,15 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
   - Ações públicas: `login` (senha em `ls_private.k='app_password'`), `verify`, `cron_ticket` (libera 1 busca automática a cada 12h).
 - **Não há variáveis de ambiente obrigatórias na Vercel** (o conector não tem permissão de criá-las). Chave pública do Supabase está como padrão em `lib/supa.ts`.
 - Trocar a senha do painel: `update ls_private set v='NOVA' where k='app_password';` (cache de 60s no gateway).
+
+## Três áreas (dez/2026)
+- Coluna `area` (`vascular` | `urologia` | `cardiologia`) em `ls_congresses`, `ls_sources`, `ls_runs`, `ls_signals`. Chaves de congresso/sinal de urologia e cardiologia têm prefixo `area:` (vascular sem prefixo).
+- `lib/crawler/areas.ts`: `withArea()` (AsyncLocalStorage) define a área do motor; `vascularScore()` em `text.ts` despacha para o pontuador da área (URO/CARDIO). `AREA_SOURCES` = fontes padrão de urologia e cardiologia (vascular usa `DEFAULT_SOURCES` em `run.ts`). `expandName()` expande siglas (CBU, Uro-Onco…) e completa "de Urologia/de Cardiologia" em fontes de sociedade.
+- Leitores novos em `sources/agenda.ts`: `readCards` (portal SBU) e `readHeadingCards` (agenda Webflow da SBC, paginação por `config.pageParam`).
+- Gateway `ls-gateway`: `start_run` e `cron_ticket` por área. `/api/run` recebe `{area}`; `/api/cron?area=`. Crons: vascular 06:00, urologia 06:20, cardiologia 06:40 (Brasília).
+- Painel: `#/` = tela inicial (`components/pages/Home.tsx`, 3 círculos girando com contagem); `#/<area>/<página>/<sel>`; `#/<página>` antigo = vascular. `useLS(area)` filtra tudo pela área; troca de área no menu lateral.
+- Rodar local: `npx tsx scripts/run-local.ts urologia|cardiologia`.
+- Fontes: Urologia → Sympla, SBU Nacional (congressos), SBU-RJ (tribe), AMB, Google Notícias, Sentinela. Cardiologia → Sympla, SBC (agenda nacional + regionais), SOCERJ (tribe), AMB, Google Notícias, Sentinela. SOCESP bloqueia robô (403). Sites da SBU e da SBC só listam edições futuras → histórico vem de notícias/Sympla/AMB.
 
 ## Tabelas
 `ls_sources` (fontes) · `ls_runs` (buscas) · `ls_logs` (logs ao vivo) · `ls_congresses` · `ls_programs` (itens da programação em jsonb) · `ls_people` (palestrantes) · `ls_appearances` (participações) · `ls_signals` (radar) · `ls_private` (segredos, sem acesso público).
