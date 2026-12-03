@@ -28,7 +28,8 @@ function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"):
 }
 
 export type Area = "vascular" | "urologia" | "cardiologia";
-export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string };
+export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string; score: number | null; doc_type: string | null; completeness: string | null; method: string | null; generated: boolean | null };
+export type Investigation = { id: string; congress_id: string; started_at: string; result: string; strategies: { nome: string; status: string; achados: number; ms: number; nota?: string }[] | null; queries: string[] | null; rejected: { url: string; motivo: string }[] | null; stats: any };
 
 export function useLS(area: Area = "vascular") {
   const [ready, setReady] = useState(false);
@@ -43,6 +44,7 @@ export function useLS(area: Area = "vascular") {
   const [connected, setConnected] = useState(false);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [files, setFiles] = useState<ProgramFile[]>([]);
+  const [invs, setInvs] = useState<Investigation[]>([]);
   const [ships, setShips] = useState<Sponsorship[]>([]);
   const loadSponsors = useCallback(async () => {
     const [a, b] = await Promise.all([readAll<Sponsor>("ls_sponsors", "id,key,name,website,congress_count"), readAll<Sponsorship>("ls_sponsorships", "id,sponsor_id,congress_id,tier,source_url,archived")]);
@@ -71,7 +73,10 @@ export function useLS(area: Area = "vascular") {
         readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)),
         readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)),
       ]);
-      const pf = await readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]);
+      const pf = await readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at,score,doc_type,completeness,method,generated", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]);
+      const iv = await supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => (x.data as Investigation[]) || []);
+      const lastInv = new Map<string, Investigation>(); for (const x of iv) if (!lastInv.has(x.congress_id)) lastInv.set(x.congress_id, x);
+      setInvs([...lastInv.values()]);
       if (!alive) return;
       setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg); setFiles(pf);
       runIds.current = new Set(r.map((x) => x.id));
@@ -143,7 +148,8 @@ export function useLS(area: Area = "vascular") {
     for (const l of m.values()) l.sort((a, b) => b.captured_at.localeCompare(a.captured_at));
     return m;
   }, [files]);
-  return { area, files, filesBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
+  const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
+  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

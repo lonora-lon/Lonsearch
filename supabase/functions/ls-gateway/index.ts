@@ -67,7 +67,8 @@ Deno.serve(async (req) => {
   if (action === "cron_ticket") {
     const area = AREAS.has(body.area) ? body.area : "vascular";
     const since = new Date(Date.now() - 12 * 3600_000).toISOString();
-    const { data } = await db.from("ls_runs").select("id").eq("trigger", "cron").eq("area", area).gte("started_at", since).limit(1);
+    const trig = body.mode === "programas" ? "cron_prog" : "cron";
+    const { data } = await db.from("ls_runs").select("id").eq("trigger", trig).eq("area", area).gte("started_at", since).limit(1);
     if (data && data.length) return json({ skip: true });
     return json({ token: await sign("crawl", 15 * 60_000) });
   }

@@ -5,7 +5,7 @@ import { readAll } from "../supa";
 import { stats, get, pool } from "./http";
 import type { Adapter, Candidate, Signal, Source } from "./types";
 import { sympla } from "./sources/sympla";
-import { archiveProgram } from "./programFiles";
+import { investigate, persistInvestigation } from "./hunt/investigate";
 import { direve } from "./sources/direve";
 import { tribe } from "./sources/tribe";
 import { eventbrite } from "./sources/eventbrite";
@@ -116,17 +116,17 @@ function guessOfficial(html: string, base: string, name: string): string | null 
   return null;
 }
 
-export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string; area?: AreaId } = {}) {
+export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string; area?: AreaId; mode?: "completa" | "programas" } = {}) {
   const area: AreaId = opts.area || "vascular";
   return withArea(area, () => crawlArea(trigger, area, opts));
 }
 
-async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opts: { budgetMs?: number; auth?: string }) {
+async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opts: { budgetMs?: number; auth?: string; mode?: "completa" | "programas" }) {
   setAuth(opts.auth);
   const t0 = Date.now();
   const deadline = t0 + (opts.budgetMs ?? 270_000);
   stats.requests = 0;
-  const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger, area } });
+  const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger: opts.mode === "programas" && trigger === "cron" ? "cron_prog" : trigger, area } });
   if (run?.busy) return { busy: true, runId: run.id };
   const runId: string = run.id;
   const { log, flush } = makeLogger(runId);
@@ -154,10 +154,12 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       sources = await readAll<Source>("ls_sources", "*", (q) => q.eq("area", area));
       log("info", "setup", `Fontes padrão instaladas (${sources.length})`);
     }
-    const active = sources.filter((s) => s.enabled && s.kind !== "domain");
-    const sentinel = sources.find((s) => s.kind === "domain" && s.enabled);
+    const programsOnly = opts.mode === "programas";
+    const active = programsOnly ? [] : sources.filter((s) => s.enabled && s.kind !== "domain");
+    const sentinel = programsOnly ? undefined : sources.find((s) => s.kind === "domain" && s.enabled);
     S.sources_total = active.length + (sentinel ? 1 : 0);
-    log("info", "início", `Busca ${AREA_LABEL[area]} iniciada · ${S.sources_total} fontes ativas em ${new Set(active.map((s) => s.layer)).size + (sentinel ? 1 : 0)} camadas`);
+    if (programsOnly) log("info", "início", `Busca de programações ${AREA_LABEL[area]} iniciada`);
+    else log("info", "início", `Busca ${AREA_LABEL[area]} iniciada · ${S.sources_total} fontes ativas em ${new Set(active.map((s) => s.layer)).size + (sentinel ? 1 : 0)} camadas`);
 
     const existing = await readAll<Row>("ls_congresses", "*", (q) => q.eq("area", area));
     const signalKeys = new Set((await readAll<Row>("ls_signals", "key", (q) => q.eq("area", area))).map((r) => r.key));
@@ -453,34 +455,48 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       }
     });
 
-    // ---------- Pasta de programações (arquivo original, sem interpretar) ----------
+    // ---------- Investigação de programações (motor v2: fila central, várias estratégias, registro de evidências) ----------
     if (Date.now() < deadline - 40_000) {
-      const files = await readAll<{ congress_id: string; hash: string }>("ls_program_files", "congress_id,hash", (q) => q.eq("area", area));
-      const known = new Map<string, Set<string>>();
-      for (const f of files) { if (!known.has(f.congress_id)) known.set(f.congress_id, new Set()); known.get(f.congress_id)!.add(f.hash); }
-      const shared = new Map<string, number>();
-      for (const p of pool_) if (p.ticket_url) shared.set(p.ticket_url, (shared.get(p.ticket_url) || 0) + 1);
+      const files = await readAll<{ congress_id: string; hash: string; source_url: string; etag: string | null; last_modified: string | null }>("ls_program_files", "congress_id,hash,source_url,etag,last_modified", (q) => q.eq("area", area));
+      const known = new Set(files.map((f) => f.hash));
+      const etags = new Map(files.filter((f) => f.etag || f.last_modified).map((f) => [f.source_url, { etag: f.etag || undefined, lastModified: f.last_modified || undefined }]));
+      const has = new Set(files.map((f) => f.congress_id));
       const age = (p: Row) => (p.raw?.files_checked_at ? (Date.now() - Date.parse(p.raw.files_checked_at)) / 86400000 : 999);
-      const fileCands = pool_
-        .filter((p) => p.id && p.status !== "descartado" && (p.official_url || p.ticket_url))
+      const invCands = pool_
+        .filter((p) => p.id && p.status !== "descartado")
         .filter((p) => {
           const future = (p.end_date || p.start_date || "") >= td;
-          if (future) return age(p) > 2;
-          return !known.has(p.id!) && age(p) > 10;
+          if (future) return age(p) > (has.has(p.id!) ? 4 : 2);
+          return !has.has(p.id!) && age(p) > 12;
         })
         .sort((a, b) => Number((b.end_date || b.start_date || "") >= td) - Number((a.end_date || a.start_date || "") >= td) || age(b) - age(a))
-        .slice(0, 40);
-      if (fileCands.length) log("info", "programação", `Procurando o arquivo da programação de ${fileCands.length} congressos (PDF, imagem, planilha, documento ou página)`);
-      let wb = 8;
-      await pool(fileCands, 3, async (c) => {
-        if (Date.now() > deadline - 20_000) return;
-        const set = known.get(c.id!) || new Set<string>();
-        const cc = { ...c, id: c.id!, ticket_url: (shared.get(c.ticket_url || "") || 0) > 1 ? null : c.ticket_url };
-        const r = await archiveProgram(cc as any, area, set, (days) => staleProgram(days, c.start_date, c.end_date), { wayback: () => wb-- > 0 }).catch(() => ({ saved: 0 } as any));
+        .slice(0, opts.mode === "programas" ? 60 : 24);
+      if (invCands.length) log("info", "programação", `Investigando a programação de ${invCands.length} congressos (site oficial, mapa do site, Internet Archive, Common Crawl, fontes secundárias)`);
+      const discovered: { name?: string; url: string }[] = [];
+      await pool(invCands, 3, async (c) => {
+        const left = deadline - Date.now() - 25_000;
+        if (left < 20_000) return;
+        const R = await investigate(c as any, area, { isStale: (d) => staleProgram(d, c.start_date, c.end_date), budgetMs: Math.min(80_000, left), known, etags }).catch((e) => null);
         c.raw = { ...(c.raw || {}), files_checked_at: new Date().toISOString() };
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, raw: c.raw } });
-        if (r.saved) { S.programs_found++; log("success", "programação", `Programação guardada na pasta: ${c.name} · ${r.saved} arquivo(s) · ${r.where}`, { congress_id: c.id }); }
+        if (!R) return;
+        const saved = await persistInvestigation(c as any, area, R);
+        discovered.push(...R.discovered);
+        const est = R.strategies.filter((x) => x.status !== "ok").map((x) => x.nome).join(", ");
+        if (saved) { S.programs_found++; log("success", "programação", `Programação guardada: ${c.name} · ${saved} arquivo(s) · nota ${R.accepted[0]?.score ?? R.review[0]?.score} · via ${R.accepted[0]?.method || R.review[0]?.method}`, { congress_id: c.id }); }
+        else if (R.result === "nao_localizada") log("info", "programação", `${c.name}: não localizada nas fontes investigadas (${R.stats.paginas} páginas · ${est})${R.browser.length ? " · enviada ao robô de navegador" : ""}`, { congress_id: c.id });
       });
+      // pistas de outros congressos encontradas no caminho → leitura do site e cadastro pelos filtros de sempre
+      const nb2 = [...new Map(discovered.map((d) => [hostOf(d.url) + new URL(d.url).pathname, d])).values()].filter((d) => !knownHosts.has(hostOf(d.url))).slice(0, 10);
+      if (nb2.length && Date.now() < deadline - 30_000) {
+        log("info", "vizinhança", `Investigação encontrou ${nb2.length} pistas de outros congressos · conferindo`);
+        const found: Candidate[] = [];
+        await pool(nb2, 4, async (d) => {
+          const s2 = await readOfficialSite(d.url);
+          if (s2.ok && s2.start_date && s2.name) found.push({ ...(s2 as any), official_url: d.url, trusted: false, sourceName: "Pistas da investigação", sourceId: "investigacao", raw: { platform: "site" } });
+        });
+        if (found.length) await ingest(found, "Pistas da investigação");
+      }
     }
 
     // ---------- Patrocinadores ----------

@@ -1,17 +1,48 @@
 "use client";
-import type { useLS, ProgramFile } from "../store";
+import { useState } from "react";
+import type { useLS, ProgramFile, Investigation } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { useListFilter, FilterBar, dateLabel, placeLabel, KIND, sizeLabel, downloadUrl, hostOf } from "./lists";
 
 type LS = ReturnType<typeof useLS>;
+const TYPE: Record<string, string> = { final: "Final", preliminar: "Preliminar", pre_congresso: "Pré-congresso", anais: "Anais", programacao: "Programação" };
+const COMP: Record<string, string> = { completa: "Completa", parcial: "Parcial", desconhecida: "" };
+
+function InvestigationBox({ inv }: { inv?: Investigation }) {
+  const [open, setOpen] = useState(false);
+  if (!inv) return <div className="lx-inv">Ainda não investigado pelo motor novo. Entra na próxima busca de programações.</div>;
+  const st = inv.strategies || [];
+  const nav = (inv.stats?.navegador || []) as { url: string; why: string }[];
+  const motivos = new Map<string, number>();
+  for (const r of inv.rejected || []) { const k = r.motivo.replace(/\s*\(.*$/, "").replace(/:.*/, ""); motivos.set(k, (motivos.get(k) || 0) + 1); }
+  return (
+    <div className="lx-inv">
+      <div>
+        <b>Investigado em {new Date(inv.started_at).toLocaleDateString("pt-BR")}</b> · {inv.stats?.paginas ?? 0} páginas e {inv.stats?.documentos ?? 0} documentos analisados
+        {inv.result === "revisar" ? " · achou candidatos com nota baixa" : " · não localizada nas fontes investigadas"}
+      </div>
+      <div>Caminhos tentados: {st.map((s) => `${s.nome} (${s.status})`).join(" · ") || "—"}</div>
+      {nav.length ? <div>Enviado ao robô de navegador: {nav.map((n) => n.why).join(", ")}</div> : null}
+      {open ? (
+        <>
+          {inv.queries?.length ? <div><b>Consultas e índices</b><ul>{inv.queries.slice(0, 12).map((q, i) => <li key={i}>{q}</li>)}</ul></div> : null}
+          {motivos.size ? <div><b>Por que descartou</b><ul>{[...motivos].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m, n]) => <li key={m}>{m} · {n}×</li>)}</ul></div> : null}
+          {(inv.rejected || []).length ? <div><b>Exemplos</b><ul>{(inv.rejected || []).slice(0, 6).map((r, i) => <li key={i}>{r.motivo} — <a href={r.url} target="_blank" rel="noreferrer">{hostOf(r.url)}</a></li>)}</ul></div> : null}
+        </>
+      ) : null}
+      <div><button className="lx-more" onClick={() => setOpen((o) => !o)}>{open ? "Menos detalhes" : "Ver investigação completa"}</button></div>
+    </div>
+  );
+}
 
 export default function ProgramFolder({ ls }: { ls: LS; nav: Nav }) {
+  const [tab, setTab] = useState<"com" | "sem">("com");
   const all = ls.congresses.filter((c) => c.status !== "descartado");
-  const rows = all.filter((c) => (ls.filesBy.get(c.id) || []).length);
-  const missing = all.length - rows.length;
-  const f = useListFilter(rows);
-  const fileCount = rows.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
+  const withFiles = all.filter((c) => (ls.filesBy.get(c.id) || []).length);
+  const without = all.filter((c) => !(ls.filesBy.get(c.id) || []).length);
+  const f = useListFilter(tab === "com" ? withFiles : without);
+  const fileCount = withFiles.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
 
   return (
     <div className="page fade-in">
@@ -19,20 +50,22 @@ export default function ProgramFolder({ ls }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Programações</h1>
-          <p>{fileCount} arquivos de {rows.length} congressos, no formato original · {missing} congressos ainda sem programação</p>
+          <p>{fileCount} arquivos de {withFiles.length} congressos, no formato original · {without.length} ainda sem programação</p>
+        </div>
+        <div className="seg">
+          <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>
+          <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Não encontradas<span className="lx-n">{without.length}</span></button>
         </div>
       </div>
 
       <FilterBar f={f} placeholder="Buscar congresso, cidade ou estado" />
 
       <div className="lx-folder">
-        {f.list.length === 0 ? (
-          <div className="lx-empty">{rows.length ? "Nenhuma programação com esses filtros." : "O robô ainda não encontrou programações nesta área. Elas aparecem aqui assim que forem achadas."}</div>
-        ) : null}
+        {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? "Nenhuma programação com esses filtros." : "Todos os congressos destes filtros têm programação."}</div> : null}
         {f.list.map((c) => {
           const files = ls.filesBy.get(c.id) || [];
           return (
-            <div key={c.id} className="lx-frow">
+            <div key={c.id} className="lx-frow" style={tab === "sem" ? { gridTemplateColumns: "1fr" } : undefined}>
               <div className="lx-fcong">
                 <svg className="lx-folder-ico" viewBox="0 0 24 20"><path d="M2 4.5A2.5 2.5 0 0 1 4.5 2h4.6l2.2 2.4h8.2A2.5 2.5 0 0 1 22 6.9v8.6A2.5 2.5 0 0 1 19.5 18h-15A2.5 2.5 0 0 1 2 15.5Z" /></svg>
                 <div>
@@ -40,18 +73,29 @@ export default function ProgramFolder({ ls }: { ls: LS; nav: Nav }) {
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
                 </div>
               </div>
-              <div className="lx-files">
-                {files.map((x: ProgramFile) => (
-                  <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
-                    <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
-                    <span className="lx-file-t">
-                      {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? x.title : "Programação científica"}
-                      <small>{sizeLabel(x.bytes)} · baixado em {new Date(x.captured_at).toLocaleDateString("pt-BR")} · de {hostOf(x.source_url).includes("archive.org") ? "Internet Archive" : hostOf(x.source_url)}</small>
-                    </span>
-                    <span className="lx-file-dl"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" /></svg></span>
-                  </a>
-                ))}
-              </div>
+              {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (
+                <div className="lx-files">
+                  {files.map((x: ProgramFile) => (
+                    <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
+                      <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
+                      <span className="lx-file-t">
+                        {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? x.title : "Programação científica"}
+                        <small>{sizeLabel(x.bytes)} · {new Date(x.captured_at).toLocaleDateString("pt-BR")} · {x.method ? `${x.method} · ` : ""}{hostOf(x.source_url).includes("archive.org") ? "Internet Archive" : hostOf(x.source_url)}</small>
+                        {x.score != null ? (
+                          <span className="lx-score">
+                            <b className={x.score < 70 ? "mid" : ""}>{x.score}</b>
+                            {x.status === "revisar" ? <span className="lx-tag">A conferir</span> : null}
+                            {x.doc_type && TYPE[x.doc_type] ? <span className="lx-tag">{TYPE[x.doc_type]}</span> : null}
+                            {x.completeness && COMP[x.completeness] ? <span className="lx-tag">{COMP[x.completeness]}</span> : null}
+                            {x.generated ? <span className="lx-tag">PDF gerado pelo robô</span> : null}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="lx-file-dl"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" /></svg></span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })}

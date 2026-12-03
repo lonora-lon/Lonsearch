@@ -1,8 +1,31 @@
 {
-  "regions": ["gru1"],
-  "crons": [
-    { "path": "/api/cron?area=vascular", "schedule": "0 9 * * *" },
-    { "path": "/api/cron?area=urologia", "schedule": "20 9 * * *" },
-    { "path": "/api/cron?area=cardiologia", "schedule": "40 9 * * *" }
-  ]
+ "regions": [
+  "gru1"
+ ],
+ "crons": [
+  {
+   "path": "/api/cron?area=vascular",
+   "schedule": "0 9 * * *"
+  },
+  {
+   "path": "/api/cron?area=urologia",
+   "schedule": "20 9 * * *"
+  },
+  {
+   "path": "/api/cron?area=cardiologia",
+   "schedule": "40 9 * * *"
+  },
+  {
+   "path": "/api/cron?area=vascular&modo=programas",
+   "schedule": "0 13 * * *"
+  },
+  {
+   "path": "/api/cron?area=urologia&modo=programas",
+   "schedule": "20 13 * * *"
+  },
+  {
+   "path": "/api/cron?area=cardiologia&modo=programas",
+   "schedule": "40 13 * * *"
+  }
+ ]
 }

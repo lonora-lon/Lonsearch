@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   robos:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]') || contains(github.event.head_commit.message, '[investigar]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -51,6 +51,10 @@ jobs:
       - name: Teste de desempenho v2 (motor de investigação)
         if: contains(env.MSG, '[bench v2]') || contains(env.MSG, '[bench todos]')
         run: npx tsx scripts/bench.ts v2 "v2 · ${{ github.sha }}"
+
+      - name: Investigação completa (motor v2, todas as áreas)
+        if: contains(env.MSG, '[investigar]')
+        run: npx tsx scripts/investigar.ts
 
       - name: Navegador (Chromium)
         if: github.event_name != 'push' || contains(env.MSG, '[navegador]')

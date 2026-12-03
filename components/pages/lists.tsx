@@ -95,6 +95,7 @@ export const KIND: Record<string, { l: string; c: string }> = {
   planilha: { l: "XLS", c: "#16A34A" },
   documento: { l: "DOC", c: "#2F7CF6" },
   pagina: { l: "WEB", c: "#64748B" },
+  dados: { l: "JSON", c: "#0EA5A4" },
 };
 
 export function fileName(c: { name: string; start_date: string | null }, f: ProgramFile) {
