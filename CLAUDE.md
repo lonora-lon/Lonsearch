@@ -122,6 +122,8 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - Poucas programações legíveis ainda (muitos congressos não publicaram ou o site mostra outra edição) → página Palestrantes ainda vazia.
 - Página do evento da SBACV às vezes responde 503; o robô tenta de novo na próxima busca.
 
+## Áreas 5–7: Endocrinologia (#F59E0B), Ortopedia (#EC4899), Hematologia (#4D9F0C) — mesmo pacote da oncologia (pontuadores ENDO/ORTO/HEMA, AREA_SOURCES, crons 10:20/10:40/11:00 UTC + programas 14:20/14:40/15:00, gateway v11). Tela inicial nova (`Home.tsx`, estilo Apple: manchete, 4 números gerais, cartões por área com próximos e próximo congresso).
+
 ## Oncologia + Pesquisa IA + Palestras/Médicos (dez/2026)
 - **4ª área `oncologia`** (cor #12A594): pontuador `ONCO` em `text.ts`, `AREA_SOURCES.oncologia` (Sympla, SBOC, SBCO, AMB, Google Notícias + regionais, bip, ABM, Levita, DIREVE, Sentinela). Crons 10:00 e 14:00 UTC. Gateway v10 aceita `oncologia`.
 - **Pesquisa IA** (listas que o Thiago traz do GPT): `scripts/ia-ler-programacoes.ts lista.json <area> saida.json` baixa e lê cada programação → revisar a saída (zerar palestras de leitura ruim, `link_bloqueado` para 403/JS) → `scripts/importar-ia.ts saida.json [índices]` (`DRY=1` mostra o casamento antes). Casamento **estrito**: mesma área, datas a até 3 dias e metade dos termos distintivos (ou mesma edição; mesmo site só com termo em comum); mesma edição + mesmo ano com data diferente → liga e marca `raw.data_divergente`. Completa cidade/UF/local vazios. Palestras entram com `origin='ia'` e `source_url`.

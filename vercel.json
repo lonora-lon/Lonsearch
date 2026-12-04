@@ -20,6 +20,18 @@
    "schedule": "0 10 * * *"
   },
   {
+   "path": "/api/cron?area=endocrinologia",
+   "schedule": "20 10 * * *"
+  },
+  {
+   "path": "/api/cron?area=ortopedia",
+   "schedule": "40 10 * * *"
+  },
+  {
+   "path": "/api/cron?area=hematologia",
+   "schedule": "0 11 * * *"
+  },
+  {
    "path": "/api/cron?area=vascular&modo=programas",
    "schedule": "0 13 * * *"
   },
@@ -34,6 +46,18 @@
   {
    "path": "/api/cron?area=oncologia&modo=programas",
    "schedule": "0 14 * * *"
+  },
+  {
+   "path": "/api/cron?area=endocrinologia&modo=programas",
+   "schedule": "20 14 * * *"
+  },
+  {
+   "path": "/api/cron?area=ortopedia&modo=programas",
+   "schedule": "40 14 * * *"
+  },
+  {
+   "path": "/api/cron?area=hematologia&modo=programas",
+   "schedule": "0 15 * * *"
   }
  ]
 }

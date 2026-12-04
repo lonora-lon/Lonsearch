@@ -21,7 +21,7 @@ export async function triggerRun(area: Area = "vascular") {
   return r.json();
 }
 
-const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia"];
+const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
 function parseHash(): { area?: Area; page: Page; sel?: string } {
   const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) return { page: "congressos" };
@@ -92,7 +92,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
               <span className={`dot ${ls.running ? "run" : ls.connected ? "on" : ""}`} />
               {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
             </span>
-            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00" } as const)[area]}</small>
+            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00", endocrinologia: "07:20", ortopedia: "07:40", hematologia: "08:00" } as const)[area]}</small>
             <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora</small>
           </div>
         </aside>

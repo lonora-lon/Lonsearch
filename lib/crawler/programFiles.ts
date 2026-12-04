@@ -17,7 +17,7 @@ const MAX_BYTES = 40_000_000;
 const PROG_WORD = /programac|programa (cientific|preliminar|final|oficial|complet|do evento|do congresso)|grade (cientific|de programac|do evento|do congresso)|cronograma|scientific program|programme|program ?book|schedule/;
 // documentos que usam a palavra "programa" mas não são programação de congresso
 const NOT_PROG = /residenc|credenciad|reconhecid|matriz|curricul|edital|regulament|estatuto|\bata\b|resoluc|norma|titulo de especialista|prova|bolsa|estagio|fellow|ementa|pos.?gradua|especializac|cursos? de|mba|inscricao de trabalho|instrucoes|template|modelo de/;
-const GENERIC = new Set("congresso congressos simposio encontro jornada forum summit meeting internacional international nacional brasileiro brasileira regional de da do das dos e em para com vascular vasculares cirurgia angiologia endovascular ecografia cardiologia cardiovascular urologia oncologia sociedade edicao anual medicina medicos atualizacao online presencial hibrido the of and on".split(" "));
+const GENERIC = new Set("congresso congressos simposio encontro jornada forum summit meeting internacional international nacional brasileiro brasileira regional de da do das dos e em para com vascular vasculares cirurgia angiologia endovascular ecografia cardiologia cardiovascular urologia oncologia endocrinologia metabologia ortopedia traumatologia hematologia hemoterapia sociedade edicao anual medicina medicos atualizacao online presencial hibrido the of and on".split(" "));
 const ROMAN = /^(?=[ivxlc]+$)c{0,3}(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
 
 /** Palavras que identificam ESTE congresso (sigla, cidade, tema) — usadas para não pegar arquivo de outro evento. */

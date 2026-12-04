@@ -7,7 +7,7 @@ const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "l
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
-const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia"]);
+const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
 let cache: { secret: string; password: string; brave: string; at: number } | null = null;
 

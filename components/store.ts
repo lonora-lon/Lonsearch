@@ -27,7 +27,7 @@ function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"):
   return copy;
 }
 
-export type Area = "vascular" | "urologia" | "cardiologia" | "oncologia";
+export type Area = "vascular" | "urologia" | "cardiologia" | "oncologia" | "endocrinologia" | "ortopedia" | "hematologia";
 export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string; score: number | null; doc_type: string | null; completeness: string | null; method: string | null; generated: boolean | null };
 export type Investigation = { id: string; congress_id: string; started_at: string; result: string; strategies: { nome: string; status: string; achados: number; ms: number; nota?: string }[] | null; queries: string[] | null; rejected: { url: string; motivo: string }[] | null; stats: any };
 

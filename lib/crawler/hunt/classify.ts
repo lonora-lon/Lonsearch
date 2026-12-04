@@ -1,7 +1,7 @@
 // Classificação determinística: identidade da edição, nota de programação, tipo e completude.
 import { norm } from "../text";
 
-export const GENERIC = new Set("congresso congressos simposio encontro jornada forum summit meeting internacional international nacional brasileiro brasileira regional de da do das dos e em para com vascular vasculares cirurgia angiologia endovascular ecografia cardiologia cardiovascular urologia oncologia sociedade edicao anual medicina medicos atualizacao online presencial hibrido the of and on".split(" "));
+export const GENERIC = new Set("congresso congressos simposio encontro jornada forum summit meeting internacional international nacional brasileiro brasileira regional de da do das dos e em para com vascular vasculares cirurgia angiologia endovascular ecografia cardiologia cardiovascular urologia oncologia endocrinologia metabologia ortopedia traumatologia hematologia hemoterapia sociedade edicao anual medicina medicos atualizacao online presencial hibrido the of and on".split(" "));
 const ROMAN_RE = /^(?=[ivxlc]+$)c{0,3}(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/;
 const STOP = /^(de|da|do|das|dos|e|em|para|com|the|of|and|a|o)$/;
 

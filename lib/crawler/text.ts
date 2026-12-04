@@ -139,7 +139,7 @@ const NEG: [RegExp, number][] = [
 ];
 
 // ---------- Áreas: cada motor tem seu próprio dicionário ----------
-export type AreaId = "vascular" | "urologia" | "cardiologia" | "oncologia";
+export type AreaId = "vascular" | "urologia" | "cardiologia" | "oncologia" | "endocrinologia" | "ortopedia" | "hematologia";
 let areaProvider: () => AreaId = () => "vascular";
 export function setAreaProvider(f: () => AreaId) { areaProvider = f; }
 export function currentArea(): AreaId { return areaProvider() || "vascular"; }
@@ -174,6 +174,34 @@ const ONCO_NEG: [RegExp, number][] = [
   [/campanha|outubro rosa|novembro azul|corrida|caminhada/, -4], [/psico.?oncolog/, -2],
   [/farmacia|fononcolog|capacitacao|webconferencia|desconto|associado|programa de educ|educacao continuada/, -6],
 ];
+const ENDO: [RegExp, number][] = [
+  [/endocrinolog|metabolog|\bendocrin/, 4], [/diabet/, 3], [/obesidade|sindrome metabolica/, 3], [/tireoide|tiroide|tireoidolog/, 3], [/neuroendocrin/, 4],
+  [/osteoporose|osteometabol|doencas osteometabolicas|metabolismo osseo/, 3], [/dislipidemia|lipidolog/, 2], [/endocrinologia pediatrica|endopediatr/, 4],
+  [/\bsbem\b|\bcbem\b|\bcbaem\b|\bcopem\b|\bendosul\b|endorecife|endoceara|endoparaiba|congremem|\bcbosm\b|\babeso\b|\babrasso\b|\bbradoo\b|\banad\b|\bflaso\b|\bebep\b|\bebt\b|\bcpdm\b|\bddo\b/, 4],
+];
+const ENDO_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais/, -8], [/odontolog|estetica|harmonizacao|nutricao esportiva|personal/, -5], [/enfermagem|tecnico em|farmacia/, -3],
+  [/campanha|dia mundial|corrida|caminhada|mutirao/, -4], [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6],
+];
+const ORTO: [RegExp, number][] = [
+  [/ortoped/, 4], [/traumatolog/, 4], [/trauma ortoped/, 4], [/artroscop/, 4], [/cirurgia da mao|mao e microcirurgia/, 4], [/cirurgia do joelho|\bjoelho\b/, 3],
+  [/quadril/, 3], [/ombro e cotovelo|\bombro\b/, 3], [/tornozelo e pe|\btornozelo\b/, 3], [/\bcoluna\b|cirurgia da coluna|coluna vertebral/, 2], [/medicina do esporte|traumatologia do esporte|medicina esportiva/, 3],
+  [/osteometabol|oncologia ortoped|ortopedia regenerativa|ortopedia pediatrica/, 3],
+  [/\bsbot\b|\bcotesp\b|\bsulbra\b|\bcbrate\b|\babtpe\b|\bsbcj\b|\bsbcoc\b|\bcbop\b|\bcmot\b|\bsbq\b|sbquadril|cirurgiadamao/, 4],
+];
+const ORTO_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais|equin/, -8], [/odontolog|quiropraxia|estetica|pilates|personal/, -5], [/fisioterap|enfermagem|tecnico em|educacao fisica/, -3],
+  [/campanha|corrida|caminhada|mutirao/, -4], [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6], [/odontolog|bucomaxilo/, -6],
+];
+const HEMA: [RegExp, number][] = [
+  [/hematolog/, 4], [/hemoterap|medicina transfusional|transfusao/, 4], [/onco.?hematolog|hemato.?oncolog/, 4], [/transplante de medula|celulas.?tronco hematopoet|\btmo\b|\btcth\b/, 4],
+  [/terapia celular|car.?t\b/, 3], [/linfoma|leucem|mieloma|mielodisplas|neoplasias mieloides/, 3], [/hemostasia|trombose|coagulopatia|hemofilia/, 3], [/hemoglobinopat|anemia falciforme|talassemia/, 3], [/citometria/, 2],
+  [/\babhh\b|\bhemo 20|\bsbtmo\b|\bsbth\b|hemoce|hemopa|hemoam|hemocentro|\bblc\b|lymphoma conference|myeloma|hematoclil|gbcflux/, 4],
+];
+const HEMA_NEG: [RegExp, number][] = [
+  [/veterin|pequenos animais/, -8], [/odontolog|estetica/, -5], [/campanha|doacao de sangue|doe sangue|corrida|caminhada/, -5],
+  [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6], [/biomedicina|farmacia/, -3],
+];
 function scoreWith(text: string, pos: [RegExp, number][], neg: [RegExp, number][]): number {
   const t = norm(text);
   let s = 0;
@@ -193,6 +221,9 @@ export function vascularScore(text: string): number {
   }
   if (a === "cardiologia") return scoreWith(text, CARDIO, CARDIO_NEG);
   if (a === "oncologia") return scoreWith(text, ONCO, ONCO_NEG);
+  if (a === "endocrinologia") return scoreWith(text, ENDO, ENDO_NEG);
+  if (a === "ortopedia") return scoreWith(text, ORTO, ORTO_NEG);
+  if (a === "hematologia") return scoreWith(text, HEMA, HEMA_NEG);
   return scoreVascular(text);
 }
 
@@ -288,12 +319,18 @@ export function cleanName(s: string): string {
 const ACRONYMS: Record<AreaId, [RegExp, string][]> = {
   vascular: [],
   urologia: [[/^cbu\b/i, "Congresso Brasileiro de Urologia"], [/^uro[- ]?onco\b/i, "Congresso Internacional de Uro-Oncologia"], [/^jpu\b/i, "Jornada Paulista de Urologia"]],
+  hematologia: [[/^hemo\b/i, "Congresso Brasileiro de Hematologia, Hemoterapia e Terapia Celular"], [/^sbtmo\b/i, "Congresso Brasileiro de Terapia Celular e Transplante de Medula Óssea"], [/^blc\b/i, "Brazilian Lymphoma Conference"], [/^sbth\b/i, "Simpósio Internacional da Sociedade Brasileira de Trombose e Hemostasia"]],
+  ortopedia: [[/^sbot\b/i, "Congresso Brasileiro de Ortopedia e Traumatologia"], [/^cotesp\b/i, "Congresso de Ortopedia e Traumatologia do Estado de São Paulo"], [/^sulbra\b/i, "Congresso Sul-Brasileiro de Ortopedia e Traumatologia"], [/^cbrate\b/i, "Congresso Brasileiro de Artroscopia e Traumatologia do Esporte"], [/^cbop\b/i, "Congresso Brasileiro de Ortopedia Pediátrica"], [/^cbq\b/i, "Congresso Brasileiro do Quadril"]],
+  endocrinologia: [[/^cbem\b/i, "Congresso Brasileiro de Endocrinologia e Metabologia"], [/^cbaem\b/i, "Congresso Brasileiro de Atualização em Endocrinologia e Metabologia"], [/^copem\b/i, "Congresso Paulista de Endocrinologia e Metabologia"], [/^cbosm\b/i, "Congresso Brasileiro de Obesidade e Síndrome Metabólica"], [/^ebt\b/i, "Encontro Brasileiro de Tireoide"], [/^ebep\b/i, "Encontro Brasileiro de Endocrinologia Pediátrica"], [/^bradoo\b/i, "Congresso Brasileiro sobre Osteoporose"]],
   oncologia: [[/^sboc\b/i, "Congresso Brasileiro de Oncologia Clínica"], [/^sbrt\b/i, "Congresso da Sociedade Brasileira de Radioterapia"], [/^sbco\b/i, "Congresso Brasileiro de Cirurgia Oncológica"], [/^concan\b/i, "Congresso Brasileiro de Cancerologia"], [/^hemo\b/i, "Congresso Brasileiro de Hematologia, Hemoterapia e Terapia Celular"]],
   cardiologia: [[/^cbc\b/i, "Congresso Brasileiro de Cardiologia"], [/^socesp\b/i, "Congresso da SOCESP"], [/^socerj\b/i, "Congresso da SOCERJ"], [/^sbhci\b/i, "Congresso da SBHCI"], [/^sobrac\b/i, "Congresso da SOBRAC"]],
 };
 const AREA_WORD: Record<AreaId, [RegExp, string]> = {
   vascular: [/vascul|angiolog/i, "Vascular"],
   urologia: [/(?<!e)urolog|uro-?onco|androlog|nefrolog/i, "de Urologia"],
+  hematologia: [/hematolog|hemoterap|linfoma|leucem|mieloma|hemostasia|trombose|\babhh\b|\bsbtmo\b/i, "de Hematologia e Hemoterapia"],
+  ortopedia: [/ortoped|traumatolog|artroscop|joelho|quadril|ombro|tornozelo|coluna|\bsbot\b/i, "de Ortopedia e Traumatologia"],
+  endocrinologia: [/endocrin|metabolog|diabet|obesidade|tireoide|osteoporose|\bsbem\b|\bcbem\b|endosul|endorecife/i, "de Endocrinologia e Metabologia"],
   oncologia: [/oncolog|c[aâ]ncer|cancerolog|radioterap|mastolog|hematolog|tumor|neoplas|\bsboc\b|\bsbco\b|\bsbrt\b/i, "de Oncologia"],
   cardiologia: [/card[ií]|arritm|hemodin|hipertens|coronar|valv|ecocardio|\bdeic\b|\bsbhci\b|\bsobrac\b/i, "de Cardiologia"],
 };
