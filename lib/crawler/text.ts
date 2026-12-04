@@ -180,6 +180,7 @@ const ENDO: [RegExp, number][] = [
   [/\bsbem\b|\bcbem\b|\bcbaem\b|\bcopem\b|\bendosul\b|endorecife|endoceara|endoparaiba|congremem|\bcbosm\b|\babeso\b|\babrasso\b|\bbradoo\b|\banad\b|\bflaso\b|\bebep\b|\bebt\b|\bcpdm\b|\bddo\b/, 4],
 ];
 const ENDO_NEG: [RegExp, number][] = [
+  [/american society|european|europeia|portugues|jornalismo|treinao|https?:|sbot lab|innovation day|\bmodulo\b/, -8],
   [/veterin|pequenos animais/, -8], [/odontolog|estetica|harmonizacao|nutricao esportiva|personal/, -5], [/enfermagem|tecnico em|farmacia/, -3],
   [/campanha|dia mundial|corrida|caminhada|mutirao/, -4], [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6],
 ];
@@ -190,6 +191,7 @@ const ORTO: [RegExp, number][] = [
   [/\bsbot\b|\bcotesp\b|\bsulbra\b|\bcbrate\b|\babtpe\b|\bsbcj\b|\bsbcoc\b|\bcbop\b|\bcmot\b|\bsbq\b|sbquadril|cirurgiadamao/, 4],
 ];
 const ORTO_NEG: [RegExp, number][] = [
+  [/american society|european|europeia|portugues|jornalismo|treinao|https?:|sbot lab|innovation day|\bmodulo\b/, -8],
   [/veterin|pequenos animais|equin/, -8], [/odontolog|quiropraxia|estetica|pilates|personal/, -5], [/fisioterap|enfermagem|tecnico em|educacao fisica/, -3],
   [/campanha|corrida|caminhada|mutirao/, -4], [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6], [/odontolog|bucomaxilo/, -6],
 ];
@@ -199,6 +201,7 @@ const HEMA: [RegExp, number][] = [
   [/\babhh\b|\bhemo 20|\bsbtmo\b|\bsbth\b|hemoce|hemopa|hemoam|hemocentro|\bblc\b|lymphoma conference|myeloma|hematoclil|gbcflux/, 4],
 ];
 const HEMA_NEG: [RegExp, number][] = [
+  [/american society|european|europeia|portugues|jornalismo|treinao|https?:|sbot lab|innovation day|\bmodulo\b/, -8],
   [/veterin|pequenos animais/, -8], [/odontolog|estetica/, -5], [/campanha|doacao de sangue|doe sangue|corrida|caminhada/, -5],
   [/capacitacao|webconferencia|desconto|associado|educacao continuada/, -6], [/biomedicina|farmacia/, -3],
 ];
