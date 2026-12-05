@@ -3,7 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 // Gateway de escrita do LonSearch (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs"]);
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
@@ -99,6 +99,14 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const pub = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
         results.push({ signedUrl: data.signedUrl, path, publicUrl: pub }); continue;
+      }
+      if (act === "merge_people") {
+        // une duas fichas do mesmo médico (aparições, apelidos, nome mais completo) — função no banco
+        const src = String(payload?.src || ""), dst = String(payload?.dst || "");
+        if (!/^[0-9a-f-]{36}$/.test(src) || !/^[0-9a-f-]{36}$/.test(dst)) throw new Error("bad id");
+        const { data, error } = await db.rpc("ls_merge_people", { src, dst });
+        if (error) throw error;
+        results.push({ ok: true, id: data }); continue;
       }
       if (act === "remove_file") {
         const path = String(payload?.path || "");

@@ -143,3 +143,12 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
   - Pendente antes de vender: leitura via chave pública expõe `ls_people/ls_appearances` a quem tiver a chave → mover leitura para trás do login; teste de balanceamento documentado; contrato com cláusula de finalidade; revisão por advogado.
 - **Decisão do Thiago: não mostrar concorrentes nem patrocinadores** na camada de inteligência (empresa que vê concorrente sabe que é vista).
 - Para levar às outras áreas: criar o dicionário de temas da área em `THEMES`.
+
+## Identidade de palestrantes (dez/2026) — mesmo médico, grafias diferentes
+- `lib/crawler/people.ts`: `normalizePersonName` (tira Dr./Prof., sufixo de estado -RJ/(SP), CRM, inverte "Sobrenome, Nome"; só muda caixa se veio tudo maiúsculo/minúsculo) e `findDuplicates` (sem IA):
+  - **une sozinho** (auto): mesmo nome limpo; ou nome curto contido, na ordem e palavra por palavra, no nome completo ("Julio Peclat" ⊂ "Julio Cesar Peclat de Oliveira"), com um único candidato (ou cadeia), mesmo Filho/Júnior/Neto, sem inicial, e com sobrenome raro (fora da lista `COMMON` e que não seja primeiro nome de outra pessoa da base).
+  - **manda para revisão**: vários candidatos, inicial ("Carlos S."), só sobrenome comum, Filho/Júnior diferente, primeiro nome composto ("Paula Peclat" × "Ana Paula Peclat"), diferença de grafia (Levenshtein 1–2).
+- Banco: `ls_people.aliases` (outras grafias), `ls_people.merged_into` (ficha antiga vira ponte → robô e importar-ia gravam na principal), `ls_people_pairs` (a,b,reason,status sugerido|mesma|diferente; decididos nunca voltam). Função `ls_merge_people(src,dst)` move participações, junta apelidos, fica o nome mais completo, propaga opt_out. Gateway v12: ação `merge_people`.
+- Roda sozinho no fim de cada busca (`dedupePeople` em `peopleSync.ts`, chamado por `recountPeople`). Manual: `npx tsx scripts/unificar-nomes.ts` (`DRY=1` mostra antes).
+- Painel: Robô → **Nomes a revisar** (`#/<area>/nomes`, vale para todas as áreas, ordenado por quem mais aparece) com "Mesma pessoa" / "Pessoas diferentes". Perfis e Médicos mostram "também citado como".
+- 1ª execução (05/12/2026): 112 fichas unificadas, 273 pares para revisar; 25 "nomes" que eram rótulos (Temas Livres, Presidente da SBACV, Plenária…) apagados e barrados em `NOT_PERSON`.

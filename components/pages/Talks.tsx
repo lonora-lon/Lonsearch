@@ -220,6 +220,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
               <div className="lx-prof">
                 <div>
                   <h2>{me.name}</h2>
+                  {(() => { const al = ls.people.find((p) => p.id === me.id)?.aliases; return al?.length ? <p className="lx-alias">Também citado como {al.join(", ")}</p> : null; })()}
                   <div className="lx-kpis">
                     <span><b>{me.congs.size}</b>congressos</span><span><b>{me.talks}</b>palestras</span><span><b>{me.lead}</b>mesas e moderações</span>
                   </div>

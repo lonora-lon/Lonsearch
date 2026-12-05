@@ -18,6 +18,8 @@ import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
+import { dedupePeople } from "./peopleSync";
+import { normalizePersonName } from "./people";
 import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
 import { findRanges, HISTORY_FROM } from "./dates";
@@ -595,6 +597,7 @@ async function savePeople(congressId: string, items: Item[]) {
   for (const it of items) {
     if (it.pause) continue;
     for (const sp of it.speakers) {
+      sp.name = normalizePersonName(sp.name);
       const key = personKey(sp.name);
       if (!key.includes("-") || NOT_PERSON.test(sp.name)) continue;
       const prev = people.get(key);
@@ -603,11 +606,14 @@ async function savePeople(congressId: string, items: Item[]) {
     }
   }
   if (!people.size) return;
-  const existing = await readAll<Row>("ls_people", "id,key,name,title,opt_out", (q) => q.in("key", [...people.keys()]));
-  const byKey = new Map(existing.map((p) => [p.key, p]));
+  const existing = await readAll<Row>("ls_people", "id,key,name,title,opt_out,merged_into", (q) => q.in("key", [...people.keys()]));
+  // ficha unificada: a variação do nome aponta para a ficha principal (merged_into)
+  const byKey = new Map(existing.map((p) => [p.key, p.merged_into ? { ...p, id: p.merged_into, merged: true } : p]));
   // LGPD: quem pediu exclusão/oposição não volta a ser gravado (a linha fica só como lista de supressão)
   const blocked = new Set(existing.filter((p) => p.opt_out).map((p) => p.key));
-  const toSave = [...people.values()].filter((p) => !blocked.has(p.key)).filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
+  const dstIds = [...new Set(existing.filter((p) => p.merged_into).map((p) => p.merged_into))];
+  if (dstIds.length) { const out = new Set((await readAll<Row>("ls_people", "id,opt_out", (q) => q.in("id", dstIds))).filter((d) => d.opt_out).map((d) => d.id)); for (const p of existing) if (p.merged_into && out.has(p.merged_into)) blocked.add(p.key); }
+  const toSave = [...people.values()].filter((p) => !blocked.has(p.key)).filter((p) => !byKey.get(p.key)?.merged).filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
   for (let i = 0; i < toSave.length; i += 200) {
     const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200).map((p) => ({ key: p.key, name: p.name, title: p.title ?? null, updated_at: new Date().toISOString() })) }]);
     for (const r of (Array.isArray(res) ? res : [])) byKey.set(r.key, r);
@@ -623,7 +629,7 @@ async function savePeople(congressId: string, items: Item[]) {
 
 async function recountPeople(log: (l: any, s: string, m: string) => void) {
   const apps = await readAll<Row>("ls_appearances", "person_id,congress_id");
-  const people = await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count,opt_out");
+  const people = (await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count,opt_out,merged_into")).filter((p) => !p.merged_into); // variações unificadas ficam só como ponte
   const agg = new Map<string, { c: Set<string>; n: number }>();
   for (const a of apps) {
     const g = agg.get(a.person_id) ?? { c: new Set(), n: 0 };
@@ -637,4 +643,5 @@ async function recountPeople(log: (l: any, s: string, m: string) => void) {
   const orphans = people.filter((p) => !agg.has(p.id) && !p.opt_out); // supressão LGPD não é apagada
   for (let i = 0; i < orphans.length; i += 50) await gw(orphans.slice(i, i + 50).map((p) => ({ action: "remove", table: "ls_people", payload: { id: p.id } } as Op)));
   log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
+  await dedupePeople(log).catch((e) => log("warn", "palestrantes", `Unificação de nomes falhou: ${e?.message || e}`));
 }

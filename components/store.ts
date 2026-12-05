@@ -14,7 +14,7 @@ export type Run = { id: string; trigger: string; status: string; started_at: str
 export type LogRow = { id: number; run_id: string; source_id: string | null; at: string; level: string; stage: string | null; message: string; meta: any; fresh?: boolean };
 export type SourceRow = { id: string; name: string; kind: string; layer: string; url: string | null; query: string | null; region: string; config: any; enabled: boolean; last_run_at: string | null; last_status: string | null; last_found: number; last_error: string | null; last_ms: number | null };
 export type SignalRow = { id: string; key: string; kind: string; title: string; url: string | null; publisher: string | null; published_at: string | null; detected_name: string | null; detected_date: string | null; congress_id: string | null; status: string; first_seen_at: string };
-export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number };
+export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number; aliases?: string[] };
 export type Sponsor = { id: string; key: string; name: string; website: string | null; congress_count: number };
 export type Sponsorship = { id: string; sponsor_id: string; congress_id: string; tier: string | null; source_url: string | null; archived: boolean };
 export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null; source_url?: string | null; origin?: string | null };
@@ -58,11 +58,12 @@ export function useLS(area: Area = "vascular") {
   const runIds = useRef<Set<string>>(new Set());
   const loadPeople = useCallback(async () => {
     const [p, a] = await Promise.all([
-      readAll<Person & { opt_out?: boolean }>("ls_people", "id,key,name,title,congress_count,appearance_count,opt_out"),
+      readAll<Person & { opt_out?: boolean; merged_into?: string | null }>("ls_people", "id,key,name,title,congress_count,appearance_count,opt_out,aliases,merged_into"),
       readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin"),
     ]);
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
-    const out = new Set(p.filter((x) => x.opt_out).map((x) => x.id));
+    // fichas unificadas (merged_into) são só ponte para a ficha principal
+    const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
     setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id))); setPeopleReady(true);
   }, []);
 
@@ -152,7 +153,7 @@ export function useLS(area: Area = "vascular") {
     return m;
   }, [files]);
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
-  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleReady, running, byId, progById, reloadPeople: loadPeople };
+  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

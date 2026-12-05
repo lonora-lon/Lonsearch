@@ -9,6 +9,7 @@ const RULES: Record<string, { actions: string[]; fields?: string[] }> = {
   ls_sources: { actions: ["insert", "update", "remove"], fields: ["id", "name", "kind", "layer", "url", "query", "region", "config", "enabled"] },
   ls_congresses: { actions: ["update"], fields: ["id", "status", "official_url", "name", "start_date", "end_date", "city", "state"] },
   ls_signals: { actions: ["update"], fields: ["id", "status"] },
+  ls_people_pairs: { actions: ["upsert"], fields: ["a", "b", "status", "decided_at"] },
 };
 
 export async function POST(req: Request) {
@@ -16,11 +17,12 @@ export async function POST(req: Request) {
   if (!Array.isArray(ops) || !ops.length || ops.length > 50) return NextResponse.json({ error: "ops" }, { status: 400 });
   const clean: Op[] = [];
   for (const op of ops) {
+    if (op?.action === "merge_people") { clean.push({ action: "merge_people", payload: { src: String(op.payload?.src || ""), dst: String(op.payload?.dst || "") } }); continue; }
     const rule = RULES[op?.table];
     if (!rule || !rule.actions.includes(op.action)) return NextResponse.json({ error: "não permitido" }, { status: 403 });
     const payload: any = {};
     for (const [k, v] of Object.entries(op.payload || {})) if (!rule.fields || rule.fields.includes(k)) payload[k] = v;
-    clean.push({ action: op.action, table: op.table, payload, match: "id" });
+    clean.push(op.table === "ls_people_pairs" ? { action: "upsert", table: op.table, payload, onConflict: "a,b" } : { action: op.action, table: op.table, payload, match: "id" });
   }
   const results = await gw(clean, (await cookies()).get(COOKIE)?.value);
   return NextResponse.json({ results });

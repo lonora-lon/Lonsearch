@@ -347,4 +347,4 @@ export function expandName<T extends { name: string; trusted?: boolean }>(c: T):
 }
 
 /** Instituições, títulos de aula e rótulos que a leitura confunde com nome de pessoa. */
-export const NOT_PERSON = /\b(academia|sociedade|associa[cç][aã]o|hospital|instituto|universidade|faculdade|departamento|comiss[aã]o|diretoria|congresso|simp[oó]sio|informa[cç][oõ]es|palestrante|prospective|single|healing|revasculari[sz]ation|interven[cç][oõ]es|acessos?\s+vasculares)\b/i;
+export const NOT_PERSON = /\b(academia|sociedade|associa[cç][aã]o|hospital|instituto|universidade|faculdade|departamento|comiss[aã]o|diretoria|congresso|simp[oó]sio|informa[cç][oõ]es|palestrante|prospective|single|healing|revasculari[sz]ation|interven[cç][oõ]es|acessos?\s+vasculares|plen[aá]ria|presidente|reservado|insufici[eê]ncia|temas?\s+livres?|melhores|mesa\s+redonda|sbacv|sbu|sboc|sbc|sbot|sbem|cbacv|comit[eê]|intervalo|abertura|encerramento)\b/i;

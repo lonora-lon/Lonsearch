@@ -9,12 +9,13 @@ import ProgramFolder from "./pages/ProgramFolder";
 import { ProgramGrid, TalksBase, Doctors } from "./pages/Talks";
 import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk } from "./pages/Intel";
 import { THEMES } from "@/lib/intel/themes";
+import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
-export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha"];
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -72,6 +73,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
     ] : []),
     { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
     { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
+    { p: "nomes", l: "Nomes a revisar", i: Icon.people, group: "Robô" },
     { p: "fontes", l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
   ];
 
@@ -154,6 +156,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
             : page === "calendario" ? <IntelCalendar ls={ls} nav={nav} />
             : page === "pergunte" ? <IntelAsk ls={ls} nav={nav} />
             : page === "ficha" ? <IntelSheet ls={ls} nav={nav} id={sel} />
+            : page === "nomes" ? <NamesReview ls={ls} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />
             : page === "buscas" ? <Runs ls={ls} nav={nav} />
             : <Sources ls={ls} nav={nav} />}

@@ -206,7 +206,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-md-detail">
           {!d ? <div className="lx-empty">{ls.peopleReady ? "Escolha um médico." : "Carregando…"}</div> : (
             <div className="lx-md-scroll">
-              <div className="ix-prof"><div><h2>{d.name}</h2><p>Participações registradas em programações públicas de {AREA_META[ls.area].label.toLowerCase()}</p></div></div>
+              <div className="ix-prof"><div><h2>{d.name}</h2><p>Participações registradas em programações públicas de {AREA_META[ls.area].label.toLowerCase()}{(() => { const al = ls.people.find((p) => p.id === d.id)?.aliases; return al?.length ? ` · também citado como ${al.join(", ")}` : ""; })()}</p></div></div>
               <div className="lx-kpis ix-kpis">
                 <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.last ? d.last.slice(0, 4) : "–"}</b>último registro</span>
               </div>
