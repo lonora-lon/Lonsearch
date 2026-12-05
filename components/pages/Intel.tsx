@@ -548,6 +548,7 @@ const STOP = new Set(("a o as os um uma uns umas de da do das dos em no na nos n
   "discussao discussão debate mesa redonda aula conferencia conferência palestra sessao sessão parte bloco modulo módulo tema temas livre livres apresentacao apresentação perguntas respostas encerramento abertura intervalo " +
   "dicas truques tips tricks experiencia experiência resultados resultado papel uso indicacao indicação indicacoes indicações quando devo fazer evidencias evidências atual atuais pratica prática visao visão importancia importância desafio desafios " +
   "cirurgia cirurgico cirúrgico vascular vasculares endovascular tecnica técnica tecnicas técnicas brasil experiencia minha nossa nosso " +
+  "estudo estudos existe existem impacto impactos sera será ainda hoje futuro presente vida mundo real sempre nunca pos pós pre pré grande grandes pequeno pequenos alto baixo " +
   "complexa complexas complexo complexos simples dificil difícil dificeis difíceis desafiador desafiadores avancado avançado avancada avançada correlato correlatos correlata revisao revisão revisoes revisões literatura sistematica sistemática melhor melhores principais principal " +
   "presidente moderador moderadores debatedor debatedores coordenador coordenadores palestrante palestrantes secretario secretário chapter charpter convidado convidados comentarios comentários sessao sessão").split(/\s+/).map((w) => strip(w)));
 function terms(title: string): string[] {
@@ -617,7 +618,10 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
     const pretty = new Map<string, string>();
     for (const { t } of now) { const ws = (t.talk || "").replace(/[“”"'’()\[\]:;,.!?/\\|–—-]+/g, " ").split(/\s+/); ws.forEach((w, i) => { const n = strip(w); if (!pretty.has(n)) pretty.set(n, w); if (i) { const b = `${strip(ws[i - 1])} ${n}`; if (!pretty.has(b)) pretty.set(b, `${ws[i - 1]} ${w}`); } }); }
     // termo precisa aparecer em 2+ congressos diferentes (não é jargão de um evento só)
-    const rows = [...cn].filter(([w, n]) => n >= 2 && (cgn.get(w)?.size || 0) >= 2 && w !== strip(th.label)).map(([w, n]) => {
+    // palavras do próprio nome do tema não contam como "assunto novo" (ex.: venosa, varizes)
+    const own = strip(th.label).split(/\s+/).filter((x) => x.length >= 4).map((x) => x.slice(0, 5));
+    const isOwn = (w: string) => w.split(" ").every((x) => own.some((o) => x.startsWith(o)));
+    const rows = [...cn].filter(([w, n]) => n >= 2 && (cgn.get(w)?.size || 0) >= 2 && !isOwn(w)).map(([w, n]) => {
       const nb = cb.get(w) || 0;
       return { term: pretty.get(w) || w, now: (n / nowU.length) * 100, before: beforeU.length ? (nb / beforeU.length) * 100 : 0, nNow: n, nBefore: nb, isNew: nb === 0, congs: cgn.get(w)!.size };
     }).filter((r) => r.now - r.before > 0.5)
@@ -654,15 +658,15 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
     for (const { t, th: x } of talksOnly) { const v = talkBy.get(t.congress_id) || { all: 0, th: 0 }; v.all++; if (x.includes(cur)) v.th++; talkBy.set(t.congress_id, v); }
     const out: { name: string; date: string; id?: string; when: string; how: string; share: number }[] = [];
     for (const s of buildSeries(ls.congresses)) {
-      const fut = s.editions.find((e) => (e.end_date || e.start_date || "") >= t0);
+      const fut = s.editions.find((e) => (e.start_date || "") > t0); // só o que ainda vai começar
       const past = s.editions.filter((e) => (e.start_date || "") < t0 && talkBy.get(e.id)?.all).sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))[0];
       const own = fut ? talkBy.get(fut.id) : undefined;
-      if (fut && own?.all) { if (own.th) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `grade já publicada: ${own.th} palestra${own.th === 1 ? "" : "s"} do tema`, share: (own.th / own.all) * 100 + 100 }); continue; }
+      if (fut && own?.all) { if (own.th) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `a grade já publicada tem ${own.th} palestra${own.th === 1 ? "" : "s"} sobre o tema`, share: (own.th / own.all) * 100 + 100 }); continue; }
       if (!past) continue;
       const p = talkBy.get(past.id)!; if (!p.th) continue;
       const sh = (p.th / p.all) * 100;
-      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `edição ${(past.start_date || "").slice(0, 4)}: ${sh.toFixed(0)}% da grade`, share: sh });
-      else if (s.predicted) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `edição ${(past.start_date || "").slice(0, 4)}: ${sh.toFixed(0)}% da grade`, share: sh });
+      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
+      else if (s.predicted) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
     }
     return out.sort((a, b) => b.share - a.share).slice(0, 7);
   }, [ls.congresses, talksOnly, cur]);
@@ -672,60 +676,75 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
 
   const pts = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)} ponto${Math.abs(n) >= 2 ? "s" : ""}`;
   const baseN = (n: number) => `base: ${fmtN(n)} palestra${n === 1 ? "" : "s"}`;
+  // onde o tema é mais DEBATIDO (debate + caso clínico) por estado
+  const ufDeb = new Map<string, [number, number]>();
+  for (const { t } of mineAll) { const u = t.c.state; if (!u) continue; const f = FORMAT(t.role, t.talk); const v = ufDeb.get(u) || [0, 0]; v[0]++; if (f === "Debate" || f === "Caso clínico") v[1]++; ufDeb.set(u, v); }
+  const debUf = [...ufDeb].filter(([, v]) => v[0] >= 10).map(([u, v]) => [u, Math.round((v[1] / v[0]) * 100)] as const).sort((a, b) => b[1] - a[1])[0];
+  const mostTalksUf = [...ufTh].sort((a, b) => b[1] - a[1])[0];
+  const fmtTop = [...fmtList].sort((a, b) => b[1] - a[1])[0];
+  const pctOf = (n: number) => (mineAll.length ? Math.round((n / mineAll.length) * 100) : 0);
+  const tn = th.label, when = yf ? ` em ${yf}` : "";
+  const N = ({ children }: { children: React.ReactNode }) => <b style={{ color }}>{children}</b>;
   if (!scoped.length) return null;
   return (
     <div className="ix-qa">
-      <div className="ix-qa-h">Perguntas estratégicas · {th.label} · {yf || "todos os anos"}</div>
+      <div className="ix-qa-top"><span>Perguntas estratégicas sobre</span><span className="ix-chip ix-chip-lg" style={{ ["--c" as any]: color }}>{tn}</span><span>{yf ? `em ${yf}` : "· todos os anos"}</span></div>
       <div className="ix-qgrid">
-        <Q q="Resumo do tema" base={baseN(scoped.length)} wide>
+        <Q q={`Resumo: ${tn}${when}`} base={baseN(scoped.length)} wide>
           <p className="ix-sum">
-            <b style={{ color }}>{th.label}</b>{yf ? ` em ${yf}` : ""}: <b>{national.toFixed(0)}%</b> da grade{P && Y ? <>, <b className={sY - sP >= 0 ? "up" : "down"}>{pts(sY - sP)}</b> de {P} para {Y}</> : null}, presente em <b>{congWith.size} de {congAll.size}</b> congressos com programação lida
-            {topReg ? <>, mais forte no <b>{topReg[0]}</b> ({topReg[1].toFixed(0)}%)</> : null}, <b>{voices}</b> palestrante{voices === 1 ? "" : "s"} diferente{voices === 1 ? "" : "s"}
-            {emerging.rows[0] ? <> e assunto em alta: <b>{emerging.rows[0].term}</b></> : null}.
+            <N>{tn}</N>{when} ocupou <b>{national.toFixed(0)}%</b> das palestras{P && Y ? <> (<b className={sY - sP >= 0 ? "up" : "down"}>{pts(sY - sP)}</b> de {P} para {Y})</> : null}, esteve em <b>{congWith.size} de {congAll.size}</b> congressos com programação lida
+            {topReg ? <>, é mais falado no <b>{topReg[0]}</b> ({topReg[1].toFixed(0)}% das palestras da região)</> : null}, teve <b>{voices}</b> palestrante{voices === 1 ? "" : "s"} diferente{voices === 1 ? "" : "s"}
+            {emerging.rows[0] ? <> e o assunto que mais cresceu dentro dele foi <b>{emerging.rows[0].term}</b></> : null}.
           </p>
         </Q>
-        <Q q="Onde o tema é mais forte?" base={`estados com 15+ palestras`} tall>
+        <Q q={`Em que estado mais se fala de ${tn}?`} base="estados com 15+ palestras" tall>
+          {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado em <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => UF_NAMES[u]).join(" e ")}</b>: {ufSorted[0][1]}% das palestras {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
           <BrazilTiles values={ufShare} color={color} fmt={(n) => `${n}%`} />
-          <p className="ix-note">{ufSorted.length ? <>Mais forte em {ufSorted.slice(0, 3).map(([u, v]) => `${UF_NAMES[u]} (${v}%)`).join(", ")}. Média de todos os estados: {national.toFixed(0)}%.</> : "Ainda sem estados com base suficiente."}</p>
+          <p className="ix-note">Cada número = quanto das palestras do estado foi sobre {tn}. Média geral: {national.toFixed(0)}%.{mostTalksUf ? ` Em quantidade, ${UF_NAMES[mostTalksUf[0]]} teve mais palestras sobre o tema (${mostTalksUf[1]}).` : ""}</p>
         </Q>
-        <Q q="Em quantos congressos o tema aparece?" base={`base: ${congAll.size} congressos`}>
-          <div className="ix-big"><b>{congAll.size ? Math.round((congWith.size / congAll.size) * 100) : 0}%</b><span>{congWith.size} de {congAll.size} congressos tiveram o tema na grade</span></div>
-          <p className="ix-note">{congWith.size / Math.max(1, congAll.size) >= 0.7 ? "Tema presente em quase todo congresso: assunto central da especialidade." : congWith.size / Math.max(1, congAll.size) >= 0.4 ? "Presença média: aparece em boa parte dos eventos." : "Tema de nicho: concentrado em poucos eventos."}</p>
+        <Q q={`Em quantos congressos ${tn} aparece?`} base={`base: ${congAll.size} congressos`}>
+          <p className="ix-ans"><N>{tn}</N> esteve na grade de <b>{congWith.size} de {congAll.size}</b> congressos{when} (<b>{congAll.size ? Math.round((congWith.size / congAll.size) * 100) : 0}%</b>).</p>
+          <p className="ix-note">{congWith.size / Math.max(1, congAll.size) >= 0.7 ? "Assunto central: aparece em quase todo congresso." : congWith.size / Math.max(1, congAll.size) >= 0.4 ? "Presença média: aparece em boa parte dos congressos." : "Tema de nicho: concentrado em poucos congressos."}</p>
         </Q>
-        <Q q="O tema já chegou aos congressos regionais?" base={`${fmtN(scopeBase("Nacional e internacional"))} nacionais · ${fmtN(scopeBase("Regional e estadual"))} regionais`}>
+        <Q q={`${tn} já chegou aos congressos regionais?`} base={`${fmtN(scopeBase("Nacional e internacional"))} palestras nacionais · ${fmtN(scopeBase("Regional e estadual"))} regionais`}>
+          <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e só {sReg.toFixed(0)}% nos regionais: está chegando agora.</>}</p>
           <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} color={color} /><b>{sNat.toFixed(0)}%</b></div>
           <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} color={color} /><b>{sReg.toFixed(0)}%</b></div>
-          <p className="ix-note">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : sReg >= sNat * 0.8 ? "Já espalhado: o regional fala do tema quase tanto quanto o nacional (assunto consolidado)." : "Ainda concentrado nos grandes eventos: o tema está chegando ao regional (fase de difusão)."}</p>
         </Q>
-        <Q q={`Quais assuntos estão surgindo dentro do tema${Y ? ` em ${Y}` : ""}?`} base={`${fmtN(emerging.baseNow)} palestras de ${Y} × ${fmtN(emerging.baseBefore)} anteriores`} wide>
+        <Q q={`O que está crescendo dentro de ${tn}${Y ? ` em ${Y}` : ""}?`} base={`${fmtN(emerging.baseNow)} palestras de ${Y} × ${fmtN(emerging.baseBefore)} anteriores`} wide>
+          {emerging.rows.length ? <p className="ix-ans">Dentro de <N>{tn}</N>, o assunto que mais cresceu em {Y} foi <b>{emerging.rows[0].term}</b>{emerging.rows[1] ? <>, seguido de <b>{emerging.rows[1].term}</b></> : null}.</p> : null}
           {emerging.rows.length ? (
             <div className="ix-terms">
               {emerging.rows.map((r) => (
-                <div key={r.term} className="ix-term"><b>{r.term}</b>{r.isNew ? <em className="new">novo</em> : <em>{r.before.toFixed(0)}% → {r.now.toFixed(0)}%</em>}<small>{r.nNow} palestra{r.nNow === 1 ? "" : "s"} em {r.congs} congressos · {Y}</small></div>
+                <div key={r.term} className="ix-term"><b>{r.term}</b>{r.isNew ? <em className="new">novo em {Y}</em> : <em>{r.before.toFixed(0)}% → {r.now.toFixed(0)}%</em>}<small>{r.nNow} palestra{r.nNow === 1 ? "" : "s"} em {r.congs} congressos</small></div>
               ))}
             </div>
           ) : <p className="ix-empty">Sem termos novos com base suficiente{Y ? ` em ${Y}` : ""}.</p>}
-          <p className="ix-note">Palavras e pares de palavras dos títulos que ganharam espaço comparado aos anos anteriores.</p>
+          <p className="ix-note">Palavras dos títulos das palestras sobre {tn} que ganharam espaço em relação aos anos anteriores.</p>
         </Q>
-        <Q q="Como o tema é debatido?" base={baseN(mineAll.length)}>
-          {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} color={color} /><b>{mineAll.length ? Math.round((n / mineAll.length) * 100) : 0}%</b></div>)}
+        <Q q={`Como ${tn} é apresentado nos congressos?`} base={baseN(mineAll.length)}>
+          <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({pctOf(fmtTop[1])}%).{debUf ? <> Onde mais se debate o tema: <b>{UF_NAMES[debUf[0]]}</b> ({debUf[1]}% em debate e caso clínico).</> : null}</p>
+          {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} color={color} /><b>{pctOf(n)}%</b></div>)}
           <p className="ix-note">{debateShare >= 25 ? "Muito debate e caso clínico: tema com controvérsia ou técnica em evolução." : "Predomínio de palestra: tema com mais consenso, em fase de ensino."}</p>
         </Q>
-        <Q q="Quais temas andam juntos?" base={`${co.withCur} sessões com o tema`}>
+        <Q q={`Com quais temas ${tn} aparece junto?`} base={`${co.withCur} sessões sobre o tema`}>
+          {co.list.length ? <p className="ix-ans"><N>{tn}</N> divide sessão principalmente com <b>{T.get(co.list[0][0])!.label}</b> ({Math.round((co.list[0][1] / Math.max(1, co.withCur)) * 100)}% das sessões).</p> : null}
           {co.list.map(([id, n]) => { const t = T.get(id)!; return <a key={id} className="ix-row ix-click" onClick={() => document.dispatchEvent(new CustomEvent("ix-theme", { detail: id }))}><span>{t.label}</span><Bar v={n} max={co.list[0][1]} color={t.color} /><b>{Math.round((n / Math.max(1, co.withCur)) * 100)}%</b></a>; })}
-          {!co.list.length ? <p className="ix-empty">Sem sessões em comum com outros temas.</p> : <p className="ix-note">Percentual das sessões do tema que também falam do outro.</p>}
+          {!co.list.length ? <p className="ix-empty">Sem sessões em comum com outros temas.</p> : <p className="ix-note">Percentual das sessões sobre {tn} que também falam do outro tema. Clique para abrir.</p>}
         </Q>
-        <Q q="Quantas vozes falam do tema?" base={baseN(mineAll.length)}>
+        <Q q={`Quantas pessoas falam de ${tn}?`} base={baseN(mineAll.length)}>
+          <p className="ix-ans"><b>{voices}</b> palestrantes diferentes falaram de <N>{tn}</N>{when}; {conc >= 40 ? <>o tema está <b>concentrado</b>: 5 pessoas fazem {conc}% das falas.</> : <>o tema está <b>pulverizado</b>: 5 pessoas fazem só {conc}% das falas.</>}</p>
           <div className="ix-trio"><span><b>{voices}</b>palestrantes diferentes</span><span><b>{conc}%</b>das falas com 5 pessoas</span><span><b>{newcomers}</b>estreantes no tema em {Y || "–"}</span></div>
-          <p className="ix-note">{conc >= 40 ? "Tema concentrado em poucas vozes." : "Tema pulverizado: muitas vozes diferentes."} Números agregados, sem nomes.</p>
+          <p className="ix-note">Números agregados, sem nomes.</p>
         </Q>
-        <Q q="Onde há espaço vazio?" base={`média dos estados: ${national.toFixed(0)}%`}>
+        <Q q={`Onde falta ${tn}?`} base={`média dos estados: ${national.toFixed(0)}%`}>
+          <p className="ix-ans">{gapsUf.length ? <><N>{tn}</N> está abaixo da média em <b>{gapsUf.slice(0, 3).map((u) => `${UF_NAMES[u]} (${ufShare.get(u)}%)`).join(", ")}</b>.</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>
           <div className="ix-stack">
-            <div><div className="ix-sub">Estados com metade ou menos da média</div><div className="ix-tags">{gapsUf.map((u) => <span key={u} className="ix-tag">{UF_NAMES[u]} <small>{ufShare.get(u)}%</small></span>)}{!gapsUf.length ? <p className="ix-empty">Nenhum: o tema está bem distribuído.</p> : null}</div></div>
-            <div><div className="ix-sub">Congressos com grade lida e sem o tema</div>{gapsCong.slice(0, 6).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}{!gapsCong.length ? <p className="ix-empty">Todos os congressos com grade lida abordaram o tema.</p> : null}</div>
+            <div><div className="ix-sub">Congressos com grade lida e sem {tn}</div>{gapsCong.slice(0, 6).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}{!gapsCong.length ? <p className="ix-empty">Todos os congressos com grade lida abordaram o tema.</p> : null}</div>
           </div>
         </Q>
-        <Q q="Onde o tema vai estar no próximo ano?" base="edições futuras e previstas" wide>
+        <Q q={`Onde ${tn} deve estar no próximo ano?`} base="edições futuras e previstas" wide>
+          {ahead.length ? <p className="ix-ans">O congresso com mais chance de ter <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): {ahead[0].how}.</p> : null}
           {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini">{a.how}</span></a>)}
           {!ahead.length ? <p className="ix-empty">Nenhum congresso futuro com histórico do tema na base.</p> : null}
         </Q>

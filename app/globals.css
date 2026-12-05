@@ -800,3 +800,7 @@ h1, .page-head h1 { font-weight: 500; letter-spacing: -0.02em; }
 @media (max-width: 820px) { .ix-qgrid { grid-template-columns: 1fr; } .ix-q.tall { grid-row: auto; } .ix-sum { font-size: 16px; } .ix-trio b { font-size: 22px; } }
 .ix-q.tall { grid-row: span 2; }
 .ix-stack { display: flex; flex-direction: column; gap: 14px; }
+.ix-qa-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 4px 14px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.ix-chip-lg { font-size: 15px; padding: 6px 14px; }
+.ix-ans { margin: 0 0 14px; font-size: 16px; line-height: 1.5; color: var(--ink-2); letter-spacing: -.005em; }
+.ix-ans b { color: var(--ink); font-weight: 650; }
