@@ -9,9 +9,13 @@ export default function Login() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setErr("");
-    const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) window.location.href = "/";
-    else { setErr("Senha incorreta"); setBusy(false); }
+    try {
+      const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
+      if (r.ok) { window.location.href = "/"; return; }
+      const j = await r.json().catch(() => ({}));
+      setErr(j?.error || "Senha incorreta");
+    } catch { setErr("Sem conexão. Tente de novo."); }
+    setBusy(false);
   };
   return (
     <div className="login">

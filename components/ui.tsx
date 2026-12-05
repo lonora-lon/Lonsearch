@@ -23,6 +23,7 @@ export function fmtRange(a?: string | null, b?: string | null) {
   if (!A) return "Data a definir";
   if (!B || a === b) return `${A.getDate()} ${MONTHS[A.getMonth()]} ${A.getFullYear()}`;
   if (A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear()) return `${A.getDate()}–${B.getDate()} ${MONTHS[A.getMonth()]} ${A.getFullYear()}`;
+  if (A.getFullYear() !== B.getFullYear()) return `${A.getDate()} ${MONTHS[A.getMonth()]} ${A.getFullYear()} – ${B.getDate()} ${MONTHS[B.getMonth()]} ${B.getFullYear()}`;
   return `${A.getDate()} ${MONTHS[A.getMonth()]} – ${B.getDate()} ${MONTHS[B.getMonth()]} ${B.getFullYear()}`;
 }
 export function ago(iso?: string | null) {
@@ -37,7 +38,8 @@ export function ago(iso?: string | null) {
 export function hm(iso: string) { const x = new Date(iso); return x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
 export function dt(iso?: string | null) { if (!iso) return "—"; const x = new Date(iso); return `${x.getDate()} ${MONTHS[x.getMonth()]} · ${x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; }
 export const place = (c: Congress) => [c.city, c.state || (c.country !== "Brasil" ? c.country : null)].filter(Boolean).join(" · ") || "Local a definir";
-export const daysUntil = (s?: string | null) => (s ? Math.ceil((Date.parse(s) - Date.now()) / 86400000) : null);
+// diferença em dias de calendário (data de Brasília), sem depender da hora do dia
+export const daysUntil = (s?: string | null) => (s ? Math.round((Date.parse(s.slice(0, 10)) - Date.parse(today())) / 86400000) : null);
 export const isNew = (c: Congress) => Date.now() - Date.parse(c.first_seen_at) < 7 * 86400000;
 export const isActive = (c: Congress) => (c.end_date || c.start_date || "9999") >= today() && c.status !== "descartado";
 export const initials = (n: string) => n.split(" ").filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -149,10 +151,11 @@ export function phase(c: { start_date: string | null; end_date: string | null })
 export function whenLabel(c: { start_date: string | null; end_date: string | null }): string {
   const p = phase(c);
   if (p === "agora") return "Acontecendo agora";
+  if (!c.start_date) return "Data a definir";
   const n = daysUntil(p === "futuro" ? c.start_date : c.end_date || c.start_date) ?? 0;
   if (p === "futuro") return n <= 1 ? "Começa amanhã" : n < 60 ? `Em ${n} dias` : `Em ${Math.round(n / 30)} meses`;
   const a = Math.abs(n);
-  return a < 60 ? `Realizado há ${a} dias` : a < 365 ? `Realizado há ${Math.round(a / 30)} meses` : `Realizado há ${(a / 365).toFixed(1).replace(".0", "").replace(".", ",")} ano${a >= 547 ? "s" : ""}`;
+  return a <= 1 ? "Realizado ontem" : a < 60 ? `Realizado há ${a} dias` : a < 365 ? `Realizado há ${Math.round(a / 30)} meses` : `Realizado há ${(a / 365).toFixed(1).replace(".0", "").replace(".", ",")} ano${a >= 547 ? "s" : ""}`;
 }
 const GENERIC = new Set(["encontro", "congresso", "simposio", "jornada", "forum", "cirurgia", "vascular", "angiologia", "endovascular", "brasileiro", "internacional", "nacional", "evento", "hibrido", "edicao", "angiologia", "interativo"]);
 const kindOf = (n: string) => { const t = normTxt(n); return /simposio/.test(t) ? "s" : /jornada/.test(t) ? "j" : /encontro/.test(t) ? "e" : /congress/.test(t) ? "c" : "o"; };

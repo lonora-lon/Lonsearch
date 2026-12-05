@@ -19,7 +19,9 @@ const TIME_RE = /^(\d{1,2})(?:[:.](\d{2})|[hH](\d{2})?)\s*(?:h\b)?\s*(?:(?:-|–
 const ROLE_RE = /^((?:palestrantes?|speakers?|faculty|moderador(?:a|es|as)?|moderators?|coordena(?:dor(?:a|es|as)?|ção|cao)|chairs?|chairm[ae]n|chairpersons?|presidentes?(?: de mesa)?|presidents?|debatedor(?:a|es|as)?|panelists?|painelistas?|secret[aá]ri[oa]s?|relator(?:a|es|as)?|comentador(?:a|es|as)?|discussants?|convidad[oa]s?|apresentador(?:a|es)?|expositor(?:a|es)?|mentor(?:a|es)?)(?:\s+(?:[ivx]{1,4}|\d{1,2}))?)\s*[:\-–]\s*(.+)$/i;
 const PREFIX_RE = /^(?:(?:prof(?:a|ª|essora|essor)?\.?|dr(?:a|ª)?\.?|enf(?:a|ª)?\.?|me\.?|msc\.?|phd\.?)\s+)+/i;
 const INLINE_ROLE = /\s*(?:[-–—|·]\s*)?\b(modera[cç][aã]o|moderador(?:a|es|as)?|coordena[cç][aã]o|coordenador(?:a|es|as)?|presid[eê]ncia|presidente(?:s)?|debatedor(?:a|es|as)?|moderators?|chairs?)\s*:\s*(.+)$/i;
+// (MD_ONE é a mesma regra sem /g, para .test)
 const MD_RE = /([A-ZÀ-Ý][\wÀ-ÿ'’.-]+(?:\s+(?:de|da|do|dos|das|van|von|del|di)?\s*[A-ZÀ-Ý][\wÀ-ÿ'’.-]+){1,4}),\s*(?:MD|M\.D\.|PhD|MBBS|DO|FACS|RPVI|MSc|FRCS)\b/g;
+const MD_ONE = new RegExp(MD_RE.source);
 const EN_STOP = new Set(["the","of","for","from","with","in","on","to","which","what","how","why","when","need","needs","it","is","are","be","and","or","new","our","vs","versus","after","before","about","into","than","lessons","learned","update","outcomes","results","data","trial","study","model","models","platform","access","care","disease","diseases","therapy","treatment","approach","role","future","current","case","cases","management"]);
 const PAUSE = /^(intervalo|coffee|caf[eé]|almo[cç]o|lunch|break|visita (aos|à) (expositores|exposi)|credenciamento|registration|encerramento|abertura oficial|cerim[oô]nia)/i;
 const NOT_NAME = /\b(sess[aã]o|mesa|intervalo|coffee|almo[cç]o|abertura|encerramento|palestra|aula|discuss[aã]o|perguntas|apresenta[cç][aã]o|casos?|tema|sala|audit[oó]rio|hall|credenciamento|simp[oó]sio|congresso|workshop|hands|tratamento|doen[cç]a|cirurgia|vascular|venos|arterial|terapia|t[eé]cnica|abordagem|manejo|atualiza|diagn[oó]stico|programa|inscri|patroc|resultados|estudo|novas?|como|quando|qual|por que|update|management|treatment|session|lecture|panel|debate|live|keynote|introdu|conclus|pr[eê]mio|premia|tempo|minutos|sorteio|lan[cç]amento|stand|exposi|feira)\b/i;
@@ -155,7 +157,7 @@ export function parseProgram(lines: string[]): { items: Item[]; days: string[]; 
       if (!cur || cur.title) cur = null;
       continue;
     }
-    if (cur && MD_RE.test(line)) {
+    if (cur && MD_ONE.test(line)) { // sem /g: .test com /g guarda posição e falha em linhas alternadas
       MD_RE.lastIndex = 0;
       for (const m of line.matchAll(MD_RE)) { const p = cleanPerson(m[0]); if (p && !cur.speakers.some((x) => x.name === p.name)) cur.speakers.push({ ...p, role }); }
       const restLine = line.replace(MD_RE, "").replace(/[\s—–,-]+$/, "").trim();

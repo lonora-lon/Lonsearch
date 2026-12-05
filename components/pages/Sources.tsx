@@ -29,7 +29,7 @@ export default function Sources({ ls }: { ls: LS; nav: Nav }) {
         <div><h1>Fontes</h1><p>{ls.sources.filter((s) => s.enabled).length} fontes ativas em 6 camadas · nenhuma usa IA</p></div>
         <button className="btn btn-black" style={{ height: 38, padding: "0 18px", fontSize: 13 }} onClick={() => setAdding(!adding)}>{adding ? "Fechar" : "Adicionar fonte"}</button>
       </div>
-      {adding && <AddSource onDone={() => setAdding(false)} />}
+      {adding && <AddSource area={ls.area} onDone={() => setAdding(false)} />}
       {LAYERS.map((ly) => {
         const list = ls.sources.filter((s) => s.layer === ly.k);
         if (!list.length) return null;
@@ -48,9 +48,13 @@ function SourceItem({ s }: { s: SourceRow }) {
   const [edit, setEdit] = useState(false);
   const [val, setVal] = useState(s.kind === "sympla" || s.kind === "rss" || s.kind === "brave" ? s.query || "" : s.url || "");
   const field = s.kind === "sympla" || s.kind === "rss" || s.kind === "brave" ? "query" : "url";
-  const toggle = () => admin([{ action: "update", table: "ls_sources", payload: { id: s.id, enabled: !s.enabled } }]);
-  const save = async () => { await admin([{ action: "update", table: "ls_sources", payload: { id: s.id, [field]: val } }]); setEdit(false); };
-  const del = async () => { if (confirm(`Remover a fonte "${s.name}"?`)) await admin([{ action: "remove", table: "ls_sources", payload: { id: s.id } }]); };
+  const fail = (e: any) => alert(`Não foi possível salvar: ${e?.message || e}`);
+  const toggle = () => admin([{ action: "update", table: "ls_sources", payload: { id: s.id, enabled: !s.enabled } }]).catch(fail);
+  const save = async () => {
+    if (field === "url" && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(val.trim())) return alert("Informe um endereço começando com http:// ou https://");
+    try { await admin([{ action: "update", table: "ls_sources", payload: { id: s.id, [field]: val.trim() } }]); setEdit(false); } catch (e) { fail(e); }
+  };
+  const del = async () => { if (confirm(`Remover a fonte "${s.name}"?`)) await admin([{ action: "remove", table: "ls_sources", payload: { id: s.id } }]).catch(fail); };
   const st = s.last_status;
   return (
     <div className="list-row" style={{ cursor: "default", alignItems: "flex-start", opacity: s.enabled ? 1 : 0.55 }}>
@@ -84,7 +88,7 @@ function SourceItem({ s }: { s: SourceRow }) {
   );
 }
 
-function AddSource({ onDone }: { onDone: () => void }) {
+function AddSource({ onDone, area }: { onDone: () => void; area: string }) {
   const [kind, setKind] = useState("site");
   const [name, setName] = useState("");
   const [val, setVal] = useState("");
@@ -94,9 +98,11 @@ function AddSource({ onDone }: { onDone: () => void }) {
   const save = async () => {
     setBusy(true);
     try {
-      await admin([{ action: "insert", table: "ls_sources", payload: { name: name || val.replace(/^https?:\/\/(www\.)?/, "").split("/")[0], kind, layer: k.layer, [isQuery ? "query" : "url"]: val.trim(), config: { trusted: kind === "site" || kind === "tribe", ...(kind === "site" && name ? { name } : {}) }, enabled: true } }]);
+      if (!isQuery && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(val.trim())) { alert("Informe um endereço começando com http:// ou https://"); return; }
+      // a fonte nova pertence à área aberta no painel (antes caía sempre em vascular)
+      await admin([{ action: "insert", table: "ls_sources", payload: { area, name: name || val.replace(/^https?:\/\/(www\.)?/, "").split("/")[0], kind, layer: k.layer, [isQuery ? "query" : "url"]: val.trim(), config: { trusted: kind === "site" || kind === "tribe", ...(kind === "site" && name ? { name } : {}) }, enabled: true } }]);
       onDone();
-    } finally { setBusy(false); }
+    } catch (e: any) { alert(`Não foi possível adicionar: ${e?.message || e}`); } finally { setBusy(false); }
   };
   return (
     <div className="card card-pad fade-in" style={{ marginBottom: 20 }}>

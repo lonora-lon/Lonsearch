@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { gw, type Op } from "@/lib/gateway";
 import { cookies } from "next/headers";
 import { COOKIE } from "@/lib/auth";
+import { isArea } from "@/lib/crawler/areas";
 
 export const runtime = "nodejs";
 
 const RULES: Record<string, { actions: string[]; fields?: string[] }> = {
-  ls_sources: { actions: ["insert", "update", "remove"], fields: ["id", "name", "kind", "layer", "url", "query", "region", "config", "enabled"] },
+  ls_sources: { actions: ["insert", "update", "remove"], fields: ["id", "area", "name", "kind", "layer", "url", "query", "region", "config", "enabled"] },
   ls_congresses: { actions: ["update"], fields: ["id", "status", "official_url", "name", "start_date", "end_date", "city", "state"] },
   ls_signals: { actions: ["update"], fields: ["id", "status"] },
   ls_people_pairs: { actions: ["upsert"], fields: ["a", "b", "status", "decided_at"] },
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
     if (!rule || !rule.actions.includes(op.action)) return NextResponse.json({ error: "não permitido" }, { status: 403 });
     const payload: any = {};
     for (const [k, v] of Object.entries(op.payload || {})) if (!rule.fields || rule.fields.includes(k)) payload[k] = v;
+    if (payload.area !== undefined && !isArea(payload.area)) return NextResponse.json({ error: "área inválida" }, { status: 400 });
+    if ((op.action === "update" || op.action === "remove") && op.table !== "ls_people_pairs" && !payload.id) return NextResponse.json({ error: "sem id" }, { status: 400 });
     clean.push(op.table === "ls_people_pairs" ? { action: "upsert", table: op.table, payload, onConflict: "a,b" } : { action: op.action, table: op.table, payload, match: "id" });
   }
   const results = await gw(clean, (await cookies()).get(COOKIE)?.value);
