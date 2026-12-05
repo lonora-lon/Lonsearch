@@ -18,7 +18,6 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
 
   const [y, m] = ym;
   const startWd = new Date(y, m, 1).getDay();
-  const dim = new Date(y, m + 1, 0).getDate();
   const cells: { date: string; out: boolean; n: number }[] = [];
   for (let i = 0; i < 42; i++) {
     const dt = new Date(y, m, 1 - startWd + i);

@@ -106,7 +106,7 @@ async function one(e: any) {
     const byKey = new Map(existing.map((p: any) => [p.key, p.merged_into ? { ...p, id: p.merged_into, merged: true } : p]));
     const blocked = new Set(existing.filter((p: any) => p.opt_out).map((p: any) => p.key)); // LGPD: exclusão pedida
     const dstIds = [...new Set(existing.filter((p: any) => p.merged_into).map((p: any) => p.merged_into))];
-    if (dstIds.length) { const out = new Set((await readAll<any>("ls_people", "id,opt_out", (q) => q.in("id", dstIds))).filter((d: any) => d.opt_out).map((d: any) => d.id)); for (const p of existing) if (p.merged_into && out.has(p.merged_into)) blocked.add(p.key); }
+    if (dstIds.length) { const dst: any[] = []; for (let i = 0; i < dstIds.length; i += 80) dst.push(...(await readAll<any>("ls_people", "id,opt_out", (q) => q.in("id", dstIds.slice(i, i + 80))))); const out = new Set(dst.filter((d: any) => d.opt_out).map((d: any) => d.id)); for (const p of existing) if (p.merged_into && out.has(p.merged_into)) blocked.add(p.key); }
     const toSave = [...people].filter(([k]) => !blocked.has(k)).filter(([k]) => !byKey.get(k)?.merged).filter(([k, n]) => !byKey.has(k) || n.length > byKey.get(k).name.length).map(([key, name]) => ({ key, name, updated_at: new Date().toISOString() }));
     for (let i = 0; i < toSave.length; i += 200) { const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200) } as Op]); for (const r of Array.isArray(res) ? res : []) byKey.set(r.key, r); }
     const rows = pal.map((p: any) => {

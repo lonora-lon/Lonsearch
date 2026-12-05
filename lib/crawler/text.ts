@@ -252,9 +252,11 @@ export function eventKind(name: string, hint?: string): string {
   if (/meeting|annual meeting|reuniao anual/.test(t)) return "Meeting";
   if (/seminario/.test(t)) return "Seminário";
   if (/reuniao|assembleia|eleicao|journal club|clube de revista/.test(t)) return "Reunião";
-  if (/webinar|\blive\b|aula|online/.test(t)) return "Online";
+  if (/webinar|\blive\b|aula|online|ciclo (remoto )?de palestras|ciclo remoto/.test(t)) return "Online";
   if (/workshop|hands.?on|imersao|treinamento|formacao|certificacao/.test(t)) return "Workshop";
   if (/curso|course/.test(t)) return "Curso";
+  // formação longa não é congresso (ex.: "Capacitação em…", "Aperfeiçoamento em…", pós-graduação)
+  if (/capacitacao|aperfeicoamento|especializacao|pos.?graduacao|residencia medica|\bmba\b|programa de treinamento/.test(t)) return "Curso";
   return "Evento";
 }
 

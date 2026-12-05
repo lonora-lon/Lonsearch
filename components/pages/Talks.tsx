@@ -1,4 +1,5 @@
 "use client";
+import { safeHref } from "../ui";
 import { useMemo, useState } from "react";
 import type { useLS, Appearance, Congress } from "../store";
 import type { Nav } from "../App";
@@ -30,7 +31,8 @@ export function useTalks(ls: LS): Talk[] {
 
 /** Planilha (CSV com BOM, separador ;) — abre direto no Excel. */
 export function exportCsv(name: string, head: string[], rows: (string | number | null | undefined)[][]) {
-  const esc = (v: any) => { const s = String(v ?? ""); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  // texto vindo de sites pode começar com = + - @ e virar fórmula no Excel: prefixa apóstrofo (números ficam como estão)
+  const esc = (v: any) => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = "﻿" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -85,7 +87,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
           <button className="lx-back" onClick={() => nav.go("programacoes")}>‹ Programações</button>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</div>
           <h1>{c.name}</h1>
-          <p>{rows.length} atividades · {doctors} médicos{link ? <> · <a href={link} target="_blank" rel="noreferrer">programação original ↗</a></> : null}</p>
+          <p>{rows.length} atividades · {doctors} médicos{link ? <> · <a href={safeHref(link)} target="_blank" rel="noreferrer">programação original ↗</a></> : null}</p>
         </div>
         <div className="lx-actions">
           <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} />

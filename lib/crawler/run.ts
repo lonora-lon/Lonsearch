@@ -1,3 +1,4 @@
+import { todayBR } from "./dates";
 import { gw, gw1, setAuth, type Op } from "../gateway";
 import { withArea, AREA_SOURCES, AREA_LABEL } from "./areas";
 import type { AreaId } from "./text";
@@ -22,7 +23,7 @@ import { dedupePeople } from "./peopleSync";
 import { normalizePersonName } from "./people";
 import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
-import { findRanges, HISTORY_FROM } from "./dates";
+import { HISTORY_FROM } from "./dates"; // (todayBR importado acima)
 
 const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss, brave, direve };
 
@@ -55,7 +56,7 @@ export const DEFAULT_SOURCES: Partial<Source>[] = [
 ];
 
 type Row = Record<string, any>;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayBR();
 const fmt = (d?: string | null) => {
   if (!d) return "s/ data";
   const [y, m, dd] = d.split("-");
@@ -204,7 +205,6 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
     const pool_: Row[] = existing.map((r) => ({ ...r }));
     const ingest = async (cands: Candidate[], label: string) => {
       // ---------- Filtro + classificação ----------
-      const td = today();
       const rejects = new Map<string, Record<string, number>>();
       const rej = (src: string, why: string) => {
         const m = rejects.get(src) ?? {}; m[why] = (m[why] ?? 0) + 1; rejects.set(src, m);
@@ -461,7 +461,8 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       const now = new Date().toISOString();
       if (r.program && staleProgram(r.program.days, c.start_date, c.end_date)) {
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: r.program.url, program_checked_at: now } });
-        await gw([{ action: "remove", table: "ls_appearances", match: "congress_id", payload: { congress_id: c.id } }, { action: "remove", table: "ls_programs", match: "congress_id", payload: { congress_id: c.id } }]);
+        await removeRobotApps(c.id); // a grade importada/revisada (origin='ia') não é apagada pelo robô
+        await gw([{ action: "remove", table: "ls_programs", match: "congress_id", payload: { congress_id: c.id } }]);
         log("warn", "programação", `${c.name}: a programação publicada é de uma edição anterior (datas não batem) — aguardando a nova`);
         return;
       }
@@ -591,7 +592,17 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
   }
 }
 
+/** Apaga só as participações gravadas pelo robô; as que vieram de lista revisada (origin='ia') ficam. */
+async function removeRobotApps(congressId: string) {
+  const rows = await readAll<Row>("ls_appearances", "id,origin", (q) => q.eq("congress_id", congressId));
+  const ids = rows.filter((r) => r.origin !== "ia").map((r) => r.id);
+  for (let i = 0; i < ids.length; i += 100) await gw(ids.slice(i, i + 100).map((id) => ({ action: "remove", table: "ls_appearances", payload: { id } } as Op)));
+  return rows.some((r) => r.origin === "ia");
+}
+
 async function savePeople(congressId: string, items: Item[]) {
+  // grade revisada (origin='ia') tem prioridade: o robô não duplica nem substitui; senão limpa só o que ele mesmo gravou
+  if (await removeRobotApps(congressId)) return;
   const people = new Map<string, { key: string; name: string; title?: string }>();
   const apps: Row[] = [];
   for (const it of items) {
@@ -606,19 +617,21 @@ async function savePeople(congressId: string, items: Item[]) {
     }
   }
   if (!people.size) return;
-  const existing = await readAll<Row>("ls_people", "id,key,name,title,opt_out,merged_into", (q) => q.in("key", [...people.keys()]));
+  // consulta em lotes de 80 (lista longa estoura o tamanho do endereço da consulta)
+  const keys = [...people.keys()]; const existing: Row[] = [];
+  for (let i = 0; i < keys.length; i += 80) existing.push(...(await readAll<Row>("ls_people", "id,key,name,title,opt_out,merged_into", (q) => q.in("key", keys.slice(i, i + 80)))));
   // ficha unificada: a variação do nome aponta para a ficha principal (merged_into)
   const byKey = new Map(existing.map((p) => [p.key, p.merged_into ? { ...p, id: p.merged_into, merged: true } : p]));
   // LGPD: quem pediu exclusão/oposição não volta a ser gravado (a linha fica só como lista de supressão)
   const blocked = new Set(existing.filter((p) => p.opt_out).map((p) => p.key));
   const dstIds = [...new Set(existing.filter((p) => p.merged_into).map((p) => p.merged_into))];
-  if (dstIds.length) { const out = new Set((await readAll<Row>("ls_people", "id,opt_out", (q) => q.in("id", dstIds))).filter((d) => d.opt_out).map((d) => d.id)); for (const p of existing) if (p.merged_into && out.has(p.merged_into)) blocked.add(p.key); }
+  if (dstIds.length) { const dst: Row[] = []; for (let i = 0; i < dstIds.length; i += 80) dst.push(...(await readAll<Row>("ls_people", "id,opt_out", (q) => q.in("id", dstIds.slice(i, i + 80))))); const out = new Set(dst.filter((d) => d.opt_out).map((d) => d.id)); for (const p of existing) if (p.merged_into && out.has(p.merged_into)) blocked.add(p.key); }
   const toSave = [...people.values()].filter((p) => !blocked.has(p.key)).filter((p) => !byKey.get(p.key)?.merged).filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
   for (let i = 0; i < toSave.length; i += 200) {
     const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200).map((p) => ({ key: p.key, name: p.name, title: p.title ?? null, updated_at: new Date().toISOString() })) }]);
     for (const r of (Array.isArray(res) ? res : [])) byKey.set(r.key, r);
   }
-  await gw([{ action: "remove", table: "ls_appearances", match: "congress_id", payload: { congress_id: congressId } }]);
+
   const rows = apps.map((a) => ({
     key: hash(`${congressId}|${a.pkey}|${a.day}|${a.start_time}|${a.talk}|${a.role}`), person_id: byKey.get(a.pkey)?.id, congress_id: congressId,
     role: a.role, talk: a.talk, session: a.session, day: a.day, start_time: a.start_time, end_time: a.end_time,
@@ -640,7 +653,7 @@ async function recountPeople(log: (l: any, s: string, m: string) => void) {
     .filter(({ p, g }) => (g?.c.size ?? 0) !== p.congress_count || (g?.n ?? 0) !== p.appearance_count)
     .map(({ p, g }) => ({ id: p.id, key: p.key, name: p.name, congress_count: g?.c.size ?? 0, appearance_count: g?.n ?? 0 }));
   for (let i = 0; i < changes.length; i += 300) await gw([{ action: "upsert", table: "ls_people", onConflict: "id", payload: changes.slice(i, i + 300) }]);
-  const orphans = people.filter((p) => !agg.has(p.id) && !p.opt_out); // supressão LGPD não é apagada
+  const orphans = people.filter((p) => !agg.has(p.id) && !p.opt_out); // supressão LGPD não é apagada (fichas-ponte já ficaram fora da lista)
   for (let i = 0; i < orphans.length; i += 50) await gw(orphans.slice(i, i + 50).map((p) => ({ action: "remove", table: "ls_people", payload: { id: p.id } } as Op)));
   log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
   await dedupePeople(log).catch((e) => log("warn", "palestrantes", `Unificação de nomes falhou: ${e?.message || e}`));

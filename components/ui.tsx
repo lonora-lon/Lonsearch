@@ -1,7 +1,11 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
 import React from "react";
 import type { Congress } from "./store";
 import { nameTokens, acronyms } from "@/lib/crawler/dedupe";
+
+/** só deixa virar link endereço http(s): bloqueia javascript:, data: etc. vindos de páginas raspadas */
+export const safeHref = (u?: string | null): string | undefined => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : undefined);
 
 export const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const MONTHS_FULL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -12,7 +16,7 @@ export const REGION_COLOR: Record<string, string> = {
 export const regionColor = (r?: string | null) => (r && REGION_COLOR[r]) || "#b9c1ca";
 export const regionTint = (r?: string | null) => `color-mix(in srgb, ${regionColor(r)} 32%, white)`;
 
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => todayBR();
 export function d(s?: string | null) { return s ? new Date(s + (s.length === 10 ? "T12:00:00" : "")) : null; }
 export function fmtRange(a?: string | null, b?: string | null) {
   const A = d(a), B = d(b);

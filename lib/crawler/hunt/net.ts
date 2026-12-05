@@ -9,8 +9,27 @@ export type Doc = { ok: boolean; status: number; url: string; mime: string; buf?
 
 // ---------- proteção contra endereços internos (SSRF) ----------
 const PRIVATE_V4 = [/^10\./, /^127\./, /^0\./, /^169\.254\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./];
-const ipOk = (ip: string) => (ip.includes(":") ? !/^(::1|fc|fd|fe80|::ffff:(127|10|192\.168)\.)/i.test(ip) : !PRIVATE_V4.some((r) => r.test(ip)));
+const v4ok = (ip: string) => !PRIVATE_V4.some((r) => r.test(ip)) && !/^(22[4-9]|2[3-5]\d)\./.test(ip); // sem rede interna nem multicast
+const ipOk = (ip: string) => {
+  if (!ip.includes(":")) return v4ok(ip);
+  const m = ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i); // IPv4 dentro de IPv6
+  if (m) return v4ok(m[1]);
+  return !/^(::1?$|fc|fd|fe[89ab]|ff|::ffff:)/i.test(ip);
+};
 const hostChecked = new Map<string, boolean>();
+/** fetch que segue redirecionamentos um a um e recusa qualquer salto para endereço interno (SSRF). */
+export async function safeFetch(u: string, init: RequestInit = {}, hops = 6): Promise<{ res: Response; url: string } | null> {
+  let url = u;
+  for (let i = 0; i <= hops; i++) {
+    if (!(await safeUrl(url))) return null;
+    const res = await fetch(url, { ...init, redirect: "manual" });
+    const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!loc) return { res, url };
+    res.body?.cancel().catch(() => {});
+    url = new URL(loc, url).toString();
+  }
+  return null;
+}
 export async function safeUrl(u: string): Promise<boolean> {
   let url: URL;
   try { url = new URL(u); } catch { return false; }
@@ -72,9 +91,11 @@ async function rawGet(u: string, o: { timeout?: number; max?: number; headers?: 
   const timer = setTimeout(() => ctrl.abort(), o.timeout ?? 30000);
   stats.requests++;
   try {
-    const r = await fetch(u, { signal: ctrl.signal, redirect: "follow", headers: { "user-agent": UA, accept: "*/*", "accept-language": "pt-BR,pt;q=0.9,en;q=0.8", ...(o.headers || {}) } });
+    const sf = await safeFetch(u, { signal: ctrl.signal, headers: { "user-agent": UA, accept: "*/*", "accept-language": "pt-BR,pt;q=0.9,en;q=0.8", ...(o.headers || {}) } });
+    if (!sf) return { ok: false, status: 0, url: u, mime: "", error: "endereço bloqueado" };
+    const r = sf.res;
     const mime = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    const base = { status: r.status, url: r.url || u, mime, etag: r.headers.get("etag") || undefined, lastModified: r.headers.get("last-modified") || undefined };
+    const base = { status: r.status, url: sf.url, mime, etag: r.headers.get("etag") || undefined, lastModified: r.headers.get("last-modified") || undefined };
     if (r.status === 304) return { ok: false, notModified: true, ...base };
     if (!r.ok) { r.body?.cancel().catch(() => {}); return { ok: false, ...base }; }
     const len = Number(r.headers.get("content-length") || 0);

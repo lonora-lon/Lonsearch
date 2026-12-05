@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Sponsor, Congress } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
-import { SearchInput, Select, Kpi, normTxt, fmtRange, place, regionColor, REGIONS, phase, WhenPill, Icon } from "../ui";
+import { SearchInput, Select, Kpi, normTxt, fmtRange, place, regionColor, REGIONS, WhenPill, Icon, safeHref } from "../ui";
 
 export const TIER_ORDER = ["Diamante", "Platina", "Master", "Ouro", "Prata", "Bronze", "Apoio", "Expositor"];
 const tierRank = (t?: string | null) => (t ? TIER_ORDER.indexOf(t) : 99) < 0 ? 98 : t ? TIER_ORDER.indexOf(t) : 99;
@@ -91,7 +91,7 @@ function SponsorDetail({ s, ls, nav }: { s: Sponsor; ls: LS; nav: Nav }) {
         <div className="head-title">{s.name}</div>
         <div className="meta-row">
           <span>{rows.length} {rows.length === 1 ? "congresso" : "congressos"}</span>
-          {s.website && <a href={s.website} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>Site {Icon.ext}</a>}
+          {s.website && <a href={safeHref(s.website)} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>Site {Icon.ext}</a>}
         </div>
         <div className="row wrap" style={{ gap: 6, marginTop: 12 }}>
           {Object.entries(tiers).sort((a, b) => tierRank(a[0]) - tierRank(b[0])).map(([t, n]) => <span key={t} className={`pill ${tierRank(t) <= 3 ? "dark" : ""}`}>{t} · {n}</span>)}

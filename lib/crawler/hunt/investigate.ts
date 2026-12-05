@@ -1,9 +1,10 @@
+import { todayBR } from "../dates";
 // Motor de investigação v2: fila central de candidatos alimentada por várias estratégias, com prioridade
 // recalculada pelas evidências, expansão progressiva (o que se descobre vira nova pista) e registro completo.
 // Sem IA: só regras, expressões regulares, pontuação e algoritmos clássicos.
 import { createHash } from "node:crypto";
 import { fetchDoc, sniff, directDownload, robotsOf, type Doc } from "./net";
-import { identityOf, judge, linkPriority, NOT_PROG, PROG_WORD, type Identity, type Verdict } from "./classify";
+import { identityOf, judge, linkPriority, PROG_WORD, type Identity, type Verdict } from "./classify";
 import { textOf } from "./extract";
 import { waybackList, waybackNear, commonCrawlList, commonCrawlFetch, type Capture } from "./archive";
 import { braveKey, buildQueries, braveSearch, rrf } from "./websearch";
@@ -76,7 +77,7 @@ export async function investigate(c: Cong, area: string, o: { dryRun?: boolean; 
   const deadline = t0 + (o.budgetMs ?? 90_000);
   const maxPages = o.maxPages ?? 45;
   const id: Identity = identityOf(c.name, c.start_date);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBR();
   const past = !!c.start_date && (c.end_date || c.start_date) < today;
   const days = c.start_date && c.end_date ? Math.round((Date.parse(c.end_date) - Date.parse(c.start_date)) / 86400000) + 1 : undefined;
   const R: InvestigationResult = { result: "nao_localizada", accepted: [], review: [], rejected: [], discovered: [], browser: [], strategies: [], queries: [], visited: [], stats: { paginas: 0, documentos: 0, ms: 0, consultas_web: 0 } };
@@ -272,7 +273,7 @@ export async function investigate(c: Cong, area: string, o: { dryRun?: boolean; 
     else {
       const t = Date.now();
       const qs = buildQueries(id, c.name, { hosts: [...hosts].slice(0, 2), aliases: [...aliases] }).slice(0, o.webQueries ?? 4);
-      const lists = [];
+      const lists: any[] = [];
       for (const q of qs) { if (!time()) break; R.queries.push(`web: ${q}`); R.stats.consultas_web++; lists.push(await braveSearch(q, key)); }
       for (const f of rrf(lists).slice(0, 12)) {
         const h = f.hits[0];

@@ -5,7 +5,7 @@ import { admin, loadProgramItems } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { TIER_ORDER } from "./Sponsors";
-import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle, buildSeries, MONTHS } from "../ui";
+import { DateChip, WhenPill, TrustPill, Score, place, fmtRange, isNew, regionColor, REGIONS, SearchInput, Select, Seg, Icon, ago, normTxt, initials, dt, phase, whenLabel, sameSeries, monthKey, monthTitle, buildSeries, MONTHS, safeHref } from "../ui";
 
 export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
   const [tab, setTab] = useState<"proximos" | "realizados" | "todos" | "previstos">("proximos");
@@ -141,7 +141,7 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
         <div className="meta-row">
           <span>{fmtRange(c.start_date, c.end_date)}</span>
           <span><span className="region-dot" style={{ background: regionColor(c.region) }} />{[c.venue, place(c)].filter(Boolean).join(" · ")}</span>
-          {c.official_url && <a href={c.official_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>Site oficial {Icon.ext}</a>}
+          {c.official_url && <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>Site oficial {Icon.ext}</a>}
         </div>
         {editions.length > 1 && (
           <div className="row wrap" style={{ gap: 6, marginTop: 14 }}>
@@ -166,8 +166,8 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
               <dt>Quando</dt><dd>{fmtRange(c.start_date, c.end_date)} · {whenLabel(c).toLowerCase()}</dd>
               <dt>Local</dt><dd>{[c.venue, place(c)].filter(Boolean).join(" · ")}</dd>
               <dt>Região</dt><dd>{c.region || "—"}</dd>
-              <dt>Site oficial</dt><dd>{c.official_url ? <a href={c.official_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.official_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">não identificado</span>}</dd>
-              <dt>Página do evento</dt><dd>{c.ticket_url ? <a href={c.ticket_url} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.ticket_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">—</span>}</dd>
+              <dt>Site oficial</dt><dd>{c.official_url ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.official_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">não identificado</span>}</dd>
+              <dt>Página do evento</dt><dd>{c.ticket_url ? <a href={safeHref(c.ticket_url)} target="_blank" rel="noreferrer" className="row" style={{ gap: 4 }}>{c.ticket_url.replace(/^https?:\/\/(www\.)?/, "").replace(/[/?#].*$/, "")} {Icon.ext}</a> : <span className="faint">—</span>}</dd>
               <dt>Encontrado em</dt><dd>{c.sources.join(" · ")}</dd>
               <dt>Confiança</dt><dd><Score v={c.score} /></dd>
               <dt>No radar desde</dt><dd>{dt(c.first_seen_at)} <span className="faint">· visto {ago(c.last_seen_at)}</span></dd>
@@ -258,7 +258,7 @@ function ProgramPanel({ c, meta, nav, ls }: { c: Congress; meta: any; nav: Nav; 
             {ph === "passado" ? "O robô tenta recuperar a programação de edições passadas pelo site oficial e pela página do evento." : c.official_url ? "O robô confere o site oficial a cada busca e organiza a programação aqui assim que a desta edição for publicada." : "Sem site oficial identificado ainda. Quando o robô encontrar, a programação passa a ser monitorada."}
             {c.program_checked_at && <><br />Última verificação {ago(c.program_checked_at)}.</>}
           </p>
-          {c.program_url && <a className="btn btn-sm" style={{ marginTop: 14 }} href={c.program_url} target="_blank" rel="noreferrer">Abrir página da programação {Icon.ext}</a>}
+          {c.program_url && <a className="btn btn-sm" style={{ marginTop: 14 }} href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir página da programação {Icon.ext}</a>}
         </div>
       </div>
     );
@@ -280,7 +280,7 @@ function ProgramPanel({ c, meta, nav, ls }: { c: Congress; meta: any; nav: Nav; 
         </div>
         <div className="row" style={{ gap: 6 }}>
           <SearchInput value={q} onChange={setQ} placeholder="Tema ou palestrante" width={210} />
-          {meta?.url && <a className="btn btn-sm" href={meta.url} target="_blank" rel="noreferrer">Fonte {Icon.ext}</a>}
+          {meta?.url && <a className="btn btn-sm" href={safeHref(meta.url)} target="_blank" rel="noreferrer">Fonte {Icon.ext}</a>}
         </div>
       </div>
       {days.length > 1 && (

@@ -56,7 +56,11 @@ export function useLS(area: Area = "vascular") {
 
   const areaRef = useRef(area); areaRef.current = area;
   const runIds = useRef<Set<string>>(new Set());
-  const loadPeople = useCallback(async () => {
+  const loadPeople = useCallback(async (attempt = 0): Promise<void> => {
+    try { await loadPeopleOnce(); }
+    catch (e) { console.error("palestrantes", e); if (attempt < 4) setTimeout(() => loadPeople(attempt + 1), 3000 * (attempt + 1)); else setPeopleReady(true); }
+  }, []);
+  const loadPeopleOnce = async () => {
     const [p, a] = await Promise.all([
       readAll<Person & { opt_out?: boolean; merged_into?: string | null }>("ls_people", "id,key,name,title,congress_count,appearance_count,opt_out,aliases,merged_into"),
       readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin"),
@@ -65,11 +69,16 @@ export function useLS(area: Area = "vascular") {
     // fichas unificadas (merged_into) são só ponte para a ficha principal
     const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
     setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id))); setPeopleReady(true);
-  }, []);
+  };
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    // carga inicial com nova tentativa se a rede falhar (antes ficava preso em "Carregando…")
+    const boot = async (attempt = 0): Promise<void> => {
+      try { await bootOnce(); }
+      catch (e) { console.error("carga", e); if (alive && attempt < 5) setTimeout(() => boot(attempt + 1), 2000 * (attempt + 1)); }
+    };
+    const bootOnce = async () => {
       const [c, p, r, s, sg] = await Promise.all([
         readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw", (q) => q.eq("area", area)),
         readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
@@ -80,8 +89,8 @@ export function useLS(area: Area = "vascular") {
       const pf = await readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at,score,doc_type,completeness,method,generated", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]);
       const iv = await supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => (x.data as Investigation[]) || []);
       const lastInv = new Map<string, Investigation>(); for (const x of iv) if (!lastInv.has(x.congress_id)) lastInv.set(x.congress_id, x);
-      setInvs([...lastInv.values()]);
       if (!alive) return;
+      setInvs([...lastInv.values()]);
       setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg); setFiles(pf);
       runIds.current = new Set(r.map((x) => x.id));
       if (r[0]) {
@@ -90,8 +99,9 @@ export function useLS(area: Area = "vascular") {
       }
       setReady(true);
       loadPeople();
-      loadSponsors();
-    })();
+      loadSponsors().catch((e) => console.error("patrocinadores", e));
+    };
+    boot();
 
     const ch = supa()
       .channel("lonsearch-live-" + area)
@@ -131,7 +141,7 @@ export function useLS(area: Area = "vascular") {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_sponsorships" }, () => {
         clearTimeout(spTimer.current);
-        spTimer.current = setTimeout(loadSponsors, 1500);
+        spTimer.current = setTimeout(() => loadSponsors().catch(() => {}), 1500);
       })
       .subscribe((st) => setConnected(st === "SUBSCRIBED"));
     return () => { alive = false; supa().removeChannel(ch); };

@@ -1,4 +1,5 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useState } from "react";
 import { supa } from "@/lib/supa";
 import type { Area } from "../store";
@@ -22,12 +23,12 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayBR();
       const [{ data: cs }, { data: rs }, ap, pp] = await Promise.all([
         supa().from("ls_congresses").select("area,name,start_date,end_date,status").neq("status", "descartado").range(0, 9999),
         supa().from("ls_runs").select("area,status").eq("status", "running").gte("started_at", new Date(Date.now() - 20 * 60000).toISOString()),
         supa().from("ls_appearances").select("id", { count: "exact", head: true }),
-        supa().from("ls_people").select("id", { count: "exact", head: true }),
+        supa().from("ls_people").select("id", { count: "exact", head: true }).is("merged_into", null).eq("opt_out", false).gt("appearance_count", 0), // sem fichas unificadas, sem quem pediu exclusão
       ]);
       const out: Partial<Record<Area, Stat>> = {};
       for (const a of ORDER) {

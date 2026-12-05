@@ -1,10 +1,12 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
+import { safeHref } from "../ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ProgramFile } from "../store";
 
 export type Phase = "todos" | "passados" | "acontecendo" | "futuros";
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayBR();
 
 export function phaseOf(c: { start_date: string | null; end_date: string | null }): Exclude<Phase, "todos"> {
   const t = today(), s = c.start_date || "", e = c.end_date || s;
@@ -150,7 +152,7 @@ export function Origins({ c }: { c: { sources?: string[] | null; raw?: any; tick
   return (
     <div className="lx-origins">
       {uniq.slice(0, 3).map((o, i) => o.u
-        ? <a key={i} href={o.u} target="_blank" rel="noreferrer" title={`${o.s} · ${hostOf(o.u)}`}>{short(o.s)}<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4.5 2.5h-2v7h7v-2M7 2h3v3M10 2 5.5 6.5" /></svg></a>
+        ? <a key={i} href={safeHref(o.u)} target="_blank" rel="noreferrer" title={`${o.s} · ${hostOf(o.u)}`}>{short(o.s)}<svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M4.5 2.5h-2v7h7v-2M7 2h3v3M10 2 5.5 6.5" /></svg></a>
         : <span key={i} title={o.s}>{short(o.s)}</span>)}
       {uniq.length > 3 ? <span title={uniq.slice(3).map((o) => o.s).join(", ")}>+{uniq.length - 3}</span> : null}
     </div>

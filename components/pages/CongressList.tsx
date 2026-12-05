@@ -1,4 +1,5 @@
 "use client";
+import { safeHref } from "../ui";
 import { useState } from "react";
 import type { useLS } from "../store";
 import type { Nav } from "../App";
@@ -40,7 +41,7 @@ export default function CongressList({ ls }: { ls: LS; nav: Nav }) {
             <div key={c.id} className={`lx-row ${ph === "passados" ? "is-past" : ""}`}>
               <span className="lx-date">{dateLabel(c.start_date, c.end_date)}{PHASE_TAG[ph] ? <em className="lx-now">{PHASE_TAG[ph]}</em> : null}</span>
               <span className="lx-name">
-                {c.official_url ? <a href={c.official_url} target="_blank" rel="noreferrer" title="Abrir site oficial">{c.name}</a> : c.name}
+                {c.official_url ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer" title="Abrir site oficial">{c.name}</a> : c.name}
               </span>
               <span className="lx-place">{placeLabel(c)}</span>
               <Origins c={c} />

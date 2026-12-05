@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { LS, SourceRow } from "../store";
 import { admin } from "../store";
 import type { Nav } from "../App";
-import { ago, Icon } from "../ui";
+import { ago, Icon, safeHref } from "../ui";
 
 const LAYERS: { k: string; l: string; d: string }[] = [
   { k: "sociedade", l: "Agendas das sociedades", d: "Calendários oficiais das sociedades nacionais e regionais" },
@@ -76,7 +76,7 @@ function SourceItem({ s }: { s: SourceRow }) {
         <div className="faint">{s.last_found} achados{s.last_ms ? ` · ${(s.last_ms / 1000).toFixed(1)}s` : ""}</div>
       </div>
       <div className="row" style={{ gap: 4 }}>
-        {s.url && <a className="btn btn-sm btn-ghost" href={s.url} target="_blank" rel="noreferrer">{Icon.ext}</a>}
+        {s.url && <a className="btn btn-sm btn-ghost" href={safeHref(s.url)} target="_blank" rel="noreferrer">{Icon.ext}</a>}
         {s.kind !== "domain" && <button className="btn btn-sm btn-ghost" onClick={() => setEdit(!edit)}>Editar</button>}
         <button className="btn btn-sm btn-ghost" onClick={del}>Remover</button>
       </div>

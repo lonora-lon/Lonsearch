@@ -1,4 +1,5 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useMemo, useState } from "react";
 import type { useLS, Congress } from "../store";
 import type { Nav } from "../App";
@@ -6,12 +7,12 @@ import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
 import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
-import { buildSeries, sameSeries } from "../ui";
+import { buildSeries, sameSeries, safeHref } from "../ui";
 
 type LS = ReturnType<typeof useLS>;
 const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayBR();
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
 const fmtN = (n: number) => n.toLocaleString("pt-BR");
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -237,7 +238,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
                   const src = rows.find((t) => t.source_url)?.source_url || c.program_url || c.official_url;
                   return (
                     <div key={c.id} className="ix-li ix-li-row">
-                      <a onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}{src ? <> · <a className="ix-src" href={src} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>fonte</a></> : null}</small></a>
+                      <a onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}{src ? <> · <a className="ix-src" href={safeHref(src)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>fonte</a></> : null}</small></a>
                       <span className="ix-mini">{rows.map((t) => t.talk).slice(0, 3).join(" · ")}</span>
                     </div>
                   );
@@ -261,7 +262,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   useEffect(() => { const h = (e: Event) => { setSel((e as CustomEvent).detail); window.scrollTo({ top: 0, behavior: "smooth" }); }; document.addEventListener("ix-theme", h); return () => document.removeEventListener("ix-theme", h); }, []);
   const years = [...new Set(I.tagged.map(({ t }) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort();
   const YEARS = ["2022", "2023", "2024", "2025", "2026", "2027", "2028"];
-  const inY = (d?: string) => !yf || (d || "").startsWith(yf);
+  const inY = (d?: string | null) => !yf || (d || "").startsWith(yf);
   const pool = useMemo(() => I.tagged.filter(({ t }) => inY(t.c.start_date)), [I.tagged, yf]);
   const byYear = useMemo(() => {
     const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
@@ -353,7 +354,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
   const color = AREA_META[ls.area].color;
   const list = live.filter((c) => c.start_date!.startsWith(year) && (!uf || c.state === uf)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
   const doy = (d: string) => (Date.parse(d) - Date.parse(`${year}-01-01`)) / 864e5;
-  const days = 365;
+  const days = (Date.parse(`${+year + 1}-01-01`) - Date.parse(`${year}-01-01`)) / 864e5; // 365 ou 366
   const series = buildSeries(live);
   const predicted = series.filter((s) => s.predicted?.startsWith(year) && (!uf || s.last.state === uf));
   const conflicts = list.filter((a, i) => list.some((b, j) => j !== i && a.start_date! <= (b.end_date || b.start_date!) && b.start_date! <= (a.end_date || a.start_date!)));
@@ -369,7 +370,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="ix-box ix-gantt">
           <div className="ix-g-head"><span />{MONTHS.map((m) => <span key={m}>{m}</span>)}</div>
           <div className="ix-g-body">
-            {today0.startsWith(year) ? <i className="ix-g-today" style={{ left: `calc(220px + (100% - 220px) * ${doy(today0) / days})` }} /> : null}
+            {today0.startsWith(year) ? <i className="ix-g-today" style={{ left: `calc(var(--nw) + (100% - var(--nw)) * ${doy(today0) / days})` }} /> : null}
             {list.map((c) => {
               const s = doy(c.start_date!), e = doy(c.end_date || c.start_date!) + 1;
               const past = (c.end_date || c.start_date!) < today0;
@@ -423,7 +424,7 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
     <div className="page fade-in ix-sheet">
       <div className="page-head">
         <div>
-          <button className="lx-back" onClick={() => history.back()}>‹ Voltar</button>
+          <button className="lx-back" onClick={() => (history.length > 1 ? history.back() : nav.go("calendario"))}>‹ Voltar</button>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>Ficha do congresso · {dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</div>
           <h1>{c.name}</h1>
         </div>
@@ -456,8 +457,8 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
         <div className="ix-box">
           <div className="ix-box-h">Dados da edição</div>
           <div className="ix-li"><b>Local</b><small>{placeLabel(c)}{c.venue ? ` · ${c.venue}` : ""}</small></div>
-          <div className="ix-li"><b>Site oficial</b><small>{c.official_url ? <a href={c.official_url} target="_blank" rel="noreferrer">{c.official_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a> : "—"}</small></div>
-          <div className="ix-li"><b>Programação</b><small>{files.length ? `${files.length} arquivo(s) original(is)` : c.program_url ? <a href={c.program_url} target="_blank" rel="noreferrer">link original</a> : "não publicada"}</small></div>
+          <div className="ix-li"><b>Site oficial</b><small>{c.official_url ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">{c.official_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a> : "—"}</small></div>
+          <div className="ix-li"><b>Programação</b><small>{files.length ? `${files.length} arquivo(s) original(is)` : c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">link original</a> : "não publicada"}</small></div>
           <div className="ix-li"><b>Status</b><small>{c.status === "confirmado" ? "Verificado" : "A verificar"}</small></div>
         </div>
       </div>
@@ -467,7 +468,20 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
 }
 
 /* ───────────── 6. Pergunte (busca por regras, sem IA) ───────────── */
-const UF_WORDS: [RegExp, string][] = Object.entries(UF_NAMES).map(([uf, n]) => [new RegExp(`\\b(${strip(n)}|${uf.toLowerCase()})\\b`), uf]);
+// nomes de estado por extenso (o mais longo primeiro: "mato grosso do sul" antes de "mato grosso")
+const UF_FULL = Object.entries(UF_NAMES).map(([uf, n]) => [strip(n), uf] as const).sort((a, b) => b[0].length - a[0].length);
+/** Estados citados na pergunta. Sigla só conta em MAIÚSCULA ("PE", "SP") para não confundir com "pé", "se", "para". */
+function ufsIn(raw: string): { ufs: string[]; rest: string } {
+  let rest = ` ${strip(raw)} `;
+  const out: string[] = [];
+  for (const [n, uf] of UF_FULL) {
+    if (uf === "PA" && !/(^|[^a-zà-ú])par\u00e1($|[^a-zà-ú])/i.test(raw.normalize("NFC"))) continue; // "para" sem acento é preposição
+    const re = new RegExp(`\\b${n}\\b`);
+    if (re.test(rest)) { out.push(uf); rest = rest.replace(re, " "); }
+  }
+  for (const m of raw.matchAll(/\b([A-Z]{2})\b/g)) if (UF_NAMES[m[1]]) out.push(m[1]);
+  return { ufs: out, rest };
+}
 const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
   vascular: { ph: "Ex.: quem mais fala de aorta em São Paulo em 2026?", list: ["Quem mais fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"] },
   cardiologia: { ph: "Ex.: quem mais fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem mais fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
@@ -481,10 +495,12 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
   const parsed = useMemo(() => {
     const s = strip(ask);
     if (!s) return null;
-    const th = themes.filter((t) => t.re.test(s) || strip(t.label).split(/\s+e\s+|\s+/).some((w) => w.length > 4 && s.includes(w)));
-    let ufs = UF_WORDS.filter(([re]) => re.test(s)).map(([, u]) => u);
-    if (/nordeste/.test(s)) ufs = [...ufs, ...NE]; if (/\bsul\b/.test(s)) ufs = [...ufs, ...SUL]; if (/sudeste/.test(s)) ufs = [...ufs, ...SE_]; if (/centro.?oeste/.test(s)) ufs = [...ufs, ...CO]; if (/\bnorte\b/.test(s)) ufs = [...ufs, ...N];
-    ufs = ufs.filter((u) => !(u === "SE" && /\bse\b/.test(s) && !/sergipe/.test(s)) && !(u === "PA" && /\bpa\b/.test(s) && !/para\b|pará/.test(ask.toLowerCase())));
+    // tema: dicionário do tema ou as duas primeiras palavras do nome ("doença venosa", "insuficiência cardíaca"); palavra solta genérica não conta
+    const th = themes.filter((t) => t.re.test(s) || s.includes(strip(t.label).split(/\s+/).filter((w) => !["e", "de", "da", "do"].includes(w)).slice(0, 2).join(" ")));
+    const { ufs: named, rest } = ufsIn(ask);
+    let ufs = named;
+    // região só conta fora do nome de estado ("rio grande do sul" não é a região Sul)
+    if (/nordeste/.test(rest)) ufs = [...ufs, ...NE]; if (/\bsul\b/.test(rest)) ufs = [...ufs, ...SUL]; if (/sudeste/.test(rest)) ufs = [...ufs, ...SE_]; if (/centro.?oeste/.test(rest)) ufs = [...ufs, ...CO]; if (/\bnorte\b/.test(rest)) ufs = [...ufs, ...N];
     const years = [...new Set(s.match(/\b20[2-3]\d\b/g) || [])];
     const role = /moder|presid|coorden|mesa/.test(s) ? "lead" : /palestr|fala|aula/.test(s) ? "talk" : "";
     const intent = /congress|evento|quando|onde|calend/.test(s) && !/quem|medic|kol|palestrante/.test(s) ? "congressos" : /palestra|tema|aula/.test(s) && !/quem|kol|medic/.test(s) ? "palestras" : "medicos";

@@ -25,11 +25,12 @@ export async function triggerRun(area: Area = "vascular") {
 }
 
 const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
+const dec = (x?: string) => { if (!x) return undefined; try { return decodeURIComponent(x); } catch { return x; } }; // link quebrado não derruba a tela
 function parseHash(): { area?: Area; page: Page; sel?: string } {
   const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) return { page: "congressos" };
-  if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: asPage(parts[1]), sel: parts[2] ? decodeURIComponent(parts[2]) : undefined };
-  return { area: "vascular", page: asPage(parts[0]), sel: parts[1] ? decodeURIComponent(parts[1]) : undefined };
+  if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: asPage(parts[1]), sel: dec(parts[2]) };
+  return { area: "vascular", page: asPage(parts[0]), sel: dec(parts[1]) };
 }
 
 export default function App() {
@@ -46,7 +47,9 @@ export default function App() {
   return <AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} />;
 }
 
-function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) {
+function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: string }) {
+  // telas de Inteligência só existem nas áreas com dicionário de temas
+  const page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
   const ls = useLS(area);
   const go = useCallback((p: string, s?: string) => {
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;

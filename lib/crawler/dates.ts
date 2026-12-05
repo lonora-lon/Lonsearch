@@ -1,3 +1,6 @@
+/** Data de hoje no horário de Brasília (YYYY-MM-DD). toISOString() usa UTC e vira o dia às 21h. */
+export const todayBR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
 import { norm } from "./text";
 
 const M: Record<string, number> = {
@@ -105,7 +108,7 @@ export function findRanges(textRaw: string, refYear?: number): Range[] {
 export const HISTORY_FROM = "2021-01-01";
 
 export function bestRange(text: string, refYear?: number, minDate?: string): { start: string; end: string } | null {
-  const today = minDate || new Date().toISOString().slice(0, 10);
+  const today = minDate || todayBR();
   const maxY = new Date().getUTCFullYear() + 3;
   const rs = findRanges(text, refYear).filter((r) => r.end >= today && Number(r.start.slice(0, 4)) <= maxY);
   if (!rs.length) return null;

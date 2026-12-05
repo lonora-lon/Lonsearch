@@ -2,10 +2,27 @@ import { NextResponse } from "next/server";
 import { COOKIE } from "@/lib/auth";
 import { gwPublic } from "@/lib/gateway";
 
+// Freio contra tentativa de senha em série: 8 erros em 15 min bloqueiam o endereço por 15 min.
+// (por instância do servidor; o gateway também atrasa cada erro)
+const fails = new Map<string, { n: number; first: number; until: number }>();
+const WINDOW = 15 * 60_000, LIMIT = 8;
+
 export async function POST(req: Request) {
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "?";
+  const now = Date.now();
+  const f = fails.get(ip);
+  if (f && f.until > now) return NextResponse.json({ error: "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
   const { password } = await req.json().catch(() => ({}));
-  const r = password ? await gwPublic({ action: "login", password }) : { status: 401 };
-  if (!(r as any).token) return NextResponse.json({ error: "Senha incorreta" }, { status: 401 });
+  const r = typeof password === "string" && password && password.length < 200 ? await gwPublic({ action: "login", password }) : { status: 401 };
+  if (!(r as any).token) {
+    const cur = f && now - f.first < WINDOW ? f : { n: 0, first: now, until: 0 };
+    cur.n++;
+    if (cur.n >= LIMIT) cur.until = now + WINDOW;
+    fails.set(ip, cur);
+    if (fails.size > 5000) for (const [k, v] of fails) if (now - v.first > WINDOW && v.until < now) fails.delete(k);
+    return NextResponse.json({ error: "Senha incorreta" }, { status: 401 });
+  }
+  fails.delete(ip);
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE, (r as any).token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 60 });
   return res;

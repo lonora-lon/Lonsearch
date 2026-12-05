@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import { admin } from "../store";
 import type { Nav } from "../App";
-import { Seg, Icon, ago, normTxt, SearchInput } from "../ui";
+import { Seg, Icon, ago, normTxt, SearchInput, safeHref } from "../ui";
 
 const KIND: Record<string, string> = { noticia: "Notícia", dominio: "Novo domínio", web: "Busca web" };
 
@@ -43,7 +43,7 @@ export default function Radar({ ls, nav }: { ls: LS; nav: Nav }) {
                 </div>
               </div>
               <div className="row" style={{ gap: 6 }}>
-                {s.url && <a className="btn btn-sm" href={s.url} target="_blank" rel="noreferrer">Abrir {Icon.ext}</a>}
+                {s.url && <a className="btn btn-sm" href={safeHref(s.url)} target="_blank" rel="noreferrer">Abrir {Icon.ext}</a>}
                 {!s.congress_id && (s.status === "novo" ? <button className="btn btn-sm btn-ghost" onClick={() => archive(s.id, "arquivado")}>Arquivar</button> : <button className="btn btn-sm btn-ghost" onClick={() => archive(s.id, "novo")}>Restaurar</button>)}
               </div>
             </div>

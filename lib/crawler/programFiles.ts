@@ -1,3 +1,4 @@
+import { todayBR } from "./dates";
 import { createHash } from "node:crypto";
 import { get } from "./http";
 import { links, hostOf, norm, strip, htmlToLines, slug, titleOf } from "./text";
@@ -178,7 +179,7 @@ export async function archiveProgram(
   c: Cong, area: string, known: Set<string>, isStale: (days: string[]) => boolean,
   opts: { wayback?: () => boolean; log?: (m: string) => void; dryRun?: boolean } = {},
 ): Promise<{ saved: number; where?: string; found?: { url: string; kind: string }[] }> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBR();
   const year = Number((c.start_date || "").slice(0, 4));
   const past = !!c.start_date && (c.end_date || c.start_date) < today;
   const pages: string[] = [];

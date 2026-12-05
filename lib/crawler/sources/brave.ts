@@ -1,6 +1,6 @@
 import { getJson } from "../http";
 import type { Adapter, Candidate, Signal } from "../types";
-import { CONGRESS_NAME_RE, vascularScore, hash, norm, hostOf, cleanName } from "../text";
+import { CONGRESS_NAME_RE, vascularScore, hash, hostOf, cleanName } from "../text";
 import { readOfficialSite } from "./site";
 
 const NEWSY = /g1\.globo|uol\.com|folha|estadao|terra\.com|r7\.com|metropoles|cnn|bbc|wikipedia|facebook|instagram|linkedin|youtube|tiktok|x\.com|twitter/;

@@ -1,4 +1,5 @@
 "use client";
+import { safeHref } from "../ui";
 import { useState } from "react";
 import type { useLS, ProgramFile, Investigation } from "../store";
 import type { Nav } from "../App";
@@ -28,7 +29,7 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
         <>
           {inv.queries?.length ? <div><b>Consultas e índices</b><ul>{inv.queries.slice(0, 12).map((q, i) => <li key={i}>{q}</li>)}</ul></div> : null}
           {motivos.size ? <div><b>Por que descartou</b><ul>{[...motivos].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([m, n]) => <li key={m}>{m} · {n}×</li>)}</ul></div> : null}
-          {(inv.rejected || []).length ? <div><b>Exemplos</b><ul>{(inv.rejected || []).slice(0, 6).map((r, i) => <li key={i}>{r.motivo} — <a href={r.url} target="_blank" rel="noreferrer">{hostOf(r.url)}</a></li>)}</ul></div> : null}
+          {(inv.rejected || []).length ? <div><b>Exemplos</b><ul>{(inv.rejected || []).slice(0, 6).map((r, i) => <li key={i}>{r.motivo} — <a href={safeHref(r.url)} target="_blank" rel="noreferrer">{hostOf(r.url)}</a></li>)}</ul></div> : null}
         </>
       ) : null}
       <div><button className="lx-more" onClick={() => setOpen((o) => !o)}>{open ? "Menos detalhes" : "Ver investigação completa"}</button></div>
@@ -79,7 +80,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
               </div>
               {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (
                 <div className="lx-files">
-                  {!files.length ? <div className="lx-inv">Programação lida pela Pesquisa IA (arquivo original não pôde ser baixado). {c.program_url ? <a href={c.program_url} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
+                  {!files.length ? <div className="lx-inv">Programação lida pela Pesquisa IA (arquivo original não pôde ser baixado). {c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
                   {files.map((x: ProgramFile) => (
                     <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
                       <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
