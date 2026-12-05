@@ -766,3 +766,6 @@ h1, .page-head h1 { font-weight: 500; letter-spacing: -0.02em; }
 @media (max-width: 420px) { .ix-themes { grid-template-columns: 1fr; } }
 @keyframes mfade { from { opacity: 0; } }
 @keyframes mdrop { from { opacity: 0; transform: translateY(-12px) scale(.98); } }
+.seg button.ix-dim { opacity: .45; }
+.seg button.ix-dim.on { opacity: 1; }
+.ix-yinfo { margin: -4px 0 14px; }

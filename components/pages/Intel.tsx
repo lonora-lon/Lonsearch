@@ -251,7 +251,11 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
   const themes = THEMES[ls.area] || [];
   const [sel, setSel] = useState<string>("");
+  const [yf, setYf] = useState<string>(""); // filtro de ano ("" = todos)
   const years = [...new Set(I.tagged.map(({ t }) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort();
+  const YEARS = ["2022", "2023", "2024", "2025", "2026", "2027", "2028"];
+  const inY = (d?: string) => !yf || (d || "").startsWith(yf);
+  const pool = useMemo(() => I.tagged.filter(({ t }) => inY(t.c.start_date)), [I.tagged, yf]);
   const byYear = useMemo(() => {
     const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
     for (const { t, th } of I.tagged) {
@@ -263,28 +267,40 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   }, [I.tagged]);
   const share = (id: string, y: string) => ((byYear.m.get(id)?.get(y) || 0) / (byYear.tot.get(y) || 1)) * 100;
   const total = (id: string) => [...(byYear.m.get(id)?.values() || [])].reduce((a, b) => a + b, 0);
-  const lastY = years[years.length - 1], prevY = years[years.length - 2];
-  const ranked = themes.map((t) => ({ t, n: total(t.id), now: lastY ? share(t.id, lastY) : 0, delta: lastY && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n);
+  const lastY = yf || years[years.length - 1];
+  const prevY = yf ? (byYear.tot.get(String(+yf - 1)) ? String(+yf - 1) : "") : years[years.length - 2];
+  const ranked = themes.map((t) => ({ t, n: yf ? byYear.m.get(t.id)?.get(yf) || 0 : total(t.id), now: lastY ? share(t.id, lastY) : 0, delta: lastY && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n || b.now - a.now);
+  const yTalks = yf ? byYear.tot.get(yf) || 0 : [...byYear.tot.values()].reduce((a, b) => a + b, 0);
+  const yCongs = new Set(pool.map(({ t }) => t.congress_id)).size;
   const cur = sel || ranked[0]?.t.id;
   const curT = themes.find((t) => t.id === cur);
-  const owners = I.docs.filter((d) => d.themes.has(cur)).sort((a, b) => (b.themes.get(cur) || 0) - (a.themes.get(cur) || 0) || a.name.localeCompare(b.name, "pt-BR")).slice(0, 10);
+  const owners = useMemo(() => {
+    const m = new Map<string, { id: string; name: string; n: number }>();
+    for (const { t, th } of pool) if (th.includes(cur)) { const v = m.get(t.person_id) || { id: t.person_id, name: t.medico, n: 0 }; v.n++; m.set(t.person_id, v); }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "pt-BR")).slice(0, 10);
+  }, [pool, cur]);
   const congs = useMemo(() => {
     const m = new Map<string, { c: Congress; n: number; all: number }>();
-    for (const { t, th } of I.tagged) { const v = m.get(t.congress_id) || { c: t.c, n: 0, all: 0 }; v.all++; if (th.includes(cur)) v.n++; m.set(t.congress_id, v); }
+    for (const { t, th } of pool) { const v = m.get(t.congress_id) || { c: t.c, n: 0, all: 0 }; v.all++; if (th.includes(cur)) v.n++; m.set(t.congress_id, v); }
     return [...m.values()].filter((x) => x.n).sort((a, b) => b.n / b.all - a.n / a.all).slice(0, 8);
-  }, [I.tagged, cur]);
+  }, [pool, cur]);
   const W = 560, H = 180, pad = 28;
   const pts = (id: string) => years.map((y, i) => [pad + (years.length > 1 ? (i * (W - 2 * pad)) / (years.length - 1) : (W - 2 * pad) / 2), H - pad - (share(id, y) / Math.max(1, ...years.map((yy) => share(id, yy)))) * (H - 2 * pad)] as [number, number]);
   return (
     <div className="page fade-in">
       <Head ls={ls} title="Radar de temas" sub={<>Do que a especialidade está falando: {fmtN(I.tagged.filter((x) => x.th.length).length)} palestras classificadas em {themes.length} temas. Percentual = fatia das palestras do ano.</>}
         right={<Xls n={ranked.length} onClick={() => exportCsv(`Temas · ${AREA_META[ls.area].label}`, ["Tema", "Palestras", ...years.map((y) => `% ${y}`)], ranked.map(({ t, n }) => [t.label, n, ...years.map((y) => share(t.id, y).toFixed(1))]))} />} />
+      <div className="lx-bar"><div className="lx-filters"><div className="seg lx-years">
+        <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
+        {YEARS.map((y) => <button key={y} className={`${yf === y ? "on" : ""} ${byYear.tot.get(y) ? "" : "ix-dim"}`} onClick={() => setYf(y)} title={byYear.tot.get(y) ? `${byYear.tot.get(y)} palestras lidas` : "Ainda sem programação lida"}>{y}</button>)}
+      </div></div></div>
+      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior para comparar."}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}` : ""}.</>}</p>
       <div className="ix-themes">
         {ranked.map(({ t, n, now, delta }) => (
           <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
             <span className="ix-th-dot" /><span className="ix-th-l">{t.label}</span>
             <span className="ix-th-v"><b>{now.toFixed(0)}%</b>{prevY ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {Math.abs(delta).toFixed(1)}</em> : null}</span>
-            <small>{n} palestras</small>
+            <small>{n} palestra{n === 1 ? "" : "s"}{yf ? ` em ${yf}` : ""}</small>
           </button>
         ))}
       </div>
@@ -294,21 +310,23 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
             <div className="ix-box-h">{curT.label} · fatia por ano</div>
             <svg viewBox={`0 0 ${W} ${H}`} className="ix-line">
               <polyline points={pts(cur).map((p) => p.join(",")).join(" ")} fill="none" stroke={curT.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              {pts(cur).map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r="5" fill="#fff" stroke={curT.color} strokeWidth="2.5" /><text x={x} y={y - 12} textAnchor="middle" className="v">{share(cur, years[i]).toFixed(0)}%</text><text x={x} y={H - 6} textAnchor="middle" className="y">{years[i]}</text></g>)}
+              {pts(cur).map(([x, y], i) => <g key={i} style={{ cursor: "pointer" }} onClick={() => setYf(years[i] === yf ? "" : years[i])}><circle cx={x} cy={y} r={years[i] === yf ? 7 : 5} fill={years[i] === yf ? curT.color : "#fff"} stroke={curT.color} strokeWidth="2.5" /><text x={x} y={y - 12} textAnchor="middle" className="v">{share(cur, years[i]).toFixed(0)}%</text><text x={x} y={H - 6} textAnchor="middle" className="y">{years[i]}</text></g>)}
             </svg>
             <p className="ix-note">Os anos com poucas programações lidas pesam menos; o percentual corrige o volume.</p>
           </div>
           <div className="ix-box">
-            <div className="ix-box-h">Palestrantes com mais falas registradas no tema</div>
-            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.themes.get(cur) || 0} max={owners[0] ? owners[0].themes.get(cur) || 1 : 1} color={curT.color} /><b>{d.themes.get(cur)}</b></a>)}
+            <div className="ix-box-h">Palestrantes com mais falas registradas no tema{yf ? ` · ${yf}` : ""}</div>
+            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.n} max={owners[0]?.n || 1} color={curT.color} /><b>{d.n}</b></a>)}
+            {!owners.length ? <p className="ix-empty">Nenhuma fala registrada{yf ? ` em ${yf}` : ""}.</p> : null}
           </div>
           <div className="ix-box">
-            <div className="ix-box-h">Congressos que mais abordam</div>
+            <div className="ix-box-h">Congressos que mais abordam{yf ? ` · ${yf}` : ""}</div>
             {congs.map(({ c, n, all }) => <a key={c.id} className="ix-row ix-click" onClick={() => nav.go("ficha", c.id)}><span>{c.name}</span><Bar v={n / all} max={congs[0] ? congs[0].n / congs[0].all : 1} color={curT.color} /><b>{Math.round((n / all) * 100)}%</b></a>)}
+            {!congs.length ? <p className="ix-empty">Nenhum congresso com o tema{yf ? ` em ${yf}` : ""}.</p> : null}
           </div>
           <div className="ix-box">
-            <div className="ix-box-h">Palestras recentes sobre o tema</div>
-            {I.tagged.filter((x) => x.th.includes(cur) && !isLead(x.t.role)).slice(0, 8).map(({ t }) => <div key={t.id} className="ix-li"><b>{t.talk}</b><small>{t.medico} · {t.c.name}</small></div>)}
+            <div className="ix-box-h">Palestras sobre o tema{yf ? ` · ${yf}` : " · mais recentes"}</div>
+            {pool.filter((x) => x.th.includes(cur) && !isLead(x.t.role)).sort((a, b) => (b.t.c.start_date || "").localeCompare(a.t.c.start_date || "")).slice(0, 8).map(({ t }) => <div key={t.id} className="ix-li"><b>{t.talk}</b><small>{t.medico} · {t.c.name} · {(t.c.start_date || "").slice(0, 4)}</small></div>)}
           </div>
         </div>
       ) : null}

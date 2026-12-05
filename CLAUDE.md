@@ -133,7 +133,7 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 
 ## Inteligência (vascular, dez/2026) — restauração: branch `restauracao-v2-antes-inteligencia`
 - Grupo de menu "Inteligência" só aparece em áreas com dicionário em `lib/intel/themes.ts` (hoje só vascular): **O que mudou** (`novidades`), **Líderes de opinião** (`kols`), **Radar de temas** (`temas`), **Calendário estratégico** (`calendario`, Gantt + mosaico de UFs + sobreposições + edições previstas), **Pergunte à base** (`pergunte`, parser por regras, sem IA) e **Ficha do congresso** (`#/vascular/ficha/<id>`, imprimível).
-- Tudo calculado no navegador em `components/pages/Intel.tsx` (`useIntel`). Temas em % do ano (volume de programações varia muito por ano).
+- Tudo calculado no navegador em `components/pages/Intel.tsx` (`useIntel`). Temas em % do ano (volume de programações varia muito por ano). Radar de temas tem filtro de ano (Todos, 2022–2028; anos sem grade ficam esmaecidos): cartões, palestrantes, congressos e palestras seguem o ano; variação compara com o ano anterior; clicar no ponto do gráfico também filtra.
 - **Conformidade LGPD + CFM 2.336/2023 (dez/2026) — não quebrar:**
   - Nada de nota, índice, posição (#1…), "top N", "líder de opinião/KOL", "em ascensão", "melhor" ou qualquer inferência sobre a pessoa (perfil automatizado, art. 20 LGPD; art. 11, XIII da Res. CFM 2.336 veda médico em listas de "melhor médico"). Só fatos públicos com link da fonte; listas em A–Z por padrão, ordenar por contagem só como coluna de planilha. Pontuação só para EVENTOS ("Porte do evento").
   - Página "Perfis de palestrantes" (`perfis`), critério factual "palestrou em 3+ congressos" (`RECURRENT`).
