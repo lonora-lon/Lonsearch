@@ -21,7 +21,7 @@ export function useTalks(ls: LS): Talk[] {
     const out: Talk[] = [];
     for (const a of ls.apps) {
       const c = ls.byId.get(a.congress_id);
-      if (!c || c.status === "descartado") continue;
+      if (!c || c.status === "descartado" || !ppl.has(a.person_id)) continue;
       out.push({ ...a, talk: tidy(a.talk), session: a.session ? tidy(a.session) : null, c, medico: ppl.get(a.person_id) || "—" });
     }
     return out.sort((x, y) => (y.c.start_date || "").localeCompare(x.c.start_date || "") || (x.day || "").localeCompare(y.day || "") || (x.start_time || "").localeCompare(y.start_time || ""));
@@ -165,10 +165,10 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
   );
 }
 
-/* ───────────── Médicos: ranking + perfil ───────────── */
+/* ───────────── Médicos: lista factual + perfil (sem posição/nota — LGPD e CFM) ───────────── */
 export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
   const all = useTalks(ls);
-  const [q, setQ] = useState(""), [sort, setSort] = useState<"palestras" | "congressos" | "moderacoes">("congressos");
+  const [q, setQ] = useState(""), [sort, setSort] = useState<"az" | "palestras" | "congressos" | "moderacoes">("az");
   const stats = useMemo(() => {
     const m = new Map<string, { id: string; name: string; talks: number; lead: number; congs: Set<string>; last: string }>();
     for (const t of all) {
@@ -182,8 +182,8 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
   }, [all]);
   const list = useMemo(() => {
     const s = strip(q.trim());
-    const key = (x: (typeof stats)[0]) => (sort === "congressos" ? x.congs.size * 1e4 + x.talks + x.lead : sort === "palestras" ? x.talks * 1e4 + x.congs.size : x.lead * 1e4 + x.congs.size);
-    return stats.filter((x) => !s || strip(x.name).includes(s)).sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name));
+    const key = (x: (typeof stats)[0]) => (sort === "az" ? 0 : sort === "congressos" ? x.congs.size * 1e4 + x.talks + x.lead : sort === "palestras" ? x.talks * 1e4 + x.congs.size : x.lead * 1e4 + x.congs.size);
+    return stats.filter((x) => !s || strip(x.name).includes(s)).sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
   }, [stats, q, sort]);
   const sel = nav.sel && stats.find((x) => x.id === nav.sel) ? nav.sel : list[0]?.id;
   const me = stats.find((x) => x.id === sel);
@@ -203,12 +203,11 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-md-list">
           <Search q={q} setQ={setQ} ph="Buscar médico" />
           <div className="seg lx-sort">
-            {([["congressos", "Congressos"], ["palestras", "Palestras"], ["moderacoes", "Mesas"]] as const).map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
+            {([["az", "A–Z"], ["congressos", "Congressos"], ["palestras", "Palestras"], ["moderacoes", "Mesas"]] as const).map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
           </div>
           <div className="lx-md-scroll">
             {list.slice(0, 400).map((x, i) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("medicos", x.id)}>
-                <span className="lx-rank">{i + 1}</span>
                 <span className="lx-doc-n">{x.name}<small>{x.congs.size} congresso{x.congs.size === 1 ? "" : "s"} · {x.talks} palestra{x.talks === 1 ? "" : "s"}{x.lead ? ` · ${x.lead} mesa${x.lead === 1 ? "" : "s"}` : ""}</small></span>
               </button>
             ))}

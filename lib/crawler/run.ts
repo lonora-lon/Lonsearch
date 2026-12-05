@@ -13,7 +13,7 @@ import { eventbrite } from "./sources/eventbrite";
 import { site } from "./sources/site";
 import { rss } from "./sources/rss";
 import { brave } from "./sources/brave";
-import { slug, cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm } from "./text";
+import { slug, cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, NOT_PERSON } from "./text";
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
@@ -596,16 +596,18 @@ async function savePeople(congressId: string, items: Item[]) {
     if (it.pause) continue;
     for (const sp of it.speakers) {
       const key = personKey(sp.name);
-      if (!key.includes("-")) continue;
+      if (!key.includes("-") || NOT_PERSON.test(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
       apps.push({ pkey: key, role: sp.role, talk: it.title.slice(0, 400), session: it.session?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;
-  const existing = await readAll<Row>("ls_people", "id,key,name,title", (q) => q.in("key", [...people.keys()]));
+  const existing = await readAll<Row>("ls_people", "id,key,name,title,opt_out", (q) => q.in("key", [...people.keys()]));
   const byKey = new Map(existing.map((p) => [p.key, p]));
-  const toSave = [...people.values()].filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
+  // LGPD: quem pediu exclusão/oposição não volta a ser gravado (a linha fica só como lista de supressão)
+  const blocked = new Set(existing.filter((p) => p.opt_out).map((p) => p.key));
+  const toSave = [...people.values()].filter((p) => !blocked.has(p.key)).filter((p) => !byKey.has(p.key) || (p.name.length > byKey.get(p.key)!.name.length));
   for (let i = 0; i < toSave.length; i += 200) {
     const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200).map((p) => ({ key: p.key, name: p.name, title: p.title ?? null, updated_at: new Date().toISOString() })) }]);
     for (const r of (Array.isArray(res) ? res : [])) byKey.set(r.key, r);
@@ -614,14 +616,14 @@ async function savePeople(congressId: string, items: Item[]) {
   const rows = apps.map((a) => ({
     key: hash(`${congressId}|${a.pkey}|${a.day}|${a.start_time}|${a.talk}|${a.role}`), person_id: byKey.get(a.pkey)?.id, congress_id: congressId,
     role: a.role, talk: a.talk, session: a.session, day: a.day, start_time: a.start_time, end_time: a.end_time,
-  })).filter((r) => r.person_id);
+  })).filter((r, i) => r.person_id && !blocked.has(apps[i].pkey));
   const uniq = [...new Map(rows.map((r) => [r.key, r])).values()];
   for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) }]);
 }
 
 async function recountPeople(log: (l: any, s: string, m: string) => void) {
   const apps = await readAll<Row>("ls_appearances", "person_id,congress_id");
-  const people = await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count");
+  const people = await readAll<Row>("ls_people", "id,key,name,congress_count,appearance_count,opt_out");
   const agg = new Map<string, { c: Set<string>; n: number }>();
   for (const a of apps) {
     const g = agg.get(a.person_id) ?? { c: new Set(), n: 0 };
@@ -632,7 +634,7 @@ async function recountPeople(log: (l: any, s: string, m: string) => void) {
     .filter(({ p, g }) => (g?.c.size ?? 0) !== p.congress_count || (g?.n ?? 0) !== p.appearance_count)
     .map(({ p, g }) => ({ id: p.id, key: p.key, name: p.name, congress_count: g?.c.size ?? 0, appearance_count: g?.n ?? 0 }));
   for (let i = 0; i < changes.length; i += 300) await gw([{ action: "upsert", table: "ls_people", onConflict: "id", payload: changes.slice(i, i + 300) }]);
-  const orphans = people.filter((p) => !agg.has(p.id));
+  const orphans = people.filter((p) => !agg.has(p.id) && !p.opt_out); // supressão LGPD não é apagada
   for (let i = 0; i < orphans.length; i += 50) await gw(orphans.slice(i, i + 50).map((p) => ({ action: "remove", table: "ls_people", payload: { id: p.id } } as Op)));
   log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
 }

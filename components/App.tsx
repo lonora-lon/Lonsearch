@@ -13,8 +13,8 @@ import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
-export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "kols" | "temas" | "calendario" | "pergunte" | "ficha";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "kols", "temas", "calendario", "pergunte", "ficha"];
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -62,7 +62,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
     { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Painel" },
     ...(THEMES[area] ? [
       { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: "Inteligência" },
-      { p: "kols" as Page, l: "Líderes de opinião", i: Icon.people, group: "Inteligência" },
+      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: "Inteligência" },
       { p: "temas" as Page, l: "Radar de temas", i: Icon.chart, group: "Inteligência" },
       { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência" },
       { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência" },
@@ -113,7 +113,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
             : page === "palestras" ? <TalksBase ls={ls} nav={nav} />
             : page === "medicos" ? <Doctors ls={ls} nav={nav} />
             : page === "novidades" ? <IntelFeed ls={ls} nav={nav} />
-            : page === "kols" ? <IntelKols ls={ls} nav={nav} />
+            : page === "perfis" ? <IntelKols ls={ls} nav={nav} />
             : page === "temas" ? <IntelThemes ls={ls} nav={nav} />
             : page === "calendario" ? <IntelCalendar ls={ls} nav={nav} />
             : page === "pergunte" ? <IntelAsk ls={ls} nav={nav} />

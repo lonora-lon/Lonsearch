@@ -133,6 +133,13 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 
 ## Inteligência (vascular, dez/2026) — restauração: branch `restauracao-v2-antes-inteligencia`
 - Grupo de menu "Inteligência" só aparece em áreas com dicionário em `lib/intel/themes.ts` (hoje só vascular): **O que mudou** (`novidades`), **Líderes de opinião** (`kols`), **Radar de temas** (`temas`), **Calendário estratégico** (`calendario`, Gantt + mosaico de UFs + sobreposições + edições previstas), **Pergunte à base** (`pergunte`, parser por regras, sem IA) e **Ficha do congresso** (`#/vascular/ficha/<id>`, imprimível).
-- Tudo calculado no navegador em `components/pages/Intel.tsx` (`useIntel`): índice KOL = congressos×6 + palestras×1,2 + mesas×2 + últimos 18 meses×0,6, normalizado 0–100; "em ascensão" = ≥3 recentes, ≥2 congressos e recentes ≥ 2,5× antigos. Temas em % do ano (volume de programações varia muito por ano).
+- Tudo calculado no navegador em `components/pages/Intel.tsx` (`useIntel`). Temas em % do ano (volume de programações varia muito por ano).
+- **Conformidade LGPD + CFM 2.336/2023 (dez/2026) — não quebrar:**
+  - Nada de nota, índice, posição (#1…), "top N", "líder de opinião/KOL", "em ascensão", "melhor" ou qualquer inferência sobre a pessoa (perfil automatizado, art. 20 LGPD; art. 11, XIII da Res. CFM 2.336 veda médico em listas de "melhor médico"). Só fatos públicos com link da fonte; listas em A–Z por padrão, ordenar por contagem só como coluna de planilha. Pontuação só para EVENTOS ("Porte do evento").
+  - Página "Perfis de palestrantes" (`perfis`), critério factual "palestrou em 3+ congressos" (`RECURRENT`).
+  - Exclusão/oposição: `update ls_people set opt_out=true, opt_out_at=now() where id='…';` → some de todas as telas/exportações; robô e importar-ia não regravam (linha fica como lista de supressão; recountPeople não apaga).
+  - `NOT_PERSON` (text.ts) barra instituições/títulos lidos como nome.
+  - Aviso público em `/privacidade` (fora do login). Rodapé `LegalNote` nas telas de Inteligência.
+  - Pendente antes de vender: leitura via chave pública expõe `ls_people/ls_appearances` a quem tiver a chave → mover leitura para trás do login; teste de balanceamento documentado; contrato com cláusula de finalidade; revisão por advogado.
 - **Decisão do Thiago: não mostrar concorrentes nem patrocinadores** na camada de inteligência (empresa que vê concorrente sabe que é vista).
 - Para levar às outras áreas: criar o dicionário de temas da área em `THEMES`.

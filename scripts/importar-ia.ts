@@ -12,8 +12,9 @@ import { gw, gw1, type Op } from "../lib/gateway";
 import { congressKey } from "../lib/crawler/dedupe";
 import { identityOf } from "../lib/crawler/hunt/classify";
 import { personKey } from "../lib/crawler/program";
+
 import { regionOf } from "../lib/crawler/geo";
-import { eventKind, scopeOf, sizeOf, slug, hash } from "../lib/crawler/text";
+import { eventKind, scopeOf, sizeOf, slug, hash, NOT_PERSON } from "../lib/crawler/text";
 import { fetchDoc, sniff } from "../lib/crawler/hunt/net";
 
 const ROLE: Record<string, string> = { palestrante: "palestrante", speaker: "palestrante", moderador: "moderador", moderadora: "moderador", coordenador: "coordenador", coordenadora: "coordenador", debatedor: "debatedor", debatedora: "debatedor", presidente: "presidente", conferencista: "palestrante", apresentador: "palestrante" };
@@ -95,20 +96,21 @@ async function one(e: any) {
     }
   }
   // tabela de palestras
-  const pal = (e.palestras || []).filter((p: any) => p.medico && p.medico.trim().split(/\s+/).length >= 2);
+  const pal = (e.palestras || []).filter((p: any) => p.medico && p.medico.trim().split(/\s+/).length >= 2 && !NOT_PERSON.test(p.medico));
   if (pal.length) {
     const people = new Map<string, string>();
     for (const p of pal) { const n = fixName(p.medico); const k = personKey(n); if (!people.has(k) || n.length > people.get(k)!.length) people.set(k, n); }
     const keysAll = [...people.keys()]; const existing: any[] = [];
-    for (let i = 0; i < keysAll.length; i += 80) existing.push(...(await readAll<any>("ls_people", "id,key,name", (q) => q.in("key", keysAll.slice(i, i + 80)))));
+    for (let i = 0; i < keysAll.length; i += 80) existing.push(...(await readAll<any>("ls_people", "id,key,name,opt_out", (q) => q.in("key", keysAll.slice(i, i + 80)))));
     const byKey = new Map(existing.map((p: any) => [p.key, p]));
-    const toSave = [...people].filter(([k, n]) => !byKey.has(k) || n.length > byKey.get(k).name.length).map(([key, name]) => ({ key, name, updated_at: new Date().toISOString() }));
+    const blocked = new Set(existing.filter((p: any) => p.opt_out).map((p: any) => p.key)); // LGPD: exclusão pedida
+    const toSave = [...people].filter(([k]) => !blocked.has(k)).filter(([k, n]) => !byKey.has(k) || n.length > byKey.get(k).name.length).map(([key, name]) => ({ key, name, updated_at: new Date().toISOString() }));
     for (let i = 0; i < toSave.length; i += 200) { const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200) } as Op]); for (const r of Array.isArray(res) ? res : []) byKey.set(r.key, r); }
     const rows = pal.map((p: any) => {
       const n = fixName(p.medico), k = personKey(n);
       const role = ROLE[String(p.papel || "palestrante").toLowerCase()] || String(p.papel || "palestrante").toLowerCase();
       return { key: hash(`${c.id}|${k}|${p.dia || ""}|${p.hora || ""}|${p.tema || ""}|${role}`), person_id: byKey.get(k)?.id, congress_id: c.id, role, talk: String(p.tema || "").slice(0, 400), session: p.sessao ? String(p.sessao).slice(0, 200) : null, day: p.dia || null, start_time: p.hora || null, end_time: p.fim || null, source_url: e.link_programacao || null, origin: "ia" };
-    }).filter((r: any) => r.person_id);
+    }).filter((r: any) => r.person_id && !existing.some((x: any) => x.opt_out && x.id === r.person_id));
     const uniq = [...new Map(rows.map((r: any) => [r.key, r])).values()];
     for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) } as Op]);
     // recontagem dos médicos tocados

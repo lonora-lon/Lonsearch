@@ -58,10 +58,12 @@ export function useLS(area: Area = "vascular") {
   const runIds = useRef<Set<string>>(new Set());
   const loadPeople = useCallback(async () => {
     const [p, a] = await Promise.all([
-      readAll<Person>("ls_people", "id,key,name,title,congress_count,appearance_count"),
+      readAll<Person & { opt_out?: boolean }>("ls_people", "id,key,name,title,congress_count,appearance_count,opt_out"),
       readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin"),
     ]);
-    setPeople(p); setApps(a); setPeopleReady(true);
+    // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
+    const out = new Set(p.filter((x) => x.opt_out).map((x) => x.id));
+    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id))); setPeopleReady(true);
   }, []);
 
   useEffect(() => {

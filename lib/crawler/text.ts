@@ -345,3 +345,6 @@ export function expandName<T extends { name: string; trusted?: boolean }>(c: T):
   if (c.trusted && CONGRESS_NAME_RE.test(name) && !has.test(name)) name = `${name.replace(/\s+20\d\d$/, "")} ${word}`;
   return { ...c, name };
 }
+
+/** Instituições, títulos de aula e rótulos que a leitura confunde com nome de pessoa. */
+export const NOT_PERSON = /\b(academia|sociedade|associa[cç][aã]o|hospital|instituto|universidade|faculdade|departamento|comiss[aã]o|diretoria|congresso|simp[oó]sio|informa[cç][oõ]es|palestrante|prospective|single|healing|revasculari[sz]ation|interven[cç][oõ]es|acessos?\s+vasculares)\b/i;

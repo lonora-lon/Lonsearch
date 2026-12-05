@@ -16,48 +16,34 @@ const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).to
 const fmtN = (n: number) => n.toLocaleString("pt-BR");
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-/* ───────────── Motor de inteligência (cálculo no navegador, sem IA) ───────────── */
-export type Doc = {
-  id: string; name: string; talks: number; lead: number; congs: Set<string>; recent: number; old: number;
-  themes: Map<string, number>; ufs: Map<string, number>; last: string; score: number; rank: number; rising: boolean; mainUf?: string; mainTheme?: string;
-};
+/* ───────────── Motor de inteligência (cálculo no navegador, sem IA) ─────────────
+   Regras de conformidade (LGPD + CFM 2.336/2023):
+   - só fatos públicos das programações (nome, palestra, papel, congresso, data, local, fonte);
+   - nenhuma nota, posição, "melhor", "líder" ou inferência sobre a pessoa (perfil automatizado);
+   - quem pediu oposição/exclusão (ls_people.opt_out) já sai no store. */
+export const RECURRENT = 3; // critério factual: palestrou em ≥3 congressos distintos da base
+export type Doc = { id: string; name: string; talks: number; lead: number; congs: Set<string>; themes: Map<string, number>; ufs: Map<string, number>; last: string };
 export function useIntel(ls: LS) {
   const talks = useTalks(ls);
   return useMemo(() => {
     const area = ls.area;
-    const cut = addDays(today(), -540); // últimos 18 meses
     const tagged = talks.map((t) => ({ t, th: themesOf(area, `${t.talk} ${t.session || ""}`) }));
     const docs = new Map<string, Doc>();
     for (const { t, th } of tagged) {
-      const d = docs.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), recent: 0, old: 0, themes: new Map(), ufs: new Map(), last: "", score: 0, rank: 0, rising: false };
+      const d = docs.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), themes: new Map(), ufs: new Map(), last: "" };
       if (isLead(t.role)) d.lead++; else d.talks++;
       d.congs.add(t.congress_id);
       const sd = t.c.start_date || "";
-      if (sd >= cut) d.recent++; else d.old++;
       if (sd > d.last) d.last = sd;
       for (const x of th) d.themes.set(x, (d.themes.get(x) || 0) + 1);
       if (t.c.state) d.ufs.set(t.c.state, (d.ufs.get(t.c.state) || 0) + 1);
       docs.set(t.person_id, d);
     }
-    const list = [...docs.values()];
-    for (const d of list) {
-      // relevância: congressos distintos pesam mais que volume; mesa/moderação conta como prestígio; recência dá bônus
-      d.score = d.congs.size * 6 + d.talks * 1.2 + d.lead * 2 + d.recent * 0.6;
-      d.mainUf = [...d.ufs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-      d.mainTheme = [...d.themes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    }
-    list.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-    list.forEach((d, i) => (d.rank = i + 1));
-    const max = list[0]?.score || 1;
-    for (const d of list) {
-      d.rising = d.recent >= 3 && d.congs.size >= 2 && d.recent >= d.old * 2.5;
-      d.score = Math.round((d.score / max) * 100);
-    }
+    const list = [...docs.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     const byId = new Map(list.map((d) => [d.id, d]));
     return { talks, tagged, docs: list, byId, area };
   }, [talks, ls.area]);
 }
-type Intel = ReturnType<typeof useIntel>;
 
 /* ───────────── Pedaços visuais ───────────── */
 function Head({ ls, title, sub, right }: { ls: LS; title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
@@ -72,6 +58,9 @@ function Head({ ls, title, sub, right }: { ls: LS; title: string; sub?: React.Re
     </div>
   );
 }
+export const LegalNote = () => (
+  <p className="ix-legal">Dados de acesso público extraídos de programações científicas, com link para a fonte. Sem notas, posições ou avaliação de médicos. Pedido de correção ou exclusão: <a href="mailto:projetos@longecta.com">projetos@longecta.com</a> · <a href="/privacidade" target="_blank" rel="noreferrer">Aviso de privacidade</a></p>
+);
 const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
   <button className="lx-xls" onClick={onClick} disabled={!n}><span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>Exportar</button>
 );
@@ -108,36 +97,52 @@ const ThemeChip = ({ area, id }: { area: string; id?: string }) => {
   const t = id ? themeById(area).get(id) : undefined;
   return t ? <span className="ix-chip" style={{ ["--c" as any]: t.color }}>{t.label}</span> : null;
 };
+/** variação da fatia de cada tema entre os dois últimos anos com programação lida (dado agregado, sem pessoas) */
+function themeShift(I: ReturnType<typeof useIntel>) {
+  const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
+  for (const { t, th } of I.tagged) {
+    const y = (t.c.start_date || "").slice(0, 4); if (!y || isLead(t.role)) continue;
+    tot.set(y, (tot.get(y) || 0) + 1);
+    for (const x of th) { const r = m.get(x) || new Map(); r.set(y, (r.get(y) || 0) + 1); m.set(x, r); }
+  }
+  const years = [...tot.keys()].sort();
+  const share = (id: string, y: string) => ((m.get(id)?.get(y) || 0) / (tot.get(y) || 1)) * 100;
+  return { tot, m, years, share };
+}
 
 /* ───────────── 1. Novidades ───────────── */
 export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
   const t = today(), d14 = addDays(t, -14), d60 = addDays(t, 60);
   const live = ls.congresses.filter((c) => c.status !== "descartado");
-  const top = new Set(I.docs.slice(0, 50).map((d) => d.id));
   const novos = live.filter((c) => (c.first_seen_at || "") >= d14 && (c.end_date || c.start_date || "") >= t).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
   const progs = ls.files.filter((f) => (f.captured_at || "") >= d14).map((f) => ({ f, c: ls.byId.get(f.congress_id) })).filter((x) => x.c && ((x.c.end_date || x.c.start_date || "") >= addDays(t, -30)));
-  const kolNext = I.talks.filter((x) => (x.c.start_date || "") >= t && top.has(x.person_id));
-  const kolBy = new Map<string, { d: Doc; cs: Set<string> }>();
-  for (const x of kolNext) { const d = I.byId.get(x.person_id)!; const v = kolBy.get(d.id) || { d, cs: new Set() }; v.cs.add(x.congress_id); kolBy.set(d.id, v); }
+  const recNext = new Map<string, { d: Doc; cs: Set<string> }>();
+  for (const x of I.talks) {
+    if ((x.c.start_date || "") < t) continue;
+    const d = I.byId.get(x.person_id); if (!d || d.congs.size < RECURRENT) continue;
+    const v = recNext.get(d.id) || { d, cs: new Set() }; v.cs.add(x.congress_id); recNext.set(d.id, v);
+  }
   const soon = live.filter((c) => (c.end_date || c.start_date || "") >= t && (c.start_date || "") <= d60).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
-  const rising = I.docs.filter((d) => d.rising).slice(0, 6);
-  const Card = ({ k, title, n, children }: { k: string; title: string; n: number; children: React.ReactNode }) => (
+  const S = themeShift(I);
+  const lastY = S.years[S.years.length - 1], prevY = S.years[S.years.length - 2];
+  const hot = lastY && prevY ? (THEMES[ls.area] || []).map((th) => ({ th, d: S.share(th.id, lastY) - S.share(th.id, prevY), now: S.share(th.id, lastY) })).sort((a, b) => b.d - a.d).slice(0, 6) : [];
+  const Card = ({ k, title, n, children }: { k: string; title: string; n: number | string; children: React.ReactNode }) => (
     <section className="ix-card"><div className="ix-card-h"><span className="ix-k">{k}</span><b>{title}</b><span className="ix-n">{n}</span></div>{children}</section>
   );
   return (
     <div className="page fade-in">
-      <Head ls={ls} title="O que mudou" sub="Resumo da semana: o que o robô descobriu, quem vai palestrar e o que vem por aí." />
+      <Head ls={ls} title="O que mudou" sub="Resumo da semana: o que o robô descobriu, o que foi publicado e o que vem por aí." />
       <div className="ix-feed">
         <Card k="Próximos 60 dias" title="Congressos chegando" n={soon.length}>
           {soon.slice(0, 7).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}
           {!soon.length ? <p className="ix-empty">Nenhum congresso nos próximos 60 dias.</p> : null}
         </Card>
-        <Card k="Líderes de opinião" title="KOLs escalados em próximos congressos" n={kolBy.size}>
-          {[...kolBy.values()].sort((a, b) => a.d.rank - b.d.rank).slice(0, 7).map(({ d, cs }) => (
-            <a key={d.id} className="ix-li" onClick={() => nav.go("kols", d.id)}><b>#{d.rank} {d.name}</b><small>{[...cs].map((id) => ls.byId.get(id)?.name).filter(Boolean).slice(0, 2).join(" · ")}</small></a>
+        <Card k={`Palestrantes em ${RECURRENT}+ congressos`} title="Já confirmados em próximos congressos" n={recNext.size}>
+          {[...recNext.values()].sort((a, b) => a.d.name.localeCompare(b.d.name, "pt-BR")).slice(0, 7).map(({ d, cs }) => (
+            <a key={d.id} className="ix-li" onClick={() => nav.go("perfis", d.id)}><b>{d.name}</b><small>{[...cs].map((id) => ls.byId.get(id)?.name).filter(Boolean).slice(0, 2).join(" · ")}</small></a>
           ))}
-          {!kolBy.size ? <p className="ix-empty">Ainda não há programação publicada dos próximos congressos.</p> : null}
+          {!recNext.size ? <p className="ix-empty">Ainda não há programação publicada dos próximos congressos.</p> : null}
         </Card>
         <Card k="Descobertas · 14 dias" title="Congressos novos no radar" n={novos.length}>
           {novos.slice(0, 7).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}
@@ -147,62 +152,52 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
           {progs.slice(0, 7).map(({ f, c }) => <a key={f.id} className="ix-li" onClick={() => nav.go("programacoes", c!.id)}><b>{c!.name}</b><small>{dateLabel(c!.start_date, c!.end_date)}</small></a>)}
           {!progs.length ? <p className="ix-empty">Nenhuma programação nova nas últimas 2 semanas.</p> : null}
         </Card>
-        <Card k="Em ascensão" title="Médicos ganhando espaço" n={rising.length}>
-          {rising.map((d) => <a key={d.id} className="ix-li" onClick={() => nav.go("kols", d.id)}><b>{d.name}</b><small>{d.recent} participações nos últimos 18 meses · {d.congs.size} congressos</small></a>)}
-          {!rising.length ? <p className="ix-empty">Ainda sem histórico suficiente para apontar tendência.</p> : null}
+        <Card k={prevY ? `${prevY} → ${lastY}` : "Temas"} title="Temas que mais cresceram na grade" n={hot.filter((x) => x.d > 0).length}>
+          {hot.map(({ th, d, now }) => <a key={th.id} className="ix-li" onClick={() => nav.go("temas")}><b>{th.label}</b><small>{now.toFixed(0)}% das palestras de {lastY} · {d >= 0 ? "+" : ""}{d.toFixed(1)} ponto{Math.abs(d) >= 2 ? "s" : ""}</small></a>)}
+          {!hot.length ? <p className="ix-empty">Ainda sem dois anos de programação para comparar.</p> : null}
         </Card>
       </div>
+      <LegalNote />
     </div>
   );
 }
 
-/* ───────────── 2. KOLs ───────────── */
+/* ───────────── 2. Perfis de palestrantes (factual, sem nota/posição) ───────────── */
 export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
-  const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [mode, setMode] = useState<"todos" | "ascensao">("todos");
+  const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
   const color = AREA_META[ls.area].color;
   const list = useMemo(() => {
     const s = strip(q);
-    return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)) && (mode === "todos" || d.rising))
-      .sort((a, b) => (th ? (b.themes.get(th) || 0) - (a.themes.get(th) || 0) : 0) || a.rank - b.rank);
-  }, [I.docs, q, uf, th, mode]);
+    const key = (d: Doc) => (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
+    return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)))
+      .sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
+  }, [I.docs, q, uf, th, ord]);
   const sel = nav.sel && I.byId.has(nav.sel) ? nav.sel : list[0]?.id;
   const d = sel ? I.byId.get(sel) : undefined;
-  const ufVals = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const x of I.docs.slice(0, 100)) if (x.mainUf) m.set(x.mainUf, (m.get(x.mainUf) || 0) + 1);
-    return m;
-  }, [I.docs]);
-  const mine = d ? I.talks.filter((t) => t.person_id === d.id) : [];
-  const partners = useMemo(() => {
-    if (!d) return [];
-    const m = new Map<string, number>();
-    const mySessions = new Set(mine.map((t) => `${t.congress_id}|${t.session || t.talk}`));
-    for (const t of I.talks) if (t.person_id !== d.id && mySessions.has(`${t.congress_id}|${t.session || t.talk}`)) m.set(t.person_id, (m.get(t.person_id) || 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ d: I.byId.get(id)!, n })).filter((x) => x.d);
-  }, [d, I.talks]);
-  const years = d ? [...new Set(mine.map((t) => (t.c.start_date || "").slice(0, 4)))].sort() : [];
+  const mine = d ? I.tagged.filter((x) => x.t.person_id === d.id) : [];
+  const years = d ? [...new Set(mine.map(({ t }) => (t.c.start_date || "").slice(0, 4)))].sort() : [];
+  const perYear = (y: string) => mine.filter(({ t }) => (t.c.start_date || "").startsWith(y)).length;
   const themesList = THEMES[ls.area] || [];
+  const byCong = [...new Map(mine.map(({ t }) => [t.congress_id, t.c])).values()].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} title="Líderes de opinião" sub={<>{fmtN(I.docs.length)} médicos ranqueados por presença, mesas presididas e recência em {new Set(I.talks.map((t) => t.congress_id)).size} programações lidas.</>}
-        right={<Xls n={list.length} onClick={() => exportCsv(`KOLs · ${AREA_META[ls.area].label}`, ["Posição", "Médico", "Índice", "Congressos", "Palestras", "Mesas/moderações", "Últimos 18 meses", "Em ascensão", "Tema principal", "UF onde mais atua"], list.map((x) => [x.rank, x.name, x.score, x.congs.size, x.talks, x.lead, x.recent, x.rising ? "sim" : "", themeById(ls.area).get(x.mainTheme || "")?.label, x.mainUf]))} />} />
+      <Head ls={ls} title="Perfis de palestrantes" sub={<>{fmtN(I.docs.length)} médicos com participação registrada em {new Set(I.talks.map((t) => t.congress_id)).size} programações públicas. Só fatos: onde, quando e sobre o quê.</>}
+        right={<Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]))} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar médico" /></label>
         <div className="lx-filters">
-          <div className="seg"><button className={mode === "todos" ? "on" : ""} onClick={() => setMode("todos")}>Ranking geral</button><button className={mode === "ascensao" ? "on" : ""} onClick={() => setMode("ascensao")}>Em ascensão</button></div>
+          <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div>
           <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
-          <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Todo o Brasil</option>{Object.keys(UF_NAMES).sort().map((u) => <option key={u} value={u}>{UF_NAMES[u]}</option>)}</select>
+          <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{Object.keys(UF_NAMES).sort().map((u) => <option key={u} value={u}>Congressos em {UF_NAMES[u]}</option>)}</select>
         </div>
       </div>
       <div className="lx-md ix-md">
         <div className="lx-md-list">
           <div className="lx-md-scroll">
-            {list.slice(0, 300).map((x) => (
-              <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("kols", x.id)}>
-                <span className="lx-rank">{x.rank}</span>
-                <span className="lx-doc-n">{x.name}{x.rising ? <em className="ix-up">↑ em ascensão</em> : null}<small>{x.congs.size} congressos · {x.talks} palestras{x.lead ? ` · ${x.lead} mesas` : ""}{th ? ` · ${x.themes.get(th) || 0} em ${themeById(ls.area).get(th)?.label}` : ""}</small></span>
-                <span className="ix-score">{x.score}</span>
+            {list.slice(0, 400).map((x) => (
+              <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("perfis", x.id)}>
+                <span className="lx-doc-n">{x.name}<small>{x.congs.size} congresso{x.congs.size === 1 ? "" : "s"} · {x.talks} palestra{x.talks === 1 ? "" : "s"}{x.lead ? ` · ${x.lead} mesa${x.lead === 1 ? "" : "s"}` : ""}{th ? ` · ${x.themes.get(th) || 0} em ${themeById(ls.area).get(th)?.label}` : ""}</small></span>
               </button>
             ))}
             {!list.length ? <div className="lx-empty">{ls.peopleReady ? "Nenhum médico com esses filtros." : "Carregando…"}</div> : null}
@@ -211,51 +206,42 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-md-detail">
           {!d ? <div className="lx-empty">{ls.peopleReady ? "Escolha um médico." : "Carregando…"}</div> : (
             <div className="lx-md-scroll">
-              <div className="ix-prof">
-                <ScoreRing v={d.score} color={color} />
-                <div>
-                  <h2>{d.name}</h2>
-                  <p>#{d.rank} na {AREA_META[ls.area].label.toLowerCase()} · atua mais em {d.mainUf ? UF_NAMES[d.mainUf] : "—"}{d.rising ? " · em ascensão" : ""}</p>
-                </div>
-              </div>
+              <div className="ix-prof"><div><h2>{d.name}</h2><p>Participações registradas em programações públicas de {AREA_META[ls.area].label.toLowerCase()}</p></div></div>
               <div className="lx-kpis ix-kpis">
-                <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.recent}</b>últimos 18 meses</span>
+                <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.last ? d.last.slice(0, 4) : "–"}</b>último registro</span>
               </div>
               <div className="ix-grid2">
                 <div className="ix-box">
-                  <div className="ix-box-h">Temas que domina</div>
+                  <div className="ix-box-h">Temas em que palestrou</div>
                   {[...d.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => {
                     const t = themeById(ls.area).get(id)!;
                     return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={Math.max(...d.themes.values())} color={t.color} /><b>{n}</b></div>;
                   })}
-                  {!d.themes.size ? <p className="ix-empty">Sem tema identificado nos títulos.</p> : null}
+                  {!d.themes.size ? <p className="ix-empty">Nenhum tema do dicionário nos títulos.</p> : null}
                 </div>
                 <div className="ix-box">
                   <div className="ix-box-h">Participações por ano</div>
-                  {years.map((y) => { const n = mine.filter((t) => (t.c.start_date || "").startsWith(y)).length; return <div key={y} className="ix-row"><span>{y}</span><Bar v={n} max={Math.max(...years.map((yy) => mine.filter((t) => (t.c.start_date || "").startsWith(yy)).length))} color={color} /><b>{n}</b></div>; })}
+                  {years.map((y) => <div key={y} className="ix-row"><span>{y}</span><Bar v={perYear(y)} max={Math.max(...years.map(perYear))} color={color} /><b>{perYear(y)}</b></div>)}
                 </div>
               </div>
               <div className="ix-box">
-                <div className="ix-box-h">Divide mesa com</div>
-                <div className="ix-tags">{partners.map(({ d: p, n }) => <button key={p.id} className="ix-tag" onClick={() => nav.go("kols", p.id)}>{p.name} <small>{n}×</small></button>)}{!partners.length ? <p className="ix-empty">Sem sessões em comum registradas.</p> : null}</div>
-              </div>
-              <div className="ix-box">
-                <div className="ix-box-h">Onde esteve</div>
-                {[...new Map(mine.map((t) => [t.congress_id, t.c])).values()].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || "")).map((c) => (
-                  <div key={c.id} className="ix-li ix-li-row">
-                    <a onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>
-                    <span className="ix-mini">{mine.filter((t) => t.congress_id === c.id).map((t) => t.talk).slice(0, 2).join(" · ")}</span>
-                  </div>
-                ))}
+                <div className="ix-box-h">Participações e fontes</div>
+                {byCong.map((c) => {
+                  const rows = mine.filter(({ t }) => t.congress_id === c.id).map(({ t }) => t);
+                  const src = rows.find((t) => t.source_url)?.source_url || c.program_url || c.official_url;
+                  return (
+                    <div key={c.id} className="ix-li ix-li-row">
+                      <a onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}{src ? <> · <a className="ix-src" href={src} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>fonte</a></> : null}</small></a>
+                      <span className="ix-mini">{rows.map((t) => t.talk).slice(0, 3).join(" · ")}</span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
         </div>
       </div>
-      <div className="ix-box ix-wide">
-        <div className="ix-box-h">Onde estão os 100 principais KOLs (estado onde mais atuam)</div>
-        <BrazilTiles values={ufVals} color={color} sel={uf} onPick={(u) => setUf(u === uf ? "" : u)} />
-      </div>
+      <LegalNote />
     </div>
   );
 }
@@ -281,7 +267,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   const ranked = themes.map((t) => ({ t, n: total(t.id), now: lastY ? share(t.id, lastY) : 0, delta: lastY && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n);
   const cur = sel || ranked[0]?.t.id;
   const curT = themes.find((t) => t.id === cur);
-  const owners = I.docs.filter((d) => d.themes.has(cur)).sort((a, b) => (b.themes.get(cur) || 0) - (a.themes.get(cur) || 0)).slice(0, 10);
+  const owners = I.docs.filter((d) => d.themes.has(cur)).sort((a, b) => (b.themes.get(cur) || 0) - (a.themes.get(cur) || 0) || a.name.localeCompare(b.name, "pt-BR")).slice(0, 10);
   const congs = useMemo(() => {
     const m = new Map<string, { c: Congress; n: number; all: number }>();
     for (const { t, th } of I.tagged) { const v = m.get(t.congress_id) || { c: t.c, n: 0, all: 0 }; v.all++; if (th.includes(cur)) v.n++; m.set(t.congress_id, v); }
@@ -313,8 +299,8 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
             <p className="ix-note">Os anos com poucas programações lidas pesam menos; o percentual corrige o volume.</p>
           </div>
           <div className="ix-box">
-            <div className="ix-box-h">Donos do tema</div>
-            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("kols", d.id)}><span>{d.name}</span><Bar v={d.themes.get(cur) || 0} max={owners[0] ? owners[0].themes.get(cur) || 1 : 1} color={curT.color} /><b>{d.themes.get(cur)}</b></a>)}
+            <div className="ix-box-h">Palestrantes com mais falas registradas no tema</div>
+            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.themes.get(cur) || 0} max={owners[0] ? owners[0].themes.get(cur) || 1 : 1} color={curT.color} /><b>{d.themes.get(cur)}</b></a>)}
           </div>
           <div className="ix-box">
             <div className="ix-box-h">Congressos que mais abordam</div>
@@ -326,6 +312,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
           </div>
         </div>
       ) : null}
+      <LegalNote />
     </div>
   );
 }
@@ -390,20 +377,20 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
   const I = useIntel(ls);
   const c = id ? ls.byId.get(id) : undefined;
   const color = AREA_META[ls.area].color;
-  if (!c) return <div className="page"><div className="lx-empty">Escolha um congresso no calendário, nos KOLs ou nos temas.</div></div>;
+  if (!c) return <div className="page"><div className="lx-empty">Escolha um congresso no calendário, nos perfis ou nos temas.</div></div>;
   const live = ls.congresses.filter((x) => x.status !== "descartado" && x.start_date);
   const editions = live.filter((x) => x.id === c.id || sameSeries(x, c)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
   const mine = I.tagged.filter((x) => x.t.congress_id === c.id);
   const docs = new Set(mine.map((x) => x.t.person_id));
-  const top50 = I.docs.slice(0, 50).filter((d) => docs.has(d.id));
+  const recur = I.docs.filter((d) => docs.has(d.id) && d.congs.size >= RECURRENT);
   const days = c.start_date && c.end_date ? Math.round((Date.parse(c.end_date) - Date.parse(c.start_date)) / 864e5) + 1 : 1;
   const thCount = new Map<string, number>();
   for (const x of mine) for (const t of x.th) thCount.set(t, (thCount.get(t) || 0) + 1);
   const thList = [...thCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const perEd = editions.map((e) => ({ e, n: I.talks.filter((t) => t.congress_id === e.id).length }));
   const ord = (c.name.match(/\b(\d{1,3})\s*[ºª°]/) || [])[1];
-  // nota de relevância (0–100): tamanho da grade, médicos distintos, KOLs do top 50, duração, tradição
-  const rel = Math.min(100, Math.round(Math.min(30, mine.length / 4) + Math.min(25, docs.size / 2) + Math.min(25, top50.length * 2.5) + Math.min(10, days * 2.5) + Math.min(10, (Number(ord) || editions.length) / 2)));
+  // porte do EVENTO (0–100) — avalia o congresso, nunca pessoas: grade, nº de palestrantes, recorrentes, duração, tradição
+  const rel = Math.min(100, Math.round(Math.min(30, mine.length / 4) + Math.min(25, docs.size / 2) + Math.min(25, recur.length * 1.5) + Math.min(10, days * 2.5) + Math.min(10, (Number(ord) || editions.length) / 2)));
   const files = ls.filesBy.get(c.id) || [];
   return (
     <div className="page fade-in ix-sheet">
@@ -419,10 +406,10 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
         </div>
       </div>
       <div className="ix-sheet-top">
-        <div className="ix-box ix-rel"><ScoreRing v={rel} color={color} /><div><b>Relevância {rel}/100</b><small>grade, médicos, KOLs presentes, duração e tradição</small></div></div>
-        <div className="lx-kpis ix-kpis ix-box"><span><b>{mine.length || "–"}</b>atividades</span><span><b>{docs.size || "–"}</b>médicos</span><span><b>{top50.length || "–"}</b>do top 50 KOLs</span><span><b>{days}</b>dia{days > 1 ? "s" : ""}</span><span><b>{editions.length}</b>edições na base</span></div>
+        <div className="ix-box ix-rel"><ScoreRing v={rel} color={color} /><div><b>Porte do evento {rel}/100</b><small>tamanho da grade, palestrantes, duração e tradição</small></div></div>
+        <div className="lx-kpis ix-kpis ix-box"><span><b>{mine.length || "–"}</b>atividades</span><span><b>{docs.size || "–"}</b>médicos</span><span><b>{recur.length || "–"}</b>em {RECURRENT}+ congressos</span><span><b>{days}</b>dia{days > 1 ? "s" : ""}</span><span><b>{editions.length}</b>edições na base</span></div>
       </div>
-      {!mine.length ? <p className="ix-note">A programação desta edição ainda não foi lida{files.length ? " (o arquivo original está em Programações)" : ""}. Os números de grade e KOLs aparecem quando ela entrar.</p> : null}
+      {!mine.length ? <p className="ix-note">A programação desta edição ainda não foi lida{files.length ? " (o arquivo original está em Programações)" : ""}. Os números da grade aparecem quando ela entrar.</p> : null}
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Evolução por edição</div>
@@ -435,9 +422,9 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
           {!thList.length ? <p className="ix-empty">Sem grade lida.</p> : null}
         </div>
         <div className="ix-box">
-          <div className="ix-box-h">KOLs presentes</div>
-          {top50.slice(0, 12).map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("kols", d.id)}><span>#{d.rank} {d.name}</span><ThemeChip area={ls.area} id={d.mainTheme} /></a>)}
-          {!top50.length ? <p className="ix-empty">Nenhum dos 50 principais KOLs na grade lida.</p> : null}
+          <div className="ix-box-h">Palestrantes presentes em {RECURRENT}+ congressos da base</div>
+          {recur.slice(0, 14).map((d) => <a key={d.id} className="ix-row ix-click ix-row2" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><b>{d.congs.size} congressos</b></a>)}
+          {!recur.length ? <p className="ix-empty">Sem grade lida ou sem palestrantes recorrentes.</p> : null}
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Dados da edição</div>
@@ -447,13 +434,14 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
           <div className="ix-li"><b>Status</b><small>{c.status === "confirmado" ? "Verificado" : "A verificar"}</small></div>
         </div>
       </div>
+      <LegalNote />
     </div>
   );
 }
 
 /* ───────────── 6. Pergunte (busca por regras, sem IA) ───────────── */
 const UF_WORDS: [RegExp, string][] = Object.entries(UF_NAMES).map(([uf, n]) => [new RegExp(`\\b(${strip(n)}|${uf.toLowerCase()})\\b`), uf]);
-const EXAMPLES = ["Quem mais fala de aorta?", "KOLs de lipedema em São Paulo", "Congressos em 2027 no Nordeste", "Médicos em ascensão em doença venosa", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"];
+const EXAMPLES = ["Quem mais fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"];
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];
 export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
@@ -469,9 +457,8 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     ufs = ufs.filter((u) => !(u === "SE" && /\bse\b/.test(s) && !/sergipe/.test(s)) && !(u === "PA" && /\bpa\b/.test(s) && !/para\b|pará/.test(ask.toLowerCase())));
     const years = [...new Set(s.match(/\b20[2-3]\d\b/g) || [])];
     const role = /moder|presid|coorden|mesa/.test(s) ? "lead" : /palestr|fala|aula/.test(s) ? "talk" : "";
-    const rising = /ascens|crescendo|subindo|novos? nomes/.test(s);
     const intent = /congress|evento|quando|onde|calend/.test(s) && !/quem|medic|kol|palestrante/.test(s) ? "congressos" : /palestra|tema|aula/.test(s) && !/quem|kol|medic/.test(s) ? "palestras" : "medicos";
-    return { th, ufs: [...new Set(ufs)], years, role, rising, intent };
+    return { th, ufs: [...new Set(ufs)], years, role, intent };
   }, [ask, themes]);
   const res = useMemo(() => {
     if (!parsed) return null;
@@ -486,8 +473,7 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     const m = new Map<string, number>();
     for (const x of hits) m.set(x.t.person_id, (m.get(x.t.person_id) || 0) + 1);
     let rows = [...m.entries()].map(([id, n]) => ({ d: I.byId.get(id)!, n })).filter((x) => x.d);
-    if (parsed.rising) rows = rows.filter((x) => x.d.rising);
-    rows.sort((a, b) => b.n - a.n || a.d.rank - b.d.rank);
+    rows.sort((a, b) => b.n - a.n || a.d.name.localeCompare(b.d.name, "pt-BR"));
     return { kind: "medicos" as const, rows };
   }, [parsed, I, ls.congresses]);
   const go = (v: string) => { setQ(v); setAsk(v); };
@@ -502,7 +488,7 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
       {parsed ? (
         <div className="ix-understood">
           <span>Entendi:</span>
-          <em>{parsed.intent === "congressos" ? "congressos" : parsed.intent === "palestras" ? "palestras" : parsed.rising ? "médicos em ascensão" : "médicos"}</em>
+          <em>{parsed.intent === "congressos" ? "congressos" : parsed.intent === "palestras" ? "palestras" : "médicos"}</em>
           {parsed.th.map((t) => <ThemeChip key={t.id} area={ls.area} id={t.id} />)}
           {parsed.ufs.length ? <em>{parsed.ufs.length > 3 ? `${parsed.ufs.length} estados` : parsed.ufs.map((u) => UF_NAMES[u]).join(", ")}</em> : null}
           {parsed.years.map((y) => <em key={y}>{y}</em>)}
@@ -513,13 +499,13 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-table">
           {res.kind === "medicos" ? (
             <>
-              <div className="lx-row ix-r3 lx-headrow"><span>Médico</span><span>Participações no recorte</span><span>Posição geral</span></div>
-              {res.rows.slice(0, 50).map(({ d, n }) => <div key={d.id} className="lx-row ix-r3"><a className="lx-person" onClick={() => nav.go("kols", d.id)}>{d.name}</a><span>{n}</span><span>#{d.rank}{d.rising ? " · ↑" : ""}</span></div>)}
+              <div className="lx-row ix-r3 lx-headrow"><span>Médico</span><span>Participações no recorte</span><span>Congressos na base</span></div>
+              {res.rows.slice(0, 50).map(({ d, n }) => <div key={d.id} className="lx-row ix-r3"><a className="lx-person" onClick={() => nav.go("perfis", d.id)}>{d.name}</a><span>{n}</span><span>{d.congs.size}</span></div>)}
             </>
           ) : res.kind === "palestras" ? (
             <>
               <div className="lx-row ix-r3 lx-headrow"><span>Palestra</span><span>Médico</span><span>Congresso</span></div>
-              {res.rows.slice(0, 80).map(({ t }) => <div key={t.id} className="lx-row ix-r3"><span className="lx-talk">{t.talk}</span><a className="lx-person" onClick={() => nav.go("kols", t.person_id)}>{t.medico}</a><a className="lx-person" onClick={() => nav.go("ficha", t.congress_id)}>{t.c.name}<small> · {(t.c.start_date || "").slice(0, 4)}</small></a></div>)}
+              {res.rows.slice(0, 80).map(({ t }) => <div key={t.id} className="lx-row ix-r3"><span className="lx-talk">{t.talk}</span><a className="lx-person" onClick={() => nav.go("perfis", t.person_id)}>{t.medico}</a><a className="lx-person" onClick={() => nav.go("ficha", t.congress_id)}>{t.c.name}<small> · {(t.c.start_date || "").slice(0, 4)}</small></a></div>)}
             </>
           ) : (
             <>
@@ -530,6 +516,7 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
           {!res.rows.length ? <div className="lx-empty">Nada encontrado nesse recorte. Tente tirar um filtro (estado ou ano).</div> : null}
         </div>
       ) : null}
+      <LegalNote />
     </div>
   );
 }
