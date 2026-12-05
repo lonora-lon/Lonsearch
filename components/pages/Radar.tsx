@@ -30,7 +30,7 @@ export default function Radar({ ls, nav }: { ls: LS; nav: Nav }) {
         {list.map((s) => {
           const c = s.congress_id ? ls.byId.get(s.congress_id) : null;
           return (
-            <div key={s.id} className="list-row" style={{ alignItems: "flex-start", cursor: "default" }}>
+            <div key={s.id} className="list-row radar-row" style={{ alignItems: "flex-start", cursor: "default" }}>
               <span className={`pill ${s.kind === "dominio" ? "dark" : ""}`} style={{ marginTop: 2 }}>{KIND[s.kind] || s.kind}</span>
               <div className="grow">
                 <div style={{ fontWeight: 600, lineHeight: 1.35 }}>{s.detected_name || s.title}</div>

@@ -51,6 +51,9 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
   }, [area]);
   const nav: Nav = { go, sel };
+  const [menu, setMenu] = useState(false);
+  useEffect(() => { setMenu(false); }, [page, sel]);
+  useEffect(() => { document.body.style.overflow = menu ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [menu]);
 
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
@@ -76,7 +79,39 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
 
   return (
     <div className="stage">
-      <div className="frame">
+      <div className="frame" data-sel={sel ? "1" : "0"}>
+        {/* celular: barra fixa com área atual + menu em folha de vidro */}
+        <header className="m-bar">
+          <a href="#/" className="brand-mark" style={{ textDecoration: "none" }}>LS</a>
+          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === page)?.l || (page === "ficha" ? "Ficha do congresso" : "")}</small></button>
+          <button className="m-burger" aria-label="Abrir menu" onClick={() => setMenu(true)}><i /><i /></button>
+        </header>
+        {menu ? (
+          <div className="m-sheet" onClick={() => setMenu(false)}>
+            <div className="m-sheet-in" onClick={(e) => e.stopPropagation()}>
+              <div className="m-sheet-h"><span className="nav-label">Área</span><button className="m-close" aria-label="Fechar" onClick={() => setMenu(false)}>✕</button></div>
+              <div className="m-areas">
+                {AREA_IDS.map((a) => (
+                  <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page === "ficha" ? "congressos" : page}`; }}>
+                    <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
+                  </button>
+                ))}
+              </div>
+              {["Inteligência", "Painel", "Robô"].filter((g) => items.some((x) => x.group === g)).map((g) => (
+                <div key={g} className="m-group">
+                  <span className="nav-label">{g}</span>
+                  {items.filter((x) => x.group === g).map((x) => (
+                    <button key={x.p} className={`m-item ${page === x.p ? "on" : ""}`} onClick={() => go(x.p)}>{x.i}<span>{x.l}</span>{x.n ? <em>{x.n}</em> : null}</button>
+                  ))}
+                </div>
+              ))}
+              <div className="m-foot">
+                <a href="#/">Tela inicial</a>
+                <a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }}>Sair</a>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <aside className="side">
           <a href="#/" className="brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></a>
           <div className="area-switch">
@@ -106,6 +141,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
           </div>
         </aside>
         <main className="main">
+          {sel && (page === "perfis" || page === "medicos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
           ) : page === "congressos" ? <CongressList ls={ls} nav={nav} />
