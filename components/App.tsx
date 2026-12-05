@@ -7,12 +7,14 @@ import { Icon } from "./ui";
 import CongressList from "./pages/CongressList";
 import ProgramFolder from "./pages/ProgramFolder";
 import { ProgramGrid, TalksBase, Doctors } from "./pages/Talks";
+import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk } from "./pages/Intel";
+import { THEMES } from "@/lib/intel/themes";
 import Radar from "./pages/Radar";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
-export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes"];
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "kols" | "temas" | "calendario" | "pergunte" | "ficha";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "kols", "temas", "calendario", "pergunte", "ficha"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -58,6 +60,13 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
     { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
     { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Painel" },
     { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Painel" },
+    ...(THEMES[area] ? [
+      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: "Inteligência" },
+      { p: "kols" as Page, l: "Líderes de opinião", i: Icon.people, group: "Inteligência" },
+      { p: "temas" as Page, l: "Radar de temas", i: Icon.chart, group: "Inteligência" },
+      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência" },
+      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência" },
+    ] : []),
     { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
     { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
     { p: "fontes", l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
@@ -77,7 +86,7 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
               </button>
             ))}
           </div>
-          {["Painel", "Robô"].map((g) => (
+          {["Inteligência", "Painel", "Robô"].filter((g) => items.some((x) => x.group === g)).map((g) => (
             <div key={g} className="nav-group">
               <div className="nav-label">{g}</div>
               {items.filter((x) => x.group === g).map((x) => (
@@ -103,6 +112,12 @@ function AreaApp({ area, page, sel }: { area: Area; page: Page; sel?: string }) 
             : page === "programacoes" ? (sel ? <ProgramGrid ls={ls} nav={nav} id={sel} /> : <ProgramFolder ls={ls} nav={nav} />)
             : page === "palestras" ? <TalksBase ls={ls} nav={nav} />
             : page === "medicos" ? <Doctors ls={ls} nav={nav} />
+            : page === "novidades" ? <IntelFeed ls={ls} nav={nav} />
+            : page === "kols" ? <IntelKols ls={ls} nav={nav} />
+            : page === "temas" ? <IntelThemes ls={ls} nav={nav} />
+            : page === "calendario" ? <IntelCalendar ls={ls} nav={nav} />
+            : page === "pergunte" ? <IntelAsk ls={ls} nav={nav} />
+            : page === "ficha" ? <IntelSheet ls={ls} nav={nav} id={sel} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />
             : page === "buscas" ? <Runs ls={ls} nav={nav} />
             : <Sources ls={ls} nav={nav} />}
