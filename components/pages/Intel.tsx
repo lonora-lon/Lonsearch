@@ -97,6 +97,11 @@ const ThemeChip = ({ area, id }: { area: string; id?: string }) => {
   const t = id ? themeById(area).get(id) : undefined;
   return t ? <span className="ix-chip" style={{ ["--c" as any]: t.color }}>{t.label}</span> : null;
 };
+/** anos com programação suficiente para comparar (evita "0%" em ano com 7 palestras lidas) */
+export function solidYears(years: string[], tot: (y: string) => number): string[] {
+  const mx = Math.max(0, ...years.map(tot));
+  return years.filter((y) => tot(y) >= Math.max(50, mx * 0.15));
+}
 /** variação da fatia de cada tema entre os dois últimos anos com programação lida (dado agregado, sem pessoas) */
 function themeShift(I: ReturnType<typeof useIntel>) {
   const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
@@ -125,7 +130,8 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
   }
   const soon = live.filter((c) => (c.end_date || c.start_date || "") >= t && (c.start_date || "") <= d60).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
   const S = themeShift(I);
-  const lastY = S.years[S.years.length - 1], prevY = S.years[S.years.length - 2];
+  const SY = solidYears(S.years, (y) => S.tot.get(y) || 0);
+  const lastY = SY[SY.length - 1], prevY = SY[SY.length - 2];
   const hot = lastY && prevY ? (THEMES[ls.area] || []).map((th) => ({ th, d: S.share(th.id, lastY) - S.share(th.id, prevY), now: S.share(th.id, lastY) })).sort((a, b) => b.d - a.d).slice(0, 6) : [];
   const Card = ({ k, title, n, children }: { k: string; title: string; n: number | string; children: React.ReactNode }) => (
     <section className="ix-card"><div className="ix-card-h"><span className="ix-k">{k}</span><b>{title}</b><span className="ix-n">{n}</span></div>{children}</section>
@@ -268,8 +274,9 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   }, [I.tagged]);
   const share = (id: string, y: string) => ((byYear.m.get(id)?.get(y) || 0) / (byYear.tot.get(y) || 1)) * 100;
   const total = (id: string) => [...(byYear.m.get(id)?.values() || [])].reduce((a, b) => a + b, 0);
-  const lastY = yf || years[years.length - 1];
-  const prevY = yf ? (byYear.tot.get(String(+yf - 1)) ? String(+yf - 1) : "") : years[years.length - 2];
+  const solid = solidYears(years, (y) => byYear.tot.get(y) || 0);
+  const lastY = yf || solid[solid.length - 1] || years[years.length - 1];
+  const prevY = yf ? (solid.includes(String(+yf - 1)) ? String(+yf - 1) : "") : solid[solid.length - 2] || "";
   const ranked = themes.map((t) => ({ t, n: yf ? byYear.m.get(t.id)?.get(yf) || 0 : total(t.id), now: lastY ? share(t.id, lastY) : 0, delta: lastY && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n || b.now - a.now);
   const yTalks = yf ? byYear.tot.get(yf) || 0 : [...byYear.tot.values()].reduce((a, b) => a + b, 0);
   const yCongs = new Set(pool.map(({ t }) => t.congress_id)).size;
@@ -295,7 +302,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
         {YEARS.map((y) => <button key={y} className={`${yf === y ? "on" : ""} ${byYear.tot.get(y) ? "" : "ix-dim"}`} onClick={() => setYf(y)} title={byYear.tot.get(y) ? `${byYear.tot.get(y)} palestras lidas` : "Ainda sem programação lida"}>{y}</button>)}
       </div></div></div>
-      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior para comparar."}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}` : ""}.</>}</p>
+      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}` : ""}.</>}</p>
       <div className="ix-themes">
         {ranked.map(({ t, n, now, delta }) => (
           <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
@@ -461,7 +468,10 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
 
 /* ───────────── 6. Pergunte (busca por regras, sem IA) ───────────── */
 const UF_WORDS: [RegExp, string][] = Object.entries(UF_NAMES).map(([uf, n]) => [new RegExp(`\\b(${strip(n)}|${uf.toLowerCase()})\\b`), uf]);
-const EXAMPLES = ["Quem mais fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"];
+const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
+  vascular: { ph: "Ex.: quem mais fala de aorta em São Paulo em 2026?", list: ["Quem mais fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"] },
+  cardiologia: { ph: "Ex.: quem mais fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem mais fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
+};
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];
 export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
@@ -501,10 +511,10 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} title="Pergunte à base" sub="Escreva como falaria com alguém. A resposta sai em tabela, com o caminho para cada dado." />
       <form className="ix-ask" onSubmit={(e) => { e.preventDefault(); setAsk(q); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ex.: quem mais fala de aorta em São Paulo em 2026?" autoFocus />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={(EXAMPLES[ls.area] || EXAMPLES.vascular).ph} autoFocus />
         <button type="submit">Perguntar</button>
       </form>
-      <div className="ix-tags ix-ex">{EXAMPLES.map((x) => <button key={x} className="ix-tag" onClick={() => go(x)}>{x}</button>)}</div>
+      <div className="ix-tags ix-ex">{(EXAMPLES[ls.area] || EXAMPLES.vascular).list.map((x) => <button key={x} className="ix-tag" onClick={() => go(x)}>{x}</button>)}</div>
       {parsed ? (
         <div className="ix-understood">
           <span>Entendi:</span>
@@ -548,6 +558,9 @@ const STOP = new Set(("a o as os um uma uns umas de da do das dos em no na nos n
   "discussao discussão debate mesa redonda aula conferencia conferência palestra sessao sessão parte bloco modulo módulo tema temas livre livres apresentacao apresentação perguntas respostas encerramento abertura intervalo " +
   "dicas truques tips tricks experiencia experiência resultados resultado papel uso indicacao indicação indicacoes indicações quando devo fazer evidencias evidências atual atuais pratica prática visao visão importancia importância desafio desafios " +
   "cirurgia cirurgico cirúrgico vascular vasculares endovascular tecnica técnica tecnicas técnicas brasil experiencia minha nossa nosso " +
+  "cardiologia cardiologico cardiológico cardiaca cardíaca cardiaco cardíaco cardiacas cardíacas cardiovascular cardiovasculares coracao coração clinicas clínicas " +
+  "faco faço faz fazemos fazer usar uso usamos utilizar escolher escolha tratar indicar " +
+  "simposio simpósio simposios simpósios pode podem podemos devemos deve devo vamos sabemos sabe saber fazer feito hora agora sessao sessão " +
   "estudo estudos existe existem impacto impactos sera será ainda hoje futuro presente vida mundo real sempre nunca pos pós pre pré grande grandes pequeno pequenos alto baixo " +
   "complexa complexas complexo complexos simples dificil difícil dificeis difíceis desafiador desafiadores avancado avançado avancada avançada correlato correlatos correlata revisao revisão revisoes revisões literatura sistematica sistemática melhor melhores principais principal " +
   "presidente moderador moderadores debatedor debatedores coordenador coordenadores palestrante palestrantes secretario secretário chapter charpter convidado convidados comentarios comentários sessao sessão").split(/\s+/).map((w) => strip(w)));
@@ -577,8 +590,10 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
   const th = T.get(cur)!;
   const color = th.color;
   const talksOnly = useMemo(() => I.tagged.filter(({ t }) => !isLead(t.role)), [I.tagged]);
-  const Y = yf || years[years.length - 1] || "";
-  const P = yf ? (years.includes(String(+yf - 1)) ? String(+yf - 1) : "") : years[years.length - 2] || "";
+  const yTot = (y: string) => talksOnly.filter(({ t }) => (t.c.start_date || "").startsWith(y)).length;
+  const solid = solidYears(years, yTot);
+  const Y = yf || solid[solid.length - 1] || years[years.length - 1] || "";
+  const P = yf ? (solid.includes(String(+yf - 1)) ? String(+yf - 1) : "") : solid[solid.length - 2] || "";
   const inScope = (d?: string | null) => !yf || (d || "").startsWith(yf);
   const scoped = talksOnly.filter(({ t }) => inScope(t.c.start_date));
   const mineAll = I.tagged.filter(({ t, th: x }) => x.includes(cur) && inScope(t.c.start_date)); // inclui mesas (para formato e vozes)
@@ -620,7 +635,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
     // termo precisa aparecer em 2+ congressos diferentes (não é jargão de um evento só)
     // palavras do próprio nome do tema não contam como "assunto novo" (ex.: venosa, varizes)
     const own = strip(th.label).split(/\s+/).filter((x) => x.length >= 4).map((x) => x.slice(0, 5));
-    const isOwn = (w: string) => w.split(" ").every((x) => own.some((o) => x.startsWith(o)));
+    const isOwn = (w: string) => w.split(" ").every((x) => own.some((o) => x.startsWith(o))) || (w.length <= 3 && th.re.test(w)); // "IC" é o próprio tema
     const rows = [...cn].filter(([w, n]) => n >= 2 && (cgn.get(w)?.size || 0) >= 2 && !isOwn(w)).map(([w, n]) => {
       const nb = cb.get(w) || 0;
       return { term: pretty.get(w) || w, now: (n / nowU.length) * 100, before: beforeU.length ? (nb / beforeU.length) * 100 : 0, nNow: n, nBefore: nb, isNew: nb === 0, congs: cgn.get(w)!.size };

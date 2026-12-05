@@ -22,6 +22,26 @@ export const THEMES: Record<string, Theme[]> = {
     T("inovacao", "Inovação, IA e tecnologia", "#4D9F0C", "intelig[eê]ncia artificial|\\bia\\b|\\bai\\b|rob[oó]t|inova[cç]|nova[s]? tecnologia|machine learning|digital|3d|realidade"),
     T("clinico", "Tratamento clínico e diretrizes", "#64748B", "diretriz|guideline|tratamento cl[ií]nico|farmacol|estatina|antiagreg|medicament|risco cardiovascular"),
   ],
+  cardiologia: [
+    T("ic", "Insuficiência cardíaca", "#E5484D", "insufici[eê]ncia card|\\bic\\b|\\bicfe[rp]?\\b|fra[cç][aã]o de eje[cç][aã]o|sacubitril|sglt.?2|finerenona|congest[aã]o|descompensa|transplante card|assist[eê]ncia ventricular|\\bdav\\b"),
+    T("coronaria", "Doença coronária e infarto", "#F76B15", "coron[aá]ri|infarto|\\biam\\b|\\bsca\\b|s[ií]ndrome coronariana|angina|isquemia mioc|doen[cç]a arterial coron|\\bdac\\b|supra.?st|troponina|isqu[eê]mic"),
+    T("hemodinamica", "Hemodinâmica e intervenção", "#A16207", "hemodin[aâ]m|angioplastia|\\bstent|\\bicp\\b|cateterismo|interven[cç][aã]o (coron|percut|estrutural)|\\bffr\\b|\\bivus\\b|\\boct\\b|oclus[aã]o cr[oô]nica|\\bcto\\b|aurícula esquerda|apêndice atrial|oclusão do apêndice"),
+    T("arritmia", "Arritmias e eletrofisiologia", "#8B5CF6", "arritm|fibrila[cç][aã]o atrial|\\bfa\\b|flutter|taquicard|bradicard|abla[cç][aã]o|eletrofisiol|marca.?passo|\\bcdi\\b|desfibrilador|ressincroniza|\\btrc\\b|sistema de condu[cç][aã]o|morte s[uú]bita|s[ií]ncope|canalopatia|brugada|qt longo"),
+    T("valvar", "Valvopatias e TAVI", "#2F7CF6", "v[aá]lv|estenose a[oó]rtica|insufici[eê]ncia (mitral|a[oó]rtica|tric[uú]spide)|\\btavi\\b|\\btavr\\b|mitraclip|edge.?to.?edge|pr[oó]tese valvar|endocardite|febre reum[aá]tica"),
+    T("hipertensao", "Hipertensão arterial", "#0EA5E9", "hipertens|press[aã]o arterial|\\bhas\\b|\\bmapa\\b|\\bmrpa\\b|denerva[cç][aã]o renal|anti.?hipertens|\\bvop\\b|press[aã]o central|rigidez arterial"),
+    T("dislipidemia", "Dislipidemia e prevenção", "#3E63DD", "dislipid|lip[ií]d|colesterol|\\bldl|lipoprote[ií]na|\\blp\\(a\\)|estatina|pcsk9|inclisiran|triglicer|preven[cç][aã]o (cardio|prim|secund)|risco cardiovascular|tabagismo|aterosclerose"),
+    T("cardiometabolico", "Diabetes, obesidade e cardiometabólico", "#12A594", "diabet|obesidade|metab[oó]lic|\\bglp.?1|semaglutida|tirzepatida|s[ií]ndrome metab|cardiometab|cardiorren|renal cr[oô]nica"),
+    T("imagem", "Imagem cardiovascular", "#0891B2", "ecocardiog|\\beco\\b|ecocardio|strain|resson[aâ]ncia (card|magn)|angiotomog|tomografia (card|coron)|escore de c[aá]lcio|tomograf|n[aã]o invasiv|cintilog|medicina nuclear|\\bpet\\b|imagem"),
+    T("cardiomiopatias", "Cardiomiopatias, miocardites e Chagas", "#EC4899", "cardiomiopatia|miocardiopatia|hipertr[oó]fica|amiloidose|miocardite|peric[aá]rd|derrame peric|chagas|sarcoidose|n[aã]o compacta"),
+    T("congenitas", "Cardiopatias congênitas e cardiopediatria", "#D946EF", "cong[eê]nit|pedi[aá]tric|cardiopediatr|crian[cç]a|fetal|neonat|adolescent|\\bcca\\b"),
+    T("cirurgia", "Cirurgia cardíaca", "#7C3AED", "cirurgia card|revasculariza[cç][aã]o mioc|ponte de safena|\\bcrm\\b|circula[cç][aã]o extracorp|\\bcec\\b|\\becmo\\b|cirurgia valvar|minimamente invasiva|cirurgi[aã]o card"),
+    T("emergencia", "Emergência e terapia intensiva", "#6B7280", "emerg[eê]ncia|parada card|\\bpcr\\b|\\brcp\\b|ressuscita|choque card|\\buti\\b|terapia intensiva|unidade coronariana|sala de emerg|dor tor[aá]cica"),
+    T("tromboembolismo", "Anticoagulação e tromboembolismo", "#0D9488", "anticoag|tromboembol|\\btep\\b|\\btev\\b|embolia pulmonar|\\bdoac|varfarina|antiplaquet|antiagreg|antitromb|sangramento|hipertens[aã]o pulmonar"),
+    T("mulher", "Mulher, gestação e cardiogeriatria", "#F59E0B", "mulher|gesta[cç]|gravidez|gestante|menopausa|feminin|idos|geri[aá]tr|fragilidade|cardiogeriatr|octogen"),
+    T("esporte", "Esporte, exercício e reabilitação", "#4D9F0C", "esporte|atleta|exerc[ií]cio|reabilita|ergom|ergoespirom|cardiopulmonar|atividade f[ií]sica|treinamento f[ií]sico|testosterona|anabolizant"),
+    T("cardioonco", "Cardio-oncologia", "#BE185D", "cardio.?onco|cardiotox|quimioter|c[aâ]ncer|oncol[oó]gic|radioterap"),
+    T("inovacao", "Inovação, IA e tecnologia", "#22C55E", "intelig[eê]ncia artificial|\\bia\\b|\\bai\\b|rob[oó]t|inova[cç]|nova[s]? tecnologia|machine learning|digital|wearable|telemedic|telemonitor|startup|healthtech|aplicativo|tecnologia|3d|realidade"),
+  ],
 };
 
 export const themesOf = (area: string, text: string): string[] => {
