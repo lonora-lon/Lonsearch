@@ -1,0 +1,217 @@
+// Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
+// Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
+import { execSync } from "node:child_process";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+type Sev = "S0" | "S1" | "S2" | "S3";
+const results: { id: string; sev: Sev; ok: boolean; msg: string; pending?: boolean }[] = [];
+const add = (id: string, sev: Sev, ok: boolean, msg: string, pending = false) => results.push({ id, sev, ok, msg, pending });
+const sh = (cmd: string) => { try { return { ok: true, out: execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 }) }; } catch (e: any) { return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") }; } };
+const mode = process.argv.includes("--prod") ? "prod" : process.argv.includes("--local") ? "local" : "all";
+const PROD = process.env.AUDIT_URL || "https://lonsea.vercel.app";
+
+function files(dir: string, ext = /\.(ts|tsx)$/): string[] {
+  const out: string[] = [];
+  for (const f of readdirSync(dir)) {
+    if (["node_modules", ".next", ".git"].includes(f)) continue;
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) out.push(...files(p, ext)); else if (ext.test(f)) out.push(p);
+  }
+  return out;
+}
+const SRC = process.env.A6_ONLY ? [process.env.A6_ONLY] : [...files("app"), ...files("components"), ...files("lib"), ...files("worker"), ...files("scripts").filter((f) => !/\/_|auditoria\.ts$/.test(f)), "middleware.ts"];
+const read = (f: string) => readFileSync(f, "utf8");
+const grep = (re: RegExp, list = SRC, skip?: RegExp) => {
+  const hits: string[] = [];
+  for (const f of list) read(f).split("\n").forEach((l, i) => { if (re.test(l) && !(skip && skip.test(l))) hits.push(`${f}:${i + 1}: ${l.trim().slice(0, 140)}`); });
+  return hits;
+};
+
+async function local() {
+  if (!process.argv.includes("--so-regras")) await heavy();
+  rules();
+}
+async function heavy() {
+  // A1 tipos
+  const t1 = sh("npx tsc --noEmit -p .");
+  add("A1 tipos", "S1", t1.ok, t1.ok ? "sem erro" : t1.out.split("\n").slice(0, 8).join(" | "));
+  const t2 = sh("npx tsc --noEmit -p . --strictNullChecks");
+  const nErr = (t2.out.match(/error TS/g) || []).length;
+  add("A1 tipos (nulos)", "S2", nErr === 0, nErr ? `${nErr} possíveis nulos: ${t2.out.split("\n").filter((l) => /error TS/.test(l)).slice(0, 5).join(" | ")}` : "sem erro");
+  // A2 sobras
+  const t3 = sh("npx tsc --noEmit -p . --noUnusedLocals");
+  const unused = t3.out.split("\n").filter((l) => /TS6133|TS6192/.test(l));
+  add("A2 código sobrando", "S3", unused.length === 0, unused.length ? `${unused.length}: ${unused.slice(0, 4).join(" | ")}` : "nada");
+  // A3 build
+  if (!process.argv.includes("--sem-build")) {
+    const b = sh("npx next build");
+    add("A3 build", "S0", b.ok && !/Failed to compile/.test(b.out), b.ok ? "ok" : b.out.split("\n").filter((l) => /error|Error/.test(l)).slice(0, 6).join(" | "));
+  }
+  // A4 dependências
+  const au = sh("npm audit --omit=dev --json");
+  try {
+    const j = JSON.parse(au.out);
+    const ALLOW = new Set(["postcss", "next"]); // postcss dentro do next: só usado na compilação, sem CSS de terceiros
+    const bad = Object.entries<any>(j.vulnerabilities || {}).filter(([n, v]) => ["high", "critical"].includes(v.severity) && !ALLOW.has(n)).map(([n, v]) => `${n} (${v.severity})`);
+    add("A4 dependências", "S1", bad.length === 0, bad.length ? bad.join(", ") : "sem alto/crítico fora das exceções");
+  } catch { add("A4 dependências", "S1", false, "npm audit não respondeu"); }
+  /* A5 */ secrets();
+}
+function secrets() {
+  // A5 segredos
+  const tracked = sh("git ls-files").out.split("\n").filter(Boolean).filter((f) => !/package-lock|\.png$|\.jpg$|\.pdf$/.test(f));
+  const SECRET = /(service_role"?\s*[:=]|eyJ[\w-]{10,}\.eyJ[\w-]*cm9sZSI6InNlcnZpY2Vfcm9sZS[\w-]*|\bsk-[A-Za-z0-9]{20,}|safena-aorta-\d+|BEGIN (RSA|PRIVATE) KEY|LS_SECRET=\S{8,})/;
+  const sec: string[] = [];
+  for (const f of tracked) { try { read(f).split("\n").forEach((l, i) => { if (SECRET.test(l) && !/auditoria\.ts|PROTOCOLO/.test(f)) sec.push(`${f}:${i + 1}`); }); } catch {} }
+  const hist = sh("git log -p --all").out;
+  const histHit = /safena-aorta-\d{3,}|cm9sZSI6InNlcnZpY2Vfcm9sZS|\bsk-[A-Za-z0-9]{20,}/.test(hist.replace(/^[-+].*auditoria\.ts.*$/gm, ""));
+  add("A5 segredos", "S0", !sec.length && !histHit, sec.length || histHit ? `encontrados: ${sec.slice(0, 5).join(", ")}${histHit ? " · no histórico do git" : ""}` : "nenhum");
+}
+function rules() {
+  // A6 regex /g em .test: para cada `x.test(`, acha a declaração mais próxima de `x` acima; se for regex com g → erro
+  const gHits: string[] = [];
+  const exported = new Set<string>();
+  for (const f of SRC) for (const m of read(f).matchAll(/export\s+const\s+([A-Za-z_]\w*)\s*=\s*\/(?:\\.|[^/\n])+\/([a-z]*)/g)) if (m[2].includes("g")) exported.add(m[1]);
+  const isG = (l: string, n: string) => new RegExp(`(?:const|let|var)\\s+${n}\\s*=\\s*(\\/(?:\\\\.|[^/\\n])+\\/[a-z]*g|new RegExp\\([^;]*,\\s*["'\`][a-z]*g)`).test(l);
+  const declares = (l: string, n: string) => new RegExp(`(?:const|let|var)\\s+${n}\\b|[\\[(,{]\\s*${n}\\s*[,\\]):}=]|\\(\\s*${n}\\s*\\)\\s*=>|import[^;]*\\b${n}\\b`).test(l);
+  for (const f of SRC) {
+    const lines = read(f).split("\n");
+    lines.forEach((l, i) => {
+      for (const m of l.matchAll(/(?:^|[^.\w])([A-Za-z_]\w*)\.test\(/g)) {
+        const n = m[1];
+        let hit = false;
+        for (let k = i; k >= 0; k--) {
+          const src = k === i ? l.slice(0, m.index) : lines[k];
+          if (isG(src, n)) { hit = true; break; }
+          if (declares(src, n)) { hit = exported.has(n) && /import/.test(src); break; }
+        }
+        if (hit) gHits.push(`${f}:${i + 1}: ${l.trim().slice(0, 120)}`);
+      }
+    });
+  }
+  add("A6 regex /g em .test", "S1", gHits.length === 0, gHits.length ? gHits.slice(0, 5).join(" | ") : "ok");
+  // A7 hoje em UTC
+  const utc = grep(/new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/, SRC, /worker\//);
+  add("A7 hoje em UTC", "S2", utc.length === 0, utc.length ? utc.slice(0, 5).join(" | ") : "ok");
+  // A8 links
+  const hrefs = grep(/href=\{(?!safeHref\(|`#|"#|downloadUrl\(|`\/|"\/|`mailto)/, files("components"));
+  add("A8 links sem safeHref", "S1", hrefs.length === 0, hrefs.length ? hrefs.slice(0, 6).join(" | ") : "ok");
+  // A9 injeção
+  const inj = grep(/dangerouslySetInnerHTML|\beval\(|new Function\(/);
+  add("A9 HTML/código injetado", "S0", inj.length === 0, inj.length ? inj.join(" | ") : "ok");
+  // A10 rede
+  const ALLOWED_FETCH = /safeFetch|signedUrl|commoncrawl|GATEWAY|\/api\/|fetch\(url, \{ \.\.\.init|location\.|supabase|getJson|ACTIONS_ID_TOKEN|archive\.org/;
+  const fetches = grep(/\bfetch\(/, [...files("lib/crawler"), ...files("worker")], ALLOWED_FETCH);
+  const follow = grep(/redirect:\s*"follow"/, files("lib"));
+  add("A10 rede sem proteção", "S1", !fetches.length && !follow.length, [...fetches, ...follow].slice(0, 6).join(" | ") || "ok");
+  // A11 .in sem lote
+  const ins = grep(/\.in\("[a-z_]+",\s*(?![^)]*slice\()/, SRC, /AUDIT-OK|pairs\.map|ids\)|TARGET/);
+  add("A11 .in() sem lote", "S2", ins.length === 0, ins.length ? ins.slice(0, 5).join(" | ") : "ok");
+  // A12 rotas
+  const mw = read("middleware.ts");
+  const openLine = mw.split("\n").find((l) => /NextResponse\.next\(\)/.test(l) && /startsWith/.test(l)) || "";
+  const publicRoutes = [...openLine.matchAll(/startsWith\("(\/[^"]+)"\)/g)].map((m) => m[1]);
+  const apiRoutes = readdirSync("app/api").map((d) => `/api/${d}`);
+  const exposed = apiRoutes.filter((r) => publicRoutes.some((p) => r.startsWith(p)));
+  const expected = new Set(["/api/login", "/api/cron"]);
+  const unexpected = exposed.filter((r) => !expected.has(r));
+  add("A12 rotas públicas", "S0", unexpected.length === 0, `públicas: ${exposed.join(", ")}${unexpected.length ? ` · INESPERADAS: ${unexpected.join(", ")}` : ""}`);
+  // A13 CSV
+  const csv = grep(/text\/csv|\.csv["`]/, files("components"), /exportCsv|function exportCsv|a\.download|createObjectURL/);
+  add("A13 CSV fora do exportCsv", "S1", csv.length === 0, csv.length ? csv.join(" | ") : "ok");
+  // A14 promessas soltas mais comuns
+  const loose = grep(/forEach\(async/);
+  add("A14 forEach(async)", "S1", loose.length === 0, loose.length ? loose.join(" | ") : "ok");
+}
+
+async function prod() {
+  const get = (p: string, init: RequestInit = {}) => fetch(PROD + p, { redirect: "manual", ...init });
+  try {
+    const r = await get("/");
+    add("P1 painel exige login", "S0", r.status === 307 || r.status === 302, `GET / → ${r.status} ${r.headers.get("location") || ""}`);
+    for (const p of ["/api/admin", "/api/run"]) {
+      const x = await get(p, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      add(`P2 ${p} exige login`, "S0", x.status === 401, `→ ${x.status}`);
+    }
+    const cs = await get("/api/admin", { method: "POST", headers: { "content-type": "application/json", origin: "https://ataque.exemplo.com" }, body: "{}" });
+    add("P2 CSRF bloqueado", "S1", cs.status === 403, `POST de outro site → ${cs.status}`);
+    const lg = await get("/login");
+    const h = lg.headers;
+    const need: [string, (v: string | null) => boolean][] = [
+      ["strict-transport-security", (v) => !!v && /max-age=\d{7,}/.test(v)],
+      ["x-frame-options", (v) => !!v && /deny|sameorigin/i.test(v)],
+      ["x-content-type-options", (v) => v === "nosniff"],
+      ["referrer-policy", (v) => !!v],
+      ["permissions-policy", (v) => !!v],
+      ["content-security-policy", (v) => !!v && /frame-ancestors/.test(v)],
+    ];
+    const miss = need.filter(([k, ok]) => !ok(h.get(k))).map(([k]) => k);
+    add("P3 cabeçalhos de segurança", "S1", miss.length === 0, miss.length ? `faltando: ${miss.join(", ")}` : "todos presentes");
+    const pv = await get("/privacidade");
+    add("P4 /privacidade pública", "S1", pv.status === 200, `→ ${pv.status}`);
+  } catch (e: any) { add("P produção", "S0", false, `site não respondeu: ${e?.message || e}`); }
+  // banco com a chave pública
+  const { SUPABASE_URL, SUPABASE_ANON } = await import("../lib/supa");
+  const q = async (t: string, sel = "*") => { const r = await fetch(`${SUPABASE_URL}/rest/v1/${t}?select=${sel}&limit=1`, { headers: { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}` } }); return r.ok ? ((await r.json()) as any[]) : []; };
+  add("P5 ls_private fechado", "S0", (await q("ls_private")).length === 0, "leitura pública devolve vazio");
+  const leak: string[] = [];
+  for (const t of ["ls_people", "ls_appearances", "ls_programs", "ls_people_pairs"]) if ((await q(t, "*")).length) leak.push(t);
+  add("P6 dados pessoais fechados", "S0", leak.length === 0, leak.length ? `legíveis sem login: ${leak.join(", ")}` : "fechados", leak.length > 0);
+  const gw = read("supabase/functions/ls-gateway/index.ts");
+  const openTicket = /action === "cron_ticket"/.test(gw) && !/cron_issued|pg_net|x-ls-cron/.test(gw);
+  add("P7 token de robô público", "S0", !openTicket, openTicket ? "cron_ticket emite token de escrita para qualquer um" : "fechado", openTicket);
+}
+
+async function data() {
+  const { readAll } = await import("../lib/supa");
+  const cs = await readAll<any>("ls_congresses", "id,area,name,start_date,end_date,state,country,status");
+  const live = cs.filter((c) => c.status !== "descartado");
+  const UF = /^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/;
+  const days = (c: any) => (Date.parse(c.end_date || c.start_date) - Date.parse(c.start_date)) / 864e5;
+  const chk = (id: string, sev: Sev, list: any[], label: string) => add(id, sev, list.length === 0, list.length ? `${list.length}: ${list.slice(0, 4).map((c) => `${c.area}/${c.name?.slice(0, 50)}`).join(" · ")}` : label);
+  chk("D1 fim ≥ início", "S1", live.filter((c) => c.end_date && c.end_date < c.start_date), "ok");
+  chk("D2 desde 2021", "S2", live.filter((c) => c.start_date && c.start_date < "2021-01-01"), "ok");
+  chk("D3 duração > 10 dias", "S2", live.filter((c) => c.start_date && days(c) > 10), "ok");
+  chk("D4 UF válida", "S2", live.filter((c) => c.state && !UF.test(c.state)), "ok");
+  chk("D5 só Brasil", "S1", live.filter((c) => c.country && !/^(brasil|brazil)$/i.test(c.country)), "ok");
+  chk("D6 sem cursos", "S2", live.filter((c) => /capacita|aperfei|especializa[cç][aã]o|p[oó]s.?gradua|\bcurso\b|webinar|\blive\b|ciclo (remoto )?de palestras/i.test(c.name) && !/congress|simp[oó]sio|jornada|encontro/i.test(c.name)), "ok");
+  const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\d+|[ºª°]|\b[ivxlc]+\b/g, " ").replace(/\s+/g, " ").trim();
+  const dup: any[] = [];
+  const byArea = new Map<string, any[]>(); for (const c of live) { const l = byArea.get(c.area) || []; l.push(c); byArea.set(c.area, l); }
+  for (const l of byArea.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+    const a = l[i], b = l[j];
+    if (!a.start_date || !b.start_date || Math.abs(Date.parse(a.start_date) - Date.parse(b.start_date)) > 2 * 864e5) continue;
+    if (norm(a.name) === norm(b.name)) dup.push(a);
+  }
+  chk("D7 duplicatas", "S1", dup, "ok");
+  const runs = await readAll<any>("ls_runs", "id,area,status,started_at", (q) => q.eq("status", "running"));
+  const stuck = runs.filter((r) => Date.now() - Date.parse(r.started_at) > 20 * 60e3);
+  add("D12 buscas presas", "S2", stuck.length === 0, stuck.length ? `${stuck.length} buscas "running" há mais de 20 min` : "ok");
+  // pessoas (só se legível)
+  try {
+    const ppl = await readAll<any>("ls_people", "id,name,merged_into,opt_out,appearance_count");
+    if (ppl.length) {
+      const apps = await readAll<any>("ls_appearances", "person_id,congress_id");
+      const cnt = new Map<string, number>(); for (const a of apps) cnt.set(a.person_id, (cnt.get(a.person_id) || 0) + 1);
+      const merged = new Set(ppl.filter((p) => p.merged_into).map((p) => p.id));
+      add("D8 participação em ficha-ponte", "S1", !apps.some((a) => merged.has(a.person_id)), "ok");
+      const wrong = ppl.filter((p) => !p.merged_into && !p.opt_out && (cnt.get(p.id) || 0) !== p.appearance_count);
+      add("D9 contagens", "S2", wrong.length === 0, wrong.length ? `${wrong.length} médicos com contagem errada` : "ok");
+      const orphan = ppl.filter((p) => !p.merged_into && !p.opt_out && !cnt.has(p.id));
+      add("D10 médicos sem participação", "S2", orphan.length === 0, orphan.length ? `${orphan.length}` : "ok");
+      const disc = new Set(cs.filter((c) => c.status === "descartado").map((c) => c.id));
+      add("D11 participação em descartado", "S2", !apps.some((a) => disc.has(a.congress_id)), "ok");
+    }
+  } catch {}
+}
+
+(async () => {
+  if (mode !== "prod") await local();
+  if (mode !== "local") { await prod(); await data(); }
+  const icon = (r: (typeof results)[0]) => (r.ok ? "✓" : r.pending ? "◌" : "✗");
+  for (const r of results) console.log(`${icon(r)} [${r.sev}] ${r.id} — ${r.msg}`);
+  const block = results.filter((r) => !r.ok && (r.sev === "S0" || r.sev === "S1"));
+  console.log(`\n${results.filter((r) => r.ok).length}/${results.length} ok · ${block.length} bloqueante(s)${block.some((b) => b.pending) ? " (◌ = pendente já conhecido)" : ""}`);
+  process.exit(block.length ? 1 : 0);
+})();

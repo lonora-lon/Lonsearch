@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { LS, Congress } from "../store";
 import type { Nav } from "../App";
 import { Bars, Columns, Donut, Ring } from "../charts";
-import { Select, Kpi, phase, REGIONS, regionColor, MONTHS, isActive, isNew, today, DateChip, place, fmtRange } from "../ui";
+import { Select, Kpi, phase, REGIONS, regionColor, MONTHS, isActive, today, DateChip, place, fmtRange } from "../ui";
 import { UF } from "@/lib/crawler/geo";
 
 const count = (l: Congress[], f: (c: Congress) => string | null | undefined) => {
@@ -38,7 +38,6 @@ function DrillList({ title, items, nav }: { title: string; items: Congress[]; na
 
 export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
   const [mon, setMon] = useState<string | null>(null);
-  const [yr, setYr] = useState<string | null>(null);
   const [sizeSel, setSizeSel] = useState<string | null>(null);
   const [scopeSel, setScopeSel] = useState<string | null>(null);
   const years = Array.from(new Set(ls.congresses.map((c) => c.start_date?.slice(0, 4)).filter(Boolean) as string[])).sort();

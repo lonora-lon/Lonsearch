@@ -11,6 +11,7 @@ import { persistInvestigation, type DocOut, type InvestigationResult } from "../
 import { staleProgram } from "../lib/crawler/run";
 import { parseProgram } from "../lib/crawler/program";
 import { withArea } from "../lib/crawler/areas";
+import { todayBR } from "../lib/crawler/dates";
 
 const MAX_TARGETS = Number(process.env.MAX_TARGETS || 30);
 const AGENDA_KEYS = /session|sessao|speaker|palestr|agenda|program|grade|atividad|schedule|lecture|room|sala|track/i;
@@ -36,7 +37,7 @@ async function targets(): Promise<Target[]> {
   const files = await readAll<any>("ls_program_files", "congress_id,status");
   const ok = new Set(files.filter((f) => f.status !== "revisar").map((f) => f.congress_id));
   // também: congressos futuros com site oficial e sem programação (sites modernos que montam tudo no navegador)
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayBR();
   const fut = await readAll<any>("ls_congresses", "id,area,official_url,end_date,start_date,status", (q) => q.neq("status", "descartado").gte("start_date", today));
   for (const c of fut) if (c.official_url && !ok.has(c.id) && !want.has(c.id) && !/instagram|facebook|sympla/.test(c.official_url)) want.set(c.id, { area: c.area, urls: [{ url: c.official_url, why: "site oficial sem programação lida" }] });
   const ids = [...want.keys()].filter((id) => !ok.has(id)).slice(0, MAX_TARGETS);

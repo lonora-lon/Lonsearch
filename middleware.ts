@@ -3,6 +3,13 @@ import { validSession, COOKIE } from "./lib/auth";
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // contra CSRF: escrita só a partir do próprio site (navegador sempre manda Origin em POST de outro site)
+  if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    const origin = req.headers.get("origin");
+    let host = "";
+    try { host = origin ? new URL(origin).host : ""; } catch {}
+    if (origin && origin !== req.nextUrl.origin && host !== req.headers.get("host")) return NextResponse.json({ error: "origem não permitida" }, { status: 403 });
+  }
   if (pathname.startsWith("/login") || pathname.startsWith("/privacidade") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
   if (await validSession(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
