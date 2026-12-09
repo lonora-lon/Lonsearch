@@ -1490,3 +1490,10 @@ body {
 @media (max-width: 860px) { .lo-bull { grid-template-columns: 1fr; } .lo-bull-n { grid-template-columns: 1fr 1fr; } }
 @media print { .lo-fams, .lo-beat, .lo-ins-why { display: none !important; } .lo-bull-cover { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .lo-cg-date b { text-transform: none; }
+.lo-load { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 70vh; }
+.lo-load-core { position: relative; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: radial-gradient(circle at 32% 26%, #fff 0%, #f4f6f8 34%, #dde2e7 74%, #c9d0d7 100%); box-shadow: 18px 26px 40px -18px rgba(60,72,88,.42), inset -8px -12px 22px rgba(150,160,172,.32); }
+.lo-load b { font-size: 18px; font-weight: 400; letter-spacing: -0.02em; color: var(--ink); }
+.lo-load-src { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.lo-load-src span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.7); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); opacity: .25; animation: loLight 2.1s ease-in-out infinite; }
+.lo-load-src i { width: 7px; height: 7px; border-radius: 99px; }
+@keyframes loLight { 0%, 100% { opacity: .25; } 40%, 60% { opacity: 1; } }

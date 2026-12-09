@@ -134,17 +134,23 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, linksBy, trialsOf, area };
 }
 
+// cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)
+const CACHE = new Map<string, LoRaw>();
 export function useLonora(area: Area, famId?: string) {
   const fams = FAMILIES[area] || [];
   const fam = fams.find((f) => f.id === famId) || fams[0];
-  const [state, setState] = useState<LoRaw>(EMPTY);
+  const ck = `${area}:${fam?.id || "-"}`;
+  const [state, setState] = useState<LoRaw>(() => CACHE.get(ck) || EMPTY);
   useEffect(() => {
     if (!fam) { setState((s) => ({ ...s, ready: true })); return; }
+    const hit = CACHE.get(ck);
+    setState(hit || EMPTY);
     let alive = true;
     const load = async (attempt = 0): Promise<void> => {
       try {
         // a tela aparece assim que as bases principais chegam; o resto completa em segundo plano
-        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive) setState((s) => (s.ready && s.hosp.length ? s : core)); });
+        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive && !CACHE.has(ck)) setState((s) => (s.ready && s.hosp.length ? s : core)); });
+        CACHE.set(ck, raw);
         if (alive) setState(raw);
       } catch (e: any) {
         console.error("lonora", e);

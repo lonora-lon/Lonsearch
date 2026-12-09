@@ -14,6 +14,7 @@ import { BR_PATHS, BR_CENTER, BR_VIEW, projectBR } from "@/lib/intel/brMap";
 import { buildInsights, diversify, priceGroups, SRC_COLOR, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
 import { AREA_CBO, KEY_EQUIP } from "../lonora";
 import { congressIntel, type CI } from "../congressIntel";
+import { Brain } from "../Brand";
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => n.toLocaleString("pt-BR");
@@ -63,7 +64,13 @@ const Empty = ({ lo, what }: { lo: LO; what: string }) => (
 );
 function Wait({ lo }: { lo: LO }) {
   if (lo.error) return <div className="lo-empty"><b>{lo.error}</b><span>Recarregue a página em alguns segundos.</span></div>;
-  return <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando inteligência…</span></div>;
+  return (
+    <div className="page lo-load">
+      <div className="lo-load-core"><span className="lo-hero-pulse" /><Brain size={54} stroke={1} /></div>
+      <b>Cruzando as bases</b>
+      <div className="lo-load-src">{(["SUS", "CNES", "PNCP", "Congressos", "Ciência", "Estudos"] as SrcK[]).map((x, i) => <span key={x} style={{ animationDelay: `${i * 0.35}s` }}><i style={{ background: SRC_COLOR[x] }} />{x}</span>)}</div>
+    </div>
+  );
 }
 const ufName = (uf?: string | null) => (uf ? UF_NAMES[uf] || uf : "—");
 
