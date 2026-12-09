@@ -102,6 +102,7 @@ export function useLS(area: Area = "vascular") {
       loadSponsors().catch((e) => console.error("patrocinadores", e));
     };
     boot();
+    let reT: any = null;
 
     const ch = supa()
       .channel("lonsearch-live-" + area)
@@ -119,7 +120,11 @@ export function useLS(area: Area = "vascular") {
       .on("postgres_changes", { event: "*", schema: "public", table: "ls_runs" }, (e: any) => {
         if ((e.new?.area || "vascular") !== areaRef.current) return;
         if (e.eventType === "INSERT") { runIds.current.add(e.new.id); setRuns((l) => [e.new, ...l]); setLogs([]); }
-        else if (e.eventType === "UPDATE") setRuns((l) => upsertBy(l, e.new));
+        else if (e.eventType === "UPDATE") {
+          setRuns((l) => upsertBy(l, e.new));
+          // as tabelas de dados exigem chave de leitura e não mandam aviso ao vivo: ao fim de cada busca, recarrega
+          if (e.new.status !== "running") { clearTimeout(reT); reT = setTimeout(() => { if (alive) boot(); }, 2500); }
+        }
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
         if (!runIds.current.has(e.new.run_id)) return;
@@ -144,7 +149,7 @@ export function useLS(area: Area = "vascular") {
         spTimer.current = setTimeout(() => loadSponsors().catch(() => {}), 1500);
       })
       .subscribe((st) => setConnected(st === "SUBSCRIBED"));
-    return () => { alive = false; supa().removeChannel(ch); };
+    return () => { alive = false; clearTimeout(reT); supa().removeChannel(ch); };
   }, [loadPeople, loadSponsors, area]);
 
   const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);

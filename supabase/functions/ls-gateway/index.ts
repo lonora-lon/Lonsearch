@@ -9,7 +9,7 @@ const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercont
 const GH_REPO = "lonora-lon/lonsearch";
 const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
-let cache: { secret: string; password: string; brave: string; at: number } | null = null;
+let cache: { secret: string; password: string; brave: string; readKey: string; at: number } | null = null;
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
 const b64u = (buf: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(buf as ArrayBuffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -18,7 +18,7 @@ async function conf() {
   if (!cache || Date.now() - cache.at > 60_000) {
     const { data } = await db.from("ls_private").select("k,v");
     const m = new Map((data ?? []).map((r: any) => [r.k, r.v]));
-    cache = { secret: m.get("secret") ?? "", password: m.get("app_password") ?? "", brave: m.get("brave_key") ?? "", at: Date.now() };
+    cache = { secret: m.get("secret") ?? "", password: m.get("app_password") ?? "", brave: m.get("brave_key") ?? "", readKey: m.get("read_key") ?? "", at: Date.now() };
   }
   return cache;
 }
@@ -77,6 +77,8 @@ Deno.serve(async (req) => {
   if (!authed) return json({ error: "unauthorized" }, 401);
   // configuração do robô (chaves de serviços externos), só para quem já está autenticado
   if (action === "conf") return json({ brave_key: c.brave || null });
+  // chave de leitura das tabelas de dados (RLS só libera SELECT com o cabeçalho x-ls-read)
+  if (action === "read_key") return json({ key: c.readKey || null });
   const list = Array.isArray(ops) ? ops : [body];
   const results: unknown[] = [];
   for (const op of list) {

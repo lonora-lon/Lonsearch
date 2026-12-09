@@ -4,9 +4,45 @@ export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://xaa
 // chave pública (anon): só permite leitura, protegida por RLS
 export const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYWRoaGNxa2d3bmJpemNsbXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyNzE1MDAsImV4cCI6MjA5Nzg0NzUwMH0.GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho";
 
+// Dados só saem do banco com a chave de leitura (cabeçalho x-ls-read). No navegador ela vem de /api/readkey
+// (exige login); no servidor/robô, do gateway com a credencial do robô. Sem chave, o banco devolve vazio.
+let readKey: string | null = null;
+let keyP: Promise<string | null> | null = null;
+export function setReadKey(k: string | null) { readKey = k; keyP = null; }
+async function getReadKey(): Promise<string | null> {
+  if (readKey) return readKey;
+  if (!keyP) keyP = (async () => {
+    try {
+      if (typeof window !== "undefined") {
+        const r = await fetch("/api/readkey", { cache: "no-store", credentials: "same-origin" });
+        const j = r.ok ? await r.json() : {};
+        readKey = j.key || null;
+      } else {
+        const { serverReadKey } = await import("./gateway");
+        readKey = await serverReadKey();
+      }
+    } catch { readKey = null; }
+    if (!readKey) keyP = null; // tenta de novo na próxima consulta
+    return readKey;
+  })();
+  return keyP;
+}
+const keyedFetch: typeof fetch = async (input: any, init?: any) => {
+  const url = typeof input === "string" ? input : input?.url || "";
+  if (url.includes("/rest/v1/")) {
+    const k = await getReadKey();
+    if (k) {
+      const h = new Headers(init?.headers || (typeof input !== "string" ? input.headers : undefined));
+      h.set("x-ls-read", k);
+      init = { ...(init || {}), headers: h };
+    }
+  }
+  return fetch(input, init);
+};
+
 let client: SupabaseClient | null = null;
 export function supa(): SupabaseClient {
-  if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 30 } } });
+  if (!client) client = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: false }, realtime: { params: { eventsPerSecond: 30 } }, global: { fetch: keyedFetch } });
   return client;
 }
 
