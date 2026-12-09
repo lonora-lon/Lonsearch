@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import { Orb } from "@/components/Orb";
+import { Prism } from "@/components/Brand";
 
 export default function Login() {
+  const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -10,32 +11,34 @@ export default function Login() {
     e.preventDefault();
     setBusy(true); setErr("");
     try {
-      const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
+      const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email.trim(), password: pw }) });
       if (r.ok) { window.location.href = "/"; return; }
       const j = await r.json().catch(() => ({}));
-      setErr(j?.error || "Senha incorreta");
+      setErr(j?.error || "E-mail ou senha incorretos");
     } catch { setErr("Sem conexão. Tente de novo."); }
     setBusy(false);
   };
   return (
-    <div className="login">
-      <div className="card login-card frame" style={{ minHeight: 0, display: "grid" }}>
-        <form className="login-left" onSubmit={submit}>
-          <div className="brand"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
-          <div>
-            <h1 style={{ margin: "18px 0 6px", fontSize: 28, fontWeight: 650, letterSpacing: "-0.03em" }}>Radar de congressos médicos</h1>
-            <p className="muted" style={{ margin: 0, lineHeight: 1.5 }}>Busca diária automática, programação científica e mapa de palestrantes.</p>
-          </div>
-          <label className="field">
-            <span className="label">Senha de acesso</span>
-            <input className="input" type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} placeholder="••••••••" style={{ height: 40 }} />
-          </label>
-          {err && <div className="pill err" style={{ alignSelf: "flex-start" }}>{err}</div>}
-          <button className="btn btn-black" disabled={busy || !pw}>{busy ? "Entrando…" : "Entrar"}</button>
-          <small className="faint" style={{ marginTop: "auto" }}>Lonora · Longecta</small>
-        </form>
-        <div className="login-right"><Orb /></div>
-      </div>
+    <div className="login lo-login">
+      <div className="lo-ribbon" aria-hidden="true" />
+      <form className="lo-login-card" onSubmit={submit}>
+        <div className="brand lo-brand"><Prism size={40} /><div className="lo-word lo-word-xl">Lonora<sup>™</sup></div></div>
+        <div>
+          <h1><b>Inteligência que conecta</b><br />ciência, mercado e decisões.</h1>
+          <p className="muted">Dados e conhecimento em uma única plataforma para a indústria da saúde.</p>
+        </div>
+        <label className="field">
+          <span className="label">E-mail</span>
+          <input className="input" type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com.br" />
+        </label>
+        <label className="field">
+          <span className="label">Senha</span>
+          <input className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="••••••••" />
+        </label>
+        {err && <div className="pill err" style={{ alignSelf: "flex-start" }}>{err}</div>}
+        <button className="btn btn-black" disabled={busy || !pw}>{busy ? "Entrando…" : "Entrar"}</button>
+        <small className="faint">Administrador: deixe o e-mail em branco e use a senha mestra. · <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a></small>
+      </form>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { gw, type Op } from "@/lib/gateway";
+import { gw, gwPublic, type Op } from "@/lib/gateway";
 import { cookies } from "next/headers";
 import { COOKIE } from "@/lib/auth";
 import { isArea } from "@/lib/crawler/areas";
@@ -14,6 +14,9 @@ const RULES: Record<string, { actions: string[]; fields?: string[] }> = {
 };
 
 export async function POST(req: Request) {
+  const token = (await cookies()).get(COOKIE)?.value;
+  const v = token ? await gwPublic({ action: "verify", token }) : { ok: false };
+  if (!v.ok || v.role !== "dono") return NextResponse.json({ error: "sem permissão" }, { status: 403 });
   const { ops } = await req.json().catch(() => ({ ops: [] }));
   if (!Array.isArray(ops) || !ops.length || ops.length > 50) return NextResponse.json({ error: "ops" }, { status: 400 });
   const clean: Op[] = [];

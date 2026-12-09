@@ -1,4 +1,20 @@
-# LonSearch — contexto do projeto
+# Lonora (ex-LonSearch/Patmos) — contexto do projeto
+
+> **Desde 09/12/2026 o produto se chama Lonora** (inteligência para a indústria de dispositivos médicos), construído sobre o LonSearch.
+> Endereço: **https://lonora-dun.vercel.app** (projeto Vercel `lonora`, `prj_wra3dBBtI5lsbsDhXZsmDpl3hUzR`; lonora.vercel.app é de terceiros).
+> LonSearch congelado: ramo `lonsearch-final` + projeto `lonsea` (o `ignoreCommand` do vercel.json pula builds quando a URL de produção é lonsea.vercel.app).
+
+## Lonora (dez/2026)
+- **Regras (Thiago):** sem nota/ranking de médico (só fatos, A–Z; nota só de instituição e evento); **nenhum concorrente sabe do outro** — empresa cliente só vê os próprios salvos, nunca a lista de clientes; compras públicas **sem fornecedor vencedor** (o campo nem é coletado); nada de patrocinadores/concorrentes na tela.
+- **Famílias de produto** (mesmos ids no worker e em `components/lonora.ts`): vascular = aorta, dap, varizes · cardiologia = coronaria, valvas, ritmo · urologia = litiase, prostata · ortopedia = quadril, joelho, coluna. Oncologia/endocrino/hemato sem família (produto é remédio). Seletor "Família de produto" no menu (localStorage).
+- **Motores de dados** (`worker/motores.py`, Python, GitHub Actions `motores.yml`: segunda 03:00 BRT tudo; diário 08:30 BRT só PNCP; commit com `[motores]` roda na hora): M01 SIGTAP (FTP ftp2.datasus) → `lo_procedures` (um código = uma família; `rule` começando com "revisado" não é sobrescrita); M02 SIH/RD (FTP DATASUS, `pyreaddbc`) → `lo_sus_production` (hospital × mês de processamento × procedimento; relê tudo se a taxonomia mudar — hash em `notes.codigos`); M03 CNES (apidadosabertos.saude.gov.br + IBGE) → `lo_establishments`; M05 PNCP (api/search + itens) → `lo_purchases` (id `familia:controle`); M09 OpenAlex → `lo_works` (id `familia:W…`). Execuções em `lo_motor_runs`, barrados em `lo_quarantine`. Daqui (Claude) só OpenAlex/PubMed/SIGTAP web respondem; DATASUS/PNCP/CNES só do GitHub/Vercel.
+- **Views** `lo_v_hospital` (q12, qprev, endo12, open12 por família) e `lo_v_month` — `security_invoker`. Comparação de 12 meses só quando há 24 meses carregados (`lo.full`).
+- **Telas** (`components/pages/Lonora.tsx`): Radar (5 perguntas do MVP), Oportunidades (nota 0–100 da instituição: volume 40, crescimento 20, compra pública 25, agenda científica no estado 15, com o fato de cada ponto), Hospitais (mestre-detalhe, série mensal, compras pelo CNPJ/mantenedora), Compras públicas, Ciência, Motores (mapa vivo com dados reais + taxonomia), Salvos (cliente), Clientes e acessos (dono, `components/pages/Clients.tsx`).
+- **Acesso:** `lo_orgs`, `lo_users` (senha PBKDF2 150k), `lo_saved`, `lo_login_attempts` — só service role. Gateway v15+: login com e-mail (token `client` com u/o ou `staff`) ou senha mestra (token `user` = dono); `verify` devolve papel; cliente só faz `read_key`, `me`, `change_password`, `saved_*`; `admin_*` só dono; freio de senha no gateway (8/15 min por IP e por e-mail; senha mestra 30/15 min global). `/api/me`, `/api/saved`, `/api/clients`; `/api/run` e `/api/admin` exigem papel dono. `components/me.tsx` (MeProvider, SaveBtn).
+- **Leitura do banco:** RLS só com cabeçalho `x-ls-read` = HMAC-SHA256(ls_private.read_key, AAAAMMDD UTC) — vale hoje e ontem (`ls_can_read()`); `/api/readkey` (com login) e gateway `read_key`. Anônimo lê só `ls_runs`/`ls_logs` (tempo real); demais telas recarregam ao fim de cada busca.
+- **Busca automática:** pg_cron `lonora_<área>_completa|programas` → `ls_fire_cron()` assina token `crawl` (15 min) com `ls_private.secret` e faz POST em `<ls_private.app_url>/api/cron`. `cron_ticket` não existe mais; `vercel.json` sem crons.
+
+# LonSearch — contexto do projeto (base)
 
 Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora/Longecta (dono: Thiago Ferrari).
 São **4 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 4 círculos.

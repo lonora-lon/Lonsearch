@@ -5,8 +5,8 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/outfit";
 
 export const metadata: Metadata = {
-  title: "LonSearch",
-  description: "Radar de congressos médicos · Vascular, Urologia, Cardiologia",
+  title: "Lonora",
+  description: "Lonora · inteligência que conecta ciência, mercado e decisões",
   icons: { icon: "/icon.svg" },
 };
 

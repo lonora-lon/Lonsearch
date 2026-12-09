@@ -81,8 +81,12 @@ async function checkPassword(password: string, stored?: string | null) {
 // freio de senha no próprio gateway: 8 erros em 15 min por e-mail ou por endereço bloqueiam por 15 min
 async function tooMany(keys: string[]) {
   const since = new Date(Date.now() - 15 * 60_000).toISOString();
-  const { count } = await db.from("lo_login_attempts").select("id", { count: "exact", head: true }).in("who", keys).gte("at", since);
-  return (count ?? 0) >= 8;
+  for (const k of keys) {
+    const { count } = await db.from("lo_login_attempts").select("id", { count: "exact", head: true }).eq("who", k).gte("at", since);
+    // senha mestra: freio global (30 erros) — não depende de IP, que pode ser forjado por quem chama o gateway direto
+    if ((count ?? 0) >= (k === "master" ? 30 : 8)) return true;
+  }
+  return false;
 }
 async function fail(keys: string[]) {
   await db.from("lo_login_attempts").insert(keys.map((who) => ({ who })));
@@ -104,11 +108,12 @@ Deno.serve(async (req) => {
   const c = await conf();
 
   if (action === "login") {
-    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
+    // IP do usuário final vem do /api/login (o gateway só enxerga o servidor da Vercel)
+    const ip = String(body.client_ip || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?").slice(0, 64);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     if (password.length > 200 || email.length > 254) return json({ error: "senha" }, 401);
-    const keys = [`ip:${ip}`, ...(email ? [`email:${email}`] : [])];
+    const keys = [`ip:${ip}`, email ? `email:${email}` : "master"];
     if (await tooMany(keys)) return json({ error: "Muitas tentativas. Tente de novo em alguns minutos." }, 429);
     if (!email) {
       // senha mestra do dono (painel antigo / Thiago)
@@ -138,7 +143,14 @@ Deno.serve(async (req) => {
   const role = roleOf(claims);
 
   // ---------- ações de qualquer usuário logado ----------
-  if (action === "read_key") return json({ key: c.readKey || null });
+  if (action === "read_key") {
+    // chave do dia (UTC): HMAC-SHA256(read_key, AAAAMMDD) em hexa — o banco aceita a de hoje e a de ontem
+    if (!c.readKey) return json({ key: null });
+    const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(c.readKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const hex = [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(day)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return json({ key: hex, day });
+  }
   if (action === "me") {
     if (!claims.u) return json({ role, user: { name: "Thiago", email: null }, org: null });
     const { data: u } = await db.from("lo_users").select("name,email,org_id").eq("id", claims.u).maybeSingle();

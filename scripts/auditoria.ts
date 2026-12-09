@@ -9,7 +9,7 @@ const results: { id: string; sev: Sev; ok: boolean; msg: string; pending?: boole
 const add = (id: string, sev: Sev, ok: boolean, msg: string, pending = false) => results.push({ id, sev, ok, msg, pending });
 const sh = (cmd: string) => { try { return { ok: true, out: execSync(cmd, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64e6 }) }; } catch (e: any) { return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") }; } };
 const mode = process.argv.includes("--prod") ? "prod" : process.argv.includes("--local") ? "local" : "all";
-const PROD = process.env.AUDIT_URL || "https://lonsea.vercel.app";
+const PROD = process.env.AUDIT_URL || "https://lonora-dun.vercel.app";
 
 function files(dir: string, ext = /\.(ts|tsx)$/): string[] {
   const out: string[] = [];
@@ -130,10 +130,12 @@ async function prod() {
   try {
     const r = await get("/");
     add("P1 painel exige login", "S0", r.status === 307 || r.status === 302, `GET / → ${r.status} ${r.headers.get("location") || ""}`);
-    for (const p of ["/api/admin", "/api/run"]) {
+    for (const p of ["/api/admin", "/api/run", "/api/clients", "/api/saved"]) {
       const x = await get(p, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
       add(`P2 ${p} exige login`, "S0", x.status === 401, `→ ${x.status}`);
     }
+    const cr = await get("/api/cron", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ area: "vascular", token: "x.y" }) });
+    add("P2 /api/cron exige token assinado", "S0", cr.status === 401, `→ ${cr.status}`);
     const cs = await get("/api/admin", { method: "POST", headers: { "content-type": "application/json", origin: "https://ataque.exemplo.com" }, body: "{}" });
     add("P2 CSRF bloqueado", "S1", cs.status === 403, `POST de outro site → ${cs.status}`);
     const lg = await get("/login");
@@ -156,7 +158,7 @@ async function prod() {
   const q = async (t: string, sel = "*") => { const r = await fetch(`${SUPABASE_URL}/rest/v1/${t}?select=${sel}&limit=1`, { headers: { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}` } }); return r.ok ? ((await r.json()) as any[]) : []; };
   add("P5 ls_private fechado", "S0", (await q("ls_private")).length === 0, "leitura pública devolve vazio");
   const leak: string[] = [];
-  for (const t of ["ls_people", "ls_appearances", "ls_programs", "ls_people_pairs"]) if ((await q(t, "*")).length) leak.push(t);
+  for (const t of ["ls_people", "ls_appearances", "ls_programs", "ls_people_pairs", "ls_congresses", "lo_sus_production", "lo_purchases", "lo_works", "lo_orgs", "lo_users", "lo_saved"]) if ((await q(t, "*")).length) leak.push(t);
   add("P6 dados pessoais fechados", "S0", leak.length === 0, leak.length ? `legíveis sem login: ${leak.join(", ")}` : "fechados", leak.length > 0);
   const gw = read("supabase/functions/ls-gateway/index.ts");
   const openTicket = /action === "cron_ticket"/.test(gw) && !/cron_issued|pg_net|x-ls-cron/.test(gw);

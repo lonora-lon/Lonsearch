@@ -3,6 +3,7 @@ import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useState } from "react";
 import { supa } from "@/lib/supa";
 import type { Area } from "../store";
+import { Prism } from "../Brand";
 
 export const AREA_META: Record<Area, { label: string; color: string; sub: string; c1: string; c2: string }> = {
   vascular: { label: "Vascular", color: "#E5484D", sub: "Cirurgia vascular, angiologia e endovascular", c1: "#ff8a8f", c2: "#c2272d" },
@@ -17,7 +18,7 @@ const ORDER: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endo
 type Kpi = { total: number; next: number; talks: number; doctors: number };
 type Stat = { next: number; total: number; running: boolean; nextName?: string; nextDate?: string };
 
-export default function Home() {
+export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
   const [st, setSt] = useState<Partial<Record<Area, Stat>>>({});
   const [kpi, setKpi] = useState<Kpi | null>(null);
   useEffect(() => {
@@ -49,9 +50,9 @@ export default function Home() {
   return (
     <div className="home">
       <div className="home-head">
-        <div className="brand" style={{ justifyContent: "center" }}><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></div>
-        <h1>Radar de congressos médicos no Brasil</h1>
-        <p>Sete motores independentes. Escolha a área.</p>
+        <div className="brand lo-brand" style={{ justifyContent: "center" }}><Prism size={44} /><div className="lo-word lo-word-xl">Lonora<sup>™</sup></div></div>
+        <h1><b>Inteligência que conecta</b> ciência, mercado e decisões.</h1>
+        <p>Congressos, hospitais, compras públicas e ciência em uma única plataforma para a indústria da saúde. Escolha a área.</p>
       </div>
       <div className="hx-kpis">
         {([["Congressos mapeados", kpi?.total], ["Próximos", kpi?.next], ["Palestras na base", kpi?.talks], ["Médicos", kpi?.doctors]] as const).map(([l, v]) => (
@@ -59,7 +60,7 @@ export default function Home() {
         ))}
       </div>
       <div className="home-orbs">
-        {ORDER.map((a, i) => {
+        {ORDER.filter((a) => !allowed || allowed.includes(a)).map((a, i) => {
           const m = AREA_META[a]; const s = st[a];
           return (
             <a key={a} href={`#/${a}/visao`} className="home-orb" style={{ ["--c1" as any]: m.c1, ["--c2" as any]: m.c2, ["--d" as any]: `${18 + i * 4}s` }}>
@@ -77,7 +78,7 @@ export default function Home() {
           );
         })}
       </div>
-      <div className="home-foot">Busca automática diária · Lonora</div>
+      <div className="home-foot">Dados públicos, atualizados por robôs sem IA · Lonora · <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a></div>
     </div>
   );
 }

@@ -7,10 +7,13 @@ export const SUPABASE_ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "eyJhb
 // Dados só saem do banco com a chave de leitura (cabeçalho x-ls-read). No navegador ela vem de /api/readkey
 // (exige login); no servidor/robô, do gateway com a credencial do robô. Sem chave, o banco devolve vazio.
 let readKey: string | null = null;
+let keyAt = 0;
 let keyP: Promise<string | null> | null = null;
-export function setReadKey(k: string | null) { readKey = k; keyP = null; }
+export function setReadKey(k: string | null) { readKey = k; keyAt = Date.now(); keyP = null; }
 async function getReadKey(): Promise<string | null> {
-  if (readKey) return readKey;
+  // a chave muda todo dia (o banco aceita a de hoje e a de ontem): renova a cada 6 h
+  if (readKey && Date.now() - keyAt < 6 * 3600_000) return readKey;
+  if (readKey && !keyP) { readKey = null; }
   if (!keyP) keyP = (async () => {
     try {
       if (typeof window !== "undefined") {
@@ -22,7 +25,8 @@ async function getReadKey(): Promise<string | null> {
         readKey = await serverReadKey();
       }
     } catch { readKey = null; }
-    if (!readKey) keyP = null; // tenta de novo na próxima consulta
+    keyAt = Date.now();
+    keyP = null; // sem chave: tenta de novo na próxima consulta
     return readKey;
   })();
   return keyP;

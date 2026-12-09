@@ -9,7 +9,7 @@ export async function validSession(token?: string): Promise<boolean> {
   if (hit && hit > Date.now()) return true;
   try {
     const r = await gwPublic({ action: "verify", token });
-    if (r.ok) { cache.set(token, Date.now() + 10 * 60_000); return true; }
+    if (r.ok) { cache.set(token, Date.now() + 2 * 60_000); return true; }
   } catch {}
   return false;
 }

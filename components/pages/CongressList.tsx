@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { useLS } from "../store";
 import type { Nav } from "../App";
 import { triggerRun } from "../App";
+import { useMe } from "../me";
 import { AREA_META } from "./Home";
 import { useListFilter, FilterBar, dateLabel, placeLabel, phaseOf, DownloadButton, Origins } from "./lists";
 
@@ -15,6 +16,7 @@ export default function CongressList({ ls }: { ls: LS; nav: Nav }) {
   const f = useListFilter(rows);
   const [busy, setBusy] = useState(false);
   const withProg = rows.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
+  const { isOwner } = useMe();
   const run = async () => { setBusy(true); try { await triggerRun(ls.area); } finally { setTimeout(() => setBusy(false), 4000); } };
 
   return (
@@ -25,7 +27,7 @@ export default function CongressList({ ls }: { ls: LS; nav: Nav }) {
           <h1>Congressos</h1>
           <p>{rows.length} edições no Brasil desde 2021 · {withProg} com programação para baixar</p>
         </div>
-        <button className="btn btn-black lx-run" onClick={run} disabled={busy || !!ls.running}>{ls.running ? "Buscando…" : busy ? "Iniciando…" : "Buscar agora"}</button>
+        {isOwner ? <button className="btn btn-black lx-run" onClick={run} disabled={busy || !!ls.running}>{ls.running ? "Buscando…" : busy ? "Iniciando…" : "Buscar agora"}</button> : null}
       </div>
 
       <FilterBar f={f} placeholder="Buscar congresso, cidade ou estado" />

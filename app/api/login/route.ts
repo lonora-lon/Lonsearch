@@ -12,18 +12,20 @@ export async function POST(req: Request) {
   const now = Date.now();
   const f = fails.get(ip);
   if (f && f.until > now) return NextResponse.json({ error: "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
-  const { password } = await req.json().catch(() => ({}));
-  const r = typeof password === "string" && password && password.length < 200 ? await gwPublic({ action: "login", password }) : { status: 401 };
+  const { password, email } = await req.json().catch(() => ({}));
+  const em = typeof email === "string" ? email.trim().toLowerCase().slice(0, 254) : "";
+  const r = typeof password === "string" && password && password.length < 200 ? await gwPublic({ action: "login", password, client_ip: ip, ...(em ? { email: em } : {}) }) : { status: 401 };
+  if ((r as any).status === 429) return NextResponse.json({ error: (r as any).error || "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
   if (!(r as any).token) {
     const cur = f && now - f.first < WINDOW ? f : { n: 0, first: now, until: 0 };
     cur.n++;
     if (cur.n >= LIMIT) cur.until = now + WINDOW;
     fails.set(ip, cur);
     if (fails.size > 5000) for (const [k, v] of fails) if (now - v.first > WINDOW && v.until < now) fails.delete(k);
-    return NextResponse.json({ error: "Senha incorreta" }, { status: 401 });
+    return NextResponse.json({ error: em ? "E-mail ou senha incorretos" : "Senha incorreta" }, { status: 401 });
   }
   fails.delete(ip);
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(COOKIE, (r as any).token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 60 });
+  res.cookies.set(COOKIE, (r as any).token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
   return res;
 }

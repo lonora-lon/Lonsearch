@@ -11,11 +11,19 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved } from "./pages/Lonora";
+import Clients from "./pages/Clients";
+import { useLonora, FAMILIES } from "./lonora";
+import { MeProvider, useMe } from "./me";
+import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
-export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes"];
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores"];
+const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -43,14 +51,34 @@ export default function App() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   if (!booted) return null;
-  if (!route.area) return <Home />;
+  return <MeProvider><Gate route={route} /></MeProvider>;
+}
+
+function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
+  const { me, areas } = useMe();
+  if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>;
+  if (!route.area) return <Home allowed={areas} />;
+  // empresa cliente só entra nas áreas contratadas
+  if (areas && !areas.includes(route.area)) return <Home allowed={areas} />;
   return <AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} />;
 }
 
 function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: string }) {
-  // telas de Inteligência só existem nas áreas com dicionário de temas
-  const page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
+  const { isOwner, me, areas } = useMe();
+  const fams = FAMILIES[area] || [];
+  const famKey = `lonora.familia.${area}`;
+  const [famId, setFamId] = useState<string>(() => { try { return localStorage.getItem(famKey) || ""; } catch { return ""; } });
+  const pickFam = (id: string) => { setFamId(id); try { localStorage.setItem(famKey, id); } catch {} };
+  const fam = fams.find((f) => f.id === famId) || fams[0];
+  // telas de Inteligência só existem nas áreas com dicionário de temas; telas Lonora só com família configurada;
+  // telas do robô e de clientes só para o dono
+  let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
+  if (LONORA_PAGES.includes(page) && !fam) page = "congressos";
+  if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
+  if (page === "salvos" && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   const ls = useLS(area);
+  const lo = useLonora(area, fam?.id);
+  const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
   const go = useCallback((p: string, s?: string) => {
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
   }, [area]);
@@ -62,7 +90,17 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
   const withFiles = live.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
+  const openBuys = lo.buys.filter((b) => b.status === "aberta").length;
+  const { saved } = useMe();
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
+    ...(fam ? [
+      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: "Lonora" },
+      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: "Lonora" },
+      { p: "hospitais" as Page, l: "Hospitais", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: "Lonora" },
+      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: "Lonora" },
+      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: "Lonora" },
+      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: "Lonora" }] : []),
+    ] : []),
     { p: "congressos", l: "Congressos", i: Icon.list, n: live.length, group: "Painel" },
     { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
     { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Painel" },
@@ -74,11 +112,16 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência" },
       { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência" },
     ] : []),
-    { p: "radar", l: "Radar", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
-    { p: "buscas", l: "Buscas e logs", i: Icon.runs, group: "Robô" },
-    { p: "nomes", l: "Nomes a revisar", i: Icon.people, group: "Robô" },
-    { p: "fontes", l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
+    ...(fam ? [{ p: "motores" as Page, l: "Motores", i: Icon.runs, group: "Robô" }] : []),
+    ...(isOwner ? [
+      { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
+      { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
+      { p: "nomes" as Page, l: "Nomes a revisar", i: Icon.people, group: "Robô" },
+      { p: "fontes" as Page, l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
+      { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
+    ] : []),
   ];
+  const GROUPS = ["Lonora", "Inteligência", "Painel", "Robô", "Administração"];
 
   const last = ls.runs.find((r) => r.status !== "running");
 
@@ -87,7 +130,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       <div className="frame" data-sel={sel ? "1" : "0"}>
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
         <header className="m-bar">
-          <a href="#/" className="brand-mark" style={{ textDecoration: "none" }}>LS</a>
+          <a href="#/" className="lo-mark" style={{ textDecoration: "none" }} aria-label="Lonora"><Prism size={28} /></a>
           <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === page)?.l || (page === "ficha" ? "Ficha do congresso" : "")}</small></button>
           <button className="m-burger" aria-label="Abrir menu" onClick={() => setMenu(true)}><i /><i /></button>
         </header>
@@ -96,13 +139,14 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             <div className="m-sheet-in" onClick={(e) => e.stopPropagation()}>
               <div className="m-sheet-h"><span className="nav-label">Área</span><button className="m-close" aria-label="Fechar" onClick={() => setMenu(false)}>✕</button></div>
               <div className="m-areas">
-                {AREA_IDS.map((a) => (
+                {areaIds.map((a) => (
                   <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page === "ficha" ? "congressos" : page}`; }}>
                     <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
                   </button>
                 ))}
               </div>
-              {["Inteligência", "Painel", "Robô"].filter((g) => items.some((x) => x.group === g)).map((g) => (
+              {fams.length > 1 ? <label className="lo-fam"><span className="nav-label">Família de produto</span><select value={fam?.id} onChange={(e) => pickFam(e.target.value)}>{fams.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label> : null}
+              {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
                 <div key={g} className="m-group">
                   <span className="nav-label">{g}</span>
                   {items.filter((x) => x.group === g).map((x) => (
@@ -118,15 +162,17 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         ) : null}
         <aside className="side">
-          <a href="#/" className="brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><div className="brand-mark">LS</div><div className="brand-name">LONSEARCH</div></a>
+          <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Prism size={30} /><div className="lo-word">Lonora<sup>™</sup></div></a>
+          {me?.role === "cliente" && me.org ? <div className="lo-org">{me.org.name}<small>{me.user.email}</small></div> : null}
+          {fams.length > 1 ? <label className="lo-fam"><span className="nav-label">Família de produto</span><select value={fam?.id} onChange={(e) => pickFam(e.target.value)}>{fams.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label> : null}
           <div className="area-switch">
-            {AREA_IDS.map((a) => (
+            {areaIds.map((a) => (
               <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page}`; }} title={AREA_META[a].label}>
                 <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
               </button>
             ))}
           </div>
-          {["Inteligência", "Painel", "Robô"].filter((g) => items.some((x) => x.group === g)).map((g) => (
+          {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
             <div key={g} className="nav-group">
               <div className="nav-label">{g}</div>
               {items.filter((x) => x.group === g).map((x) => (
@@ -141,15 +187,23 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
               <span className={`dot ${ls.running ? "run" : ls.connected ? "on" : ""}`} />
               {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
             </span>
-            <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00", endocrinologia: "07:20", ortopedia: "07:40", hematologia: "08:00" } as const)[area]}</small>
-            <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora</small>
+            {isOwner ? <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00", endocrinologia: "07:20", ortopedia: "07:40", hematologia: "08:00" } as const)[area]}</small> : null}
+            <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora · <a href="/privacidade" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Privacidade</a></small>
           </div>
         </aside>
         <main className="main">
-          {sel && (page === "perfis" || page === "medicos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
+          {sel && (page === "perfis" || page === "medicos" || page === "hospitais") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
-          ) : page === "congressos" ? <CongressList ls={ls} nav={nav} />
+          ) : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />
+            : page === "hospitais" ? <LoHospitals ls={ls} lo={lo} nav={nav} />
+            : page === "compras" ? <LoPurchases ls={ls} lo={lo} nav={nav} />
+            : page === "ciencia" ? <LoScience ls={ls} lo={lo} nav={nav} />
+            : page === "oportunidades" ? <LoOpportunities ls={ls} lo={lo} nav={nav} />
+            : page === "motores" ? <LoMotors ls={ls} lo={lo} nav={nav} />
+            : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
+            : page === "clientes" ? <Clients />
+            : page === "congressos" ? <CongressList ls={ls} nav={nav} />
             : page === "programacoes" ? (sel ? <ProgramGrid ls={ls} nav={nav} id={sel} /> : <ProgramFolder ls={ls} nav={nav} />)
             : page === "palestras" ? <TalksBase ls={ls} nav={nav} />
             : page === "medicos" ? <Doctors ls={ls} nav={nav} />

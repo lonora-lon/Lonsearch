@@ -18,9 +18,8 @@ SUPA = "https://xaadhhcqkgwnbizclmqx.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYWRoaGNxa2d3bmJpemNsbXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyNzE1MDAsImV4cCI6MjA5Nzg0NzUwMH0."
         "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
 UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
-FAMILY = "aorta"
 DEADLINE = time.time() + 600
-BUDGET = {"sigtap": 10, "sih": 110, "cnes": 25, "pncp": 20, "ciencia": 10}  # minutos por motor (credencial OIDC vale 3 h)
+BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "pncp": 25, "ciencia": 12}  # minutos por motor (credencial OIDC vale 3 h)
 def budget(k):
     global DEADLINE
     DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
@@ -66,7 +65,7 @@ def read(table, select="*", params=None):
 class Motor:
     def __init__(self, motor):
         self.motor, self.ok, self.bad, self.notes = motor, 0, 0, {}
-        res = gw({"ops": [{"action": "insert", "table": "lo_motor_runs", "payload": {"motor": motor, "family": FAMILY}}]})["results"][0]
+        res = gw({"ops": [{"action": "insert", "table": "lo_motor_runs", "payload": {"motor": motor}}]})["results"][0]
         self.id = (res[0] if isinstance(res, list) else res or {}).get("id")
         self.q = []
     def reject(self, ref, reason, raw=None):
@@ -84,9 +83,114 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 # ---------------------------------------------------------------- M01 · Taxonomia (SIGTAP)
-AORTA_IN = re.compile(r"AORT|ANEURISMA|ENDOPROTESE|DISSECCAO|ILIAC")
-AORTA_OUT = re.compile(r"VALV|COARCTACAO|CANAL ARTERIAL|CORONAR|CEREBR|INTRACRAN|CAROTID|RENAL TRANSPLANT|DIALISE|BIOPROTESE|PERCUTANEA DE VALVA|PULMONAR")
-AORTA_STRONG = re.compile(r"AORT|ENDOPROTESE AORT|ANEURISMA.*(AORT|ILIAC)|DISSECCAO.*AORT")
+# Cada família de dispositivos = um dicionário (sem IA). "sigtap": grupos de código aceitos, termo que puxa o
+# procedimento, núcleo que confirma a família e exclusões. "opm": materiais (grupo 0702). "pncp": termos de busca;
+# "item"+"ctx": o item do edital precisa casar com os dois. "oa": buscas no OpenAlex; "oa_title": o título precisa casar.
+FAMILIES = {
+  "aorta": {"area": "vascular",
+    "groups": ("0406",), "pull": r"AORT|ANEURISMA|ENDOPROTESE|DISSECCAO|ILIAC",
+    "core": r"ANEURISM|DISSECCAO|ENDOPROTESE|TROCA DE AORTA|TROCA DE ARCO",
+    "out": r"BALAO|CRIANCA|ESTENOSE|MEMBRANA|INTERRUP|ANOMALIA|FISTULA|RAIZ|SUPRA.?AORT|NAO AORT|INTERVENTRIC|ANGIOPLASTIA|PONTE|VALV|CORONAR|CAROTID|CEREBR",
+    "opm": r"ENDOPROTESE AORT", "rule": lambda n: "endovascular" if "ENDOVASCULAR" in n else "cirurgia aberta",
+    "pncp": ["endoprótese aórtica", "endoprotese aorta", "endoprótese bifurcada", "endoprótese torácica", "endoprótese vascular", "stent graft", "aneurisma de aorta"],
+    "item": r"ENDOPROTESE|STENT GRAFT|STENT-GRAFT|ENDOGRAFT|EXTENSAO ILIACA|EXTENSOR ILIACO", "ctx": r"AORT|ANEURISM|BIFURC|TORACIC|ILIAC|EVAR|TEVAR",
+    "oa": ["endovascular aneurysm repair", "abdominal aortic aneurysm", "thoracic aortic aneurysm", "aortic dissection", "thoracic endovascular aortic repair", "aortic endograft", "endoleak"],
+    "oa_title": r"aort|aneurysm|endoleak|evar|tevar|endograft"},
+  "dap": {"area": "vascular",
+    "groups": ("0406",), "pull": r"ANGIOPLASTIA|PONTE|FEMOR|POPLIT|ILIAC|TROMBOENDARTERECTOMIA|TROMBOEMBOLECTOMIA|MEMBRO",
+    "core": r"ANGIOPLASTIA INTRALUMINAL (DE AORTA|DE VASOS (DAS EXTREMIDADES|DOS MEMBROS))|PONTE.*(FEMOR|POPLIT|DISTAL|TIBIAL)|AORTO.?FEMUR|AORTO.?ILIAC|FEMORO|TROMBOEMBOLECTOMIA|BIFURCACAO AORTO",
+    "out": r"CORONAR|CAROTID|CEREBR|INTRACRAN|RENAL|VENOS|SUPRA.?AORT|PESCOCO|VISCERA|MESENTER|CRIANCA|FISTULA|ARTERIOVENOS",
+    "opm": r"STENT (?!CORONAR).*(PERIFER|AUTO.?EXPANS|ILIAC|FEMOR)|BALAO .*PERIFER", "rule": lambda n: "endovascular" if "ANGIOPLASTIA" in n else "cirurgia aberta",
+    "pncp": ["stent periférico", "stent autoexpansível", "balão farmacológico periférico", "cateter balão periférico", "stent femoral"],
+    "item": r"STENT|BALAO|CATETER BALAO", "ctx": r"PERIFER|FEMOR|POPLIT|ILIAC|INFRAPOPL|AUTO.?EXPANS|FARMACOL",
+    "oa": ["peripheral artery disease", "critical limb ischemia", "femoropopliteal", "infrapopliteal angioplasty", "drug-coated balloon peripheral"],
+    "oa_title": r"peripheral|limb|femoro|poplit|claudication|lower extremit"},
+  "varizes": {"area": "vascular",
+    "groups": ("0406", "0309"), "pull": r"VARIZES|SAFENA|ESCLEROTERAP|VENOS|TERMOABLA",
+    "core": r"VARIZES|SAFENA|ESCLEROTERAP|TERMOABLA", "out": r"ESOFAG|GASTR|HEMORROID|VARICOCELE|CORONAR|PONTE",
+    "opm": r"(?!)", "rule": lambda n: "escleroterapia" if "ESCLEROTERAP" in n else "cirurgia de varizes",
+    "pncp": ["termoablação venosa", "radiofrequência varizes", "laser endovenoso", "espuma de polidocanol", "cateter de radiofrequência endovenosa"],
+    "item": r"RADIOFREQ|LASER|TERMOABLA|ENDOVENOS|POLIDOCANOL|ESCLEROS|CIANOACRILATO", "ctx": r"VARIZ|VENOS|SAFEN|ENDOVENOS|POLIDOCANOL",
+    "oa": ["varicose veins", "chronic venous insufficiency", "endovenous thermal ablation", "great saphenous vein"],
+    "oa_title": r"varicose|venous|saphen|endovenous"},
+  "coronaria": {"area": "cardiologia",
+    "groups": ("0406",), "pull": r"CORONAR|MIOCARD",
+    "core": r"ANGIOPLASTIA CORONAR|STENT|REVASCULARIZACAO MIOCARD|ATERECTOMIA CORONAR", "out": r"CRIANCA|CONGENIT|PERIFER|CAROTID",
+    "opm": r"STENT.*CORONAR|STENT FARMACOL|BALAO.*CORONAR", "rule": lambda n: "cirurgia" if "REVASCULARIZACAO" in n else "angioplastia",
+    "pncp": ["stent coronário", "stent farmacológico", "cateter balão coronário", "stent coronariano"],
+    "item": r"STENT|BALAO|CATETER", "ctx": r"CORONAR|FARMACOL|ANGIOPLAST",
+    "oa": ["percutaneous coronary intervention", "drug-eluting stent", "coronary artery bypass grafting", "acute myocardial infarction angioplasty"],
+    "oa_title": r"coronary|stent|\bpci\b|myocardial infarction|bypass graft"},
+  "valvas": {"area": "cardiologia",
+    "groups": ("0406",), "pull": r"VALV|VALVOPLASTIA|TRANSCATETER",
+    "core": r"VALV|TRANSCATETER", "out": r"CRIANCA|VENOS|URETR|URETER",
+    "opm": r"VALV|BIOPROTESE", "rule": lambda n: "transcateter" if ("TRANSCATETER" in n or "PERCUTANEA" in n) else "cirurgia valvar",
+    "pncp": ["prótese valvar", "válvula aórtica transcateter", "bioprótese valvar", "TAVI", "prótese valvar mitral"],
+    "item": r"VALV|BIOPROTESE|TAVI|TRANSCATETER", "ctx": r"AORT|MITRAL|TRICUSP|CARDIAC|TRANSCATETER|BIOPROTESE",
+    "oa": ["transcatheter aortic valve", "aortic stenosis", "mitral regurgitation", "heart valve surgery"],
+    "oa_title": r"valv|tavi|tavr|mitral|aortic stenosis"},
+  "ritmo": {"area": "cardiologia",
+    "groups": ("0406",), "pull": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO|GERADOR",
+    "core": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO", "out": r"VARIZ|PROSTAT",
+    "opm": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETRODO|GERADOR", "rule": lambda n: "ablação/eletrofisiologia" if ("ABLACAO" in n or "ELETROFISIOL" in n) else "dispositivo implantável",
+    "pncp": ["marcapasso", "cardiodesfibrilador implantável", "gerador de pulso cardíaco", "cateter de ablação", "ressincronizador cardíaco"],
+    "item": r"MARCAPASSO|MARCA-PASSO|DESFIBRILADOR|RESSINCRONIZ|GERADOR DE PULSO|ABLACAO|ELETRODO", "ctx": r"CARDI|MARCAPASSO|MARCA-PASSO|DESFIBRIL|ABLACAO|ATRIAL",
+    "oa": ["pacemaker implantation", "implantable cardioverter defibrillator", "catheter ablation atrial fibrillation", "cardiac resynchronization therapy"],
+    "oa_title": r"pacemaker|defibrillator|ablation|arrhythm|atrial fibrillation|resynchroni"},
+  "litiase": {"area": "urologia",
+    "groups": ("0409", "0309"), "pull": r"LITOTRIP|LITOTOMIA|URETEROSCOP|NEFROLIT|CALCULO|DUPLO J|URETEROLIT",
+    "core": r"LITOTRIP|LITOTOMIA|URETEROSCOP|NEFROLIT|CALCULO|URETEROLIT", "out": r"BILIAR|VESICULA|COLEDOC|SALIVAR",
+    "opm": r"DUPLO J|CATETER URETERAL|CESTA|FIBRA", "rule": lambda n: "endourologia" if ("URETEROSCOP" in n or "PERCUTAN" in n or "LITOTRIP" in n) else "cirurgia aberta",
+    "pncp": ["fibra laser holmium", "ureteroscópio", "cateter duplo J", "cesta extratora de cálculo", "litotripsor"],
+    "item": r"HOLMIUM|URETEROSC|DUPLO J|DUPLO-J|CESTA|NEFROSCOP|LITOTRIP|URETERAL", "ctx": r"URETER|RENAL|CALCUL|LITO|NEFRO|HOLMIUM",
+    "oa": ["kidney stones", "ureteroscopy", "percutaneous nephrolithotomy", "urolithiasis"],
+    "oa_title": r"stone|lithotrip|ureteroscop|nephrolithotomy|urolithiasis|calculi"},
+  "prostata": {"area": "urologia",
+    "groups": ("0409",), "pull": r"PROSTAT", "core": r"PROSTAT", "out": r"BIOPSIA",
+    "opm": r"(?!)", "rule": lambda n: "ressecção/enucleação" if ("RESSECCAO" in n or "ENUCLEA" in n) else "prostatectomia",
+    "pncp": ["ressectoscópio", "alça de ressecção bipolar", "laser para próstata", "enucleação prostática"],
+    "item": r"RESSECTOSC|ALCA DE RESSEC|PROSTAT|ENUCLEA|BIPOLAR", "ctx": r"PROSTAT|RESSECTOSC|UROLOG|BIPOLAR",
+    "oa": ["benign prostatic hyperplasia surgery", "transurethral resection of the prostate", "radical prostatectomy", "holmium laser enucleation"],
+    "oa_title": r"prostat"},
+  "quadril": {"area": "ortopedia",
+    "groups": ("0408",), "pull": r"QUADRIL|ACETABUL|COXOFEMORAL", "core": r"ARTROPLASTIA.*QUADRIL|ARTROPLASTIA.*COXOFEMORAL|REVISAO.*QUADRIL", "out": r"CRIANCA|PARCIAL DO OMBRO",
+    "opm": r"QUADRIL|ACETABUL|COMPONENTE FEMORAL|HASTE FEMORAL|CABECA FEMORAL", "rule": lambda n: "revisão" if "REVISAO" in n else "artroplastia primária",
+    "pncp": ["prótese total de quadril", "componente acetabular", "haste femoral cimentada", "cabeça femoral cerâmica"],
+    "item": r"QUADRIL|ACETABUL|HASTE FEMORAL|CABECA FEMORAL", "ctx": r"PROTESE|ARTROPLAST|COMPONENTE|CIMENT",
+    "oa": ["total hip arthroplasty", "hip replacement", "revision hip arthroplasty"],
+    "oa_title": r"\bhip\b"},
+  "joelho": {"area": "ortopedia",
+    "groups": ("0408",), "pull": r"JOELHO", "core": r"ARTROPLASTIA.*JOELHO|REVISAO.*JOELHO", "out": r"CRIANCA",
+    "opm": r"JOELHO|COMPONENTE TIBIAL|COMPONENTE PATELAR", "rule": lambda n: "revisão" if "REVISAO" in n else "artroplastia primária",
+    "pncp": ["prótese total de joelho", "componente tibial", "componente femoral joelho"],
+    "item": r"JOELHO|TIBIAL|PATELAR", "ctx": r"PROTESE|ARTROPLAST|COMPONENTE",
+    "oa": ["total knee arthroplasty", "knee replacement", "unicompartmental knee"],
+    "oa_title": r"\bknee"},
+  "coluna": {"area": "ortopedia",
+    "groups": ("0408",), "pull": r"COLUNA|VERTEBR|ARTRODESE|DISCECTOMIA|LAMINECTOMIA|ESPONDIL", "core": r"ARTRODESE|DISCECTOMIA|LAMINECTOMIA|ARTROPLASTIA.*(CERVICAL|LOMBAR)|CORPECTOMIA|VERTEBROPLASTIA|CIFOPLASTIA", "out": r"CRIANCA|PUNHO|TORNOZELO|JOELHO|QUADRIL",
+    "opm": r"PEDICULAR|INTERSOMAT|CAGE|PLACA CERVICAL|COLUNA", "rule": lambda n: "artrodese" if "ARTRODESE" in n else "descompressão/outros",
+    "pncp": ["parafuso pedicular", "cage intersomático", "sistema de artrodese de coluna", "placa cervical anterior"],
+    "item": r"PEDICULAR|INTERSOMAT|CAGE|ARTRODESE|PLACA CERVICAL|VERTEBR", "ctx": r"COLUNA|VERTEBR|LOMBAR|CERVICAL|PEDICULAR|INTERSOMAT",
+    "oa": ["spinal fusion", "lumbar spine surgery", "anterior cervical discectomy", "minimally invasive spine surgery"],
+    "oa_title": r"spin|lumbar|cervical|vertebr|disc"},
+}
+for _f in FAMILIES.values():
+    for _k in ("pull", "core", "out", "opm", "item", "ctx"): _f[_k + "_re"] = re.compile(_f[_k])
+    _f["oa_title_re"] = re.compile(_f["oa_title"], re.I)
+
+def classify_proc(code, n):
+    """Devolve (família, incluir, regra) ou None. Um código pertence a uma família só (a primeira que o confirma)."""
+    hits = []
+    for fid, f in FAMILIES.items():
+        if not f["pull_re"].search(n): continue
+        if code.startswith("0702"):
+            if f["opm_re"].search(n): return (fid, True, "material (OPM)")
+            continue
+        if not code.startswith(f["groups"]): continue
+        if f["core_re"].search(n) and not f["out_re"].search(n): return (fid, True, f["rule"](n))
+        hits.append(fid)
+    if hits: return (hits[0], False, "fora da família (parecido, mas não confirma)")
+    return None
 
 def ftp_list(host, path):
     f = ftplib.FTP(host, timeout=120); f.login(); f.cwd(path)
@@ -117,25 +221,23 @@ def m01_sigtap():
         for line in lay[1:]:
             p = line.split(",")
             if len(p) >= 4: cols[p[0].strip()] = (int(p[2]) - 1, int(p[3]))
+        revised = {r["code"] for r in read("lo_procedures", "code,rule") if str(r.get("rule") or "").startswith("revisado")}
         rows = []
         for line in z.read("tb_procedimento.txt").decode("latin-1").splitlines():
             code = line[cols["CO_PROCEDIMENTO"][0]:cols["CO_PROCEDIMENTO"][1]].strip()
             nm = line[cols["NO_PROCEDIMENTO"][0]:cols["NO_PROCEDIMENTO"][1]].strip()
             n = norm(nm)
-            if not code or not AORTA_IN.search(n): continue
-            # grupo 04 = procedimentos cirúrgicos; grupo 07 = órteses, próteses e materiais (endoprótese)
-            if not (code.startswith("0406") or code.startswith("0702")):
-                m.reject(code, "fora dos grupos cirurgia do aparelho circulatório (0406) e OPM circulatório (0702)", {"name": nm}); continue
-            if AORTA_OUT.search(n):
-                m.reject(code, "termo de exclusão (valva, coronária, carótida, cerebral…)", {"name": nm}); continue
-            if not AORTA_STRONG.search(n):
-                m.reject(code, "sem menção a aorta/ilíaca — revisar manualmente", {"name": nm}); continue
-            rows.append({"code": code, "name": nm.title(), "family": FAMILY, "include": True,
-                         "rule": "OPM (material)" if code.startswith("07") else "procedimento cirúrgico", "competence": comp,
+            if not code: continue
+            c = classify_proc(code, n)
+            if c is None: continue
+            if code in revised: continue  # revisão humana manda: o robô não sobrescreve
+            rows.append({"code": code, "name": nm.title(), "family": c[0], "include": c[1], "rule": c[2], "competence": comp,
                          "updated_at": datetime.now(timezone.utc).isoformat()})
-        if not rows: raise RuntimeError("nenhum procedimento de aorta encontrado — layout da SIGTAP mudou?")
+        if not any(r["include"] for r in rows) and not revised: raise RuntimeError("nenhum procedimento encontrado — layout da SIGTAP mudou?")
         upsert("lo_procedures", rows, "code")
-        m.ok = len(rows); m.notes = {"tabela": name, "competencia": comp, "procedimentos": sum(1 for r in rows if r["code"].startswith("04")), "materiais": sum(1 for r in rows if r["code"].startswith("07"))}
+        inc = [r for r in rows if r["include"]]
+        m.ok = len(inc); m.bad += len(rows) - len(inc)
+        m.notes = {"tabela": name, "competencia": comp, "por_familia": {f: sum(1 for r in inc if r["family"] == f) for f in FAMILIES}, "materiais": sum(1 for r in inc if r["code"].startswith("07")), "fora_da_familia": len(rows) - len(inc)}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
@@ -176,14 +278,18 @@ def _process_rd(args):
 def m02_sih():
     m = Motor("M02 Produção SUS · SIH")
     try:
-        codes = {r["code"] for r in read("lo_procedures", "code,include", {"family": f"eq.{FAMILY}", "include": "eq.true"}) if r["code"].startswith("04")}
-        if not codes: raise RuntimeError("sem procedimentos de aorta na taxonomia (rode o M01 antes)")
+        codes = {r["code"] for r in read("lo_procedures", "code,include", {"include": "eq.true"}) if r["code"].startswith("04")}
+        if not codes: raise RuntimeError("sem procedimentos na taxonomia (rode o M01 antes)")
+        import hashlib
+        chash = hashlib.sha1(",".join(sorted(codes)).encode()).hexdigest()[:12]
         names = [n for n in ftp_list("ftp.datasus.gov.br", "/dissemin/publicos/SIHSUS/200801_/Dados") if re.match(r"RD[A-Z]{2}\d{4}\.dbc$", n, re.I)]
         months = sorted({n[4:8] for n in names}, reverse=True)
         window = months[: int(os.environ.get("SIH_MESES", "24"))]
         done_runs = read("lo_motor_runs", "notes", {"motor": "eq.M02 Produção SUS · SIH", "status": "eq.ok", "order": "id.desc", "limit": "5"})
         done = set()
-        for r in done_runs: done |= set((r.get("notes") or {}).get("arquivos", []))
+        for r in done_runs:
+            n_ = r.get("notes") or {}
+            if n_.get("codigos") == chash: done |= set(n_.get("arquivos", []))  # taxonomia mudou → relê tudo
         recent = set(window[:3])  # os 3 meses mais recentes são reprocessados sempre (o DATASUS republica)
         todo = sorted([n for n in names if n[4:8] in window and (n[4:8] in recent or n.upper() not in done)], key=lambda n: n[4:8], reverse=True)
         print(f"  SIH: {len(todo)} arquivos a ler ({len(window)} meses)")
@@ -199,9 +305,11 @@ def m02_sih():
                     rows.append({"cnes": cnes, "comp": comp, "proc": proc, "uf": uf, "munic": mun, "qty": qty, "value": round(val, 2), "updated_at": datetime.now(timezone.utc).isoformat()})
                 processed.append(name.upper())
                 if len(rows) >= 2000: upsert("lo_sus_production", rows, "cnes,comp,proc"); m.ok += len(rows); rows = []
-                if time.time() > DEADLINE: print("  prazo do motor atingido; continua na próxima execução"); break
+                if time.time() > DEADLINE:
+                    print("  prazo do motor atingido; continua na próxima execução")
+                    ex.shutdown(wait=False, cancel_futures=True); break
         if rows: upsert("lo_sus_production", rows, "cnes,comp,proc"); m.ok += len(rows)
-        m.notes = {"arquivos": sorted(set(processed) | done), "lidos_agora": len(processed), "meses": window, "competencia": "mês de processamento (AIH aprovada)"}
+        m.notes = {"arquivos": sorted(set(processed) | done), "codigos": chash, "lidos_agora": len(processed), "faltam": max(0, len(todo) - len(processed)), "meses": window, "competencia": "mês de processamento (AIH aprovada)"}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
@@ -253,105 +361,112 @@ def m03_cnes():
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
 # ---------------------------------------------------------------- M05 · Compras públicas (PNCP)
-PNCP_TERMS = ["endoprótese aórtica", "endoprotese aorta", "endoprótese bifurcada", "endoprótese torácica", "endoprótese vascular", "stent graft", "aneurisma de aorta", "endoprótese ilíaca"]
-ITEM_AORTA = re.compile(r"ENDOPROTESE|STENT GRAFT|STENT-GRAFT|ENDOGRAFT|EXTENSAO ILIACA|EXTENSOR ILIACO")
-ITEM_CTX = re.compile(r"AORT|ANEURISM|BIFURC|TORACIC|ILIAC|EVAR|TEVAR")
+def _pncp_family(m, fid, f, since):
+    seen = {}
+    for term in f["pncp"]:
+        for page in range(1, 6):
+            if time.time() > DEADLINE: return seen
+            r = requests.get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, headers=UA, timeout=60)
+            if r.status_code != 200: m.reject(f"{fid}:{term}", f"busca PNCP respondeu {r.status_code}"); break
+            items = r.json().get("items") or []
+            for it in items:
+                cid = it.get("numero_controle_pncp") or it.get("id")
+                if cid and cid not in seen: seen[cid] = it
+            if len(items) < 100: break
+            if all((it.get("data_publicacao_pncp") or "") < since.isoformat()[:10] for it in items): break
+            time.sleep(0.3)
+    return seen
 
 def m05_pncp():
     m = Motor("M05 Compras públicas · PNCP")
     try:
         since = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))
-        seen, rows = {}, []
-        for term in PNCP_TERMS:
-            for page in range(1, 6):
-                r = requests.get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, headers=UA, timeout=60)
-                if r.status_code != 200: m.reject(term, f"busca PNCP respondeu {r.status_code}"); break
-                items = r.json().get("items") or []
-                for it in items:
-                    cid = it.get("numero_controle_pncp") or it.get("id")
-                    if cid and cid not in seen: seen[cid] = it
-                if len(items) < 100: break
-                old = [it for it in items if (it.get("data_publicacao_pncp") or "") < since.isoformat()[:10]]
-                if len(old) == len(items): break
-                time.sleep(0.3)
-        print(f"  PNCP: {len(seen)} editais candidatos")
-        for cid, it in seen.items():
-            if time.time() > DEADLINE: break
-            pub = (it.get("data_publicacao_pncp") or "")[:19]
-            if pub and pub[:10] < since.isoformat()[:10]: continue
-            cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
-            if not (cnpj and ano and seq):
-                mm = re.match(r"(\d{14})-\d-(\d+)/(\d{4})", str(cid))
-                if mm: cnpj, seq, ano = mm.group(1), int(mm.group(2)), mm.group(3)
-            items = []
-            try:
-                ri = requests.get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500}, headers=UA, timeout=60)
-                if ri.status_code == 200: items = ri.json() if isinstance(ri.json(), list) else ri.json().get("data", [])
-            except Exception: pass
-            title = it.get("description") or it.get("title") or ""
-            sel = []
-            for x in items:
-                d = norm(x.get("descricao"))
-                if ITEM_AORTA.search(d) and ITEM_CTX.search(d):
-                    # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
-                    sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
-            if not sel and not (ITEM_AORTA.search(norm(title)) and ITEM_CTX.search(norm(title))):
-                m.reject(cid, "edital sem item de endoprótese de aorta (termo amplo)", {"titulo": title[:200]}); continue
-            status_raw = norm(it.get("situacao_nome") or "")
-            closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
-            aberto = "RECEBENDO" in status_raw or "DIVULGADA" in status_raw
-            rows.append({"id": str(cid), "family": FAMILY, "orgao_cnpj": re.sub(r"\D", "", str(cnpj or "")) or None, "orgao_name": it.get("orgao_nome"),
-                         "unit_name": it.get("unidade_nome"), "uf": it.get("uf"), "city": it.get("municipio_nome"), "title": title[:1000],
-                         "modality": it.get("modalidade_licitacao_nome"), "status": "aberta" if aberto else (it.get("situacao_nome") or "encerrada"),
-                         "value_est": it.get("valor_global") or (sum(float(s.get("valor_total_est") or 0) for s in sel) or None),
-                         "published_at": pub or None, "opens_at": it.get("data_inicio_vigencia"), "closes_at": closes,
-                         "url": f"https://pncp.gov.br/app/editais/{re.sub(r'[^0-9]', '', str(cnpj))}/{ano}/{seq}" if cnpj else None,
-                         "terms": [t for t in PNCP_TERMS if norm(t) in norm(title + ' ' + ' '.join(s['descricao'] for s in sel))][:5],
-                         "items": sel, "updated_at": datetime.now(timezone.utc).isoformat()})
-            time.sleep(0.25)
-        if rows: upsert("lo_purchases", rows, "id")
-        m.ok = len(rows); m.notes = {"candidatos": len(seen), "termos": PNCP_TERMS}
+        rows, cands, itemcache = [], 0, {}
+        for fid, f in FAMILIES.items():
+            seen = _pncp_family(m, fid, f, since); cands += len(seen)
+            print(f"  PNCP {fid}: {len(seen)} editais candidatos")
+            for cid, it in seen.items():
+                if time.time() > DEADLINE: break
+                pub = (it.get("data_publicacao_pncp") or "")[:19]
+                if pub and pub[:10] < since.isoformat()[:10]: continue
+                cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
+                if not (cnpj and ano and seq):
+                    mm = re.match(r"(\d{14})-\d-(\d+)/(\d{4})", str(cid))
+                    if mm: cnpj, seq, ano = mm.group(1), int(mm.group(2)), mm.group(3)
+                key = f"{cnpj}/{ano}/{seq}"
+                if key not in itemcache:
+                    itemcache[key] = []
+                    try:
+                        ri = requests.get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500}, headers=UA, timeout=60)
+                        if ri.status_code == 200: j = ri.json(); itemcache[key] = j if isinstance(j, list) else j.get("data", [])
+                    except Exception: pass
+                    time.sleep(0.25)
+                title = it.get("description") or it.get("title") or ""
+                sel = []
+                for x in itemcache[key]:
+                    d = norm(x.get("descricao"))
+                    if f["item_re"].search(d) and f["ctx_re"].search(d):
+                        # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
+                        sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
+                nt = norm(title)
+                if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt)):
+                    m.reject(f"{fid}:{cid}", f"edital sem item da família {fid} (termo amplo)", {"titulo": title[:200]}); continue
+                status_raw = norm(it.get("situacao_nome") or "")
+                closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
+                aberto = "RECEBENDO" in status_raw or "DIVULGADA" in status_raw
+                rows.append({"id": f"{fid}:{cid}", "family": fid, "orgao_cnpj": re.sub(r"\D", "", str(cnpj or "")) or None, "orgao_name": it.get("orgao_nome"),
+                             "unit_name": it.get("unidade_nome"), "uf": it.get("uf"), "city": it.get("municipio_nome"), "title": title[:1000],
+                             "modality": it.get("modalidade_licitacao_nome"), "status": "aberta" if aberto else (it.get("situacao_nome") or "encerrada"),
+                             "value_est": it.get("valor_global") or (sum(float(s.get("valor_total_est") or 0) for s in sel) or None),
+                             "published_at": pub or None, "opens_at": it.get("data_inicio_vigencia"), "closes_at": closes,
+                             "url": f"https://pncp.gov.br/app/editais/{re.sub(r'[^0-9]', '', str(cnpj))}/{ano}/{seq}" if cnpj else None,
+                             "terms": [t for t in f["pncp"] if norm(t) in norm(title + ' ' + ' '.join(s['descricao'] for s in sel))][:5],
+                             "items": sel, "updated_at": datetime.now(timezone.utc).isoformat()})
+            if rows: upsert("lo_purchases", rows, "id"); m.ok += len(rows); rows = []
+        m.notes = {"candidatos": cands, "familias": list(FAMILIES)}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
 # ---------------------------------------------------------------- M09 · Ciência (OpenAlex)
-OA_QUERIES = ["endovascular aneurysm repair", "abdominal aortic aneurysm", "thoracic aortic aneurysm", "aortic dissection", "thoracic endovascular aortic repair", "aortic endograft", "endoleak"]
-
 def m09_ciencia():
     m = Motor("M09 Ciência · OpenAlex")
     try:
-        rows = {}
-        for q in OA_QUERIES:
-            cursor = "*"
-            while cursor and time.time() < DEADLINE:
-                r = requests.get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
-                                 "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"}, headers=UA, timeout=60)
-                if r.status_code != 200: m.reject(q, f"OpenAlex respondeu {r.status_code}"); break
-                j = r.json()
-                for w in j.get("results", []):
-                    wid = w["id"].rsplit("/", 1)[-1]
-                    title = w.get("display_name") or ""
-                    if not re.search(r"aort|aneurysm|endoleak|evar|tevar|endograft", title, re.I):
-                        m.reject(wid, "título sem aorta/aneurisma (busca ampla)", {"titulo": title[:200]}); continue
-                    insts, authors = {}, []
-                    for a in w.get("authorships") or []:
-                        names = []
-                        for ins in a.get("institutions") or []:
-                            names.append(ins.get("display_name"))
-                            if ins.get("country_code") == "BR": insts[ins.get("id")] = {"name": ins.get("display_name"), "ror": ins.get("ror"), "country": "BR"}
-                        authors.append({"name": (a.get("author") or {}).get("display_name"), "orcid": (a.get("author") or {}).get("orcid"), "br": "BR" in (a.get("countries") or []), "inst": [n for n in names if n][:2]})
-                    loc = w.get("primary_location") or {}
-                    rows[wid] = {"id": wid, "family": FAMILY, "doi": (w.get("doi") or "").replace("https://doi.org/", "") or None,
-                                 "pmid": str((w.get("ids") or {}).get("pmid") or "").rsplit("/", 1)[-1] or None, "title": title[:1000],
-                                 "year": w.get("publication_year"), "venue": ((loc.get("source") or {}).get("display_name")), "type": w.get("type"),
-                                 "cited_by": w.get("cited_by_count"), "institutions": list(insts.values())[:20], "authors": authors[:40],
-                                 "url": w.get("doi") or w.get("id"), "updated_at": datetime.now(timezone.utc).isoformat()}
-                cursor = (j.get("meta") or {}).get("next_cursor")
-                if not j.get("results"): break
-                time.sleep(0.2)
-        upsert("lo_works", list(rows.values()), "id", chunk=200)
-        m.ok = len(rows); m.notes = {"buscas": OA_QUERIES, "desde": 2021}
+        per = {}
+        for fid, f in FAMILIES.items():
+            rows = {}
+            for q in f["oa"]:
+                cursor = "*"
+                while cursor and time.time() < DEADLINE:
+                    r = requests.get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
+                                     "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"}, headers=UA, timeout=60)
+                    if r.status_code != 200: m.reject(f"{fid}:{q}", f"OpenAlex respondeu {r.status_code}"); break
+                    j = r.json()
+                    for w in j.get("results", []):
+                        wid = w["id"].rsplit("/", 1)[-1]
+                        title = w.get("display_name") or ""
+                        if not f["oa_title_re"].search(title):
+                            m.bad += 1; continue  # busca ampla: título não é da família
+                        insts, authors = {}, []
+                        for a in w.get("authorships") or []:
+                            names = []
+                            for ins in a.get("institutions") or []:
+                                names.append(ins.get("display_name"))
+                                if ins.get("country_code") == "BR": insts[ins.get("id")] = {"name": ins.get("display_name"), "ror": ins.get("ror"), "country": "BR"}
+                            authors.append({"name": (a.get("author") or {}).get("display_name"), "orcid": (a.get("author") or {}).get("orcid"), "br": "BR" in (a.get("countries") or []), "inst": [n for n in names if n][:2]})
+                        loc = w.get("primary_location") or {}
+                        rows[wid] = {"id": f"{fid}:{wid}", "family": fid, "doi": (w.get("doi") or "").replace("https://doi.org/", "") or None,
+                                     "pmid": str((w.get("ids") or {}).get("pmid") or "").rsplit("/", 1)[-1] or None, "title": title[:1000],
+                                     "year": w.get("publication_year"), "venue": ((loc.get("source") or {}).get("display_name")), "type": w.get("type"),
+                                     "cited_by": w.get("cited_by_count"), "institutions": list(insts.values())[:20], "authors": authors[:40],
+                                     "url": w.get("doi") or w.get("id"), "updated_at": datetime.now(timezone.utc).isoformat()}
+                    cursor = (j.get("meta") or {}).get("next_cursor")
+                    if not j.get("results"): break
+                    time.sleep(0.15)
+            upsert("lo_works", list(rows.values()), "id", chunk=200)
+            per[fid] = len(rows); m.ok += len(rows)
+            print(f"  OpenAlex {fid}: {len(rows)}")
+        m.notes = {"por_familia": per, "desde": 2021}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
