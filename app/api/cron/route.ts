@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { crawl } from "@/lib/crawler/run";
 import { gwPublic } from "@/lib/gateway";
 import { isArea } from "@/lib/crawler/areas";
@@ -7,18 +7,18 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
-// A busca automática pede um "ticket" ao gateway: ele só libera 1 busca automática a cada 12h.
-export async function GET(req: Request) {
-  const a = new URL(req.url).searchParams.get("area");
-  const area = isArea(a) ? a : "vascular";
-  const mode = new URL(req.url).searchParams.get("modo") === "programas" ? "programas" : "completa";
-  const t = await gwPublic({ action: "cron_ticket", area, mode });
-  if (t.skip) return NextResponse.json({ skip: true, reason: "busca automática já rodou nas últimas 12h" });
-  if (!t.token) return NextResponse.json({ error: "sem ticket" }, { status: 503 });
-  try {
-    const r = await crawl("cron", { auth: t.token, area, mode });
-    return NextResponse.json(r);
-  } catch (e: any) {
-    return NextResponse.json({ error: String(e?.message || e) }, { status: 500 });
-  }
+// Busca automática: quem dispara é o próprio Supabase (pg_cron → ls_fire_cron), com um token de 15 min
+// assinado com o segredo do gateway. Sem token válido, nada roda. Não existe mais porta pública de ticket.
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => ({}));
+  const token = typeof body?.token === "string" ? body.token : "";
+  if (!isArea(body?.area)) return NextResponse.json({ error: "área inválida" }, { status: 400 });
+  const area = body.area;
+  const mode = body?.mode === "programas" ? "programas" : "completa";
+  const v = token ? await gwPublic({ action: "verify", token }) : { ok: false };
+  if (!v.ok || v.role !== "robo") return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  after(async () => {
+    try { await crawl("cron", { auth: token, area, mode }); } catch (e) { console.error("cron", e); }
+  });
+  return NextResponse.json({ ok: true, area, mode });
 }

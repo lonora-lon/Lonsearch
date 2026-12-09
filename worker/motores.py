@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Motores de dados da Lonora (sem IA): SIGTAP, SIH/SUS, CNES, PNCP e OpenAlex.
+
+Roda no GitHub Actions (rede livre para FTP do DATASUS e APIs do governo). Grava só pelo gateway,
+com a credencial temporária do OIDC (LS_TOKEN) ou LS_SECRET local. Cada motor registra a execução em
+lo_motor_runs (aceitos, barrados) e o que não passa no portão vai para lo_quarantine com o motivo.
+
+Uso:  python worker/motores.py [sigtap sih cnes pncp ciencia]   (sem argumento = todos)
+Regras de produto: compras públicas SEM fornecedor vencedor; nada sobre pacientes; nenhuma nota de médico.
+"""
+import io, json, os, re, sys, time, unicodedata, zipfile, tempfile, ftplib, traceback
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+import requests
+
+GATEWAY = os.environ.get("GATEWAY", "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway")
+SUPA = "https://xaadhhcqkgwnbizclmqx.supabase.co"
+ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhhYWRoaGNxa2d3bmJpemNsbXF4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyNzE1MDAsImV4cCI6MjA5Nzg0NzUwMH0."
+        "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
+UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
+FAMILY = "aorta"
+DEADLINE = time.time() + 600
+BUDGET = {"sigtap": 10, "sih": 110, "cnes": 25, "pncp": 20, "ciencia": 10}  # minutos por motor (credencial OIDC vale 3 h)
+def budget(k):
+    global DEADLINE
+    DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
+
+def auth():
+    s = os.environ.get("LS_SECRET")
+    return {"secret": s} if s else {"token": os.environ["LS_TOKEN"]}
+
+def gw(body, tries=4):
+    last = None
+    for i in range(tries):
+        try:
+            r = requests.post(GATEWAY, json={**auth(), **body}, timeout=120)
+            if r.status_code == 401: raise SystemExit("gateway: não autorizado")
+            r.raise_for_status()
+            return r.json()
+        except SystemExit: raise
+        except Exception as e:
+            last = e; time.sleep(2 * (i + 1))
+    raise last
+
+def upsert(table, rows, on, chunk=400):
+    errs = 0
+    for i in range(0, len(rows), chunk):
+        res = gw({"ops": [{"action": "upsert", "table": table, "payload": rows[i:i + chunk], "onConflict": on}]})["results"]
+        if res and isinstance(res[0], dict) and res[0].get("error"):
+            errs += 1; print(f"  ! {table}: {res[0]['error']}")
+    return errs
+
+_key = None
+def read(table, select="*", params=None):
+    global _key
+    if _key is None: _key = gw({"action": "read_key"}).get("key")
+    out, off = [], 0
+    while True:
+        h = {"apikey": ANON, "authorization": f"Bearer {ANON}", "x-ls-read": _key or "", "Range": f"{off}-{off + 999}"}
+        r = requests.get(f"{SUPA}/rest/v1/{table}", params={"select": select, **(params or {})}, headers=h, timeout=60)
+        r.raise_for_status()
+        part = r.json(); out += part
+        if len(part) < 1000: return out
+        off += 1000
+
+class Motor:
+    def __init__(self, motor):
+        self.motor, self.ok, self.bad, self.notes = motor, 0, 0, {}
+        res = gw({"ops": [{"action": "insert", "table": "lo_motor_runs", "payload": {"motor": motor, "family": FAMILY}}]})["results"][0]
+        self.id = (res[0] if isinstance(res, list) else res or {}).get("id")
+        self.q = []
+    def reject(self, ref, reason, raw=None):
+        self.bad += 1
+        if len(self.q) < 500: self.q.append({"motor": self.motor, "ref": str(ref)[:300], "reason": reason[:300], "raw": raw})
+    def finish(self, status="ok"):
+        if self.q:
+            for i in range(0, len(self.q), 200):
+                gw({"ops": [{"action": "insert", "table": "lo_quarantine", "payload": self.q[i:i + 200]}]})
+        gw({"ops": [{"action": "update", "table": "lo_motor_runs", "payload": {"id": self.id, "status": status, "finished_at": datetime.now(timezone.utc).isoformat(), "accepted": self.ok, "rejected": self.bad, "notes": self.notes}}]})
+        print(f"[{self.motor}] {status}: {self.ok} aceitos, {self.bad} barrados")
+
+def norm(s):
+    s = unicodedata.normalize("NFD", str(s or "")).encode("ascii", "ignore").decode().upper()
+    return re.sub(r"\s+", " ", s).strip()
+
+# ---------------------------------------------------------------- M01 · Taxonomia (SIGTAP)
+AORTA_IN = re.compile(r"AORT|ANEURISMA|ENDOPROTESE|DISSECCAO|ILIAC")
+AORTA_OUT = re.compile(r"VALV|COARCTACAO|CANAL ARTERIAL|CORONAR|CEREBR|INTRACRAN|CAROTID|RENAL TRANSPLANT|DIALISE|BIOPROTESE|PERCUTANEA DE VALVA|PULMONAR")
+AORTA_STRONG = re.compile(r"AORT|ENDOPROTESE AORT|ANEURISMA.*(AORT|ILIAC)|DISSECCAO.*AORT")
+
+def ftp_list(host, path):
+    f = ftplib.FTP(host, timeout=120); f.login(); f.cwd(path)
+    names = f.nlst(); f.quit(); return names
+
+def ftp_get(host, path, name, dest):
+    for i in range(4):
+        try:
+            f = ftplib.FTP(host, timeout=300); f.login(); f.cwd(path)
+            with open(dest, "wb") as fh: f.retrbinary(f"RETR {name}", fh.write)
+            f.quit(); return True
+        except Exception as e:
+            print(f"  ftp {name}: {e}"); time.sleep(5 * (i + 1))
+    return False
+
+def m01_sigtap():
+    m = Motor("M01 Taxonomia · SIGTAP")
+    try:
+        host, path = "ftp2.datasus.gov.br", "/pub/sistemas/tup/downloads"
+        zips = sorted(n for n in ftp_list(host, path) if re.match(r"TabelaUnificada_\d{6}_v\d+\.zip$", n))
+        if not zips: raise RuntimeError("nenhuma tabela SIGTAP no FTP")
+        name = zips[-1]; comp = re.search(r"_(\d{6})_", name).group(1)
+        tmp = os.path.join(tempfile.gettempdir(), name)
+        if not ftp_get(host, path, name, tmp): raise RuntimeError("download da SIGTAP falhou")
+        z = zipfile.ZipFile(tmp)
+        lay = z.read("tb_procedimento_layout.txt").decode("latin-1").splitlines()
+        cols = {}
+        for line in lay[1:]:
+            p = line.split(",")
+            if len(p) >= 4: cols[p[0].strip()] = (int(p[2]) - 1, int(p[3]))
+        rows = []
+        for line in z.read("tb_procedimento.txt").decode("latin-1").splitlines():
+            code = line[cols["CO_PROCEDIMENTO"][0]:cols["CO_PROCEDIMENTO"][1]].strip()
+            nm = line[cols["NO_PROCEDIMENTO"][0]:cols["NO_PROCEDIMENTO"][1]].strip()
+            n = norm(nm)
+            if not code or not AORTA_IN.search(n): continue
+            # grupo 04 = procedimentos cirúrgicos; grupo 07 = órteses, próteses e materiais (endoprótese)
+            if not (code.startswith("0406") or code.startswith("0702")):
+                m.reject(code, "fora dos grupos cirurgia do aparelho circulatório (0406) e OPM circulatório (0702)", {"name": nm}); continue
+            if AORTA_OUT.search(n):
+                m.reject(code, "termo de exclusão (valva, coronária, carótida, cerebral…)", {"name": nm}); continue
+            if not AORTA_STRONG.search(n):
+                m.reject(code, "sem menção a aorta/ilíaca — revisar manualmente", {"name": nm}); continue
+            rows.append({"code": code, "name": nm.title(), "family": FAMILY, "include": True,
+                         "rule": "OPM (material)" if code.startswith("07") else "procedimento cirúrgico", "competence": comp,
+                         "updated_at": datetime.now(timezone.utc).isoformat()})
+        if not rows: raise RuntimeError("nenhum procedimento de aorta encontrado — layout da SIGTAP mudou?")
+        upsert("lo_procedures", rows, "code")
+        m.ok = len(rows); m.notes = {"tabela": name, "competencia": comp, "procedimentos": sum(1 for r in rows if r["code"].startswith("04")), "materiais": sum(1 for r in rows if r["code"].startswith("07"))}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+# ---------------------------------------------------------------- M02 · Produção SUS (SIH/RD)
+UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()
+
+def _process_rd(args):
+    """Lê um RD{UF}{AAMM}.dbc e agrega internações com procedimento de aorta por hospital."""
+    name, codes = args
+    import pyreaddbc
+    from dbfread import DBF
+    tmpd = tempfile.mkdtemp()
+    dbc = os.path.join(tmpd, name)
+    if not ftp_get("ftp.datasus.gov.br", "/dissemin/publicos/SIHSUS/200801_/Dados", name, dbc): return name, None, "download falhou"
+    dbf = dbc[:-4] + ".dbf"
+    try:
+        pyreaddbc.dbc2dbf(dbc, dbf)
+        agg = {}
+        for rec in DBF(dbf, encoding="latin-1", load=False, char_decode_errors="ignore"):
+            proc = str(rec.get("PROC_REA") or "").strip()
+            if proc not in codes: continue
+            cnes = str(rec.get("CNES") or "").strip()
+            if not cnes: continue
+            k = (cnes, proc)
+            a = agg.setdefault(k, [0, 0.0, str(rec.get("MUNIC_MOV") or "").strip()])
+            a[0] += 1
+            try: a[1] += float(rec.get("VAL_TOT") or 0)
+            except Exception: pass
+        return name, agg, None
+    except Exception as e:
+        return name, None, str(e)[:200]
+    finally:
+        for p in (dbc, dbf):
+            try: os.remove(p)
+            except Exception: pass
+
+def m02_sih():
+    m = Motor("M02 Produção SUS · SIH")
+    try:
+        codes = {r["code"] for r in read("lo_procedures", "code,include", {"family": f"eq.{FAMILY}", "include": "eq.true"}) if r["code"].startswith("04")}
+        if not codes: raise RuntimeError("sem procedimentos de aorta na taxonomia (rode o M01 antes)")
+        names = [n for n in ftp_list("ftp.datasus.gov.br", "/dissemin/publicos/SIHSUS/200801_/Dados") if re.match(r"RD[A-Z]{2}\d{4}\.dbc$", n, re.I)]
+        months = sorted({n[4:8] for n in names}, reverse=True)
+        window = months[: int(os.environ.get("SIH_MESES", "24"))]
+        done_runs = read("lo_motor_runs", "notes", {"motor": "eq.M02 Produção SUS · SIH", "status": "eq.ok", "order": "id.desc", "limit": "5"})
+        done = set()
+        for r in done_runs: done |= set((r.get("notes") or {}).get("arquivos", []))
+        recent = set(window[:3])  # os 3 meses mais recentes são reprocessados sempre (o DATASUS republica)
+        todo = sorted([n for n in names if n[4:8] in window and (n[4:8] in recent or n.upper() not in done)], key=lambda n: n[4:8], reverse=True)
+        print(f"  SIH: {len(todo)} arquivos a ler ({len(window)} meses)")
+        processed, rows = [], []
+        with ProcessPoolExecutor(max_workers=int(os.environ.get("SIH_PARALELO", "4"))) as ex:
+            futs = {ex.submit(_process_rd, (n, codes)): n for n in todo}
+            for f in as_completed(futs):
+                name, agg, err = f.result()
+                if err: m.reject(name, f"arquivo não lido: {err}"); continue
+                uf, aamm = name[2:4].upper(), name[4:8]
+                comp = f"20{aamm[:2]}{aamm[2:]}"
+                for (cnes, proc), (qty, val, mun) in agg.items():
+                    rows.append({"cnes": cnes, "comp": comp, "proc": proc, "uf": uf, "munic": mun, "qty": qty, "value": round(val, 2), "updated_at": datetime.now(timezone.utc).isoformat()})
+                processed.append(name.upper())
+                if len(rows) >= 2000: upsert("lo_sus_production", rows, "cnes,comp,proc"); m.ok += len(rows); rows = []
+                if time.time() > DEADLINE: print("  prazo do motor atingido; continua na próxima execução"); break
+        if rows: upsert("lo_sus_production", rows, "cnes,comp,proc"); m.ok += len(rows)
+        m.notes = {"arquivos": sorted(set(processed) | done), "lidos_agora": len(processed), "meses": window, "competencia": "mês de processamento (AIH aprovada)"}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+# ---------------------------------------------------------------- M03 · Hospitais (CNES)
+def m03_cnes():
+    m = Motor("M03 Hospitais · CNES")
+    try:
+        mun = {}
+        r = requests.get("https://servicodados.ibge.gov.br/api/v1/localidades/municipios", headers=UA, timeout=120)
+        for x in r.json():
+            uf = (((x.get("microrregiao") or {}).get("mesorregiao") or {}).get("UF") or {}).get("sigla") or ((x.get("regiao-imediata") or {}).get("regiao-intermediaria") or {}).get("UF", {}).get("sigla")
+            mun[str(x["id"])[:6]] = (x["nome"], uf)
+        prod = read("lo_sus_production", "cnes,munic,uf")
+        have = {e["cnes"]: e for e in read("lo_establishments", "cnes,updated_at,name")}
+        stale = datetime.now(timezone.utc) - timedelta(days=30)
+        want = {}
+        for p in prod: want.setdefault(p["cnes"], p)
+        todo = [c for c in want if c not in have or not have[c].get("name") or datetime.fromisoformat(have[c]["updated_at"].replace("Z", "+00:00")) < stale]
+        print(f"  CNES: {len(todo)} estabelecimentos a consultar")
+        rows = []
+        for i, cnes in enumerate(todo):
+            if time.time() > DEADLINE: break
+            p = want[cnes]; city, uf = mun.get(str(p.get("munic") or "")[:6], (None, p.get("uf")))
+            row = {"cnes": cnes, "uf": uf or p.get("uf"), "city_code": p.get("munic"), "city": city, "updated_at": datetime.now(timezone.utc).isoformat()}
+            try:
+                r = requests.get(f"https://apidadosabertos.saude.gov.br/cnes/estabelecimentos/{cnes}", headers=UA, timeout=30)
+                if r.status_code == 200:
+                    j = r.json()
+                    g = lambda *ks: next((j.get(k) for k in ks if j.get(k) not in (None, "")), None)
+                    row.update({"name": (g("nome_fantasia", "no_fantasia") or "").strip().title() or None,
+                                "legal_name": (g("nome_razao_social", "no_razao_social") or "").strip() or None,
+                                "cnpj": re.sub(r"\D", "", str(g("numero_cnpj", "nu_cnpj") or "")) or None,
+                                "owner_cnpj": re.sub(r"\D", "", str(g("numero_cnpj_entidade", "nu_cnpj_mantenedora") or "")) or None,
+                                "kind": g("descricao_tipo_unidade", "ds_tipo_unidade", "codigo_tipo_unidade"),
+                                "management": g("descricao_esfera_administrativa", "tipo_gestao"), "raw": j})
+                    m.ok += 1
+                else:
+                    m.reject(cnes, f"CNES respondeu {r.status_code}")
+            except Exception as e:
+                m.reject(cnes, f"CNES indisponível: {str(e)[:120]}")
+            rows.append(row)
+            if len(rows) >= 200: upsert("lo_establishments", rows, "cnes"); rows = []
+            time.sleep(0.15)
+        if rows: upsert("lo_establishments", rows, "cnes")
+        m.notes = {"consultados": len(todo)}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+# ---------------------------------------------------------------- M05 · Compras públicas (PNCP)
+PNCP_TERMS = ["endoprótese aórtica", "endoprotese aorta", "endoprótese bifurcada", "endoprótese torácica", "endoprótese vascular", "stent graft", "aneurisma de aorta", "endoprótese ilíaca"]
+ITEM_AORTA = re.compile(r"ENDOPROTESE|STENT GRAFT|STENT-GRAFT|ENDOGRAFT|EXTENSAO ILIACA|EXTENSOR ILIACO")
+ITEM_CTX = re.compile(r"AORT|ANEURISM|BIFURC|TORACIC|ILIAC|EVAR|TEVAR")
+
+def m05_pncp():
+    m = Motor("M05 Compras públicas · PNCP")
+    try:
+        since = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))
+        seen, rows = {}, []
+        for term in PNCP_TERMS:
+            for page in range(1, 6):
+                r = requests.get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, headers=UA, timeout=60)
+                if r.status_code != 200: m.reject(term, f"busca PNCP respondeu {r.status_code}"); break
+                items = r.json().get("items") or []
+                for it in items:
+                    cid = it.get("numero_controle_pncp") or it.get("id")
+                    if cid and cid not in seen: seen[cid] = it
+                if len(items) < 100: break
+                old = [it for it in items if (it.get("data_publicacao_pncp") or "") < since.isoformat()[:10]]
+                if len(old) == len(items): break
+                time.sleep(0.3)
+        print(f"  PNCP: {len(seen)} editais candidatos")
+        for cid, it in seen.items():
+            if time.time() > DEADLINE: break
+            pub = (it.get("data_publicacao_pncp") or "")[:19]
+            if pub and pub[:10] < since.isoformat()[:10]: continue
+            cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
+            if not (cnpj and ano and seq):
+                mm = re.match(r"(\d{14})-\d-(\d+)/(\d{4})", str(cid))
+                if mm: cnpj, seq, ano = mm.group(1), int(mm.group(2)), mm.group(3)
+            items = []
+            try:
+                ri = requests.get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500}, headers=UA, timeout=60)
+                if ri.status_code == 200: items = ri.json() if isinstance(ri.json(), list) else ri.json().get("data", [])
+            except Exception: pass
+            title = it.get("description") or it.get("title") or ""
+            sel = []
+            for x in items:
+                d = norm(x.get("descricao"))
+                if ITEM_AORTA.search(d) and ITEM_CTX.search(d):
+                    # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
+                    sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
+            if not sel and not (ITEM_AORTA.search(norm(title)) and ITEM_CTX.search(norm(title))):
+                m.reject(cid, "edital sem item de endoprótese de aorta (termo amplo)", {"titulo": title[:200]}); continue
+            status_raw = norm(it.get("situacao_nome") or "")
+            closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
+            aberto = "RECEBENDO" in status_raw or "DIVULGADA" in status_raw
+            rows.append({"id": str(cid), "family": FAMILY, "orgao_cnpj": re.sub(r"\D", "", str(cnpj or "")) or None, "orgao_name": it.get("orgao_nome"),
+                         "unit_name": it.get("unidade_nome"), "uf": it.get("uf"), "city": it.get("municipio_nome"), "title": title[:1000],
+                         "modality": it.get("modalidade_licitacao_nome"), "status": "aberta" if aberto else (it.get("situacao_nome") or "encerrada"),
+                         "value_est": it.get("valor_global") or (sum(float(s.get("valor_total_est") or 0) for s in sel) or None),
+                         "published_at": pub or None, "opens_at": it.get("data_inicio_vigencia"), "closes_at": closes,
+                         "url": f"https://pncp.gov.br/app/editais/{re.sub(r'[^0-9]', '', str(cnpj))}/{ano}/{seq}" if cnpj else None,
+                         "terms": [t for t in PNCP_TERMS if norm(t) in norm(title + ' ' + ' '.join(s['descricao'] for s in sel))][:5],
+                         "items": sel, "updated_at": datetime.now(timezone.utc).isoformat()})
+            time.sleep(0.25)
+        if rows: upsert("lo_purchases", rows, "id")
+        m.ok = len(rows); m.notes = {"candidatos": len(seen), "termos": PNCP_TERMS}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+# ---------------------------------------------------------------- M09 · Ciência (OpenAlex)
+OA_QUERIES = ["endovascular aneurysm repair", "abdominal aortic aneurysm", "thoracic aortic aneurysm", "aortic dissection", "thoracic endovascular aortic repair", "aortic endograft", "endoleak"]
+
+def m09_ciencia():
+    m = Motor("M09 Ciência · OpenAlex")
+    try:
+        rows = {}
+        for q in OA_QUERIES:
+            cursor = "*"
+            while cursor and time.time() < DEADLINE:
+                r = requests.get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
+                                 "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"}, headers=UA, timeout=60)
+                if r.status_code != 200: m.reject(q, f"OpenAlex respondeu {r.status_code}"); break
+                j = r.json()
+                for w in j.get("results", []):
+                    wid = w["id"].rsplit("/", 1)[-1]
+                    title = w.get("display_name") or ""
+                    if not re.search(r"aort|aneurysm|endoleak|evar|tevar|endograft", title, re.I):
+                        m.reject(wid, "título sem aorta/aneurisma (busca ampla)", {"titulo": title[:200]}); continue
+                    insts, authors = {}, []
+                    for a in w.get("authorships") or []:
+                        names = []
+                        for ins in a.get("institutions") or []:
+                            names.append(ins.get("display_name"))
+                            if ins.get("country_code") == "BR": insts[ins.get("id")] = {"name": ins.get("display_name"), "ror": ins.get("ror"), "country": "BR"}
+                        authors.append({"name": (a.get("author") or {}).get("display_name"), "orcid": (a.get("author") or {}).get("orcid"), "br": "BR" in (a.get("countries") or []), "inst": [n for n in names if n][:2]})
+                    loc = w.get("primary_location") or {}
+                    rows[wid] = {"id": wid, "family": FAMILY, "doi": (w.get("doi") or "").replace("https://doi.org/", "") or None,
+                                 "pmid": str((w.get("ids") or {}).get("pmid") or "").rsplit("/", 1)[-1] or None, "title": title[:1000],
+                                 "year": w.get("publication_year"), "venue": ((loc.get("source") or {}).get("display_name")), "type": w.get("type"),
+                                 "cited_by": w.get("cited_by_count"), "institutions": list(insts.values())[:20], "authors": authors[:40],
+                                 "url": w.get("doi") or w.get("id"), "updated_at": datetime.now(timezone.utc).isoformat()}
+                cursor = (j.get("meta") or {}).get("next_cursor")
+                if not j.get("results"): break
+                time.sleep(0.2)
+        upsert("lo_works", list(rows.values()), "id", chunk=200)
+        m.ok = len(rows); m.notes = {"buscas": OA_QUERIES, "desde": 2021}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "pncp": m05_pncp, "ciencia": m09_ciencia}
+if __name__ == "__main__":
+    want = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
+    for k in want:
+        print(f"== {k}"); budget(k); ALL[k]()

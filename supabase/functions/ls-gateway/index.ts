@@ -1,9 +1,9 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
-// Gateway de escrita do LonSearch (única porta com service role). Versão no repositório = versão publicada.
+// Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_motor_runs", "lo_quarantine"]);
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
@@ -28,21 +28,72 @@ async function hmac(secret: string, msg: string) {
   return b64u(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg)));
 }
 
-async function sign(scope: string, ttlMs: number) {
+type Claims = { s: string; e: number; u?: string; o?: string };
+async function sign(scope: string, ttlMs: number, extra: { u?: string; o?: string } = {}) {
   const { secret } = await conf();
-  const body = b64u(new TextEncoder().encode(JSON.stringify({ s: scope, e: Date.now() + ttlMs })));
+  const body = b64u(new TextEncoder().encode(JSON.stringify({ s: scope, e: Date.now() + ttlMs, ...extra })));
   return `${body}.${await hmac(secret, body)}`;
 }
 
-async function verify(token?: string): Promise<string | null> {
+/** Valida assinatura e validade; para clientes, confere também se usuário e empresa continuam ativos. */
+async function verify(token?: string): Promise<Claims | null> {
   if (!token || !token.includes(".")) return null;
   const [body, sig] = token.split(".");
   const { secret } = await conf();
-  if ((await hmac(secret, body)) !== sig) return null;
-  try {
-    const p = JSON.parse(atob(body.replace(/-/g, "+").replace(/_/g, "/")));
-    return p.e > Date.now() ? p.s : null;
-  } catch { return null; }
+  if (!sig || (await hmac(secret, body)) !== sig) return null;
+  let p: Claims;
+  try { p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0)))); } catch { return null; }
+  if (!(p.e > Date.now())) return null;
+  if (p.s === "client" || p.s === "staff") {
+    if (!p.u || !(await userActive(p.u, p.o))) return null;
+  }
+  return p;
+}
+
+// ---------- usuários (Lonora) ----------
+const activeCache = new Map<string, number>();
+async function userActive(u: string, o?: string) {
+  const k = `${u}|${o ?? ""}`;
+  const hit = activeCache.get(k);
+  if (hit && hit > Date.now()) return true;
+  const { data } = await db.from("lo_users").select("id,active,org_id,lo_orgs(active)").eq("id", u).maybeSingle();
+  const ok = !!data && data.active && (o ? data.org_id === o && (data as any).lo_orgs?.active !== false : true);
+  if (ok) activeCache.set(k, Date.now() + 60_000);
+  return ok;
+}
+async function pbkdf2(password: string, salt: Uint8Array, iter: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+async function hashPassword(password: string) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$150000$${b64u(salt)}$${await pbkdf2(password, salt, 150000)}`;
+}
+async function checkPassword(password: string, stored?: string | null) {
+  const [alg, it, saltB, hash] = String(stored || "").split("$");
+  if (alg !== "pbkdf2" || !hash) return false;
+  const salt = Uint8Array.from(atob(saltB.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0));
+  const got = await pbkdf2(password, salt, Number(it));
+  if (got.length !== hash.length) return false;
+  let diff = 0; for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ hash.charCodeAt(i);
+  return diff === 0;
+}
+// freio de senha no próprio gateway: 8 erros em 15 min por e-mail ou por endereço bloqueiam por 15 min
+async function tooMany(keys: string[]) {
+  const since = new Date(Date.now() - 15 * 60_000).toISOString();
+  const { count } = await db.from("lo_login_attempts").select("id", { count: "exact", head: true }).in("who", keys).gte("at", since);
+  return (count ?? 0) >= 8;
+}
+async function fail(keys: string[]) {
+  await db.from("lo_login_attempts").insert(keys.map((who) => ({ who })));
+  await new Promise((r) => setTimeout(r, 700));
+}
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/;
+
+function roleOf(c: Claims): "dono" | "cliente" | "robo" {
+  if (c.s === "client") return "cliente";
+  if (c.s === "user" || c.s === "staff" || c.s === "secret") return "dono";
+  return "robo"; // worker (GitHub Actions) e crawl (busca automática)
 }
 
 Deno.serve(async (req) => {
@@ -53,10 +104,26 @@ Deno.serve(async (req) => {
   const c = await conf();
 
   if (action === "login") {
-    if (!c.password || body.password !== c.password) { await new Promise((r) => setTimeout(r, 700)); return json({ error: "senha" }, 401); }
-    return json({ token: await sign("user", 60 * 86400_000) });
+    const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?";
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (password.length > 200 || email.length > 254) return json({ error: "senha" }, 401);
+    const keys = [`ip:${ip}`, ...(email ? [`email:${email}`] : [])];
+    if (await tooMany(keys)) return json({ error: "Muitas tentativas. Tente de novo em alguns minutos." }, 429);
+    if (!email) {
+      // senha mestra do dono (painel antigo / Thiago)
+      if (!c.password || password !== c.password) { await fail(keys); return json({ error: "senha" }, 401); }
+      return json({ token: await sign("user", 30 * 86400_000), role: "dono" });
+    }
+    if (!EMAIL.test(email)) { await fail(keys); return json({ error: "senha" }, 401); }
+    const { data: u } = await db.from("lo_users").select("id,org_id,role,pass_hash,active,lo_orgs(active)").eq("email", email).maybeSingle();
+    const ok = !!u && u.active && (u.role === "dono" || (u as any).lo_orgs?.active !== false) && (await checkPassword(password, u.pass_hash));
+    if (!ok) { await fail(keys); return json({ error: "senha" }, 401); }
+    await db.from("lo_users").update({ last_login_at: new Date().toISOString() }).eq("id", u!.id);
+    const tk = u!.role === "dono" ? await sign("staff", 30 * 86400_000, { u: u!.id }) : await sign("client", 30 * 86400_000, { u: u!.id, o: u!.org_id });
+    return json({ token: tk, role: u!.role === "dono" ? "dono" : "cliente" });
   }
-  if (action === "verify") return json({ ok: !!(await verify(token)) });
+  if (action === "verify") { const v = await verify(token); return json({ ok: !!v, role: v ? roleOf(v) : null }); }
   if (action === "oidc_ticket") {
     try {
       const { payload } = await jwtVerify(String(body.jwt || ""), GH_JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: "lonsearch" });
@@ -64,21 +131,89 @@ Deno.serve(async (req) => {
       return json({ token: await sign("worker", 3 * 3600_000) });
     } catch (e) { return json({ error: "oidc inválido" }, 401); }
   }
-  if (action === "cron_ticket") {
-    const area = AREAS.has(body.area) ? body.area : "vascular";
-    const since = new Date(Date.now() - 12 * 3600_000).toISOString();
-    const trig = body.mode === "programas" ? "cron_prog" : "cron";
-    const { data } = await db.from("ls_runs").select("id").eq("trigger", trig).eq("area", area).gte("started_at", since).limit(1);
-    if (data && data.length) return json({ skip: true });
-    return json({ token: await sign("crawl", 15 * 60_000) });
-  }
+  // (cron_ticket removido: a busca automática é disparada pelo pg_cron com token assinado no banco)
 
-  const authed = (secret && secret === c.secret) || !!(await verify(token));
-  if (!authed) return json({ error: "unauthorized" }, 401);
-  // configuração do robô (chaves de serviços externos), só para quem já está autenticado
-  if (action === "conf") return json({ brave_key: c.brave || null });
-  // chave de leitura das tabelas de dados (RLS só libera SELECT com o cabeçalho x-ls-read)
+  const claims: Claims | null = secret && secret === c.secret ? { s: "secret", e: Infinity } : await verify(token);
+  if (!claims) return json({ error: "unauthorized" }, 401);
+  const role = roleOf(claims);
+
+  // ---------- ações de qualquer usuário logado ----------
   if (action === "read_key") return json({ key: c.readKey || null });
+  if (action === "me") {
+    if (!claims.u) return json({ role, user: { name: "Thiago", email: null }, org: null });
+    const { data: u } = await db.from("lo_users").select("name,email,org_id").eq("id", claims.u).maybeSingle();
+    const org = u?.org_id ? (await db.from("lo_orgs").select("name,plan,areas,family").eq("id", u.org_id).maybeSingle()).data : null;
+    return json({ role, user: { name: u?.name ?? null, email: u?.email ?? null }, org });
+  }
+  if (action === "change_password") {
+    if (!claims.u) return json({ error: "sem usuário" }, 400);
+    const np = String(body.new_password || "");
+    if (np.length < 10 || np.length > 200) return json({ error: "A senha precisa ter de 10 a 200 caracteres." }, 400);
+    const { data: u } = await db.from("lo_users").select("pass_hash").eq("id", claims.u).maybeSingle();
+    if (!(await checkPassword(String(body.password || ""), u?.pass_hash))) return json({ error: "Senha atual incorreta." }, 401);
+    await db.from("lo_users").update({ pass_hash: await hashPassword(np) }).eq("id", claims.u);
+    return json({ ok: true });
+  }
+  // itens salvos: SEMPRE da empresa do token (nunca do corpo do pedido) — uma empresa não enxerga a outra
+  if (action === "saved_list" || action === "saved_add" || action === "saved_remove") {
+    if (role !== "cliente" || !claims.o) return json({ results: [] });
+    if (action === "saved_list") {
+      const { data } = await db.from("lo_saved").select("id,kind,ref,label,note,created_at").eq("org_id", claims.o).order("created_at", { ascending: false }).limit(2000);
+      return json({ results: data ?? [] });
+    }
+    if (action === "saved_add") {
+      const kind = String(body.kind || ""), ref = String(body.ref || "").slice(0, 300);
+      if (!["hospital", "compra", "congresso", "publicacao"].includes(kind) || !ref) return json({ error: "item inválido" }, 400);
+      const { data, error } = await db.from("lo_saved").upsert({ org_id: claims.o, user_id: claims.u, kind, ref, label: String(body.label || "").slice(0, 300) || null, note: String(body.note || "").slice(0, 2000) || null }, { onConflict: "org_id,kind,ref" }).select("id,kind,ref,label,note,created_at").single();
+      if (error) return json({ error: error.message }, 400);
+      return json({ result: data });
+    }
+    const id = String(body.id || "");
+    await db.from("lo_saved").delete().eq("id", id).eq("org_id", claims.o);
+    return json({ ok: true });
+  }
+  // daqui para baixo: só dono e robô. Cliente não grava nada nas bases.
+  if (role === "cliente") return json({ error: "sem permissão" }, 403);
+
+  // ---------- administração de clientes (só o dono) ----------
+  if (action === "admin_list") {
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    const [{ data: orgs }, { data: users }] = await Promise.all([
+      db.from("lo_orgs").select("id,name,plan,areas,family,active,notes,created_at").order("name"),
+      db.from("lo_users").select("id,org_id,email,name,role,active,created_at,last_login_at").order("email"),
+    ]);
+    return json({ orgs: orgs ?? [], users: users ?? [] });
+  }
+  if (action === "admin_org") {
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    const o = body.org || {};
+    const row: any = { name: String(o.name || "").trim().slice(0, 120), plan: o.plan, areas: Array.isArray(o.areas) ? o.areas.filter((a: string) => AREAS.has(a)) : ["vascular"], family: o.family ? String(o.family).slice(0, 120) : null, active: o.active !== false, notes: o.notes ? String(o.notes).slice(0, 2000) : null };
+    if (!row.name) return json({ error: "Informe o nome da empresa." }, 400);
+    const q = o.id ? db.from("lo_orgs").update(row).eq("id", o.id) : db.from("lo_orgs").insert(row);
+    const { data, error } = await q.select().single();
+    if (error) return json({ error: error.message }, 400);
+    return json({ result: data });
+  }
+  if (action === "admin_user") {
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    const u = body.user || {};
+    const email = String(u.email || "").trim().toLowerCase();
+    if (!u.id && !EMAIL.test(email)) return json({ error: "E-mail inválido." }, 400);
+    const row: any = { name: u.name ? String(u.name).slice(0, 120) : null, active: u.active !== false };
+    if (!u.id) { row.email = email; row.role = u.role === "dono" ? "dono" : "cliente"; row.org_id = row.role === "dono" ? null : u.org_id; }
+    let tempPass: string | null = null;
+    if (!u.id || u.reset) {
+      tempPass = b64u(crypto.getRandomValues(new Uint8Array(12)));
+      row.pass_hash = await hashPassword(tempPass);
+    }
+    const q = u.id ? db.from("lo_users").update(row).eq("id", u.id) : db.from("lo_users").insert(row);
+    const { data, error } = await q.select("id,org_id,email,name,role,active,created_at,last_login_at").single();
+    if (error) return json({ error: error.message.includes("duplicate") ? "Esse e-mail já tem acesso." : error.message }, 400);
+    activeCache.clear();
+    return json({ result: data, temp_password: tempPass });
+  }
+  // configuração do robô (chaves de serviços externos), só para dono e robô
+  if (action === "conf") return json({ brave_key: c.brave || null });
   const list = Array.isArray(ops) ? ops : [body];
   const results: unknown[] = [];
   for (const op of list) {
