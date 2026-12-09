@@ -332,47 +332,68 @@ def m02_sih():
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
 # ---------------------------------------------------------------- M03 · Hospitais (CNES)
+UF_COD = {"11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP", "17": "TO", "21": "MA", "22": "PI", "23": "CE", "24": "RN", "25": "PB", "26": "PE", "27": "AL", "28": "SE", "29": "BA", "31": "MG", "32": "ES", "33": "RJ", "35": "SP", "41": "PR", "42": "SC", "43": "RS", "50": "MS", "51": "MT", "52": "GO", "53": "DF"}
+SMALL = {"de", "da", "do", "das", "dos", "e", "em", "na", "no", "para", "com", "a", "o"}
+ACR = {"HC", "HU", "USP", "FMUSP", "UNIFESP", "UNICAMP", "UFMG", "UFRJ", "UFPR", "UFSC", "UFRGS", "UFPE", "UFBA", "UFC", "UFG", "UNB", "PUC", "SUS", "INCOR", "INCA", "INC", "HCPA", "HSL", "UTI", "SA", "S/A", "LTDA", "ME", "EIRELI", "II", "III", "IV", "SP", "RJ", "MG", "PR", "RS", "SC", "BA", "DF", "GO", "PE", "CE", "IMIP", "UNIMED", "AACD", "HCFMRP", "HCRP", "EBSERH", "FHEMIG", "IAMSPE", "HSE", "HFA"}
+
+# o cadastro do CNES vem sem acento e abreviado: corrige as palavras mais comuns em nomes de hospital
+FIX = {"sao": "São", "joao": "João", "jose": "José", "antonio": "Antônio", "sebastiao": "Sebastião", "conceicao": "Conceição", "clinicas": "Clínicas", "clinica": "Clínica",
+       "policlinica": "Policlínica", "misericordia": "Misericórdia", "beneficencia": "Beneficência", "fundacao": "Fundação", "associacao": "Associação", "saude": "Saúde",
+       "universitario": "Universitário", "universitaria": "Universitária", "medico": "Médico", "medica": "Médica", "coracao": "Coração", "assistencia": "Assistência",
+       "urgencia": "Urgência", "emergencia": "Emergência", "cardiologico": "Cardiológico", "oncologico": "Oncológico", "ortopedico": "Ortopédico", "ribeirao": "Ribeirão",
+       "ribeirao": "Ribeirão", "regiao": "Região", "maternidade": "Maternidade", "hosp": "Hospital", "sta": "Santa", "sto": "Santo", "inst": "Instituto", "irmandade": "Irmandade",
+       "cirurgico": "Cirúrgico", "cirurgica": "Cirúrgica", "servico": "Serviço", "servicos": "Serviços", "tecnologico": "Tecnológico", "gerais": "Gerais", "maringa": "Maringá",
+       "goiania": "Goiânia", "florianopolis": "Florianópolis", "brasilia": "Brasília", "belem": "Belém", "maceio": "Maceió", "vitoria": "Vitória", "uberlandia": "Uberlândia",
+       "londrina": "Londrina", "niteroi": "Niterói", "petropolis": "Petrópolis", "sorocaba": "Sorocaba", "jundiai": "Jundiaí", "marilia": "Marília", "paraiba": "Paraíba",
+       "ceara": "Ceará", "piaui": "Piauí", "amapa": "Amapá", "para": "Pará", "goias": "Goiás", "parana": "Paraná", "espirito": "Espírito", "rondonia": "Rondônia",
+       "nucleo": "Núcleo", "centro": "Centro", "hemodinamica": "Hemodinâmica", "vascular": "Vascular", "evangelico": "Evangélico", "evangelica": "Evangélica", "catolica": "Católica"}
+
+def nice(name):
+    out = []
+    for i, w in enumerate(str(name or "").strip().split()):
+        u, l = w.upper(), w.lower()
+        if u in ACR: out.append(u)
+        elif i and l in SMALL: out.append(l)
+        elif l in FIX and not (l == "para" and i): out.append(FIX[l])
+        else: out.append(w[:1].upper() + w[1:].lower())
+    return " ".join(out) or None
+
 def m03_cnes():
+    """Cadastro completo do CNES (OpenDataSUS, arquivo público) → nome, cidade, CNPJ, tipo e coordenadas dos hospitais da base."""
     m = Motor("M03 Hospitais · CNES")
     try:
+        import csv
         mun = {}
         r = http_get("https://servicodados.ibge.gov.br/api/v1/localidades/municipios", timeout=120)
-        for x in r.json():
-            uf = (((x.get("microrregiao") or {}).get("mesorregiao") or {}).get("UF") or {}).get("sigla") or ((x.get("regiao-imediata") or {}).get("regiao-intermediaria") or {}).get("UF", {}).get("sigla")
-            mun[str(x["id"])[:6]] = (x["nome"], uf)
-        prod = read("lo_sus_production", "cnes,munic,uf")
-        have = {e["cnes"]: e for e in read("lo_establishments", "cnes,updated_at,name")}
-        stale = datetime.now(timezone.utc) - timedelta(days=30)
-        want = {}
-        for p in prod: want.setdefault(p["cnes"], p)
-        todo = [c for c in want if c not in have or not have[c].get("name") or datetime.fromisoformat(have[c]["updated_at"].replace("Z", "+00:00")) < stale]
-        print(f"  CNES: {len(todo)} estabelecimentos a consultar")
-        rows = []
-        for i, cnes in enumerate(todo):
-            if time.time() > DEADLINE: break
-            p = want[cnes]; city, uf = mun.get(str(p.get("munic") or "")[:6], (None, p.get("uf")))
-            row = {"cnes": cnes, "uf": uf or p.get("uf"), "city_code": p.get("munic"), "city": city, "updated_at": datetime.now(timezone.utc).isoformat()}
-            try:
-                r = http_get(f"https://apidadosabertos.saude.gov.br/cnes/estabelecimentos/{cnes}", timeout=30, tries=3)
-                if r.status_code == 200:
-                    j = r.json()
-                    g = lambda *ks: next((j.get(k) for k in ks if j.get(k) not in (None, "")), None)
-                    row.update({"name": (g("nome_fantasia", "no_fantasia") or "").strip().title() or None,
-                                "legal_name": (g("nome_razao_social", "no_razao_social") or "").strip() or None,
-                                "cnpj": re.sub(r"\D", "", str(g("numero_cnpj", "nu_cnpj") or "")) or None,
-                                "owner_cnpj": re.sub(r"\D", "", str(g("numero_cnpj_entidade", "nu_cnpj_mantenedora") or "")) or None,
-                                "kind": g("descricao_tipo_unidade", "ds_tipo_unidade", "codigo_tipo_unidade"),
-                                "management": g("descricao_esfera_administrativa", "tipo_gestao"), "raw": j})
-                    m.ok += 1
-                else:
-                    m.reject(cnes, f"CNES respondeu {r.status_code}")
-            except Exception as e:
-                m.reject(cnes, f"CNES indisponível: {str(e)[:120]}")
-            rows.append(row)
-            if len(rows) >= 200: upsert("lo_establishments", rows, "cnes"); rows = []
-            time.sleep(0.15)
-        if rows: upsert("lo_establishments", rows, "cnes")
-        m.notes = {"consultados": len(todo)}
+        for x in (r.json() if r.status_code == 200 else []):
+            mun[str(x["id"])[:6]] = x["nome"]
+        want = {str(p["cnes"]).zfill(7) for p in read("lo_sus_production", "cnes")}
+        print(f"  CNES: {len(want)} estabelecimentos com produção")
+        tmp = os.path.join(tempfile.gettempdir(), "cnes.zip")
+        with requests.get("https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos.zip", headers=UA, timeout=600, stream=True) as rr:
+            rr.raise_for_status()
+            with open(tmp, "wb") as fh:
+                for chunk in rr.iter_content(1 << 20): fh.write(chunk)
+        z = zipfile.ZipFile(tmp)
+        rows, found = [], set()
+        with z.open(z.namelist()[0]) as fh:
+            rd = csv.DictReader(io.TextIOWrapper(fh, encoding="latin-1"), delimiter=";")
+            for x in rd:
+                cnes = str(x.get("CO_CNES") or "").strip().zfill(7)
+                if cnes not in want: continue
+                found.add(cnes)
+                ibge = str(x.get("CO_IBGE") or "").strip()[:6]
+                lat, lng = x.get("NU_LATITUDE"), x.get("NU_LONGITUDE")
+                rows.append({"cnes": cnes, "name": (nice(x.get("NO_FANTASIA")) if len(str(x.get("NO_FANTASIA") or "").strip()) > 5 else None) or nice(x.get("NO_RAZAO_SOCIAL")) or nice(x.get("NO_FANTASIA")), "legal_name": nice(x.get("NO_RAZAO_SOCIAL")),
+                             "cnpj": re.sub(r"\D", "", x.get("NU_CNPJ") or "") or None, "owner_cnpj": re.sub(r"\D", "", x.get("NU_CNPJ_MANTENEDORA") or "") or None,
+                             "uf": UF_COD.get(str(x.get("CO_UF") or "").strip()), "city_code": ibge or None, "city": mun.get(ibge),
+                             "kind": {"5": "Hospital geral", "7": "Hospital especializado", "62": "Hospital dia", "15": "Unidade mista"}.get(str(x.get("TP_UNIDADE") or "").strip(), None),
+                             "management": nice(x.get("DS_ESFERA_ADMINISTRATIVA")) or None,
+                             "raw": {"lat": float(lat) if lat not in (None, "", "0.0") else None, "lng": float(lng) if lng not in (None, "", "0.0") else None, "bairro": nice(x.get("NO_BAIRRO"))},
+                             "updated_at": datetime.now(timezone.utc).isoformat()})
+        for c in sorted(want - found): m.reject(c, "CNES não encontrado no cadastro aberto")
+        upsert("lo_establishments", rows, "cnes", chunk=300)
+        m.ok = len(rows); m.notes = {"com_producao": len(want), "encontrados": len(rows), "fonte": "OpenDataSUS · cnes_estabelecimentos.zip"}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")

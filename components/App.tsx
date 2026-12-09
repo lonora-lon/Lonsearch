@@ -13,7 +13,7 @@ import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
 import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved } from "./pages/Lonora";
 import Clients from "./pages/Clients";
-import { useLonora, FAMILIES } from "./lonora";
+import { useLonora, FAMILIES, FamCtx } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
@@ -126,6 +126,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const last = ls.runs.find((r) => r.status !== "running");
 
   return (
+    <FamCtx.Provider value={{ fams, fam, pick: pickFam }}>
     <div className="stage">
       <div className="frame" data-sel={sel ? "1" : "0"}>
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
@@ -145,8 +146,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
                   </button>
                 ))}
               </div>
-              {fams.length > 1 ? <label className="lo-fam"><span className="nav-label">Família de produto</span><select value={fam?.id} onChange={(e) => pickFam(e.target.value)}>{fams.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label> : null}
-              {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
+                  {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
                 <div key={g} className="m-group">
                   <span className="nav-label">{g}</span>
                   {items.filter((x) => x.group === g).map((x) => (
@@ -164,7 +164,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         <aside className="side">
           <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Prism size={30} /><div className="lo-word">Lonora<sup>™</sup></div></a>
           {me?.role === "cliente" && me.org ? <div className="lo-org">{me.org.name}<small>{me.user.email}</small></div> : null}
-          {fams.length > 1 ? <label className="lo-fam"><span className="nav-label">Família de produto</span><select value={fam?.id} onChange={(e) => pickFam(e.target.value)}>{fams.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label> : null}
           <div className="area-switch">
             {areaIds.map((a) => (
               <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page}`; }} title={AREA_META[a].label}>
@@ -220,5 +219,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         </main>
       </div>
     </div>
+    </FamCtx.Provider>
   );
 }

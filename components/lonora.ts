@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, supa } from "@/lib/supa";
 import type { Area } from "./store";
 import { todayBR } from "@/lib/crawler/dates";
@@ -30,7 +30,7 @@ export const FAMILIES: Partial<Record<Area, Family[]>> = {
 };
 
 export type HospRow = { cnes: string; uf: string | null; munic: string | null; q12: number; qprev: number; v12: number; endo12: number; open12: number; last_comp: string; ref_comp: string };
-export type Est = { cnes: string; name: string | null; legal_name: string | null; cnpj: string | null; owner_cnpj: string | null; uf: string | null; city: string | null; kind: string | null; management: string | null };
+export type Est = { cnes: string; name: string | null; legal_name: string | null; cnpj: string | null; owner_cnpj: string | null; uf: string | null; city: string | null; kind: string | null; management: string | null; raw?: { lat?: number | null; lng?: number | null; bairro?: string | null } | null };
 export type MonthRow = { comp: string; uf: string | null; rule: string; qty: number; value: number };
 export type Proc = { code: string; name: string; include: boolean; rule: string | null; competence: string | null };
 export type Purchase = { id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
@@ -51,7 +51,7 @@ export function useLonora(area: Area, famId?: string) {
         const f = (q: any) => q.eq("family", fam.id);
         const [hosp, est, month, procs, buys, works, runs, quar] = await Promise.all([
           readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
-          readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management"),
+          readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
           readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
           readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
           readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items", f),
@@ -77,7 +77,7 @@ export function useLonora(area: Area, famId?: string) {
     const em = new Map(state.est.map((e) => [e.cnes, e]));
     return state.hosp.map((h) => {
       const e = em.get(h.cnes);
-      return { ...h, est: e, name: e?.name || e?.legal_name || `Estabelecimento CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= 5 ? (h.q12 - h.qprev) / h.qprev : null };
+      return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= 5 ? (h.q12 - h.qprev) / h.qprev : null };
     }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
   }, [state.hosp, state.est, full]);
 
@@ -97,3 +97,7 @@ export const isOpen = (b: Purchase) => b.status === "aberta" || (!!b.closes_at &
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 export const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
+
+/** Troca de família (seletor no topo das telas Lonora). */
+export const FamCtx = createContext<{ fams: Family[]; fam?: Family; pick: (id: string) => void }>({ fams: [], pick: () => {} });
+export const useFam = () => useContext(FamCtx);

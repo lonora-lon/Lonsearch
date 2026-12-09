@@ -990,3 +990,34 @@ em.up, b.lo-up, .lo-up { color: #16A34A; } em.down, b.lo-down, .lo-down { color:
   .lo-login-card { padding: 28px; }
   .lo-word-xl { font-size: 32px; }
 }
+
+/* Lonora · 2ª passada de UI: seletor de família no topo, cabeçalho com atualidade, listas com nome + cidade */
+.lo-head { margin-bottom: 18px; }
+.lo-head .page-head { margin-bottom: 14px; }
+.lo-head-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.lo-fresh { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 99px; background: rgba(255,255,255,.7); font-size: 12px; color: var(--ink-2); box-shadow: 0 10px 22px -18px rgba(40,52,70,.5); white-space: nowrap; }
+.lo-fresh i { width: 7px; height: 7px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
+.lo-fams { display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 99px; background: rgba(255,255,255,.5); backdrop-filter: var(--soft-blur); -webkit-backdrop-filter: var(--soft-blur); box-shadow: var(--soft-shadow); width: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.lo-fams::-webkit-scrollbar { display: none; }
+.lo-fams-l { font-size: 10px; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); padding: 0 10px 0 12px; white-space: nowrap; }
+.lo-fams button { border: 0; height: 36px; padding: 0 18px; border-radius: 99px; background: transparent; font: inherit; font-size: 14px; font-weight: 500; color: #4b5068; cursor: pointer; white-space: nowrap; transition: background .2s, color .2s, box-shadow .2s; }
+.lo-fams button:hover { background: rgba(255,255,255,.85); color: var(--lo-ink); }
+.lo-fams button.on { background: var(--lo-ink); color: #fff; box-shadow: 0 12px 24px -14px rgba(11,13,26,.8); }
+.lo-kpis > button { text-align: left; border: 0; font: inherit; cursor: pointer; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.62); backdrop-filter: var(--soft-blur); -webkit-backdrop-filter: var(--soft-blur); box-shadow: var(--soft-shadow); transition: transform .2s, background .2s; }
+.lo-kpis > button:hover { transform: translateY(-2px); background: rgba(255,255,255,.85); }
+.lo-kpis > button b { display: block; font-size: 30px; font-weight: 650; letter-spacing: -0.035em; color: var(--lo-ink); }
+.lo-kpis > button span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.ix-row.lo-hrow { padding: 8px 0; }
+.lo-hrow > span:first-child { white-space: normal !important; }
+.lo-hrow > span:first-child b { display: block; font-size: 13px; font-weight: 600; color: var(--lo-ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lo-hrow > span:first-child small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.lx-doc { display: flex; align-items: center; gap: 10px; }
+.lx-doc .lx-doc-n { flex: 1; min-width: 0; }
+.lo-doc-n { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.lo-doc-n b { font-size: 15px; font-weight: 650; color: var(--lo-ink); font-variant-numeric: tabular-nums; }
+.lo-doc-n em, .lo-doc-n small { font-style: normal; font-size: 11px; font-weight: 600; color: var(--muted); }
+.lo-city { font-size: 15px !important; font-weight: 500; color: var(--lo-ink) !important; margin-top: 4px !important; }
+.lo-links { display: flex; gap: 14px; margin-top: 6px; }
+.lo-links .lo-link { margin-top: 0; }
+@media (max-width: 860px) { .lo-fams-l { display: none; } .lo-fams button { height: 34px; padding: 0 14px; font-size: 13px; } .lo-head-r { justify-content: flex-start; } }
+.lo-doc-n em.lo-up { color: #16A34A; } .lo-doc-n em.lo-down { color: #E5484D; }

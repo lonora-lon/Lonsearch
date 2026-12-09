@@ -5,7 +5,7 @@ import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
-import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen } from "../lonora";
+import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, useFam } from "../lonora";
 import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange, normTxt } from "../ui";
 import { supa } from "@/lib/supa";
@@ -13,15 +13,35 @@ import { UF_NAMES, THEMES } from "@/lib/intel/themes";
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => n.toLocaleString("pt-BR");
-function Head({ ls, lo, title, sub, right }: { ls: LS; lo: LO; title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
+/** Seletor de família no topo de toda tela Lonora: pílulas grandes, a ativa em preto. */
+function FamilyPills() {
+  const { fams, fam, pick } = useFam();
+  if (fams.length < 2) return null;
   return (
-    <div className="page-head">
-      <div>
-        <div className="lx-eyebrow lo-eyebrow">Lonora · {AREA_META[ls.area].label}{lo.fam ? ` · ${lo.fam.short}` : ""}</div>
-        <h1>{title}</h1>
-        {sub ? <p>{sub}</p> : null}
+    <div className="lo-fams" role="tablist" aria-label="Família de produto">
+      <span className="lo-fams-l">Família de produto</span>
+      {fams.map((f) => (
+        <button key={f.id} role="tab" aria-selected={f.id === fam?.id} className={f.id === fam?.id ? "on" : ""} onClick={() => pick(f.id)} title={f.label}>{f.short}</button>
+      ))}
+    </div>
+  );
+}
+function Head({ ls, lo, title, sub, right }: { ls: LS; lo: LO; title: string; sub?: React.ReactNode; right?: React.ReactNode }) {
+  const ref = lo.hospitals[0]?.ref_comp;
+  return (
+    <div className="lo-head">
+      <div className="page-head">
+        <div>
+          <div className="lx-eyebrow lo-eyebrow">Lonora · {AREA_META[ls.area].label}{lo.fam ? ` · ${lo.fam.label}` : ""}</div>
+          <h1>{title}</h1>
+          {sub ? <p>{sub}</p> : null}
+        </div>
+        <div className="lo-head-r">
+          {ref ? <span className="lo-fresh"><i />SUS até {compLabel(ref)}</span> : null}
+          {right}
+        </div>
       </div>
-      {right}
+      <FamilyPills />
     </div>
   );
 }
@@ -110,16 +130,16 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title={`Radar ${lo.fam?.short || ""}`} sub="As cinco perguntas que a indústria faz, respondidas com dados públicos cruzados: SUS, hospitais, compras públicas, congressos e ciência. Cada número abre a sua fonte." />
       <div className="lo-kpis">
-        <div><b>{fmtN(H.length)}</b><span>hospitais com {lo.fam?.proc} no SUS</span></div>
-        <div><b>{fmtN(q12)}</b><span>procedimentos em 12 meses {lo.full && qprev ? <em className={q12 >= qprev ? "up" : "down"}>{pct((q12 - qprev) / qprev)}</em> : null}</span></div>
-        <div><b>{fmtN(openBuys.length)}</b><span>editais abertos de {lo.fam?.device}</span></div>
-        <div><b>{fmtN(aortaC.length)}</b><span>congressos com sessões sobre {lo.fam?.short.toLowerCase()}</span></div>
-        <div><b>{fmtN(lo.works.length)}</b><span>publicações com autor no Brasil desde 2021</span></div>
+        <button onClick={() => nav.go("hospitais")}><b>{fmtN(H.length)}</b><span>hospitais com {lo.fam?.proc} no SUS</span></button>
+        <button onClick={() => nav.go("hospitais")}><b>{fmtN(q12)}</b><span>procedimentos em 12 meses {lo.full && qprev ? <em className={q12 >= qprev ? "up" : "down"}>{pct((q12 - qprev) / qprev)}</em> : null}</span></button>
+        <button onClick={() => nav.go("compras")}><b>{fmtN(openBuys.length)}</b><span>editais abertos de {lo.fam?.device}</span></button>
+        <button onClick={() => nav.go(THEMES[ls.area] ? "temas" : "congressos")}><b>{fmtN(aortaC.length)}</b><span>congressos com sessões sobre {lo.fam?.short.toLowerCase()}</span></button>
+        <button onClick={() => nav.go("ciencia")}><b>{fmtN(lo.works.length)}</b><span>publicações com autor no Brasil desde 2021</span></button>
       </div>
       <div className="lo-qs">
         <Q n={1} q={`Quais hospitais concentram ${lo.fam?.proc}?`} go={() => nav.go("hospitais")} goL="Todos os hospitais"
           a={H.length ? <>Os 10 primeiros concentram <b>{Math.round((H.slice(0, 10).reduce((a, h) => a + h.q12, 0) / (q12 || 1)) * 100)}%</b> dos {fmtN(q12)} {lo.fam?.proc} pagos pelo SUS nos 12 meses até {compLabel(ref)}.</> : "A produção do SUS ainda está sendo carregada pelo motor M02."}>
-          {H.slice(0, 6).map((h) => <a key={h.cnes} className="ix-row ix-click" onClick={() => nav.go("hospitais", h.cnes)}><span>{h.name} <small className="lo-dim">· {h.city || "—"}/{h.uf}</small></span><Bar v={h.q12} max={H[0].q12} /><b>{fmtN(h.q12)}</b></a>)}
+          {H.slice(0, 6).map((h) => <a key={h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", h.cnes)}><span><b>{h.name}</b><small>{h.city || "Cidade não informada"} · {h.uf} · CNES {h.cnes}</small></span><Bar v={h.q12} max={H[0].q12} /><b>{fmtN(h.q12)}</b></a>)}
         </Q>
         <Q n={2} q="Quais regiões mudaram de volume?" go={() => nav.go("hospitais")} goL="Ver por estado"
           a={ufMoves.length ? <>Maior alta: <b>{ufName(ufMoves[0].uf)}</b> ({pct(ufMoves[0].d)}).{ufMoves[ufMoves.length - 1].d < 0 ? <> Maior queda: <b>{ufName(ufMoves[ufMoves.length - 1].uf)}</b> ({pct(ufMoves[ufMoves.length - 1].d)}).</> : " Nenhum estado com queda."} Comparação dos últimos 12 meses com os 12 anteriores.</> : <>A comparação precisa de 24 meses de produção. Já carregados: <b>{lo.comps.length} de 24</b> — o motor completa a série nas próximas execuções.{byUf.size ? " Por enquanto, os estados com mais procedimentos:" : ""}</>}>
@@ -136,7 +156,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </Q>
         <Q n={5} q="Quais contas têm vários sinais e merecem investigação comercial?" go={() => nav.go("oportunidades")} goL="Todas as oportunidades"
           a={S.ranked.length ? <>Cruzando volume, crescimento, compra pública e agenda científica do estado, <b>{S.ranked[0].h.name}</b> lidera com {S.ranked[0].total}/100. A nota é da instituição, com o motivo de cada ponto.</> : "Os sinais aparecem quando a produção do SUS estiver carregada."}>
-          {S.ranked.slice(0, 6).map((x) => <a key={x.h.cnes} className="ix-row ix-click" onClick={() => nav.go("oportunidades", x.h.cnes)}><span>{x.h.name} <small className="lo-dim">· {x.h.uf}</small></span><Bar v={x.total} max={100} color="#7c6cff" /><b>{x.total}</b></a>)}
+          {S.ranked.slice(0, 6).map((x) => <a key={x.h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("oportunidades", x.h.cnes)}><span><b>{x.h.name}</b><small>{x.h.city || "Cidade não informada"} · {x.h.uf}</small></span><Bar v={x.total} max={100} color="#7c6cff" /><b>{x.total}</b></a>)}
         </Q>
       </div>
       <Src>Fontes: SIH/SUS (DATASUS), CNES, PNCP, OpenAlex e programações públicas de congressos. Produção = AIH aprovadas por mês de processamento; não inclui saúde suplementar nem particular.</Src>
@@ -184,7 +204,8 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="lx-md-list"><div className="lx-md-scroll">
             {list.slice(0, 500).map((x) => (
               <button key={x.cnes} className={`lx-doc ${x.cnes === sel ? "on" : ""}`} onClick={() => nav.go("hospitais", x.cnes)}>
-                <span className="lx-doc-n">{x.name}<small>{x.city || "—"}/{x.uf} · {fmtN(x.q12)} em 12 meses{x.growth != null ? ` · ${pct(x.growth)}` : ""}</small></span>
+                <span className="lx-doc-n">{x.name}<small>{x.city || "Cidade não informada"} · {x.uf} · CNES {x.cnes}</small></span>
+                <span className="lo-doc-n"><b>{fmtN(x.q12)}</b>{x.growth != null ? <em className={x.growth >= 0 ? "lo-up" : "lo-down"}>{pct(x.growth)}</em> : <small>12m</small>}</span>
               </button>
             ))}
             {!list.length ? <div className="lx-empty">Nenhum hospital com esses filtros.</div> : null}
@@ -192,7 +213,8 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="lx-md-detail">
             {!h ? <div className="lx-empty">Escolha um hospital.</div> : (
               <div className="lx-md-scroll">
-                <div className="ix-prof lo-prof"><div><h2>{h.name}</h2><p>{[h.est?.legal_name && h.est.legal_name !== h.name ? h.est.legal_name : null, `${h.city || "—"}/${h.uf}`, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj}` : null, h.est?.management].filter(Boolean).join(" · ")}</p></div><SaveBtn kind="hospital" refId={h.cnes} label={h.name} /></div>
+                <div className="ix-prof lo-prof"><div><h2>{h.name}</h2><p className="lo-city">{h.city || "Cidade não informada"} · {h.uf ? ufName(h.uf) : "—"}</p><p>{[h.est?.kind, h.est?.legal_name && h.est.legal_name !== h.name ? h.est.legal_name : null, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : null].filter(Boolean).join(" · ")}</p>
+                  <div className="lo-links">{(h.est as any)?.raw?.lat ? <a className="lo-link" href={safeHref(`https://www.google.com/maps?q=${(h.est as any).raw.lat},${(h.est as any).raw.lng}`)} target="_blank" rel="noreferrer">Ver no mapa ↗</a> : null}<a className="lo-link" href={safeHref(`https://cnes.datasus.gov.br/pages/estabelecimentos/consulta.jsp?search=${h.cnes}`)} target="_blank" rel="noreferrer">Ficha no CNES ↗</a></div></div><SaveBtn kind="hospital" refId={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} /></div>
                 <div className="lx-kpis ix-kpis">
                   <span><b>{fmtN(h.q12)}</b>procedimentos 12m</span><span><b className={h.growth == null ? "" : h.growth >= 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>vs 12m anteriores</span><span><b>{fmtN(h.endo12)}</b>endovasculares</span><span><b>{fmtN(h.open12)}</b>cirurgias abertas</span><span><b>{brl(h.v12)}</b>pago pelo SUS</span>
                 </div>
@@ -342,7 +364,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <div key={x.h.cnes} className={`lo-opp ${nav.sel === x.h.cnes ? "on" : ""}`}>
               <div className="lo-opp-score"><b>{x.total}</b><small>de 100</small></div>
               <div className="lo-opp-b">
-                <div className="lo-buy-h"><span className="lo-dim">{i + 1}.</span><b className="ix-click" onClick={() => nav.go("hospitais", x.h.cnes)}>{x.h.name}</b><small className="lo-dim">{x.h.city || "—"}/{x.h.uf}</small><SaveBtn kind="hospital" refId={x.h.cnes} label={x.h.name} /></div>
+                <div className="lo-buy-h"><span className="lo-dim">{i + 1}.</span><b className="ix-click" onClick={() => nav.go("hospitais", x.h.cnes)}>{x.h.name}</b><small className="lo-dim">{x.h.city || "Cidade não informada"} · {x.h.uf} · CNES {x.h.cnes}</small><SaveBtn kind="hospital" refId={x.h.cnes} label={x.h.name} /></div>
                 <div className="lo-sigs">{x.s.map((s) => <span key={s.k} title={s.fact} className={s.pts ? "" : "off"}><em style={{ width: `${(s.pts / s.max) * 100}%` }} />{s.k} <b>{s.pts}/{s.max}</b></span>)}</div>
                 <small className="lo-facts">{x.s.filter((s) => s.pts).map((s) => s.fact).join(" · ")}</small>
               </div>
