@@ -9,6 +9,8 @@
     "crawl": "tsx scripts/run-local.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
     "@supabase/supabase-js": "^2.45.0",
     "fflate": "^0.8.3",
     "next": "15.5.29",

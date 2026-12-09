@@ -1,9 +1,8 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit", display: "swap", weight: ["300", "400", "500", "600"] });
+// fontes embutidas no próprio sistema (o build não depende mais do Google Fonts)
+import "@fontsource-variable/inter";
+import "@fontsource-variable/outfit";
 
 export const metadata: Metadata = {
   title: "LonSearch",
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang="pt-BR">
       <body>{children}</body>
     </html>
   );

@@ -1,4 +1,6 @@
 :root {
+  --font-inter: "Inter Variable";
+  --font-outfit: "Outfit Variable";
   --bg-1: #e3e8ed;
   --bg-2: #c9d1d9;
   --canvas: #eceff3;
