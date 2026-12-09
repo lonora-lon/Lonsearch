@@ -42,6 +42,7 @@ function Head({ ls, lo, title, sub, right }: { ls: LS; lo: LO; title: string; su
           {sub ? <p>{sub}</p> : null}
         </div>
         <div className="lo-head-r">
+          <Heartbeat ls={ls} lo={lo} />
           {ref ? <span className="lo-fresh"><i />SUS até {compLabel(ref)}</span> : null}
           {right}
         </div>
@@ -191,7 +192,12 @@ export function useCI(ls: LS, lo: LO) {
 export function useInsights(ls: LS, lo: LO) {
   const I = useIntel(ls);
   const ci = useCI(ls, lo);
-  return useMemo(() => (lo.ready ? buildInsights(ls, lo, I.talks as any, today(), ci) : []),
+  return useMemo(() => {
+    if (!lo.ready) return [];
+    // memória do motor de sinais (nascem, continuam, encerram); sem memória ainda, calcula na hora
+    if (lo.signals.length) return lo.signals.map((r) => ({ id: r.sig, tone: r.tone as Tone, k: r.k || "", kl: r.kl || "", k_prev: r.k_prev, title: r.title, body: r.body || "", chips: r.chips || [], go: r.go || ["visao"], uf: r.uf, cnes: r.cnes || undefined, w: Number(r.w), first_seen: r.first_seen } as Insight)).sort((a, b) => b.w - a.w);
+    return buildInsights(ls, lo, I.talks as any, today(), ci);
+  },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lo.ready, lo.fam?.id, lo.hospitals, lo.buys, lo.cap, lo.links, lo.trials, lo.staff, I, ls.congresses, ci, ls.files]);
 }
@@ -199,8 +205,8 @@ function InsightCard({ x, nav, compact, detail }: { x: Insight; nav: Nav; compac
   const [open, setOpen] = useState(false);
   return (
     <div className={`lo-ins ${compact ? "sm" : ""}`} role="link" tabIndex={0} onClick={() => nav.go(x.go[0], x.go[1])} onKeyDown={(e) => e.key === "Enter" && nav.go(x.go[0], x.go[1])}>
-      <span className="lo-ins-tone"><i style={{ background: TONE[x.tone].c }} />{TONE[x.tone].l}</span>
-      <div className="lo-ins-k"><b>{x.k}</b><small>{x.kl}</small></div>
+      <span className="lo-ins-tone"><i style={{ background: TONE[x.tone]?.c }} />{TONE[x.tone]?.l}{x.first_seen ? (Date.now() - Date.parse(x.first_seen) < 7 * 864e5 ? <em className="lo-new">Novo</em> : <em className="lo-since">desde {new Date(x.first_seen).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</em>) : null}</span>
+      <div className="lo-ins-k"><b>{x.k}</b><small>{x.kl}{x.k_prev && x.k_prev !== x.k ? ` · antes ${x.k_prev}` : ""}</small></div>
       <b className="lo-ins-t">{x.title}</b>
       <span className="lo-ins-chips">
         {[...new Set(x.chips.map((c) => c.s))].map((src) => <span key={src} className="lo-chip" title={x.chips.filter((c) => c.s === src).map((c) => c.t).join(" · ")}><i style={{ background: SRC_COLOR[src] }} />{src}</span>)}
@@ -216,6 +222,9 @@ function CrossHero({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav: 
   const spec = lo.staff.reduce((a, x) => a + x.n, 0);
   const prices = lo.buys.reduce((a, b) => a + (b.prices?.length || 0), 0);
   const famTalks = useSignals(ls, lo).famTalks.length;
+  const pz = lo.pulse, pNow = pz[pz.length - 1]?.stats, pOld = [...pz].reverse().find((p) => Date.parse(p.day) <= Date.parse(pz[pz.length - 1]?.day || "") - 6 * 864e5)?.stats;
+  const dw = (k: string) => (pNow && pOld && Number(pNow[k]) - Number(pOld[k])) || 0;
+  const wk: Record<string, number> = { SUS: dw("q12"), CNES: dw("especialistas"), PNCP: dw("editais"), Congressos: dw("palestras_tema"), "Ciência": dw("publicacoes"), Estudos: dw("estudos") };
   const nodes: { s: SrcK; big: string; l: string; go: string; side: 0 | 1; y: number }[] = [
     { s: "SUS", big: fmtN(q12), l: `${lo.fam?.proc} em 12 meses · ${fmtN(lo.hospitals.filter((h) => h.q12).length)} hospitais`, go: "hospitais", side: 0, y: 16 },
     { s: "CNES", big: fmtN(spec), l: `especialistas em ${fmtN(lo.cap.length)} hospitais com capacidade mapeada`, go: "hospitais", side: 0, y: 50 },
@@ -236,7 +245,7 @@ function CrossHero({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav: 
       </svg>
       {nodes.map((n, i) => (
         <button key={i} className={`lo-hero-node ${n.side ? "r" : "l"}`} style={{ top: `${n.y}%` }} onClick={() => nav.go(n.go)}>
-          <span className="lo-hero-src"><i style={{ background: SRC_COLOR[n.s] }} />{n.s}</span><b>{n.big}</b><small>{n.l}</small>
+          <span className="lo-hero-src"><i style={{ background: SRC_COLOR[n.s] }} />{n.s}{wk[n.s] ? <em className="lo-wk">{wk[n.s] > 0 ? "+" : ""}{fmtN(wk[n.s])} na semana</em> : null}</span><b>{n.big}</b><small>{n.l}</small>
         </button>
       ))}
       <button className="lo-hero-core" onClick={() => nav.go("descobertas")}>
@@ -287,6 +296,63 @@ function Pulse({ lo, uf, compact }: { lo: LO; uf?: string; compact?: boolean }) 
   );
 }
 
+
+/* ───────────── Sistema vivo: batimento e "hoje" ───────────── */
+const ago = (iso?: string | null) => {
+  if (!iso) return "—";
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 60 ? `há ${m || 1} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
+};
+/** Último ciclo real dos robôs/motores e o próximo ciclo agendado (08:30 de Brasília, todo dia). */
+function Heartbeat({ ls, lo }: { ls: LS; lo: LO }) {
+  const last = [...lo.runs.filter((r) => r.status === "ok" && r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
+  const live = lo.runs.some((r) => r.status === "running") || ls.runs.some((r) => r.status === "running");
+  if (!last && !live) return null;
+  return <span className={`lo-beat ${live ? "live" : ""}`} title="Robôs e motores da Lonora: ciclo diário às 08:30 (Brasília) e completo às segundas"><i />{live ? "Inteligência atualizando agora" : `Atualizada ${ago(last)}`}</span>;
+}
+/** "Hoje": o que mudou desde a última visita + o que merece atenção agora. Tudo com data e fonte. */
+function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav: Nav }) {
+  const ci = useCI(ls, lo);
+  const key = `lonora.visto.${ls.area}.${lo.fam?.id || "-"}`;
+  const [since] = useState<string | null>(() => { try { return localStorage.getItem(key); } catch { return null; } });
+  useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(key, new Date().toISOString()); } catch {} }, 8000); return () => clearTimeout(t); }, [key]);
+  const from = since || new Date(Date.now() - 7 * 864e5).toISOString();
+  const tday = today();
+  const newC = ls.congresses.filter((c) => c.status !== "descartado" && (c.first_seen_at || "") > from && (c.start_date || "") >= tday);
+  const newP = new Set(((ls as any).files || []).filter((f: any) => (f.captured_at || "") > from).map((f: any) => f.congress_id)).size;
+  const newB = lo.buys.filter((b) => (b.published_at || "") > from).length;
+  const runs = lo.runs.filter((r) => r.status === "ok" && (r.finished_at || "") > from).length;
+  const next = ci.filter((x) => x.future && !x.partial).sort((a, b) => b.score - a.score)[0];
+  const soon = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 30).sort((a, b) => (a.daysTo || 0) - (b.daysTo || 0))[0];
+  const closing = lo.buys.filter((b) => isOpen(b) && b.closes_at).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || ""))[0];
+  const top = ins.find((x) => x.tone !== "agenda") || ins[0];
+  const d = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
+  const newS = ins.filter((x) => (x.first_seen || "") > from).length;
+  const tiles: { k: string; l: string; go?: () => void }[] = [
+    ...(lo.signals.length ? [{ k: fmtN(newS), l: `sina${newS === 1 ? "l novo" : "is novos"}`, go: () => nav.go("descobertas") }] : []),
+    { k: fmtN(newC.length), l: `congresso${newC.length === 1 ? "" : "s"} anunciado${newC.length === 1 ? "" : "s"}`, go: () => nav.go("eventos") },
+    { k: fmtN(newP), l: `programaç${newP === 1 ? "ão publicada" : "ões publicadas"}`, go: () => nav.go("programacoes") },
+    { k: fmtN(newB), l: `edita${newB === 1 ? "l" : "is"} de ${lo.fam?.device}`, go: () => nav.go("compras") },
+    ...(lo.signals.length ? [] : [{ k: fmtN(runs), l: `ciclo${runs === 1 ? "" : "s"} dos motores`, go: () => nav.go("motores") }]),
+  ];
+  const focus: { tag: string; t: string; s: string; go: () => void }[] = [];
+  if (soon) focus.push({ tag: `Em ${soon.daysTo} dias`, t: soon.c.name, s: `${[soon.c.city, soon.c.state].filter(Boolean).join("/")} · índice ${soon.score} para ${lo.fam?.short.toLowerCase()}`, go: () => nav.go("eventos", soon.c.id) });
+  else if (next) focus.push({ tag: "Congresso de maior índice", t: next.c.name, s: `em ${next.daysTo} dias · índice ${next.score} · ${[...next.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0].fact}`, go: () => nav.go("eventos", next.c.id) });
+  if (top) focus.push({ tag: TONE[top.tone].l, t: top.title, s: `${top.k} ${top.kl}`, go: () => nav.go(top.go[0], top.go[1]) });
+  if (closing) focus.push({ tag: "Edital encerrando", t: closing.orgao_name || "Órgão público", s: `encerra em ${new Date(closing.closes_at!).toLocaleDateString("pt-BR")}${closing.uf ? ` · ${closing.uf}` : ""}`, go: () => nav.go("compras") });
+  else if (next && soon && next.c.id !== soon.c.id) focus.push({ tag: "Congresso de maior índice", t: next.c.name, s: `em ${next.daysTo} dias · índice ${next.score}`, go: () => nav.go("eventos", next.c.id) });
+  return (
+    <section className="lo-today">
+      <div className="lo-today-h">
+        <span className="lo-today-d">{d}</span>
+        <h2>{since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos 7 dias</>}</h2>
+      </div>
+      <div className="lo-today-n">{tiles.map((x) => <button key={x.l} onClick={x.go} className={x.k === "0" ? "zero" : ""}><b>{x.k}</b>{x.l}</button>)}</div>
+      {focus.length ? <div className="lo-today-f">{focus.slice(0, 3).map((f, i) => <button key={i} onClick={f.go}><em>{f.tag}</em><b>{f.t}</b><small>{f.s}</small></button>)}</div> : null}
+    </section>
+  );
+}
+
 /* ───────────── 1. Visão (as 5 perguntas) ───────────── */
 export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const S = useSignals(ls, lo);
@@ -317,6 +383,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title={`Radar ${lo.fam?.short || ""}`} sub="Seis bases oficiais — SUS, CNES, compras públicas, congressos, ciência e estudos clínicos — cruzadas num único ativo de inteligência de mercado. Cada número abre a sua evidência." />
+      <TodayBrief ls={ls} lo={lo} ins={ins} nav={nav} />
       <CrossHero ls={ls} lo={lo} ins={ins} nav={nav} />
       <Pulse lo={lo} />
       {ins.length ? (
@@ -1221,6 +1288,52 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
       </div>
       <Src>Índice do evento (0–100): porte 25 · aderência ao tema 30 · alcance no mercado 30 · território 15. Regras fixas, sem IA, com o fato de cada ponto. Base: programações públicas, CNES e SIH/SUS. Não avalia pessoas.</Src>
+    </div>
+  );
+}
+
+
+/* ───────────── 11. Boletim de Inteligência (edição semanal numerada) ───────────── */
+export function LoBulletin({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
+  const [i, setI] = useState(0);
+  if (!lo.ready) return <Wait lo={lo} />;
+  const ed = lo.digests[i];
+  const st = ed?.stats || {};
+  const top: Insight[] = (ed?.items?.top || []).map((x: any) => ({ ...x, w: 0 }));
+  const cg: { id: string; name: string; start: string; uf: string; score: number }[] = ed?.items?.congressos || [];
+  const wk = ed ? new Date(ed.week_start + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" }) : "";
+  return (
+    <div className="page fade-in">
+      <Head ls={ls} lo={lo} title="Boletim de Inteligência" sub="Toda segunda a edição da semana é congelada: o que nasceu, o que mudou e os congressos que importam. As edições anteriores ficam no arquivo." right={ed ? <button className="lx-xls no-print" onClick={() => window.print()}><span className="lx-kind" style={{ background: "#0e1116" }}>PDF</span>Baixar edição</button> : null} />
+      {!ed ? <div className="lo-empty"><b>A primeira edição sai no próximo ciclo do motor de sinais.</b><span>Os sinais são recalculados todo dia; a edição da semana congela na primeira execução de cada semana.</span></div> : (
+        <>
+          {lo.digests.length > 1 ? <div className="lo-lens no-print">{lo.digests.map((d, k) => <button key={d.id} className={k === i ? "on" : ""} onClick={() => setI(k)}>Nº {d.edition} · {new Date(d.week_start + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</button>)}</div> : null}
+          <section className="lo-bull">
+            <div className="lo-bull-cover">
+              <span className="lo-pulse-l">Lonora · Boletim de Inteligência</span>
+              <h2>Edição nº {ed.edition}</h2>
+              <p>{lo.fam?.label} · semana de {wk}</p>
+            </div>
+            <div className="lo-bull-n">
+              <span><b>{fmtN(st.ativos || 0)}</b>sinais ativos</span>
+              <span><b>{fmtN(st.novos || 0)}</b>novos na semana</span>
+              <span><b>{fmtN(st.encerrados || 0)}</b>encerrados</span>
+              <span><b>{fmtN(st.q12 || 0)}</b>{lo.fam?.proc} em 12 meses</span>
+              <span><b>{fmtN(st.palestras_tema || 0)}</b>palestras do tema nas grades</span>
+              <span><b>{fmtN(st.editais || 0)}</b>editais públicos</span>
+            </div>
+          </section>
+          <h2 className="lo-h2">Os sinais da semana</h2>
+          <div className="lo-ins-grid">{top.map((x) => <InsightCard key={x.id} x={x} nav={nav} detail />)}</div>
+          {cg.length ? (
+            <>
+              <h2 className="lo-h2">Congressos estratégicos da edição</h2>
+              <div className="lo-cg-grid">{cg.map((c) => <button key={c.id} className="lo-cg" onClick={() => nav.go("eventos", c.id)}><div className="lo-cg-top"><span className="lo-cg-date"><b>{fmtD(c.start)}</b><small>{c.uf || "—"}</small></span><ScoreRing v={c.score} size={52} /></div><b className="lo-cg-n">{c.name}</b></button>)}</div>
+            </>
+          ) : null}
+          <Src>Edição gerada automaticamente pelo motor de sinais (regras fixas, sem IA) em {new Date(ed.created_at).toLocaleString("pt-BR")}. Os números são a foto daquele dia.</Src>
+        </>
+      )}
     </div>
   );
 }

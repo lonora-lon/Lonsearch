@@ -12,7 +12,7 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
 import { useLonora, FAMILIES, FamCtx, LoCtx } from "./lonora";
 import { MeProvider, useMe } from "./me";
@@ -21,9 +21,9 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
@@ -101,6 +101,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
     ...(fam ? [
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
+      { p: "boletim" as Page, l: "Boletim semanal", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
       { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
       { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
       { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: M },
@@ -211,6 +212,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "descobertas" ? <LoDiscoveries ls={ls} lo={lo} nav={nav} />
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
+            : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "congressos" ? <CongressList ls={ls} nav={nav} />

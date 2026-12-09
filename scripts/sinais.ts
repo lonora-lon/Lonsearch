@@ -1,0 +1,89 @@
+/**
+ * Motor de sinais da Lonora (sem IA): recalcula os sinais de cada família com as mesmas regras das telas,
+ * guarda a MEMÓRIA (nasce, continua, encerra), a foto diária (pulso) e o Boletim de Inteligência semanal.
+ * Roda no GitHub Actions depois dos motores de dados (credencial OIDC) ou local com LS_SECRET.
+ *   npx tsx scripts/sinais.ts            (todas as famílias)
+ *   DRY=1 npx tsx scripts/sinais.ts      (só mostra)
+ */
+import { FAMILIES, loadLonoraRaw, deriveLonora } from "../components/lonora";
+import { buildInsights, diversify, type Insight } from "../components/insights";
+import { congressIntel } from "../components/congressIntel";
+import { readAll } from "../lib/supa";
+import { gw } from "../lib/gateway";
+import { todayBR } from "../lib/crawler/dates";
+
+const DRY = process.env.DRY === "1";
+// PURGE=1: recálculo de regra (não é mudança de mercado) — apaga em vez de encerrar e refaz o boletim da semana
+const PURGE = process.env.PURGE === "1";
+const chunk = <T,>(l: T[], n: number) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
+
+async function write(table: string, rows: any[], onConflict: string) {
+  if (DRY || !rows.length) return;
+  for (const part of chunk(rows, 300)) {
+    const [r] = await gw([{ action: "upsert", table, payload: part, onConflict }]);
+    if (r && (r as any).error) throw new Error(`${table}: ${(r as any).error}`);
+  }
+}
+/** segunda-feira da semana (horário de Brasília) */
+function weekStart(day: string) {
+  const d = new Date(day + "T12:00:00Z"); const wd = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - wd * 864e5).toISOString().slice(0, 10);
+}
+
+async function main() {
+  const today = todayBR(), now = new Date().toISOString(), week = weekStart(today);
+  for (const [area, fams] of Object.entries(FAMILIES)) {
+    if (!fams?.length) continue;
+    // base de congressos da área (o que o painel mostra)
+    const congresses = await readAll<any>("ls_congresses", "id,name,start_date,end_date,city,state,status,first_seen_at,official_url,venue,area", (q: any) => (area === "vascular" ? q.or("area.eq.vascular,area.is.null") : q.eq("area", area)).neq("status", "descartado"));
+    const people = await readAll<any>("ls_people", "id,name", (q: any) => q.is("merged_into", null).eq("opt_out", false));
+    const pname = new Map(people.map((p) => [p.id, p.name]));
+    const byId = new Map(congresses.map((c) => [c.id, c]));
+    const apps: any[] = [];
+    for (const ids of chunk([...byId.keys()], 80)) apps.push(...await readAll<any>("ls_appearances", "person_id,congress_id,role,talk,session,day", (q: any) => q.in("congress_id", ids.slice(0, 80))));
+    const talks = apps.filter((a) => pname.has(a.person_id)).map((a) => ({ ...a, c: byId.get(a.congress_id), medico: pname.get(a.person_id) }));
+    const files = (await readAll<any>("ls_program_files", "congress_id,captured_at")).filter((f) => byId.has(f.congress_id));
+    const ls = { area, congresses, byId, files } as any;
+    for (const fam of fams) {
+      let raw: any = null;
+      for (let i = 0; i < 3 && !raw; i++) { try { raw = await loadLonoraRaw(area as any, fam); } catch (e: any) { console.log(`  ${fam.id}: nova tentativa (${e?.message || e})`); await new Promise((r) => setTimeout(r, 5000 * (i + 1))); } }
+      if (!raw) { console.log(`${area}/${fam.id}: sem dados agora, fica para a próxima execução`); continue; }
+      const lo = deriveLonora(raw, area as any, fam, fams);
+      const ci = congressIntel(congresses, talks as any, lo, today);
+      const ins: Insight[] = buildInsights(ls, lo, talks as any, today, ci);
+      // memória: o que já existia continua (first_seen preservado), o que sumiu é encerrado
+      const prev = await readAll<any>("lo_signals", "id,k,k_prev,status,first_seen", (q: any) => q.eq("family", fam.id).eq("status", "ativo"));
+      const pm = new Map(prev.map((p) => [p.id, p]));
+      const rows = ins.map((x) => {
+        const id = `${fam.id}:${x.id}`, p = pm.get(id);
+        return { id, family: fam.id, area, sig: x.id, tone: x.tone, k: x.k, k_prev: p ? (p.k !== x.k ? p.k : p.k_prev) : null, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go, uf: x.uf || null, cnes: x.cnes || null, w: Math.round(x.w), status: "ativo", last_seen: now, ended_at: null, updated_at: now };
+      });
+      const live = new Set(rows.map((r) => r.id));
+      const ended = prev.filter((p) => !live.has(p.id)).map((p) => ({ id: p.id, status: "encerrado", ended_at: now, updated_at: now }));
+      await write("lo_signals", rows, "id");
+      if (ended.length && !DRY) for (const part of chunk(ended, 50)) await gw(part.map((e) => (PURGE ? { action: "remove" as const, table: "lo_signals", payload: { id: e.id } } : { action: "update" as const, table: "lo_signals", payload: e })));
+      // pulso do dia (para "+N esta semana")
+      const famRe = fam.talk;
+      const stats = {
+        q12: lo.hospitals.reduce((a, h) => a + h.q12, 0), hospitais: lo.hospitals.filter((h) => h.q12).length,
+        especialistas: lo.staff.reduce((a, x) => a + x.n, 0), editais: lo.buys.length, precos: lo.buys.reduce((a, b) => a + (b.prices?.length || 0), 0),
+        publicacoes: lo.works.length, estudos: lo.trials.length, congressos: congresses.length,
+        palestras_tema: talks.filter((t) => famRe.test(`${t.talk} ${t.session || ""}`)).length, sinais: rows.length,
+      };
+      await write("lo_pulse", [{ family: fam.id, day: today, stats }], "family,day");
+      // boletim semanal: a 1ª execução da semana congela a edição
+      const did = `${fam.id}:${week}`;
+      if (PURGE && !DRY) await gw([{ action: "remove", table: "lo_digests", payload: { id: did } }]);
+      const digs = await readAll<any>("lo_digests", "id,edition,week_start", (q: any) => q.eq("family", fam.id));
+      if (!digs.some((d) => d.id === did)) {
+        const firstSeen = new Map(prev.map((p) => [p.id, p.first_seen]));
+        const novos = rows.filter((r) => !firstSeen.has(r.id)).length;
+        const top = diversify(ins, 5).map((x) => ({ id: x.id, tone: x.tone, k: x.k, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go }));
+        const nextCong = ci.filter((x) => x.future && !x.partial).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, score: x.score }));
+        await write("lo_digests", [{ id: did, family: fam.id, area, edition: (Math.max(0, ...digs.map((d) => d.edition || 0)) + 1), week_start: week, stats: { ...stats, novos, encerrados: PURGE ? 0 : ended.length, ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
+      }
+      console.log(`${area}/${fam.id}: ${rows.length} sinais (${rows.filter((r) => !pm.has(r.id)).length} novos, ${ended.length} encerrados)`);
+    }
+  }
+}
+main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });

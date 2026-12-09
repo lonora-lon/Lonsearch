@@ -1,6 +1,6 @@
 name: Motores de dados Lonora
 
-# M01 SIGTAP · M02 SIH/SUS · M03 CNES · M04 Capacidade e especialistas · M05 PNCP (com preço homologado) · M09 OpenAlex · M10 ClinicalTrials (sem IA).
+# + motor de sinais (scripts/sinais.ts) ao fim. M01 SIGTAP · M02 SIH/SUS · M03 CNES · M04 Capacidade e especialistas · M05 PNCP (com preço homologado) · M09 OpenAlex · M10 ClinicalTrials (sem IA).
 # Toda semana (segunda 03:00 de Brasília) roda tudo; todo dia 08:30 de Brasília atualiza só as compras públicas.
 # Commit com [motores] roda tudo na hora. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
 
@@ -49,3 +49,24 @@ jobs:
       - name: Todos os motores
         if: env.SCHED != '30 11 * * *'
         run: python worker/motores.py sigtap sih cnes capacidade pncp ciencia estudos
+
+      # Sinais com memória + pulso diário + Boletim semanal (mesmas regras das telas, sem IA)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: always()
+        with:
+          node-version: 22
+          cache: npm
+      - name: Credencial nova para o motor de sinais
+        if: always()
+        run: |
+          JWT=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lonsearch" | jq -r .value)
+          TK=$(curl -sf -X POST "$GATEWAY" -H 'content-type: application/json' -d "{\"action\":\"oidc_ticket\",\"jwt\":\"$JWT\"}" | jq -r .token)
+          test -n "$TK" && test "$TK" != "null"
+          echo "::add-mask::$TK"
+          echo "LS_TOKEN=$TK" >> "$GITHUB_ENV"
+      - name: Motor de sinais
+        if: always()
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsx scripts/sinais.ts
+

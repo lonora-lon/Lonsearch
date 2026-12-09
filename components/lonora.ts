@@ -56,33 +56,89 @@ export type MotorRun = { id: number; motor: string; started_at: string; finished
 export type Quar = { id: number; motor: string; ref: string | null; reason: string; at: string };
 export type Hospital = HospRow & { name: string; city: string | null; est?: Est; growth: number | null };
 
+export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
+export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
+export type PulseRow = { day: string; stats: any };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; links: StaffLink[]; trials: Trial[] };
+const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], links: [], trials: [] };
+
+/** Carga das bases da família (navegador ou motor de sinais em Node). */
+export async function loadLonoraRaw(area: Area, fam: Family): Promise<LoRaw> {
+  const f = (q: any) => q.eq("family", fam.id);
+  const cbos = Object.keys(AREA_CBO[area] || {});
+  const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
+  const [signals, digests, pulse] = await Promise.all([
+    readAll<SignalRow>("lo_signals", "id,sig,tone,k,k_prev,kl,title,body,chips,go,uf,cnes,w,status,first_seen,last_seen", (q: any) => q.eq("family", fam.id).eq("status", "ativo")).catch(() => [] as SignalRow[]),
+    readAll<Digest>("lo_digests", "id,edition,week_start,stats,items,created_at", (q: any) => q.eq("family", fam.id).order("week_start", { ascending: false })).catch(() => [] as Digest[]),
+    readAll<PulseRow>("lo_pulse", "day,stats", (q: any) => q.eq("family", fam.id).gte("day", since).order("day")).catch(() => [] as PulseRow[]),
+  ]);
+  const [hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
+    readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
+    readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
+    readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
+    readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
+    readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f),
+    readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f),
+    supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || []),
+    supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || []),
+    readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds").catch(() => [] as Capacity[]),
+    cbos.length ? readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos)).catch(() => [] as StaffCount[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
+    cbos.length ? readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)).catch(() => [] as StaffLink[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
+    readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f).catch(() => [] as Trial[]),
+  ]);
+  return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials };
+}
+
+/** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
+export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, fams: Family[]) {
+  // comparação de 12 meses só vale com 24 meses de série carregada (o motor carrega do mais recente para trás)
+  const comps = [...new Set(state.month.map((m) => m.comp))].sort();
+  const full = comps.length >= 24;
+  const em = new Map(state.est.map((e) => [e.cnes, e]));
+  const hospitals: Hospital[] = state.hosp.map((h) => {
+    const e = em.get(h.cnes);
+    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= 5 ? (h.q12 - h.qprev) / h.qprev : null };
+  }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
+  /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
+  const buysByCnpj = new Map<string, Purchase[]>();
+  for (const b of state.buys) if (b.orgao_cnpj) { const l = buysByCnpj.get(b.orgao_cnpj) || []; l.push(b); buysByCnpj.set(b.orgao_cnpj, l); }
+  const buysOf = (h: Hospital) => [...new Set([...(h.est?.cnpj ? buysByCnpj.get(h.est.cnpj) || [] : []), ...(h.est?.owner_cnpj ? buysByCnpj.get(h.est.owner_cnpj) || [] : [])])];
+  const capOf = new Map(state.cap.map((c) => [c.cnes, c]));
+  const staffOf = new Map<string, StaffCount[]>(); for (const x of state.staff) staffOf.set(x.cnes, [...(staffOf.get(x.cnes) || []), x]);
+  /** palestrante ↔ hospitais (CNES) e hospital ↔ palestrantes — ligação estrita feita no motor M04 */
+  const byCnes = new Map<string, StaffLink[]>(), byPerson = new Map<string, Set<string>>();
+  for (const l of state.links) {
+    if (!(byCnes.get(l.cnes) || []).some((x) => x.person_id === l.person_id)) byCnes.set(l.cnes, [...(byCnes.get(l.cnes) || []), l]);
+    byPerson.set(l.person_id, (byPerson.get(l.person_id) || new Set()).add(l.cnes));
+  }
+  const linksBy = { byCnes, byPerson };
+  /** centros brasileiros de estudos clínicos → hospital da base (mesma cidade + palavra distintiva do nome) */
+  const trialsOf = new Map<string, Trial[]>();
+  const STOP = new Set(["HOSPITAL", "DE", "DA", "DO", "DAS", "DOS", "E", "INSTITUTO", "CENTRO", "CLINICAS", "SAO", "SANTA", "UNIVERSIDADE", "FEDERAL", "ESTADUAL", "MEDICO", "SAUDE", "BRASIL", "DR", "FUNDACAO", "ASSOCIACAO", "GERAL", "PAULO", "RIO", "JANEIRO", "HC", "HOSP"]);
+  const toks = (x: string) => new Set(normU(x).split(" ").filter((w) => w.length > 2 && !STOP.has(w)));
+  const byCity = new Map<string, Hospital[]>();
+  for (const h of hospitals) if (h.city) byCity.set(normU(h.city), [...(byCity.get(normU(h.city)) || []), h]);
+  for (const t of state.trials) for (const site of t.sites || []) {
+    const cand = byCity.get(normU(site.city || "")) || [];
+    const ft = toks(site.facility || "");
+    let best: Hospital | null = null, bs = 0;
+    for (const h of cand) { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; if (n > bs) { bs = n; best = h; } }
+    if (best && bs >= 1 && !(trialsOf.get(best.cnes) || []).includes(t)) trialsOf.set(best.cnes, [...(trialsOf.get(best.cnes) || []), t]);
+  }
+  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, linksBy, trialsOf, area };
+}
+
 export function useLonora(area: Area, famId?: string) {
   const fams = FAMILIES[area] || [];
   const fam = fams.find((f) => f.id === famId) || fams[0];
-  type St = { ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; links: StaffLink[]; trials: Trial[] };
-  const [state, setState] = useState<St>({ ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], links: [], trials: [] });
+  const [state, setState] = useState<LoRaw>(EMPTY);
   useEffect(() => {
     if (!fam) { setState((s) => ({ ...s, ready: true })); return; }
     let alive = true;
     const load = async (attempt = 0): Promise<void> => {
       try {
-        const f = (q: any) => q.eq("family", fam.id);
-        const cbos = Object.keys(AREA_CBO[area] || {});
-        const [hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
-          readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
-          readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
-          readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
-          readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
-          readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f),
-          readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f),
-          supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || []),
-          supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || []),
-          readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds").catch(() => [] as Capacity[]),
-          cbos.length ? readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos)).catch(() => [] as StaffCount[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
-          cbos.length ? readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)).catch(() => [] as StaffLink[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
-          readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f).catch(() => [] as Trial[]),
-        ]);
-        if (alive) setState({ ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials });
+        const raw = await loadLonoraRaw(area, fam);
+        if (alive) setState(raw);
       } catch (e: any) {
         console.error("lonora", e);
         if (alive && attempt < 4) setTimeout(() => load(attempt + 1), 2000 * (attempt + 1));
@@ -92,56 +148,9 @@ export function useLonora(area: Area, famId?: string) {
     load();
     return () => { alive = false; };
   }, [fam?.id]);
-
-  // comparação de 12 meses só vale com 24 meses de série carregada (o motor carrega do mais recente para trás)
-  const comps = useMemo(() => [...new Set(state.month.map((m) => m.comp))].sort(), [state.month]);
-  const full = comps.length >= 24;
-  const hospitals = useMemo<Hospital[]>(() => {
-    const em = new Map(state.est.map((e) => [e.cnes, e]));
-    return state.hosp.map((h) => {
-      const e = em.get(h.cnes);
-      return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= 5 ? (h.q12 - h.qprev) / h.qprev : null };
-    }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
-  }, [state.hosp, state.est, full]);
-
-  /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
-  const buysByCnpj = useMemo(() => {
-    const m = new Map<string, Purchase[]>();
-    for (const b of state.buys) if (b.orgao_cnpj) { const l = m.get(b.orgao_cnpj) || []; l.push(b); m.set(b.orgao_cnpj, l); }
-    return m;
-  }, [state.buys]);
-  const buysOf = (h: Hospital) => [...new Set([...(h.est?.cnpj ? buysByCnpj.get(h.est.cnpj) || [] : []), ...(h.est?.owner_cnpj ? buysByCnpj.get(h.est.owner_cnpj) || [] : [])])];
-
-  const capOf = useMemo(() => new Map(state.cap.map((c) => [c.cnes, c])), [state.cap]);
-  const staffOf = useMemo(() => { const m = new Map<string, StaffCount[]>(); for (const x of state.staff) m.set(x.cnes, [...(m.get(x.cnes) || []), x]); return m; }, [state.staff]);
-  /** palestrante ↔ hospitais (CNES) e hospital ↔ palestrantes — ligação estrita feita no motor M04 */
-  const linksBy = useMemo(() => {
-    const byCnes = new Map<string, StaffLink[]>(), byPerson = new Map<string, Set<string>>();
-    for (const l of state.links) {
-      if (!(byCnes.get(l.cnes) || []).some((x) => x.person_id === l.person_id)) byCnes.set(l.cnes, [...(byCnes.get(l.cnes) || []), l]);
-      byPerson.set(l.person_id, (byPerson.get(l.person_id) || new Set()).add(l.cnes));
-    }
-    return { byCnes, byPerson };
-  }, [state.links]);
-  /** centros brasileiros de estudos clínicos → hospital da base (mesma cidade + palavra distintiva do nome) */
-  const trialsOf = useMemo(() => {
-    const m = new Map<string, Trial[]>();
-    const STOP = new Set(["HOSPITAL", "DE", "DA", "DO", "DAS", "DOS", "E", "INSTITUTO", "CENTRO", "CLINICAS", "SAO", "SANTA", "UNIVERSIDADE", "FEDERAL", "ESTADUAL", "MEDICO", "SAUDE", "BRASIL", "DR", "FUNDACAO", "ASSOCIACAO", "GERAL", "PAULO", "RIO", "JANEIRO", "HC", "HOSP"]);
-    const toks = (x: string) => new Set(normU(x).split(" ").filter((w) => w.length > 2 && !STOP.has(w)));
-    const byCity = new Map<string, Hospital[]>();
-    for (const h of hospitals) if (h.city) byCity.set(normU(h.city), [...(byCity.get(normU(h.city)) || []), h]);
-    for (const t of state.trials) for (const site of t.sites || []) {
-      const cand = byCity.get(normU(site.city || "")) || [];
-      const ft = toks(site.facility || "");
-      let best: Hospital | null = null, bs = 0;
-      for (const h of cand) { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; if (n > bs) { bs = n; best = h; } }
-      if (best && bs >= 1 && !(m.get(best.cnes) || []).includes(t)) m.set(best.cnes, [...(m.get(best.cnes) || []), t]);
-    }
-    return m;
-  }, [state.trials, hospitals]);
-  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, linksBy, trialsOf, area };
+  return useMemo(() => deriveLonora(state, area, fam, fams), [state, area, fam?.id]);
 }
-export type LO = ReturnType<typeof useLonora>;
+export type LO = ReturnType<typeof deriveLonora>;
 
 export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 export const isOpen = (b: Purchase) => b.status === "aberta" || (!!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|desert|fracass/i.test(b.status || ""));

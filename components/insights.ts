@@ -21,7 +21,7 @@ export const TONE: Record<Tone, { l: string; c: string }> = {
   alerta: { l: "Território em aberto", c: "#E5484D" },
   preco: { l: "Inteligência de preço", c: "#F59E0B" },
 };
-export type Insight = { k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
+export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -218,5 +218,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
         chips: [{ s: "Congressos", t: `${Math.round(a * 1000) / 10}% das palestras` }, { s: "SUS", t: `${fmt(q)} em 12m` }] });
     }
   }
-  return out.sort((a, b) => b.w - a.w);
+  // foco: poucos sinais por tipo (os mais fortes), para não virar lista
+  const CAP: Record<string, number> = { cg: 4, novo: 8, grade: 8, jan: 15, rec: 10, alta: 10, cap: 8, palco: 10, uf: 6, est: 8, preco: 6, tema: 1 };
+  const used = new Map<string, number>();
+  return out.sort((a, b) => b.w - a.w).filter((x) => { const k = x.id.split(":")[0]; const n = (used.get(k) || 0) + 1; used.set(k, n); return n <= (CAP[k] ?? 10); });
 }
