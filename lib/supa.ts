@@ -51,14 +51,19 @@ export function supa(): SupabaseClient {
 }
 
 export async function readAll<T = any>(table: string, select = "*", build?: (q: any) => any): Promise<T[]> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
+  // páginas de 1000 linhas buscadas 3 de cada vez (a página extra vazia custa menos que a ida e volta em série)
+  const page = async (from: number): Promise<T[]> => {
     let q: any = supa().from(table).select(select).range(from, from + 999);
     if (build) q = build(q);
     const { data, error } = await q;
     if (error) throw error;
-    out.push(...(data as T[]));
-    if (!data || data.length < 1000) break;
+    return (data as T[]) || [];
+  };
+  const out: T[] = [];
+  for (let from = 0; ; from += 3000) {
+    const parts = await Promise.all([page(from), page(from + 1000), page(from + 2000)]);
+    for (const p of parts) out.push(...p);
+    if (parts.some((p) => p.length < 1000)) break;
   }
   return out;
 }
