@@ -1284,3 +1284,4 @@ body {
 .lo-tile { box-shadow: 0 0 0 1px rgba(255,255,255,.6) inset; }
 .lo-map-tiles { background: rgba(255,255,255,.35); }
 .lo-ins-grid { align-items: start; } .lo-ins-ev div { align-items: flex-start; } .lo-ins-ev u { min-width: 64px; }
+.hz-stats span { text-transform: none; letter-spacing: 0; font-size: 11.5px; } .hz-glass-h em .hz-live { position: absolute; left: 8px; top: 50%; }
