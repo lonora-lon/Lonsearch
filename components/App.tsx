@@ -1,4 +1,5 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
 import type React from "react";
 import { useEffect, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
@@ -11,18 +12,18 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
-import { useLonora, FAMILIES, FamCtx } from "./lonora";
+import { useLonora, FAMILIES, FamCtx, LoCtx } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
@@ -93,28 +94,32 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const openBuys = lo.buys.filter((b) => b.status === "aberta").length;
   const { saved } = useMe();
   const insN = useInsights(ls, lo).length;
+  // Dois pilares lado a lado: inteligência de mercado e inteligência de congressos (nenhum abaixo do outro).
+  const M = "Inteligência de mercado", C = "Inteligência de congressos";
+  const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
-      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: "Inteligência de mercado" },
-      { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: "Inteligência de mercado" },
-      { p: "mapa" as Page, l: "Território", i: Icon.cal, group: "Inteligência de mercado" },
-      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: "Inteligência de mercado" },
-      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: "Inteligência de mercado" },
-      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: "Inteligência de mercado" },
-      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: "Inteligência de mercado" },
-      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: "Inteligência de mercado" }] : []),
+      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
+      { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
+      { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
+      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
+      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: M },
+      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: M },
+      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
+      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
-    { p: "congressos", l: "Congressos", i: Icon.list, n: live.length, group: "Painel" },
-    { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
-    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Painel" },
-    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Painel" },
+    ...(fam ? [{ p: "eventos" as Page, l: "Congressos estratégicos", i: Icon.chart, group: C }] : []),
+    { p: "congressos", l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
+    { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
     ...(THEMES[area] ? [
-      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: "Inteligência científica" },
-      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: "Inteligência científica" },
-      { p: "temas" as Page, l: "Radar de temas", i: Icon.chart, group: "Inteligência científica" },
-      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência científica" },
-      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência científica" },
+      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: C },
+      { p: "temas" as Page, l: "Temas em alta", i: Icon.chart, group: C },
+      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: C },
+      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: C },
+      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: C },
     ] : []),
+    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base" },
+    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Base" },
     ...(fam ? [{ p: "motores" as Page, l: "Motores de inteligência", i: Icon.runs, group: "Robô" }] : []),
     ...(isOwner ? [
       { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
@@ -124,12 +129,12 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
     ] : []),
   ];
-  const GROUPS = ["Inteligência de mercado", "Inteligência científica", "Painel", "Robô", "Administração"];
+  const GROUPS = [M, C, "Base", "Robô", "Administração"];
 
   const last = ls.runs.find((r) => r.status !== "running");
 
   return (
-    <FamCtx.Provider value={{ fams, fam, pick: pickFam }}>
+    <LoCtx.Provider value={lo}><FamCtx.Provider value={{ fams, fam, pick: pickFam }}>
     <div className="stage">
       <div className="frame" data-sel={sel ? "1" : "0"}>
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
@@ -205,6 +210,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "motores" ? <LoMotors ls={ls} lo={lo} nav={nav} />
             : page === "descobertas" ? <LoDiscoveries ls={ls} lo={lo} nav={nav} />
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
+            : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "congressos" ? <CongressList ls={ls} nav={nav} />
@@ -224,6 +230,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         </main>
       </div>
     </div>
-    </FamCtx.Provider>
+    </FamCtx.Provider></LoCtx.Provider>
   );
 }

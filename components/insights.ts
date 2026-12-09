@@ -8,11 +8,13 @@ import type { LS } from "./store";
 import type { LO, Hospital, Purchase } from "./lonora";
 import { isOpen, compLabel, brl, pct } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
+import type { CI } from "./congressIntel";
 
 export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos";
 export const SRC_COLOR: Record<Src, string> = { SUS: "#2F6BFF", CNES: "#0EA5A4", PNCP: "#F59E0B", Congressos: "#7C3AED", Ciência: "#DB2777", Estudos: "#16A34A" };
-export type Tone = "janela" | "alta" | "conexao" | "alerta" | "preco";
+export type Tone = "agenda" | "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
+  agenda: { l: "Congresso estratégico", c: "#7C3AED" },
   janela: { l: "Edital público", c: "#16A34A" },
   alta: { l: "Movimento de mercado", c: "#2F6BFF" },
   conexao: { l: "Conexão estratégica", c: "#7C3AED" },
@@ -51,10 +53,34 @@ export function diversify(list: Insight[], n: number) {
   return [...first, ...list.filter((x) => !first.includes(x))].slice(0, n);
 }
 
-export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Insight[] {
+export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: CI[] = []): Insight[] {
   const out: Insight[] = [];
   const fam = lo.fam;
   if (!fam) return out;
+  // 0 · CONGRESSOS (o coração): estratégicos à frente, recém-anunciados e grades recém-publicadas
+  const ago30 = new Date(Date.parse(today) - 30 * 864e5).toISOString();
+  const fut = ci.filter((x) => x.future && x.daysTo != null && x.daysTo <= 365);
+  for (const x of [...fut].filter((x) => !x.partial && x.score >= 35).sort((a, b) => b.score - a.score).slice(0, 4)) {
+    const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
+    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
+      k: `${x.score}`, kl: `índice do evento · em ${x.daysTo} dias`, title: x.c.name,
+      body: `${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.${x.prevBase ? ` Grade medida pela edição de ${(x.base?.start_date || "").slice(0, 4)}.` : ""}`,
+      chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
+  }
+  for (const x of fut.filter((x) => (x.c.first_seen_at || "") >= ago30)) {
+    out.push({ id: `novo:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 760 - (x.daysTo || 0) / 10,
+      k: "Novo", kl: `anunciado · em ${x.daysTo} dias`, title: x.c.name,
+      body: `Congresso detectado pelos robôs em ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.pillars[3].fact}.`,
+      chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.pillars[3].fact }] : [])] });
+  }
+  const filesNew = new Map<string, string>();
+  for (const f of (ls as any).files || []) if ((f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
+  for (const x of ci.filter((x) => filesNew.has(x.c.id) && x.base?.id === x.c.id)) {
+    out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
+      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na grade`, title: `${x.c.name}: programação publicada`,
+      body: `Grade lida em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
+      chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : [])] });
+  }
   const H = lo.hospitals.filter((h) => h.q12 > 0);
   const total = H.reduce((a, h) => a + h.q12, 0) || 1;
   const sorted = [...H].sort((a, b) => b.q12 - a.q12);
@@ -164,25 +190,6 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
       body: `${tr[0].title}${tr[0].phase ? ` (${tr[0].phase.replace(/PHASE/g, "fase ").toLowerCase()})` : ""}. Hospital com ${fmt(h.q12)} ${fam.proc} em 12 meses: pesquisa e volume juntos.`,
       chips: [{ s: "Estudos", t: `${tr.length} ativo${tr.length === 1 ? "" : "s"} · ClinicalTrials.gov` }, { s: "SUS", t: `${fmt(h.q12)} em 12m` }] });
   }
-  // 8 · Alcance de congressos (nota de EVENTO): soma do volume dos hospitais onde atuam os palestrantes
-  const hByCnes = new Map(lo.hospitals.map((h) => [h.cnes, h]));
-  const byCong = new Map<string, Set<string>>();
-  for (const t of talks) byCong.set(t.congress_id, (byCong.get(t.congress_id) || new Set()).add(t.person_id));
-  const reach: { c: any; vol: number; hosp: number; spk: number }[] = [];
-  for (const [cid, people] of byCong) {
-    const c = ls.byId.get(cid);
-    if (!c || (c.start_date || "") < ago24) continue;
-    const hs = new Set<string>(); let spk = 0;
-    for (const p of people) { const cs = lo.linksBy.byPerson.get(p); if (cs?.size) { spk++; for (const x of cs) if (hByCnes.get(x)?.q12) hs.add(x); } }
-    const vol = [...hs].reduce((a, x) => a + (hByCnes.get(x)?.q12 || 0), 0);
-    if (vol && hs.size >= 2) reach.push({ c, vol, hosp: hs.size, spk });
-  }
-  reach.sort((a, b) => b.vol - a.vol);
-  for (const r of reach.slice(0, 5)) out.push({ id: `alc:${r.c.id}`, tone: "conexao", uf: r.c.state, go: ["ficha", r.c.id], w: 520 + r.vol / total * 400,
-    k: `${Math.round(r.vol / total * 100)}%`, kl: "do volume SUS no palco",
-    title: `${r.c.name}: alcance do evento`,
-    body: `${r.spk} palestrantes desta edição estão no CNES de ${r.hosp} hospitais que fizeram ${fmt(r.vol)} ${fam.proc} em 12 meses. Alcance do evento medido por onde quem fala atua.`,
-    chips: [{ s: "Congressos", t: `${byCong.get(r.c.id)!.size} palestrantes na grade` }, { s: "CNES", t: `${r.spk} no cadastro de hospitais` }, { s: "SUS", t: `${fmt(r.vol)} procedimentos/ano` }] });
   // 9 · Preço homologado (agregado e anônimo)
   const ago12 = new Date(Date.parse(today) - 365 * 864e5).toISOString().slice(0, 10);
   for (const g of priceGroups(lo)) {

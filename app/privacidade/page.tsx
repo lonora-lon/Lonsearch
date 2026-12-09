@@ -1,19 +1,20 @@
-export const metadata = { title: "Aviso de privacidade · LonSearch" };
+export const metadata = { title: "Privacidade e termos · Lonora" };
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 style={{ fontSize: 17, fontWeight: 650, margin: "28px 0 8px", letterSpacing: "-0.01em" }}>{children}</h2>;
 
 export default function Privacidade() {
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "56px 24px 80px", lineHeight: 1.6, fontSize: 15, color: "#0b0b14" }}>
-      <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: ".16em", textTransform: "uppercase", color: "#64748b" }}>LonSearch · Longecta</div>
-      <h1 style={{ fontSize: 32, fontWeight: 650, letterSpacing: "-0.03em", margin: "8px 0 6px" }}>Aviso de privacidade</h1>
+      <div style={{ fontSize: 11, fontWeight: 650, letterSpacing: ".16em", textTransform: "uppercase", color: "#64748b" }}>Lonora · Longecta</div>
+      <h1 style={{ fontSize: 32, fontWeight: 650, letterSpacing: "-0.03em", margin: "8px 0 6px" }}>Privacidade e termos de uso</h1>
       <p style={{ color: "#64748b", marginTop: 0 }}>Para médicos e palestrantes citados em programações de congressos · versão de dezembro de 2026</p>
 
       <H>Quem trata os dados</H>
-      <p>A Longecta (Curitiba/PR) mantém o LonSearch, uma base sobre congressos médicos realizados no Brasil. Contato para assuntos de dados pessoais: <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>.</p>
+      <p>A Longecta (Curitiba/PR) mantém a Lonora (antes LonSearch), uma base de inteligência sobre congressos médicos realizados no Brasil e dados públicos do sistema de saúde. Contato para assuntos de dados pessoais: <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>.</p>
 
       <H>Quais dados</H>
       <p>Somente o que já foi publicado pelos próprios congressos nas programações científicas: nome do palestrante, título da atividade, papel (palestrante, moderador, debatedor etc.), sessão, data, congresso, cidade e o link da fonte.</p>
+      <p>Do Cadastro Nacional de Estabelecimentos de Saúde (CNES/DATASUS, público), usamos apenas nome, especialidade (CBO) e o estabelecimento em que o profissional está cadastrado. A ligação entre o palestrante e o cadastro é feita automaticamente por regras de nome e especialidade e pode conter erro; ela é sinalizada como tal e é corrigida ou removida a pedido.</p>
       <p>Não coletamos CPF, CRM, telefone, e-mail, endereço, foto, redes sociais, dados de pacientes ou qualquer dado sensível.</p>
 
       <H>Para quê</H>
@@ -27,7 +28,15 @@ export default function Privacidade() {
       <p>Você pode pedir, a qualquer momento e sem custo: confirmação e acesso aos dados, correção, exclusão ou oposição ao tratamento, além de informações sobre com quem os dados são compartilhados (art. 18 da LGPD). Escreva para <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>. Pedidos de exclusão retiram o nome de todas as telas e exportações.</p>
 
       <H>Compartilhamento e segurança</H>
-      <p>O acesso ao LonSearch é restrito a usuários autorizados, sob contrato que proíbe o uso dos dados para finalidades diferentes das descritas aqui. Os dados ficam em servidores com controle de acesso.</p>
+      <p>O acesso à Lonora é restrito a usuários autorizados, sob contrato que proíbe o uso dos dados para finalidades diferentes das descritas aqui. Os dados ficam em servidores com controle de acesso.</p>
+
+      <H>Termos de uso e limites de responsabilidade</H>
+      <p><b>Fatos com fonte.</b> A Lonora organiza e cruza dados de fontes públicas oficiais — SIH/SUS, CNES e SIGTAP (DATASUS), PNCP, OpenAlex, ClinicalTrials.gov, IBGE e programações publicadas pelos próprios congressos. Cada número indica a sua fonte e a data de referência. Os dados são apresentados como publicados pelas fontes, que podem conter atrasos, revisões ou erros de origem.</p>
+      <p><b>Projeções identificadas.</b> Toda projeção é marcada como tal e acompanhada do método de cálculo (por exemplo, tendência linear por mínimos quadrados com faixa de 95%). Projeções são estimativas estatísticas, não promessas de resultado.</p>
+      <p><b>Notas de eventos e instituições.</b> Índices de congressos e de instituições seguem pesos fixos e públicos, com o fato que sustenta cada ponto. Nenhuma nota é atribuída a pessoas.</p>
+      <p><b>Conteúdo informativo.</b> O conteúdo não é recomendação comercial, de compra, de investimento, médica ou jurídica. Simulações são cálculos aritméticos sobre os valores informados pelo próprio usuário. Decisões tomadas a partir do conteúdo são de responsabilidade exclusiva de quem as toma.</p>
+      <p><b>Sem garantia de completude.</b> A cobertura depende do que as fontes publicam. A ausência de um dado não significa que o fato não existiu.</p>
+      <p><b>Correções.</b> Erros podem ser comunicados a <a href="mailto:projetos@longecta.com">projetos@longecta.com</a> e são corrigidos com prioridade.</p>
     </main>
   );
 }

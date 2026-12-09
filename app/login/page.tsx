@@ -26,8 +26,8 @@ export default function Login() {
       <section className="hz-left">
         <div className="hz-tile"><Brain size={26} stroke={1.5} /></div>
         <div className="hz-eyebrow">Lonora</div>
-        <h1 className="hz-title">Inteligência de mercado<br />para a indústria da saúde.</h1>
-        <p className="hz-lead">Entre no ambiente onde dados oficiais do SUS, dos hospitais, das compras públicas, dos congressos e da ciência viram um só patrimônio de inteligência.</p>
+        <h1 className="hz-title">Inteligência de mercado<br />e congressos para a saúde.</h1>
+        <p className="hz-lead">Entre no ambiente onde SUS, hospitais, compras públicas, congressos e ciência viram um só patrimônio de inteligência.</p>
         <form className="hz-card hz-login" onSubmit={submit}>
           <div className="hz-card-h"><span><b>Acessar conta</b><small style={{ display: "block", marginTop: 4 }}>Ambiente exclusivo da sua empresa.</small></span>
             <span className="hz-lock"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg></span></div>

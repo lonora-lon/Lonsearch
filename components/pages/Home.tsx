@@ -61,7 +61,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
         <div className="hz-tile"><Brain size={26} stroke={1.5} /></div>
         <div className="hz-eyebrow">Lonora{me?.org?.name ? ` · ${me.org.name}` : ""}</div>
         <h1 className="hz-title">{hello}{first ? `, ${first}` : ""}.</h1>
-        <p className="hz-lead">Seu ambiente de inteligência de mercado e ciência. Escolha a especialidade para abrir o patrimônio de dados.</p>
+        <p className="hz-lead">Seu ambiente de inteligência de mercado e congressos. Escolha a especialidade para abrir o patrimônio de dados.</p>
         <div className="hz-card">
           <div className="hz-card-h"><b>Especialidades</b><small>{fmt(kpi?.next)} congressos à frente</small></div>
           {areas.map((a) => {
@@ -125,12 +125,14 @@ export function Showcase({ slide, setSlide, stats }: { slide: number; setSlide: 
 
 export const SLIDES = [
   { pill: "Patrimônio de inteligência", h: "O mercado de dispositivos médicos, cruzado e pronto para decisão.", p: "Produção do SUS, capacidade dos hospitais, compras públicas, congressos, ciência e estudos clínicos em um único ativo — com a evidência de cada número." },
+  { pill: "Inteligência de congressos", h: "Cada congresso medido pelo que importa para o seu mercado.", p: "Porte, aderência ao tema, alcance no mercado e território de cada palco científico do Brasil — com a evidência de cada ponto." },
   { pill: "Sinais de mercado", h: "Sinais de mercado com a evidência de cada fonte.", p: "Hospitais em aceleração, capacidade instalada, editais públicos e territórios sem palco científico — cruzados e atualizados toda semana. Inteligência para apoiar a sua decisão." },
-  { pill: "Inteligência científica", h: "Onde a ciência acontece, quem fala e para quem.", p: "A agenda de congressos do Brasil, os temas em alta e o alcance de cada evento medido pelos hospitais onde seus palestrantes atuam." },
+
 ];
 const ic = (children: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 const FEATS = [
-  { t: "Sinais de mercado", d: "Cruzamento de bases oficiais vira inteligência com evidência.", ic: ic(<><path d="M3 17l5-5 4 4 8-8" /><path d="M15 8h5v5" /></>) },
+  { t: "Congressos estratégicos", d: "Índice de cada evento: porte, aderência ao tema, alcance no mercado e território.", ic: ic(<><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>) },
+  { t: "Sinais cruzados", d: "Congressos, SUS, hospitais e ciência viram sinais com evidência.", ic: ic(<><path d="M3 17l5-5 4 4 8-8" /><path d="M15 8h5v5" /></>) },
   { t: "Contas estratégicas", d: "Volume, capacidade instalada, especialistas e compras por hospital.", ic: ic(<><path d="M4 21V8l8-5 8 5v13" /><path d="M9 21v-6h6v6" /><path d="M12 8v4M10 10h4" /></>) },
-  { t: "Agenda científica", d: "Congressos, programações e temas da especialidade em tempo real.", ic: ic(<><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>) },
+
 ];

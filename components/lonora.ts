@@ -150,5 +150,7 @@ export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—"
 export const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
 
 /** Troca de família (seletor no topo das telas Lonora). */
+/** Dados Lonora da área/família aberta (para cruzar em telas fora do Lonora.tsx, ex.: perfis). */
+export const LoCtx = createContext<LO | null>(null);
 export const FamCtx = createContext<{ fams: Family[]; fam?: Family; pick: (id: string) => void }>({ fams: [], pick: () => {} });
 export const useFam = () => useContext(FamCtx);

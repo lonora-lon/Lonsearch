@@ -160,7 +160,7 @@ async function prod() {
   const q = async (t: string, sel = "*") => { const r = await fetch(`${SUPABASE_URL}/rest/v1/${t}?select=${sel}&limit=1`, { headers: { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}` } }); return r.ok ? ((await r.json()) as any[]) : []; };
   add("P5 ls_private fechado", "S0", (await q("ls_private")).length === 0, "leitura pública devolve vazio");
   const leak: string[] = [];
-  for (const t of ["ls_people", "ls_appearances", "ls_programs", "ls_people_pairs", "ls_congresses", "lo_sus_production", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_orgs", "lo_users", "lo_saved"]) if ((await q(t, "*")).length) leak.push(t);
+  for (const t of ["ls_people", "ls_appearances", "ls_programs", "ls_people_pairs", "ls_congresses", "lo_sus_production", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_signals", "lo_pulse", "lo_digests", "lo_orgs", "lo_users", "lo_saved"]) if ((await q(t, "*")).length) leak.push(t);
   add("P6 dados pessoais fechados", "S0", leak.length === 0, leak.length ? `legíveis sem login: ${leak.join(", ")}` : "fechados", leak.length > 0);
   const gw = read("supabase/functions/ls-gateway/index.ts");
   const openTicket = /action === "cron_ticket"/.test(gw) && !/cron_issued|pg_net|x-ls-cron/.test(gw);
