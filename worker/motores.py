@@ -78,6 +78,23 @@ class Motor:
         gw({"ops": [{"action": "update", "table": "lo_motor_runs", "payload": {"id": self.id, "status": status, "finished_at": datetime.now(timezone.utc).isoformat(), "accepted": self.ok, "rejected": self.bad, "notes": self.notes}}]})
         print(f"[{self.motor}] {status}: {self.ok} aceitos, {self.bad} barrados")
 
+def http_get(url, params=None, timeout=60, tries=4):
+    """GET com nova tentativa: portais do governo derrubam conexão e respondem 429/5xx com frequência."""
+    last = None
+    for i in range(tries):
+        try:
+            r = requests.get(url, params=params, headers=UA, timeout=timeout)
+            if r.status_code in (429, 500, 502, 503, 504):
+                last = RuntimeError(f"{r.status_code}"); time.sleep(3 * (i + 1)); continue
+            return r
+        except requests.RequestException as e:
+            last = e; time.sleep(3 * (i + 1))
+    class _R:  # resposta "vazia" para o motor seguir e registrar o motivo
+        status_code = 599
+        def json(self): return {}
+    print(f"  ! {url}: {last}")
+    return _R()
+
 def norm(s):
     s = unicodedata.normalize("NFD", str(s or "")).encode("ascii", "ignore").decode().upper()
     return re.sub(r"\s+", " ", s).strip()
@@ -319,7 +336,7 @@ def m03_cnes():
     m = Motor("M03 Hospitais · CNES")
     try:
         mun = {}
-        r = requests.get("https://servicodados.ibge.gov.br/api/v1/localidades/municipios", headers=UA, timeout=120)
+        r = http_get("https://servicodados.ibge.gov.br/api/v1/localidades/municipios", timeout=120)
         for x in r.json():
             uf = (((x.get("microrregiao") or {}).get("mesorregiao") or {}).get("UF") or {}).get("sigla") or ((x.get("regiao-imediata") or {}).get("regiao-intermediaria") or {}).get("UF", {}).get("sigla")
             mun[str(x["id"])[:6]] = (x["nome"], uf)
@@ -336,7 +353,7 @@ def m03_cnes():
             p = want[cnes]; city, uf = mun.get(str(p.get("munic") or "")[:6], (None, p.get("uf")))
             row = {"cnes": cnes, "uf": uf or p.get("uf"), "city_code": p.get("munic"), "city": city, "updated_at": datetime.now(timezone.utc).isoformat()}
             try:
-                r = requests.get(f"https://apidadosabertos.saude.gov.br/cnes/estabelecimentos/{cnes}", headers=UA, timeout=30)
+                r = http_get(f"https://apidadosabertos.saude.gov.br/cnes/estabelecimentos/{cnes}", timeout=30, tries=3)
                 if r.status_code == 200:
                     j = r.json()
                     g = lambda *ks: next((j.get(k) for k in ks if j.get(k) not in (None, "")), None)
@@ -366,7 +383,7 @@ def _pncp_family(m, fid, f, since):
     for term in f["pncp"]:
         for page in range(1, 6):
             if time.time() > DEADLINE: return seen
-            r = requests.get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, headers=UA, timeout=60)
+            r = http_get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"})
             if r.status_code != 200: m.reject(f"{fid}:{term}", f"busca PNCP respondeu {r.status_code}"); break
             items = r.json().get("items") or []
             for it in items:
@@ -397,7 +414,7 @@ def m05_pncp():
                 if key not in itemcache:
                     itemcache[key] = []
                     try:
-                        ri = requests.get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500}, headers=UA, timeout=60)
+                        ri = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500})
                         if ri.status_code == 200: j = ri.json(); itemcache[key] = j if isinstance(j, list) else j.get("data", [])
                     except Exception: pass
                     time.sleep(0.25)
@@ -438,8 +455,8 @@ def m09_ciencia():
             for q in f["oa"]:
                 cursor = "*"
                 while cursor and time.time() < DEADLINE:
-                    r = requests.get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
-                                     "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"}, headers=UA, timeout=60)
+                    r = http_get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
+                                     "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"})
                     if r.status_code != 200: m.reject(f"{fid}:{q}", f"OpenAlex respondeu {r.status_code}"); break
                     j = r.json()
                     for w in j.get("results", []):
