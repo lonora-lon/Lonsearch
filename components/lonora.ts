@@ -72,20 +72,25 @@ export async function loadLonoraRaw(area: Area, fam: Family): Promise<LoRaw> {
     readAll<Digest>("lo_digests", "id,edition,week_start,stats,items,created_at", (q: any) => q.eq("family", fam.id).order("week_start", { ascending: false })).catch(() => [] as Digest[]),
     readAll<PulseRow>("lo_pulse", "day,stats", (q: any) => q.eq("family", fam.id).gte("day", since).order("day")).catch(() => [] as PulseRow[]),
   ]);
-  const [hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
+  // bases principais primeiro (com nova tentativa no hook); as secundárias nunca travam a tela: se demorarem, entram vazias
+  const soft = <T,>(p: PromiseLike<T[]>) => Promise.resolve(p).catch(() => [] as T[]);
+  const [hosp, est, month, procs] = await Promise.all([
     readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
     readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
     readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
-    readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f),
-    readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f),
-    supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || []),
-    supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || []),
-    readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds").catch(() => [] as Capacity[]),
-    cbos.length ? readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos)).catch(() => [] as StaffCount[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
-    cbos.length ? readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)).catch(() => [] as StaffLink[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
-    readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f).catch(() => [] as Trial[]),
   ]);
+  const [buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
+    soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
+    soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
+    soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
+    soft(supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
+    soft(readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds")),
+    cbos.length ? soft(readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
+    cbos.length ? soft(readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
+    soft(readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f)),
+  ]);
+
   return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials };
 }
 
