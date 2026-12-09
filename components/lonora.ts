@@ -63,23 +63,24 @@ export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], links: [], trials: [] };
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
-export async function loadLonoraRaw(area: Area, fam: Family): Promise<LoRaw> {
+export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoRaw) => void): Promise<LoRaw> {
   const f = (q: any) => q.eq("family", fam.id);
   const cbos = Object.keys(AREA_CBO[area] || {});
   const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
-  const [signals, digests, pulse] = await Promise.all([
+  const memP = Promise.all([
     readAll<SignalRow>("lo_signals", "id,sig,tone,k,k_prev,kl,title,body,chips,go,uf,cnes,w,status,first_seen,last_seen", (q: any) => q.eq("family", fam.id).eq("status", "ativo")).catch(() => [] as SignalRow[]),
     readAll<Digest>("lo_digests", "id,edition,week_start,stats,items,created_at", (q: any) => q.eq("family", fam.id).order("week_start", { ascending: false })).catch(() => [] as Digest[]),
     readAll<PulseRow>("lo_pulse", "day,stats", (q: any) => q.eq("family", fam.id).gte("day", since).order("day")).catch(() => [] as PulseRow[]),
   ]);
   // bases principais primeiro (com nova tentativa no hook); as secundárias nunca travam a tela: se demorarem, entram vazias
   const soft = <T,>(p: PromiseLike<T[]>) => Promise.resolve(p).catch(() => [] as T[]);
-  const [hosp, est, month, procs] = await Promise.all([
+  const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
     readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
     readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
     readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
-  ]);
+  ])]);
+  onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
   const [buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
@@ -142,7 +143,8 @@ export function useLonora(area: Area, famId?: string) {
     let alive = true;
     const load = async (attempt = 0): Promise<void> => {
       try {
-        const raw = await loadLonoraRaw(area, fam);
+        // a tela aparece assim que as bases principais chegam; o resto completa em segundo plano
+        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive) setState((s) => (s.ready && s.hosp.length ? s : core)); });
         if (alive) setState(raw);
       } catch (e: any) {
         console.error("lonora", e);
