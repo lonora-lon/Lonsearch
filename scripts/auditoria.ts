@@ -168,6 +168,7 @@ async function prod() {
 async function data() {
   const { readAll } = await import("../lib/supa");
   const cs = await readAll<any>("ls_congresses", "id,area,name,start_date,end_date,state,country,status");
+  if (!cs.length) { add("D0 leitura dos dados", "S1", false, "nenhum congresso lido — rode com LS_SECRET (.env.local) para a auditoria ter a chave de leitura"); return; }
   const live = cs.filter((c) => c.status !== "descartado");
   const UF = /^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/;
   const days = (c: any) => (Date.parse(c.end_date || c.start_date) - Date.parse(c.start_date)) / 864e5;
