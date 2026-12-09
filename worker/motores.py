@@ -19,7 +19,7 @@ ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6In
         "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
 UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
 DEADLINE = time.time() + 600
-BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 40, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
+BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 75, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
 def budget(k):
     global DEADLINE
     DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
@@ -107,10 +107,10 @@ FAMILIES = {
   "aorta": {"area": "vascular",
     "groups": ("0406",), "pull": r"AORT|ANEURISMA|ENDOPROTESE|DISSECCAO|ILIAC",
     "core": r"ANEURISM|DISSECCAO|ENDOPROTESE|TROCA DE AORTA|TROCA DE ARCO",
-    "out": r"BALAO|CRIANCA|ESTENOSE|MEMBRANA|INTERRUP|ANOMALIA|FISTULA|RAIZ|SUPRA.?AORT|NAO AORT|INTERVENTRIC|ANGIOPLASTIA|PONTE|VALV|CORONAR|CAROTID|CEREBR",
+    "out": r"BALAO|CRIANCA|ESTENOSE|MEMBRANA|INTERRUP|ANOMALIA|FISTULA|RAIZ|SUPRA.?AORT|NAO AORT|INTERVENTRIC|ANGIOPLASTIA|PONTE|VALV|CORONAR|CAROTID|CEREBR|PESCOCO|PSEUDOANEURISMA|VISCER|VEIA",
     "opm": r"ENDOPROTESE AORT", "rule": lambda n: "endovascular" if "ENDOVASCULAR" in n else "cirurgia aberta",
     "pncp": ["endoprótese aórtica", "endoprotese aorta", "endoprótese bifurcada", "endoprótese torácica", "endoprótese vascular", "stent graft", "aneurisma de aorta"],
-    "item": r"ENDOPROTESE|STENT GRAFT|STENT-GRAFT|ENDOGRAFT|EXTENSAO ILIACA|EXTENSOR ILIACO", "ctx": r"AORT|ANEURISM|BIFURC|TORACIC|ILIAC|EVAR|TEVAR",
+    "item": r"ENDOPROTESE|STENT GRAFT|STENT-GRAFT|ENDOGRAFT|EXTENSAO ILIACA|EXTENSOR ILIACO", "ctx": r"AORT|ANEURISM|BIFURC|TORACIC|ILIAC|EVAR|TEVAR", "xitem": r"TRAQUE|ESOFAG|BILIAR|BRONQ|COLON|DUODEN|URETR|CEREBR|INTRACRAN|CORONAR|VASCULAR PERIFERICA|POPLIT|CAROTID",
     "oa": ["endovascular aneurysm repair", "abdominal aortic aneurysm", "thoracic aortic aneurysm", "aortic dissection", "thoracic endovascular aortic repair", "aortic endograft", "endoleak"],
     "oa_title": r"aort|aneurysm|endoleak|evar|tevar|endograft"},
   "dap": {"area": "vascular",
@@ -119,7 +119,7 @@ FAMILIES = {
     "out": r"CORONAR|CAROTID|CEREBR|INTRACRAN|RENAL|VENOS|SUPRA.?AORT|PESCOCO|VISCERA|MESENTER|CRIANCA|FISTULA|ARTERIOVENOS",
     "opm": r"STENT (?!CORONAR).*(PERIFER|AUTO.?EXPANS|ILIAC|FEMOR)|BALAO .*PERIFER", "rule": lambda n: "endovascular" if "ANGIOPLASTIA" in n else "cirurgia aberta",
     "pncp": ["stent periférico", "stent autoexpansível", "balão farmacológico periférico", "cateter balão periférico", "stent femoral"],
-    "item": r"STENT|BALAO|CATETER BALAO", "ctx": r"PERIFER|FEMOR|POPLIT|ILIAC|INFRAPOPL|AUTO.?EXPANS|FARMACOL",
+    "item": r"STENT|BALAO|CATETER BALAO", "ctx": r"PERIFER|FEMOR|POPLIT|ILIAC|INFRAPOPL|AUTO.?EXPANS|FARMACOL", "xitem": r"\\bVENOS[OA]\\b|ESCALPE|ABOCATH|INTRAVEN|ENDOPROTESE DE AORTA|CORONAR|BILIAR|URETR|TRAQUE|ESOFAG|INTRACRAN|CEREBR|CAROTID|RENAL|NEURO",
     "oa": ["peripheral artery disease", "critical limb ischemia", "femoropopliteal", "infrapopliteal angioplasty", "drug-coated balloon peripheral"],
     "oa_title": r"peripheral|limb|femoro|poplit|claudication|lower extremit"},
   "varizes": {"area": "vascular",
@@ -135,7 +135,7 @@ FAMILIES = {
     "core": r"ANGIOPLASTIA CORONAR|STENT|REVASCULARIZACAO MIOCARD|ATERECTOMIA CORONAR", "out": r"CRIANCA|CONGENIT|PERIFER|CAROTID",
     "opm": r"STENT.*CORONAR|STENT FARMACOL|BALAO.*CORONAR", "rule": lambda n: "cirurgia" if "REVASCULARIZACAO" in n else "angioplastia",
     "pncp": ["stent coronário", "stent farmacológico", "cateter balão coronário", "stent coronariano"],
-    "item": r"STENT|BALAO|CATETER", "ctx": r"CORONAR|FARMACOL|ANGIOPLAST",
+    "item": r"STENT|BALAO|CATETER", "ctx": r"CORONAR|FARMACOL|ANGIOPLAST", "xitem": r"PERIFER|BILIAR|URETR|TRAQUE|ESOFAG|INTRACRAN|CEREBR|ENDOPROTESE",
     "oa": ["percutaneous coronary intervention", "drug-eluting stent", "coronary artery bypass grafting", "acute myocardial infarction angioplasty"],
     "oa_title": r"coronary|stent|\bpci\b|myocardial infarction|bypass graft"},
   "valvas": {"area": "cardiologia",
@@ -147,8 +147,8 @@ FAMILIES = {
     "oa": ["transcatheter aortic valve", "aortic stenosis", "mitral regurgitation", "heart valve surgery"],
     "oa_title": r"valv|tavi|tavr|mitral|aortic stenosis"},
   "ritmo": {"area": "cardiologia",
-    "groups": ("0406",), "pull": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO|GERADOR",
-    "core": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO", "out": r"VARIZ|PROSTAT",
+    "groups": ("0406",), "pull": r"MARCAPASSO|MARCA-PASSO|DESFIBRIL|CARDIOVERSOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO|GERADOR",
+    "core": r"MARCAPASSO|MARCA-PASSO|DESFIBRIL|CARDIOVERSOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO", "out": r"VARIZ|PROSTAT",
     "opm": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETRODO|GERADOR", "rule": lambda n: "ablação/eletrofisiologia" if ("ABLACAO" in n or "ELETROFISIOL" in n) else "dispositivo implantável",
     "pncp": ["marcapasso", "cardiodesfibrilador implantável", "gerador de pulso cardíaco", "cateter de ablação", "ressincronizador cardíaco"],
     "item": r"MARCAPASSO|MARCA-PASSO|DESFIBRILADOR|RESSINCRONIZ|GERADOR DE PULSO|ABLACAO|ELETRODO", "ctx": r"CARDI|MARCAPASSO|MARCA-PASSO|DESFIBRIL|ABLACAO|ATRIAL",
@@ -156,14 +156,14 @@ FAMILIES = {
     "oa_title": r"pacemaker|defibrillator|ablation|arrhythm|atrial fibrillation|resynchroni"},
   "litiase": {"area": "urologia",
     "groups": ("0409", "0309"), "pull": r"LITOTRIP|LITOTOMIA|URETEROSCOP|NEFROLIT|CALCULO|DUPLO J|URETEROLIT",
-    "core": r"LITOTRIP|LITOTOMIA|URETEROSCOP|NEFROLIT|CALCULO|URETEROLIT", "out": r"BILIAR|VESICULA|COLEDOC|SALIVAR",
+    "core": r"LITOTRIP|LITOTOMIA|URETEROSCOP|NEFROLIT|CALCULO|URETEROLIT", "out": r"BILIAR|VESICULA|COLEDOC|SALIVAR|BEXIGA|CISTOLITOTOMIA",
     "opm": r"DUPLO J|CATETER URETERAL|CESTA|FIBRA", "rule": lambda n: "endourologia" if ("URETEROSCOP" in n or "PERCUTAN" in n or "LITOTRIP" in n) else "cirurgia aberta",
     "pncp": ["fibra laser holmium", "ureteroscópio", "cateter duplo J", "cesta extratora de cálculo", "litotripsor"],
     "item": r"HOLMIUM|URETEROSC|DUPLO J|DUPLO-J|CESTA|NEFROSCOP|LITOTRIP|URETERAL", "ctx": r"URETER|RENAL|CALCUL|LITO|NEFRO|HOLMIUM",
     "oa": ["kidney stones", "ureteroscopy", "percutaneous nephrolithotomy", "urolithiasis"],
     "oa_title": r"stone|lithotrip|ureteroscop|nephrolithotomy|urolithiasis|calculi"},
   "prostata": {"area": "urologia",
-    "groups": ("0409",), "pull": r"PROSTAT", "core": r"PROSTAT", "out": r"BIOPSIA",
+    "groups": ("0409",), "pull": r"PROSTAT", "core": r"PROSTAT", "out": r"BIOPSIA|ABSCESSO",
     "opm": r"(?!)", "rule": lambda n: "ressecção/enucleação" if ("RESSECCAO" in n or "ENUCLEA" in n) else "prostatectomia",
     "pncp": ["ressectoscópio", "alça de ressecção bipolar", "laser para próstata", "enucleação prostática"],
     "item": r"RESSECTOSC|ALCA DE RESSEC|PROSTAT|ENUCLEA|BIPOLAR", "ctx": r"PROSTAT|RESSECTOSC|UROLOG|BIPOLAR",
@@ -184,7 +184,7 @@ FAMILIES = {
     "oa": ["total knee arthroplasty", "knee replacement", "unicompartmental knee"],
     "oa_title": r"\bknee"},
   "coluna": {"area": "ortopedia",
-    "groups": ("0408",), "pull": r"COLUNA|VERTEBR|ARTRODESE|DISCECTOMIA|LAMINECTOMIA|ESPONDIL", "core": r"ARTRODESE|DISCECTOMIA|LAMINECTOMIA|ARTROPLASTIA.*(CERVICAL|LOMBAR)|CORPECTOMIA|VERTEBROPLASTIA|CIFOPLASTIA", "out": r"CRIANCA|PUNHO|TORNOZELO|JOELHO|QUADRIL",
+    "groups": ("0408",), "pull": r"COLUNA|VERTEBR|ARTRODESE|DISCECTOMIA|LAMINECTOMIA|ESPONDIL", "core": r"ARTRODESE.*(CERVICAL|TORAC|LOMB|SACR|OCCIP|INTERSOMAT|COLUNA|C1)|DISCECTOMIA|LAMINECTOMIA|ARTROPLASTIA.*(CERVICAL|LOMBAR)|CORPECTOMIA|VERTEBROPLASTIA|CIFOPLASTIA", "out": r"CRIANCA|PUNHO|TORNOZELO|JOELHO|QUADRIL|MEMBRO|PEQUENAS ARTICUL|ESCAPULO|PUBICA|SINFISE|COXOFEMORAL",
     "opm": r"PEDICULAR|INTERSOMAT|CAGE|PLACA CERVICAL|COLUNA", "rule": lambda n: "artrodese" if "ARTRODESE" in n else "descompressão/outros",
     "pncp": ["parafuso pedicular", "cage intersomático", "sistema de artrodese de coluna", "placa cervical anterior"],
     "item": r"PEDICULAR|INTERSOMAT|CAGE|ARTRODESE|PLACA CERVICAL|VERTEBR", "ctx": r"COLUNA|VERTEBR|LOMBAR|CERVICAL|PEDICULAR|INTERSOMAT",
@@ -192,8 +192,11 @@ FAMILIES = {
     "oa_title": r"spin|lumbar|cervical|vertebr|disc"},
 }
 for _f in FAMILIES.values():
-    for _k in ("pull", "core", "out", "opm", "item", "ctx"): _f[_k + "_re"] = re.compile(_f[_k])
+    _f.setdefault("xitem", r"(?!)")
+    for _k in ("pull", "core", "out", "opm", "item", "ctx", "xitem"): _f[_k + "_re"] = re.compile(_f[_k])
     _f["oa_title_re"] = re.compile(_f["oa_title"], re.I)
+# item de edital que é serviço, locação ou contratação de empresa não é preço de dispositivo
+NOT_DEVICE = re.compile(r"CONTRATACAO|EMPRESA ESPECIALIZADA|PRESTACAO DE SERVICO|^SERVICO|LOCACAO|COMODATO|MANUTENCAO|PROCEDIMENTO CIRURGICO|REALIZACAO D[OE] PROCEDIMENTO|CREDENCIAMENTO")
 
 def classify_proc(code, n):
     """Devolve (família, incluir, regra) ou None. Um código pertence a uma família só (a primeira que o confirma)."""
@@ -262,6 +265,45 @@ def m01_sigtap():
 # ---------------------------------------------------------------- M02 · Produção SUS (SIH/RD)
 UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split()
 
+SIH_DIR = "/dissemin/publicos/SIHSUS/200801_/Dados"
+def _mirror(): return "https://datasus-ftp-mirror.nyc3.cdn.digitaloceanspaces.com"
+def sih_list():
+    """Arquivos RD do SIH: FTP oficial; se falhar (ou DATASUS_MIRROR=1), o espelho público com os mesmos arquivos."""
+    order = ["mirror", "ftp"] if os.environ.get("DATASUS_MIRROR") == "1" else ["ftp", "mirror"]
+    for src in order:
+        try:
+            if src == "ftp": return ftp_list("ftp.datasus.gov.br", SIH_DIR)
+            keys, token = [], None
+            while True:
+                pr = {"list-type": "2", "prefix": "SIHSUS/200801_/Dados/RD", "max-keys": "1000"}
+                if token: pr["continuation-token"] = token
+                r = requests.get(f"{_mirror()}/", params=pr, headers=UA, timeout=60)
+                keys += re.findall(r"<Key>SIHSUS/200801_/Dados/([^<]+)</Key>", r.text)
+                mt = re.search(r"<NextContinuationToken>([^<]+)</NextContinuationToken>", r.text)
+                if not mt: break
+                token = mt.group(1)
+            if keys: return keys
+        except Exception as e:
+            print(f"  lista SIH ({src}): {e}")
+    return []
+def sih_get(name, dest):
+    order = ["mirror", "ftp"] if os.environ.get("DATASUS_MIRROR") == "1" else ["ftp", "mirror"]
+    for src in order:
+        if src == "ftp":
+            try:
+                if ftp_get("ftp.datasus.gov.br", SIH_DIR, name, dest): return True
+            except Exception: pass
+        else:
+            for i in range(3):
+                try:
+                    with requests.get(f"{_mirror()}/SIHSUS/200801_/Dados/{name}", headers=UA, timeout=900, stream=True) as r:
+                        if r.status_code == 200:
+                            with open(dest, "wb") as fh:
+                                for ch in r.iter_content(1 << 20): fh.write(ch)
+                            return True
+                except Exception: time.sleep(3 * (i + 1))
+    return False
+
 def _process_rd(args):
     """Lê um RD{UF}{AAMM}.dbc e agrega internações com procedimento de aorta por hospital."""
     name, codes = args
@@ -269,7 +311,7 @@ def _process_rd(args):
     from dbfread import DBF
     tmpd = tempfile.mkdtemp()
     dbc = os.path.join(tmpd, name)
-    if not ftp_get("ftp.datasus.gov.br", "/dissemin/publicos/SIHSUS/200801_/Dados", name, dbc): return name, None, "download falhou"
+    if not sih_get(name, dbc): return name, None, "download falhou"
     dbf = dbc[:-4] + ".dbf"
     try:
         pyreaddbc.dbc2dbf(dbc, dbf)
@@ -299,7 +341,7 @@ def m02_sih():
         if not codes: raise RuntimeError("sem procedimentos na taxonomia (rode o M01 antes)")
         import hashlib
         chash = hashlib.sha1(",".join(sorted(codes)).encode()).hexdigest()[:12]
-        names = [n for n in ftp_list("ftp.datasus.gov.br", "/dissemin/publicos/SIHSUS/200801_/Dados") if re.match(r"RD[A-Z]{2}\d{4}\.dbc$", n, re.I)]
+        names = [n for n in sih_list() if re.match(r"RD[A-Z]{2}\d{4}\.dbc$", n, re.I)]
         months = sorted({n[4:8] for n in names}, reverse=True)
         window = months[: int(os.environ.get("SIH_MESES", "24"))]
         done_runs = read("lo_motor_runs", "notes", {"motor": "eq.M02 Produção SUS · SIH", "status": "eq.ok", "order": "id.desc", "limit": "5"})
@@ -420,11 +462,24 @@ def m05_pncp():
     try:
         since = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))
         rows, cands, itemcache, rescache = [], 0, {}, {}
-        for fid, f in FAMILIES.items():
+        global DEADLINE
+        final = DEADLINE
+        # edital já gravado, encerrado e com resultado (ou antigo) não é relido: o tempo vai para o que é novo
+        known = {r["id"]: r for r in read("lo_purchases", "id,status,result_at,published_at")}
+        old = (datetime.now(timezone.utc) - timedelta(days=150)).isoformat()[:10]
+        fams = list(FAMILIES.items())
+        per = {}
+        for i, (fid, f) in enumerate(fams):
+            # prazo justo: cada família tem a sua fatia do tempo que resta (antes, as primeiras gastavam tudo)
+            DEADLINE = time.time() + max(60, (final - time.time()) / (len(fams) - i))
             seen = _pncp_family(m, fid, f, since); cands += len(seen)
             print(f"  PNCP {fid}: {len(seen)} editais candidatos")
+            skip = 0
             for cid, it in seen.items():
                 if time.time() > DEADLINE: break
+                k0 = known.get(f"{fid}:{cid}")
+                if k0 and k0.get("status") != "aberta" and (k0.get("result_at") or (k0.get("published_at") or "9")[:10] < old):
+                    skip += 1; continue
                 pub = (it.get("data_publicacao_pncp") or "")[:19]
                 if pub and pub[:10] < since.isoformat()[:10]: continue
                 cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
@@ -443,7 +498,7 @@ def m05_pncp():
                 sel = []
                 for x in itemcache[key]:
                     d = norm(x.get("descricao"))
-                    if f["item_re"].search(d) and f["ctx_re"].search(d):
+                    if f["item_re"].search(d) and f["ctx_re"].search(d) and not f["xitem_re"].search(d) and not NOT_DEVICE.search(d):
                         # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
                         sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
                 # preço homologado (resultado do item): só valor unitário, quantidade e data — o fornecedor é descartado na leitura
@@ -465,7 +520,7 @@ def m05_pncp():
                         if x["at"] and (not last or x["at"] > last): last = x["at"]
                 srp = bool(re.search(r"REGISTRO DE PRECO", norm(title + " " + str(it.get("modalidade_licitacao_nome") or ""))))
                 nt = norm(title)
-                if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt)):
+                if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt) and not f["xitem_re"].search(nt) and not NOT_DEVICE.search(nt)):
                     m.reject(f"{fid}:{cid}", f"edital sem item da família {fid} (termo amplo)", {"titulo": title[:200]}); continue
                 status_raw = norm(it.get("situacao_nome") or "")
                 closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
@@ -481,8 +536,10 @@ def m05_pncp():
                              # ata de registro de preços vale até 1 ano (Lei 14.133, art. 84): data estimada de recompra
                              "valid_until": (datetime.fromisoformat(last) + timedelta(days=365)).date().isoformat() if (srp and last) else None,
                              "updated_at": datetime.now(timezone.utc).isoformat()})
+            per[fid] = {"candidatos": len(seen), "gravados": len(rows), "ja_conhecidos": skip}
             if rows: upsert("lo_purchases", rows, "id"); m.ok += len(rows); rows = []
-        m.notes = {"candidatos": cands, "familias": list(FAMILIES)}
+        DEADLINE = final
+        m.notes = {"candidatos": cands, "familias": list(FAMILIES), "por_familia": per}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")

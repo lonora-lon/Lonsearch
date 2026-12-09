@@ -21,7 +21,7 @@ jobs:
     concurrency:
       group: motores-lonora
       cancel-in-progress: false
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[motores]')
+    if: github.event_name != 'push' || (contains(github.event.head_commit.message, '[motores]') || contains(github.event.head_commit.message, '[motores:'))
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
@@ -48,7 +48,12 @@ jobs:
 
       - name: Todos os motores
         if: env.SCHED != '30 11 * * *'
-        run: python worker/motores.py sigtap sih cnes capacidade pncp ciencia estudos
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        # "[motores: pncp estudos]" no commit roda só os motores listados; "[motores]" roda todos
+        run: |
+          SEL=$(printf '%s' "$MSG" | grep -oP '\[motores:\s*\K[a-z ]+(?=\])' | head -1 || true)
+          python worker/motores.py ${SEL:-sigtap sih cnes capacidade pncp ciencia estudos}
 
       # Sinais com memória + pulso diário + Boletim semanal (mesmas regras das telas, sem IA)
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0

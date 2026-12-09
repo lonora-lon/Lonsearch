@@ -22,6 +22,17 @@
 - **Leitura do banco:** RLS só com cabeçalho `x-ls-read` = HMAC-SHA256(ls_private.read_key, AAAAMMDD UTC) — vale hoje e ontem (`ls_can_read()`); `/api/readkey` (com login) e gateway `read_key`. Anônimo lê só `ls_runs`/`ls_logs` (tempo real); demais telas recarregam ao fim de cada busca.
 - **Busca automática:** pg_cron `lonora_<área>_completa|programas` → `ls_fire_cron()` assina token `crawl` (15 min) com `ls_private.secret` e faz POST em `<ls_private.app_url>/api/cron`. `cron_ticket` não existe mais; `vercel.json` sem crons.
 
+## Auditoria e correções (09/12/2026)
+- **Taxonomia** (regras em `FAMILIES`, worker): aorta sem pescoço/pseudoaneurisma/viscerais; coluna só artrodese com termo de coluna (fora membros, púbis, coxofemoral); ritmo com CDI (`DESFIBRIL|CARDIOVERSOR`); litíase sem cistolitotomia/corpo estranho; próstata sem abscesso. Reclassificação = rodar `classify_proc` sobre `lo_procedures` (não precisa de "revisado"; `rule` alimenta endo12/open12 da view).
+- **SIH pelo espelho**: `sih_list`/`sih_get` (FTP ou espelho DigitalOcean; `DATASUS_MIRROR=1`). Daqui roda: `DATASUS_MIRROR=1 SIH_PARALELO=2 MIN_SIH=170 python3 worker/motores.py sih`.
+- **Especialistas = pessoas distintas**: views `lo_v_staff_people` (área × UF, linha `BR` = Brasil) e `lo_v_staff_hosp` (área × CNES); função `lo_cbo_area(cbo)`. `lo.peopleBR/peopleUF/peopleOf`.
+- **PNCP**: tempo justo por família, edital já conhecido e encerrado não é relido, `xitem` por família e `NOT_DEVICE` (serviço/contratação/credenciamento). Preço: sem serviço/lote/kit, outlier por quartis em escala log, mostra mediana e faixa 25–75%.
+- **Sinais honestos**: "Novo" só depois da carga inicial (1ª semana de cada base / 1º dia da memória); "programação disponível" só de congresso futuro; 1 cartão por congresso e no máximo 2 por hospital; palco/estudo só em hospital acima da mediana.
+- **Palestra × família** = `talkOf()` (título manda; sessão só decide título genérico). Projeção com sazonalidade (24+ meses). Oportunidades: volume por percentil; sem PNCP na família, nota reescalada e avisada.
+- **Limpeza** (sem IA): `junkEventName` no robô + `scripts/limpar-congressos.ts` (frases, promoção, estrangeiro, espanhol, liga, UF por fonte estadual); `lib/crawler/cleanTalk.ts` (letras quebradas por vocabulário, ruído de diagramação, empresa de simpósio satélite) no robô, no importar-ia e em `scripts/limpar-grades.ts`.
+- Menu do cliente sem Calendário, O que mudou, Pergunte, Palestras, Médicos e Motores (telas seguem por link). Fontes com nome de negócio (`SRC_LABEL`, sigla no `SRC_HINT`). "Exportar PDF" na ficha estratégica do congresso.
+- Commit `[motores: pncp estudos]` roda só os motores listados; `[investigar]` caça programações (cardiologia primeiro, futuros antes).
+
 # LonSearch — contexto do projeto (base)
 
 Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora/Longecta (dono: Thiago Ferrari).

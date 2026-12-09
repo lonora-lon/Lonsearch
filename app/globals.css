@@ -1497,3 +1497,13 @@ body {
 .lo-load-src span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.7); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); opacity: .25; animation: loLight 2.1s ease-in-out infinite; }
 .lo-load-src i { width: 7px; height: 7px; border-radius: 99px; }
 @keyframes loLight { 0%, 100% { opacity: .25; } 40%, 60% { opacity: 1; } }
+
+/* Exportar PDF da ficha estratégica do congresso (só o painel de detalhe vai para o papel) */
+@media print {
+  body.print-ev * { visibility: hidden !important; }
+  body.print-ev .lx-md-detail, body.print-ev .lx-md-detail * { visibility: visible !important; }
+  body.print-ev .lx-md-detail { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; overflow: visible !important; height: auto !important; }
+  body.print-ev .lx-md-scroll { overflow: visible !important; height: auto !important; max-height: none !important; }
+  body.print-ev .lo-links { display: none !important; }
+  body.print-ev .lx-md-detail::after { content: "Lonora · inteligência a partir de dados públicos · conteúdo informativo, não é recomendação comercial"; display: block; margin-top: 18px; font-size: 9px; color: #667; visibility: visible; }
+}

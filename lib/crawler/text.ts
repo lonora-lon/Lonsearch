@@ -260,6 +260,23 @@ export function eventKind(name: string, hint?: string): string {
   return "Evento";
 }
 
+/**
+ * Nome que não é de congresso (sem IA): frase de notícia/blog, promoção, evento estrangeiro, título em espanhol,
+ * ou "Evento" sem tipo de congresso, sem ano e sem número de edição. Devolve o motivo ou null.
+ */
+export function junkEventName(name: string): string | null {
+  const t = norm(name);
+  const kw = /congress|simposio|symposium|encontro|jornada|forum|summit|cupula|meeting|conference|conferencia|seminario/.test(t);
+  if (/\bligas? academicas?\b|^ciclo de/.test(t)) return "liga acadêmica / ciclo de aulas (não é congresso)";
+  if (/\b(discount|desconto|inscreva.se|acesse aqui|clique aqui|saiba mais)\b/.test(t)) return "promoção / chamada, não é nome de evento";
+  if (/\b(congreso|tratamiento|prevencion|inmunologia|experiencias desde|se centra|jornadas paralelas)\b/.test(t)) return "título em espanhol (evento fora do Brasil)";
+  if (/\b(asco|esso|esmo|sabcs|ash annual|aua annual|eau congress|esc congress|acc\.?\d)\b|sociedade (americana|europeia|norte.americana)|american society|european society/.test(t)) return "evento internacional fora do Brasil";
+  if (/\b(apresenta|traz|conquista|relatam|revelou|exerce|deu inicio|discutiremos|reune|reuniu|destaca|anuncia|comemora)\b/.test(t) && !/^(\d+|[ivxlc]+)\s*[ºª°o]?\s/.test(t)) return "frase de notícia, não é nome de evento";
+  if (/^(o|a|os|as|uma|um|no|na|e|como|revisao e discussao|discutir|atualizacoes? (dos|do|da|de))\s/.test(t) && !kw) return "frase, não é nome de evento";
+  if (!kw && !/\b(19|20)\d{2}\b/.test(t) && !/(\d+\s*[ºª°o]|\b[ivxlc]+\b)\s/.test(t)) return "sem tipo de congresso, ano ou edição no nome";
+  return null;
+}
+
 export const CONGRESS_KINDS = new Set(["Congresso", "Simpósio", "Encontro", "Jornada", "Fórum", "Summit", "Meeting", "Seminário", "Evento"]);
 
 const STATE_ADJ = /paulista|carioca|fluminense|mineir|gauch|baian|paranaense|catarinense|pernambucan|goian|cearense|capixaba|potiguar|paraiban|amazonense|maranhense|piauiense|alagoan|sergipan|brasiliense|mato.grossense|tocantinense|paraense|amapaense|roraimense|acreano|rondoniense/;

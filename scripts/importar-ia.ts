@@ -5,6 +5,7 @@
 //   "city": "São Paulo", "state": "SP", "official_url": "https://..." },
 //   "link_programacao": "https://...", "arquivo_programacao": "/caminho/opcional.pdf",
 //   "palestras": [ { "medico": "Nome Sobrenome", "papel": "palestrante", "tema": "...", "sessao": "...", "dia": "18/09", "hora": "08:30" } ] }
+import { cleanTalk } from "../lib/crawler/cleanTalk";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { readAll } from "../lib/supa";
@@ -112,7 +113,7 @@ async function one(e: any) {
     const rows = pal.map((p: any) => {
       const n = fixName(p.medico), k = personKey(n);
       const role = ROLE[String(p.papel || "palestrante").toLowerCase()] || String(p.papel || "palestrante").toLowerCase();
-      return { key: hash(`${c.id}|${k}|${p.dia || ""}|${p.hora || ""}|${p.tema || ""}|${role}`), person_id: byKey.get(k)?.id, congress_id: c.id, role, talk: String(p.tema || "").slice(0, 400), session: p.sessao ? String(p.sessao).slice(0, 200) : null, day: p.dia || null, start_time: p.hora || null, end_time: p.fim || null, source_url: e.link_programacao || null, origin: "ia" };
+      return { key: hash(`${c.id}|${k}|${p.dia || ""}|${p.hora || ""}|${p.tema || ""}|${role}`), person_id: byKey.get(k)?.id, congress_id: c.id, role, talk: (cleanTalk(String(p.tema || "")) || "").slice(0, 400), session: p.sessao ? (cleanTalk(String(p.sessao)) || "").slice(0, 200) : null, day: p.dia || null, start_time: p.hora || null, end_time: p.fim || null, source_url: e.link_programacao || null, origin: "ia" };
     }).filter((r: any, i: number) => r.person_id && !blocked.has(personKey(fixName(pal[i].medico))));
     const uniq = [...new Map(rows.map((r: any) => [r.key, r])).values()];
     for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) } as Op]);

@@ -6,7 +6,7 @@
  * Quando a edição ainda não tem programação, usa a última edição da mesma marca que tem (e diz isso).
  */
 import type { Congress } from "./store";
-import type { LO } from "./lonora";
+import { type LO, talkOf } from "./lonora";
 import { sameSeries } from "./ui";
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; c: Congress };
@@ -28,7 +28,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   const byCong = new Map<string, Talk[]>();
   for (const t of talks) byCong.set(t.congress_id, [...(byCong.get(t.congress_id) || []), t]);
   const famRe = fam?.talk;
-  const isFam = (t: Talk) => !!famRe && famRe.test(`${t.talk} ${t.session || ""}`);
+  const isFam = (t: Talk) => talkOf(fam || undefined, t.talk, t.session);
   const allTalks = talks.length || 1;
   const natShare = famRe ? talks.filter(isFam).length / allTalks : 0;
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));

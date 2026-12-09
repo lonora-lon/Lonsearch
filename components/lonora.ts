@@ -41,6 +41,20 @@ export const FAMILIES: Partial<Record<Area, Family[]>> = {
   ],
 };
 
+/**
+ * A palestra é desta família? Vale o título da palestra; o tema da sessão só decide quando o título não fala de
+ * nenhuma família da área (ex.: "Complicações tardias" numa sessão de aneurisma). Uma palestra sobre claudicação
+ * numa sessão "Aortoilíaca" conta para doença arterial periférica, não para aorta.
+ */
+export function talkOf(fam: Family | undefined, talk: string | null | undefined, session?: string | null) {
+  if (!fam) return false;
+  const t = talk || "";
+  if (fam.talk.test(t)) return true;
+  const sibs = Object.values(FAMILIES).find((l) => l?.some((f) => f.id === fam.id)) || [];
+  if (sibs.some((f) => f.id !== fam.id && f.talk.test(t))) return false;
+  return !!session && fam.talk.test(session);
+}
+
 export type HospRow = { cnes: string; uf: string | null; munic: string | null; q12: number; qprev: number; v12: number; endo12: number; open12: number; last_comp: string; ref_comp: string };
 export type Est = { cnes: string; name: string | null; legal_name: string | null; cnpj: string | null; owner_cnpj: string | null; uf: string | null; city: string | null; kind: string | null; management: string | null; raw?: { lat?: number | null; lng?: number | null; bairro?: string | null } | null };
 export type MonthRow = { comp: string; uf: string | null; rule: string; qty: number; value: number };
@@ -50,6 +64,8 @@ export type Purchase = { prices?: PriceRow[] | null; result_at?: string | null; 
 export type Work = { id: string; doi: string | null; pmid: string | null; title: string | null; year: number | null; venue: string | null; type: string | null; cited_by: number | null; institutions: { name: string; ror?: string }[] | null; authors: { name: string; br?: boolean; inst?: string[] }[] | null; url: string | null };
 export type Capacity = { cnes: string; comp: string; habs: { c: string; d: string }[]; equip: Record<string, { n: number; sus: number; d: string }>; beds: { total?: number; sus?: number; uti?: number; by?: Record<string, number> } };
 export type StaffCount = { cnes: string; cbo: string; n: number; n_sus: number; speakers: number };
+export type StaffPeople = { uf: string; n: number; n_sus: number; hosp: number };
+export type StaffHosp = { cnes: string; n: number; n_sus: number; speakers: number };
 export type StaffLink = { cnes: string; person_id: string; name: string; cbo_name: string };
 export type Trial = { id: string; nct: string; title: string; phase: string | null; status: string | null; start_date: string | null; completion_date: string | null; conditions: string[] | null; sites: { facility?: string; city?: string; state?: string }[] | null; url: string | null };
 export type MotorRun = { id: number; motor: string; started_at: string; finished_at: string | null; status: string; accepted: number; rejected: number; notes: any };
@@ -59,8 +75,8 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; links: StaffLink[]; trials: Trial[] };
-const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], links: [], trials: [] };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[] };
+const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
 export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoRaw) => void): Promise<LoRaw> {
@@ -81,7 +97,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
-  const [buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
+  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
     soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
@@ -90,9 +106,12 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     cbos.length ? soft(readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
     cbos.length ? soft(readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
     soft(readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f)),
+    // pessoas distintas (uma pessoa em 3 hospitais conta 1): Brasil, UF e hospital
+    soft(readAll<StaffPeople>("lo_v_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
+    soft(readAll<StaffHosp>("lo_v_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
   ]);
 
-  return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials };
+  return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
 }
 
 /** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
@@ -111,6 +130,10 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const buysOf = (h: Hospital) => [...new Set([...(h.est?.cnpj ? buysByCnpj.get(h.est.cnpj) || [] : []), ...(h.est?.owner_cnpj ? buysByCnpj.get(h.est.owner_cnpj) || [] : [])])];
   const capOf = new Map(state.cap.map((c) => [c.cnes, c]));
   const staffOf = new Map<string, StaffCount[]>(); for (const x of state.staff) staffOf.set(x.cnes, [...(staffOf.get(x.cnes) || []), x]);
+  /** especialistas = PESSOAS distintas (não vínculos): por hospital, por UF e no Brasil */
+  const peopleOf = new Map(state.staffH.map((x) => [x.cnes, x]));
+  const peopleUF = new Map(state.people.map((x) => [x.uf, x]));
+  const peopleBR = peopleUF.get("BR") || { uf: "BR", n: 0, n_sus: 0, hosp: 0 };
   /** palestrante ↔ hospitais (CNES) e hospital ↔ palestrantes — ligação estrita feita no motor M04 */
   const byCnes = new Map<string, StaffLink[]>(), byPerson = new Map<string, Set<string>>();
   for (const l of state.links) {
@@ -129,9 +152,12 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
     const ft = toks(site.facility || "");
     let best: Hospital | null = null, bs = 0;
     for (const h of cand) { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; if (n > bs) { bs = n; best = h; } }
-    if (best && bs >= 1 && !(trialsOf.get(best.cnes) || []).includes(t)) trialsOf.set(best.cnes, [...(trialsOf.get(best.cnes) || []), t]);
+    // ligação centro ↔ hospital: precisa de 2 palavras distintivas em comum (ou todas, se o centro tiver só 1) e sem empate
+    const need = Math.min(2, ft.size);
+    const ties = best ? cand.filter((h) => { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; return n === bs; }).length : 0;
+    if (best && need && bs >= need && ties === 1 && !(trialsOf.get(best.cnes) || []).includes(t)) trialsOf.set(best.cnes, [...(trialsOf.get(best.cnes) || []), t]);
   }
-  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, linksBy, trialsOf, area };
+  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)

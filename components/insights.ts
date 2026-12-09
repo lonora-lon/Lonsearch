@@ -6,12 +6,22 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase } from "./lonora";
-import { isOpen, compLabel, brl, pct } from "./lonora";
+import { isOpen, compLabel, brl, pct, talkOf } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import type { CI } from "./congressIntel";
 
 export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos";
 export const SRC_COLOR: Record<Src, string> = { SUS: "#2F6BFF", CNES: "#0EA5A4", PNCP: "#F59E0B", Congressos: "#7C3AED", Ciência: "#DB2777", Estudos: "#16A34A" };
+/** Nome em linguagem de negócio (a sigla fica no detalhe, para quem quiser conferir a fonte). */
+export const SRC_LABEL: Record<Src, string> = { SUS: "Produção SUS", CNES: "Hospitais e especialistas", PNCP: "Compras públicas", Congressos: "Congressos", Ciência: "Ciência", Estudos: "Estudos clínicos" };
+export const SRC_HINT: Record<Src, string> = {
+  SUS: "Procedimentos pagos pelo SUS a cada hospital (SIH/DATASUS, Ministério da Saúde)",
+  CNES: "Cadastro Nacional de Estabelecimentos de Saúde: habilitações, equipamentos, leitos e especialistas de cada hospital",
+  PNCP: "Portal Nacional de Contratações Públicas: editais e preços homologados de órgãos públicos",
+  Congressos: "Agenda e programações científicas lidas pela Lonora",
+  Ciência: "Publicações científicas com autor no Brasil (OpenAlex)",
+  Estudos: "Estudos clínicos com centro no Brasil (ClinicalTrials.gov)",
+};
 export type Tone = "agenda" | "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
   agenda: { l: "Congresso estratégico", c: "#7C3AED" },
@@ -29,21 +39,36 @@ const uf = (u?: string | null) => (u ? UF_NAMES[u] || u : "—");
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const days = (iso: string, from: string) => Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(from)) / 864e5);
 
+const q = (s: number[], p: number) => { if (!s.length) return 0; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+const NOT_UNIT = /contrata[çc][ãa]o|empresa especializada|presta[çc][ãa]o de servi|loca[çc][ãa]o|comodato|manuten[çc][ãa]o|procedimento cir[úu]rgico|\blote\b|\bkit\b|conjunto/i;
+/**
+ * Preço homologado por grupo de dispositivo. Limpeza (sem IA, regra exposta):
+ * 1) fora: serviço, locação, lote/kit/conjunto (não é preço de 1 unidade);
+ * 2) fora: valores fora da faixa robusta do grupo — em escala logarítmica, além de 1,5 × a distância entre o 1º e o 3º quartil.
+ * Mostra mediana e faixa central (25%–75%), que não se deixa levar por um valor extremo.
+ */
 export function priceGroups(lo: LO, since?: string) {
-  const groups = new Map<string, { label: string; rows: { unit: number; at: string; b: Purchase; d: string }[] }>();
+  const groups = new Map<string, { label: string; rows: { unit: number; at: string; b: Purchase; d: string }[]; out: number }>();
   for (const b of lo.buys) for (const p of b.prices || []) {
     if (!p.unit || p.unit <= 0) continue;
     if (since && (p.at || "") < since) continue;
+    if (NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
     const g = (lo.fam?.prices || []).find(([, re]) => re.test(p.descricao || ""));
     const label = g ? g[0] : "Outros itens";
-    const v = groups.get(label) || { label, rows: [] };
+    const v = groups.get(label) || { label, rows: [], out: 0 };
     v.rows.push({ unit: Number(p.unit), at: p.at || b.result_at || b.published_at || "", b, d: p.descricao || "" });
     groups.set(label, v);
   }
   return [...groups.values()].map((g) => {
-    const u = g.rows.map((r) => r.unit);
-    return { ...g, n: u.length, med: median(u), min: Math.min(...u), max: Math.max(...u), ufs: new Set(g.rows.map((r) => r.b.uf).filter(Boolean)).size };
-  }).sort((a, b) => b.n - a.n);
+    let rows = g.rows;
+    if (rows.length >= 4) {
+      const L = rows.map((r) => Math.log10(r.unit)).sort((x, y) => x - y);
+      const q1 = q(L, 0.25), q3 = q(L, 0.75), k = 1.5 * Math.max(q3 - q1, 0.15);
+      rows = rows.filter((r) => { const l = Math.log10(r.unit); return l >= q1 - k && l <= q3 + k; });
+    }
+    const u = rows.map((r) => r.unit).sort((x, y) => x - y);
+    return { ...g, rows, out: g.rows.length - rows.length, n: u.length, med: median(u), p25: q(u, 0.25), p75: q(u, 0.75), min: u[0] || 0, max: u[u.length - 1] || 0, ufs: new Set(rows.map((r) => r.b.uf).filter(Boolean)).size };
+  }).filter((g) => g.n).sort((a, b) => b.n - a.n);
 }
 
 /** Para vitrines: o melhor de cada tipo primeiro, depois o resto na ordem de peso. */
@@ -67,7 +92,11 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       body: `${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.${x.prevBase ? ` Grade medida pela edição de ${(x.base?.start_date || "").slice(0, 4)}.` : ""}`,
       chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
   }
-  for (const x of fut.filter((x) => (x.c.first_seen_at || "") >= ago30)) {
+  // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
+  // (a primeira semana de cada área é a importação do histórico — não é notícia)
+  const firstAll = ls.congresses.map((c) => c.first_seen_at || "").filter(Boolean).sort()[0] || "";
+  const bootEnd = firstAll ? new Date(Date.parse(firstAll) + 7 * 864e5).toISOString() : "";
+  for (const x of fut.filter((x) => (x.c.first_seen_at || "") >= ago30 && (x.c.first_seen_at || "") > bootEnd)) {
     out.push({ id: `novo:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 760 - (x.daysTo || 0) / 10,
       k: "Novo", kl: `anunciado · em ${x.daysTo} dias`, title: x.c.name,
       body: `Congresso detectado pelos robôs em ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.pillars[3].fact}.`,
@@ -75,10 +104,11 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   }
   const filesNew = new Map<string, string>();
   for (const f of (ls as any).files || []) if ((f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
-  for (const x of ci.filter((x) => filesNew.has(x.c.id) && x.base?.id === x.c.id)) {
+  // grade nova só de congresso que AINDA VAI acontecer (programação de evento passado não é notícia)
+  for (const x of ci.filter((x) => x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
-      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na grade`, title: `${x.c.name}: programação publicada`,
-      body: `Grade lida em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
+      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na grade`, title: `${x.c.name}: programação disponível`,
+      body: `Grade lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dias antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
       chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : [])] });
   }
   const H = lo.hospitals.filter((h) => h.q12 > 0);
@@ -87,11 +117,11 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const p75 = sorted[Math.floor(sorted.length * 0.25)]?.q12 || 0;
   const med = sorted[Math.floor(sorted.length * 0.5)]?.q12 || 0;
   const ref = compLabel(lo.hospitals[0]?.ref_comp);
-  const famTalks = talks.filter((t) => fam.talk.test(`${t.talk} ${t.session || ""}`));
+  const famTalks = talks.filter((t) => talkOf(fam, t.talk, t.session));
   const famSpeakers = new Map<string, Set<string>>();
   for (const t of famTalks) famSpeakers.set(t.person_id, (famSpeakers.get(t.person_id) || new Set()).add(t.congress_id));
   const habsOf = (h: Hospital) => (lo.capOf.get(h.cnes)?.habs || []).filter((x) => (fam.habs || []).includes(x.c));
-  const specOf = (h: Hospital) => (lo.staffOf.get(h.cnes) || []).reduce((a, x) => a + x.n, 0);
+  const specOf = (h: Hospital) => lo.peopleOf.get(h.cnes)?.n || 0;
   const famSpkAt = (h: Hospital) => (lo.linksBy.byCnes.get(h.cnes) || []).filter((l) => famSpeakers.has(l.person_id));
   const hospChips = (h: Hospital) => {
     const c: { s: Src; t: string }[] = [{ s: "SUS", t: `${fmt(h.q12)} ${fam.proc} em 12m${h.growth != null ? ` (${pct(h.growth)})` : ""}` }];
@@ -155,7 +185,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 5 · Palco: hospital cujos especialistas palestram sobre a família
   for (const h of H) {
     const sp = famSpkAt(h);
-    if (sp.length < 2) continue;
+    if (sp.length < 2 || h.q12 < Math.max(med, 20)) continue; // só hospital com volume relevante (acima da mediana da família)
     const congs = new Set<string>(); for (const l of sp) for (const c of famSpeakers.get(l.person_id) || []) congs.add(c);
     out.push({ id: `palco:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 600 + sp.length * 20 + h.q12 / total * 500,
       k: `${sp.length}`, kl: "especialistas que palestram no tema",
@@ -183,7 +213,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 7 · Estudo clínico recrutando em hospital da base
   for (const h of H) {
     const tr = (lo.trialsOf.get(h.cnes) || []).filter((t) => /RECRUITING|NOT_YET|ENROLLING|ACTIVE/i.test(t.status || ""));
-    if (!tr.length) continue;
+    if (!tr.length || h.q12 < med) continue;
     out.push({ id: `est:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 550 + tr.length * 30,
       k: `${tr.length}`, kl: `estudo${tr.length === 1 ? "" : "s"} clínico${tr.length === 1 ? "" : "s"} ativo${tr.length === 1 ? "" : "s"}`,
       title: `${h.name}: centro de pesquisa`,
@@ -199,7 +229,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `preco:${g.label}`, tone: "preco", go: ["compras"], w: 450 + g.n,
       k: brl(g.med), kl: `mediana homologada${ch != null ? ` · ${pct(ch)} em 12m` : ""}`,
       title: `${g.label}: referência de preço público`,
-      body: `${g.n} preços homologados em compras públicas de ${g.ufs} estado${g.ufs === 1 ? "" : "s"}, de ${brl(g.min)} a ${brl(g.max)}. Valor agregado e anônimo — sem fornecedor.`,
+      body: `${g.n} preços homologados em compras públicas de ${g.ufs} estado${g.ufs === 1 ? "" : "s"}; metade deles entre ${brl(g.p25)} e ${brl(g.p75)}.${g.out ? ` ${g.out} valor${g.out === 1 ? "" : "es"} fora da curva (lote, kit ou erro de unidade) não ${g.out === 1 ? "entra" : "entram"} na conta.` : ""} Valor agregado e anônimo, sem fornecedor.`,
       chips: [{ s: "PNCP", t: `${g.n} resultados homologados` }] });
   }
   // 10 · Tema nos congressos × volume no SUS
@@ -221,5 +251,16 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // foco: poucos sinais por tipo (os mais fortes), para não virar lista
   const CAP: Record<string, number> = { cg: 4, novo: 8, grade: 8, jan: 15, rec: 10, alta: 10, cap: 8, palco: 10, uf: 6, est: 8, preco: 6, tema: 1 };
   const used = new Map<string, number>();
-  return out.sort((a, b) => b.w - a.w).filter((x) => { const k = x.id.split(":")[0]; const n = (used.get(k) || 0) + 1; used.set(k, n); return n <= (CAP[k] ?? 10); });
+  // um cartão por congresso (fica o mais forte: índice > anunciado > programação) e no máximo 2 por hospital
+  const perEvent = new Set<string>(), perHosp = new Map<string, number>();
+  return out.sort((a, b) => b.w - a.w).filter((x) => {
+    const k = x.id.split(":")[0];
+    if ((used.get(k) || 0) >= (CAP[k] ?? 10)) return false;
+    if (x.go[0] === "eventos" && x.go[1] && perEvent.has(x.go[1])) return false;
+    if (x.cnes && (perHosp.get(x.cnes) || 0) >= 2) return false;
+    used.set(k, (used.get(k) || 0) + 1);
+    if (x.go[0] === "eventos" && x.go[1]) perEvent.add(x.go[1]);
+    if (x.cnes) perHosp.set(x.cnes, (perHosp.get(x.cnes) || 0) + 1);
+    return true;
+  });
 }

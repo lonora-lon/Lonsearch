@@ -2,7 +2,7 @@ import { get } from "./http";
 import { decode, links, hostOf, norm } from "./text";
 
 // Dicionário de empresas do mercado vascular/endovascular/flebologia (precisão alta). Nome canônico → padrões.
-const COMPANIES: [string, RegExp][] = [
+export const COMPANIES: [string, RegExp][] = [
   // Urologia
   ["Astellas", /astellas/], ["Ipsen", /\bipsen\b/], ["Janssen", /janssen/], ["Karl Storz", /karl ?storz|\bstorz\b/], ["Olympus", /olympus/],
   ["Coloplast", /coloplast/], ["Richard Wolf", /richard ?wolf/], ["Intuitive (da Vinci)", /intuitive|da ?vinci/], ["Lumenis", /lumenis/],

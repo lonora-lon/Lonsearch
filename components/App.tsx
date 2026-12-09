@@ -131,6 +131,9 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
     ] : []),
   ];
   const GROUPS = [M, C, "Base", "Robô", "Administração"];
+  // cliente vê o essencial (menos é mais): telas de apoio continuam acessíveis por link, fora do menu
+  const CLIENT_HIDE: string[] = ["calendario", "novidades", "pergunte", "palestras", "medicos", "motores"];
+  if (me?.role === "cliente") for (let i = items.length - 1; i >= 0; i--) if (CLIENT_HIDE.includes(items[i].p)) items.splice(i, 1);
 
   const last = ls.runs.find((r) => r.status !== "running");
 

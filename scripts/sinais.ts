@@ -5,7 +5,7 @@
  *   npx tsx scripts/sinais.ts            (todas as famílias)
  *   DRY=1 npx tsx scripts/sinais.ts      (só mostra)
  */
-import { FAMILIES, loadLonoraRaw, deriveLonora } from "../components/lonora";
+import { FAMILIES, loadLonoraRaw, deriveLonora, talkOf } from "../components/lonora";
 import { buildInsights, diversify, type Insight } from "../components/insights";
 import { congressIntel } from "../components/congressIntel";
 import { readAll } from "../lib/supa";
@@ -63,12 +63,11 @@ async function main() {
       await write("lo_signals", rows, "id");
       if (ended.length && !DRY) for (const part of chunk(ended, 50)) await gw(part.map((e) => (PURGE ? { action: "remove" as const, table: "lo_signals", payload: { id: e.id } } : { action: "update" as const, table: "lo_signals", payload: e })));
       // pulso do dia (para "+N esta semana")
-      const famRe = fam.talk;
       const stats = {
         q12: lo.hospitals.reduce((a, h) => a + h.q12, 0), hospitais: lo.hospitals.filter((h) => h.q12).length,
-        especialistas: lo.staff.reduce((a, x) => a + x.n, 0), editais: lo.buys.length, precos: lo.buys.reduce((a, b) => a + (b.prices?.length || 0), 0),
+        especialistas: lo.peopleBR.n, editais: lo.buys.length, precos: lo.buys.reduce((a, b) => a + (b.prices?.length || 0), 0),
         publicacoes: lo.works.length, estudos: lo.trials.length, congressos: congresses.length,
-        palestras_tema: talks.filter((t) => famRe.test(`${t.talk} ${t.session || ""}`)).length, sinais: rows.length,
+        palestras_tema: talks.filter((t) => talkOf(fam, t.talk, t.session)).length, sinais: rows.length,
       };
       await write("lo_pulse", [{ family: fam.id, day: today, stats }], "family,day");
       // boletim semanal: a 1ª execução da semana congela a edição

@@ -14,7 +14,8 @@ import { eventbrite } from "./sources/eventbrite";
 import { site } from "./sources/site";
 import { rss } from "./sources/rss";
 import { brave } from "./sources/brave";
-import { slug, cleanName, eventKind, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, NOT_PERSON } from "./text";
+import { cleanTalk } from "./cleanTalk";
+import { slug, cleanName, eventKind, junkEventName, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, NOT_PERSON } from "./text";
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
@@ -224,6 +225,8 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         if (/^\[?online\]?\b|fisioterap|enfermagem|nutricionist|t[eé]cnicos? em|farmac[eê]utic|odontolog|veterin/i.test(name)) { rej(c.sourceName, "não é congresso médico da área"); continue; }
         if (/^(departamento|reuni[aã]o|webinar|live|aula|sess[aã]o|pemc|clube de revista|grand round)\b/i.test(name)) { rej(c.sourceName, "reunião / sessão (não é congresso)"); continue; }
         if (!congressLike && (/^(sbacv|sobrice|sbacvsp|sociedade|associa[cç][aã]o|regional|diretoria|agenda|eventos?)\b/i.test(name) || name.length < 18)) { rej(c.sourceName, "nome genérico (não é congresso)"); continue; }
+        const junk = junkEventName(name);
+        if (junk) { rej(c.sourceName, junk); continue; }
         if (!CONGRESS_KINDS.has(kind) && !(c.trusted && (congressLike || c.raw?.named))) { rej(c.sourceName, "curso/workshop"); continue; }
         const society = c.raw?.platform === "tribe" && c.trusted;
         const okArea = c.raw?.specialty ? vascularScore(c.raw.specialty) >= 3 : society ? vsAll >= 0 : vsName >= 3 || (vsName >= 1 && vsAll >= 5) || (c.trusted && vsAll >= 6 && vsName >= 0);
@@ -613,7 +616,7 @@ async function savePeople(congressId: string, items: Item[]) {
       if (!key.includes("-") || NOT_PERSON.test(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
-      apps.push({ pkey: key, role: sp.role, talk: it.title.slice(0, 400), session: it.session?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
+      apps.push({ pkey: key, role: sp.role, talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;
