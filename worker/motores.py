@@ -790,3 +790,5 @@ if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
     for k in want:
         print(f"== {k}"); budget(k); ALL[k]()
+    # processos de leitura cancelados por prazo não podem segurar o fim do job (o Actions ficava "em andamento")
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(0)

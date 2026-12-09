@@ -95,27 +95,27 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const insN = useInsights(ls, lo).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
-      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: "Lonora" },
-      { p: "descobertas" as Page, l: "Descobertas", i: Icon.search, n: insN || undefined, group: "Lonora" },
-      { p: "mapa" as Page, l: "Mapa do Brasil", i: Icon.cal, group: "Lonora" },
-      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: "Lonora" },
-      { p: "hospitais" as Page, l: "Hospitais", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: "Lonora" },
-      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: "Lonora" },
-      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: "Lonora" },
-      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: "Lonora" }] : []),
+      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: "Inteligência de mercado" },
+      { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: "Inteligência de mercado" },
+      { p: "mapa" as Page, l: "Território", i: Icon.cal, group: "Inteligência de mercado" },
+      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: "Inteligência de mercado" },
+      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: "Inteligência de mercado" },
+      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: "Inteligência de mercado" },
+      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: "Inteligência de mercado" },
+      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: "Inteligência de mercado" }] : []),
     ] : []),
     { p: "congressos", l: "Congressos", i: Icon.list, n: live.length, group: "Painel" },
     { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: "Painel" },
     { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Painel" },
     { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Painel" },
     ...(THEMES[area] ? [
-      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: "Inteligência" },
-      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: "Inteligência" },
-      { p: "temas" as Page, l: "Radar de temas", i: Icon.chart, group: "Inteligência" },
-      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência" },
-      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência" },
+      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: "Inteligência científica" },
+      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: "Inteligência científica" },
+      { p: "temas" as Page, l: "Radar de temas", i: Icon.chart, group: "Inteligência científica" },
+      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: "Inteligência científica" },
+      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: "Inteligência científica" },
     ] : []),
-    ...(fam ? [{ p: "motores" as Page, l: "Motores", i: Icon.runs, group: "Robô" }] : []),
+    ...(fam ? [{ p: "motores" as Page, l: "Motores de inteligência", i: Icon.runs, group: "Robô" }] : []),
     ...(isOwner ? [
       { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
       { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
@@ -124,7 +124,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
     ] : []),
   ];
-  const GROUPS = ["Lonora", "Inteligência", "Painel", "Robô", "Administração"];
+  const GROUPS = ["Inteligência de mercado", "Inteligência científica", "Painel", "Robô", "Administração"];
 
   const last = ls.runs.find((r) => r.status !== "running");
 

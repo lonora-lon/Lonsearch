@@ -1,28 +1,22 @@
-import { useId } from "react";
-
-/** Marca Lonora: prisma de vidro (triângulo arredondado com luz iridescente), desenhado em SVG. */
-export function Prism({ size = 28 }: { size?: number }) {
-  // ids únicos: com dois prismas na página (um escondido), url(#id) apontaria para o gradiente invisível
-  const u = useId().replace(/:/g, "");
-  const A = `lpA${u}`, B = `lpB${u}`, C = `lpC${u}`;
+/** Marca Lonora: cérebro em traço fino (ícone de linha, minimalista). Usa currentColor. */
+export function Brain({ size = 28, stroke = 1.6 }: { size?: number; stroke?: number }) {
+  // metade esquerda desenhada uma vez; a direita é o espelho
+  const half = (
+    <>
+      <path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2" />
+      <path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7" />
+      <path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9" />
+      <path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8" />
+      <path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7" />
+    </>
+  );
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="lo-prism">
-      <defs>
-        <linearGradient id={A} x1="10" y1="54" x2="54" y2="8" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#4F5BFF" /><stop offset=".42" stopColor="#8C7BFF" /><stop offset=".72" stopColor="#D9D0FF" /><stop offset="1" stopColor="#62B6FF" />
-        </linearGradient>
-        <linearGradient id={B} x1="32" y1="8" x2="32" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffffff" stopOpacity=".95" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={C} x1="14" y1="50" x2="50" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#5E7BFF" stopOpacity=".55" /><stop offset=".5" stopColor="#B39DFF" stopOpacity=".35" /><stop offset="1" stopColor="#6FC9FF" stopOpacity=".55" />
-        </linearGradient>
-      </defs>
-      <path d="M27.6 9.6a5 5 0 0 1 8.8 0l19.3 35.6a5 5 0 0 1-4.4 7.4H12.7a5 5 0 0 1-4.4-7.4Z" fill={`url(#${A})`} />
-      <path d="M27.6 9.6a5 5 0 0 1 8.8 0L45 25.4c-6.6-3.7-19.4-3.7-26 0Z" fill={`url(#${B})`} opacity=".85" />
-      <path d="M8.9 46.4c10.4 3.2 35.8 3.2 46.2 0l.6 1a5 5 0 0 1-4.4 5.2H12.7a5 5 0 0 1-4.4-5.2Z" fill={`url(#${C})`} />
-      <path d="M32 16.5 44.6 40.2H19.4Z" fill="#ffffff" opacity=".22" />
-      <path d="M27.6 9.6a5 5 0 0 1 8.8 0l19.3 35.6a5 5 0 0 1-4.4 7.4H12.7a5 5 0 0 1-4.4-7.4Z" fill="none" stroke="#3d3fb8" strokeOpacity=".25" strokeWidth="1" />
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="lo-brain">
+      {half}
+      <g transform="translate(32 0) scale(-1 1)">{half}</g>
+      <path d="M16 7.6v17.6" />
     </svg>
   );
 }
+/** Nome antigo mantido para os imports existentes. */
+export const Prism = Brain;

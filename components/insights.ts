@@ -13,13 +13,13 @@ export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos
 export const SRC_COLOR: Record<Src, string> = { SUS: "#2F6BFF", CNES: "#0EA5A4", PNCP: "#F59E0B", Congressos: "#7C3AED", Ciência: "#DB2777", Estudos: "#16A34A" };
 export type Tone = "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
-  janela: { l: "Janela aberta", c: "#16A34A" },
-  alta: { l: "Movimento", c: "#2F6BFF" },
-  conexao: { l: "Conexão", c: "#7C3AED" },
-  alerta: { l: "Lacuna", c: "#E5484D" },
-  preco: { l: "Preço", c: "#F59E0B" },
+  janela: { l: "Edital público", c: "#16A34A" },
+  alta: { l: "Movimento de mercado", c: "#2F6BFF" },
+  conexao: { l: "Conexão estratégica", c: "#7C3AED" },
+  alerta: { l: "Território em aberto", c: "#E5484D" },
+  preco: { l: "Inteligência de preço", c: "#F59E0B" },
 };
-export type Insight = { id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
+export type Insight = { k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -81,7 +81,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
-      title: `${h.name} está comprando ${fam.device} agora`,
+      k: d != null && d >= 0 ? `${d}d` : b.value_est ? brl(b.value_est) : `${open.length}`, kl: d != null && d >= 0 ? "até encerrar o edital" : b.value_est ? "valor estimado" : "edital aberto",
+      title: `${h.name}: edital aberto de ${fam.device}`,
       body: `Edital aberto${d != null && d >= 0 ? `, encerra em ${d} dia${d === 1 ? "" : "s"}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${Math.round(h.q12 / total * 1000) / 10}% do Brasil).`,
       chips: [{ s: "PNCP", t: `${open.length} edital aberto${b.value_est ? ` · ${brl(b.value_est)}` : ""}` }, ...hospChips(h)] });
   }
@@ -92,30 +93,37 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
     if (d < 0 || d > 150) continue;
     const h = lo.hospitals.find((x) => x.est && (x.est.cnpj === b.orgao_cnpj || x.est.owner_cnpj === b.orgao_cnpj));
     out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d,
-      title: `Ata de ${fam.device} de ${b.orgao_name || "órgão público"} vence em ${d} dias`,
-      body: `A ata de registro de preços homologada em ${new Date(b.result_at || "").toLocaleDateString("pt-BR")} vale até 1 ano: a recompra tende a abrir em seguida${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
+      k: `${d}d`, kl: "fim estimado da vigência",
+      title: `${b.orgao_name || "Órgão público"}: ata de ${fam.device}`,
+      body: `Ata de registro de preços homologada em ${new Date(b.result_at || "").toLocaleDateString("pt-BR")}; a vigência legal é de até 1 ano (data estimada)${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
       chips: [{ s: "PNCP", t: `${(b.prices || []).length} preço${(b.prices || []).length === 1 ? "" : "s"} homologado${(b.prices || []).length === 1 ? "" : "s"}` }, ...(h ? hospChips(h).slice(0, 2) : [])] });
   }
   // 3 · Hospital em alta (volume relevante): cruza com capacidade, especialistas e — se o PNCP já foi lido — compra pública
   const pncpOn = lo.buys.length > 0;
   if (lo.full) for (const h of H) {
-    if (h.growth == null || h.growth < 0.2 || h.qprev < 10 || h.q12 < Math.max(p75, 30)) continue;
+    if (h.growth == null || h.growth < 0.2 || h.qprev < 15 || h.q12 < Math.max(p75, 30)) continue;
     const buys = lo.buysOf(h);
     const noBuy = pncpOn && !buys.length;
-    out.push({ id: `alta:${h.cnes}`, tone: "alta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 700 + Math.min(1, h.growth) * 100 + (h.q12 / total) * 800,
-      title: noBuy ? `${h.name} cresceu ${pct(h.growth)} e não tem edital público de ${fam.device}` : `${h.name} cresceu ${pct(h.growth)} em ${fam.proc}`,
-      body: `Foram ${fmt(h.q12)} ${fam.proc} pelo SUS nos últimos 12 meses contra ${fmt(h.qprev)} antes (${Math.round((h.q12 / total) * 1000) / 10}% do Brasil).${noBuy ? " Sem edital ligado ao CNPJ: a compra deve passar pela mantenedora, por OPME faturada no SUS ou por contrato privado — vale investigar o canal." : buys.length ? ` ${buys.length} compra${buys.length === 1 ? "" : "s"} pública${buys.length === 1 ? "" : "s"} ligada${buys.length === 1 ? "" : "s"} ao CNPJ.` : ""}`,
+    out.push({ id: `alta:${h.cnes}`, tone: "alta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 700 + Math.min(1, h.growth) * 50 + (h.q12 / total) * 3000,
+      k: pct(h.growth), kl: `${fam.proc} · 12 meses`,
+      title: noBuy ? `${h.name}: em aceleração, sem edital público` : `${h.name}: em aceleração`,
+      body: `Foram ${fmt(h.q12)} ${fam.proc} pelo SUS nos últimos 12 meses contra ${fmt(h.qprev)} antes (${Math.round((h.q12 / total) * 1000) / 10}% do Brasil).${noBuy ? " Nenhum edital público ligado ao CNPJ no período: o dado aberto não mostra por qual canal o material é adquirido." : buys.length ? ` ${buys.length} compra${buys.length === 1 ? "" : "s"} pública${buys.length === 1 ? "" : "s"} ligada${buys.length === 1 ? "" : "s"} ao CNPJ.` : ""}`,
       chips: [...hospChips(h), ...(buys.length ? [{ s: "PNCP" as Src, t: `${buys.length} compra${buys.length === 1 ? "" : "s"} no CNPJ` }] : [])] });
   }
-  // 4 · Capacidade instalada x produção
+  // 4 · Capacidade instalada x produção (só os 12 mais equipados, para não virar lista)
+  const capCands: { h: Hospital; hb: { c: string; d: string }[]; eq: { n: number; d: string }[]; n: number }[] = [];
   for (const h of lo.hospitals) {
     const hb = habsOf(h);
     if (!hb.length || h.q12 > med) continue;
     const eq = Object.values(lo.capOf.get(h.cnes)?.equip || {}).filter((e) => /hemodin|arco cir|angi/i.test(e.d));
-    if (!eq.length) continue;
-    out.push({ id: `cap:${h.cnes}`, tone: "alerta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 400 + eq.reduce((a, e) => a + e.n, 0),
-      title: `${h.name}: habilitado e equipado, mas produz pouco`,
-      body: `Tem habilitação (${hb.map((x) => x.d.toLowerCase()).slice(0, 2).join("; ")}) e ${eq.map((e) => `${e.n} ${e.d.toLowerCase()}`).join(", ")}, mas fez só ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses. Capacidade instalada acima da produção.`,
+    const n = eq.reduce((a, e) => a + e.n, 0);
+    if (n >= 2) capCands.push({ h, hb, eq, n });
+  }
+  for (const { h, hb, eq, n } of capCands.sort((a, b) => b.n - a.n).slice(0, 12)) {
+    out.push({ id: `cap:${h.cnes}`, tone: "alerta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 400 + n,
+      k: `${n}`, kl: "equipamentos-chave instalados",
+      title: `${h.name}: capacidade acima da produção`,
+      body: `Tem habilitação (${hb.map((x) => x.d.toLowerCase()).slice(0, 2).join("; ")}) e ${eq.map((e) => `${e.n} ${e.d.toLowerCase()}`).join(", ")}, mas registrou ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses. Capacidade instalada acima da produção registrada no SUS.`,
       chips: [{ s: "CNES", t: `${hb.length} habilitaç${hb.length === 1 ? "ão" : "ões"} da família` }, { s: "CNES", t: eq.map((e) => e.d).slice(0, 2).join(" · ") }, { s: "SUS", t: `${fmt(h.q12)} em 12m` }] });
   }
   // 5 · Palco: hospital cujos especialistas palestram sobre a família
@@ -124,7 +132,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
     if (sp.length < 2) continue;
     const congs = new Set<string>(); for (const l of sp) for (const c of famSpeakers.get(l.person_id) || []) congs.add(c);
     out.push({ id: `palco:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 600 + sp.length * 20 + h.q12 / total * 500,
-      title: `${sp.length} especialistas de ${h.name} palestram sobre ${fam.short.toLowerCase()}`,
+      k: `${sp.length}`, kl: "especialistas que palestram no tema",
+      title: `${h.name}: volume e voz científica`,
       body: `Eles estão no cadastro do CNES deste hospital e falaram do tema em ${congs.size} congresso${congs.size === 1 ? "" : "s"}. O hospital fez ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses: volume e voz científica no mesmo endereço.`,
       chips: [{ s: "Congressos", t: `${congs.size} congresso${congs.size === 1 ? "" : "s"} com sessões do tema` }, { s: "CNES", t: `${sp.length} palestrantes no cadastro` }, { s: "SUS", t: `${fmt(h.q12)} em 12m` }] });
   }
@@ -135,13 +144,14 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
   const in12 = new Date(Date.parse(today) + 365 * 864e5).toISOString().slice(0, 10), ago24 = new Date(Date.parse(today) - 730 * 864e5).toISOString().slice(0, 10);
   const famCong = new Set(famTalks.map((t) => t.congress_id));
   for (const c of ls.congresses) if (c.state && c.status !== "descartado" && ((famCong.has(c.id) && (c.start_date || "") >= ago24) || ((c.start_date || "") >= today && (c.start_date || "") <= in12))) congUf.set(c.state, (congUf.get(c.state) || 0) + 1);
-  for (const [u, v] of byUf) {
+  if (talks.length) for (const [u, v] of byUf) {
     const share = v.q / total;
     if (share < 0.04 || congUf.get(u)) continue;
     const g = lo.full && v.p >= 10 ? (v.q - v.p) / v.p : null;
     out.push({ id: `uf:${u}`, tone: "alerta", uf: u, go: ["mapa", u], w: 500 + share * 1000,
-      title: `${uf(u)} tem ${Math.round(share * 100)}% do volume e nenhum palco científico do tema`,
-      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem previsto para os próximos 12 meses. Espaço para educação médica e presença de marca.`,
+      k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
+      title: `${uf(u)}: demanda sem palco científico`,
+      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem previsto para os próximos 12 meses. Lacuna na agenda científica do estado.`,
       chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "0 sessões do tema no estado" }] });
   }
   // 7 · Estudo clínico recrutando em hospital da base
@@ -149,7 +159,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
     const tr = (lo.trialsOf.get(h.cnes) || []).filter((t) => /RECRUITING|NOT_YET|ENROLLING|ACTIVE/i.test(t.status || ""));
     if (!tr.length) continue;
     out.push({ id: `est:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 550 + tr.length * 30,
-      title: `${h.name} é centro de ${tr.length} estudo${tr.length === 1 ? "" : "s"} clínico${tr.length === 1 ? "" : "s"} ativo${tr.length === 1 ? "" : "s"}`,
+      k: `${tr.length}`, kl: `estudo${tr.length === 1 ? "" : "s"} clínico${tr.length === 1 ? "" : "s"} ativo${tr.length === 1 ? "" : "s"}`,
+      title: `${h.name}: centro de pesquisa`,
       body: `${tr[0].title}${tr[0].phase ? ` (${tr[0].phase.replace(/PHASE/g, "fase ").toLowerCase()})` : ""}. Hospital com ${fmt(h.q12)} ${fam.proc} em 12 meses: pesquisa e volume juntos.`,
       chips: [{ s: "Estudos", t: `${tr.length} ativo${tr.length === 1 ? "" : "s"} · ClinicalTrials.gov` }, { s: "SUS", t: `${fmt(h.q12)} em 12m` }] });
   }
@@ -168,7 +179,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
   }
   reach.sort((a, b) => b.vol - a.vol);
   for (const r of reach.slice(0, 5)) out.push({ id: `alc:${r.c.id}`, tone: "conexao", uf: r.c.state, go: ["ficha", r.c.id], w: 520 + r.vol / total * 400,
-    title: `${r.c.name}: palestrantes de hospitais que somam ${Math.round(r.vol / total * 100)}% do volume SUS`,
+    k: `${Math.round(r.vol / total * 100)}%`, kl: "do volume SUS no palco",
+    title: `${r.c.name}: alcance do evento`,
     body: `${r.spk} palestrantes desta edição estão no CNES de ${r.hosp} hospitais que fizeram ${fmt(r.vol)} ${fam.proc} em 12 meses. Alcance do evento medido por onde quem fala atua.`,
     chips: [{ s: "Congressos", t: `${byCong.get(r.c.id)!.size} palestrantes na grade` }, { s: "CNES", t: `${r.spk} no cadastro de hospitais` }, { s: "SUS", t: `${fmt(r.vol)} procedimentos/ano` }] });
   // 9 · Preço homologado (agregado e anônimo)
@@ -178,7 +190,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
     const now = g.rows.filter((r) => r.at >= ago12).map((r) => r.unit), before = g.rows.filter((r) => r.at < ago12).map((r) => r.unit);
     const ch = now.length >= 3 && before.length >= 3 ? (median(now) - median(before)) / median(before) : null;
     out.push({ id: `preco:${g.label}`, tone: "preco", go: ["compras"], w: 450 + g.n,
-      title: `${g.label}: preço homologado mediano de ${brl(g.med)}${ch != null ? ` (${pct(ch)} em 12 meses)` : ""}`,
+      k: brl(g.med), kl: `mediana homologada${ch != null ? ` · ${pct(ch)} em 12m` : ""}`,
+      title: `${g.label}: referência de preço público`,
       body: `${g.n} preços homologados em compras públicas de ${g.ufs} estado${g.ufs === 1 ? "" : "s"}, de ${brl(g.min)} a ${brl(g.max)}. Valor agregado e anônimo — sem fornecedor.`,
       chips: [{ s: "PNCP", t: `${g.n} resultados homologados` }] });
   }
@@ -192,8 +205,9 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string): Ins
       const dc = (a - b) / b, ds = (q - p) / p;
       const same = Math.sign(dc) === Math.sign(ds);
       out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["temas"], w: 650,
-        title: same ? `${fam.short} cresce junto nos congressos e no SUS` : `${fam.short}: congressos e SUS andam em direções opostas`,
-        body: `Peso do tema nas grades: ${pct(dc)} no último ano. Procedimentos pagos pelo SUS: ${pct(ds)} em 12 meses. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce antes da prática — sinal de adoção futura." : "A prática cresce sem acompanhamento científico — espaço para educação."}`,
+        k: pct(dc), kl: "peso do tema nos congressos",
+        title: same ? `${fam.short}: ciência e prática na mesma direção` : `${fam.short}: ciência e prática divergem`,
+        body: `Peso do tema nas grades: ${pct(dc)} no último ano. Procedimentos pagos pelo SUS: ${pct(ds)} em 12 meses. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
         chips: [{ s: "Congressos", t: `${Math.round(a * 1000) / 10}% das palestras` }, { s: "SUS", t: `${fmt(q)} em 12m` }] });
     }
   }
