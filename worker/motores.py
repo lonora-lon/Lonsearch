@@ -19,7 +19,7 @@ ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6In
         "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
 UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
 DEADLINE = time.time() + 600
-BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "pncp": 25, "ciencia": 12}  # minutos por motor (credencial OIDC vale 3 h)
+BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 40, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
 def budget(k):
     global DEADLINE
     DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
@@ -419,7 +419,7 @@ def m05_pncp():
     m = Motor("M05 Compras públicas · PNCP")
     try:
         since = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))
-        rows, cands, itemcache = [], 0, {}
+        rows, cands, itemcache, rescache = [], 0, {}, {}
         for fid, f in FAMILIES.items():
             seen = _pncp_family(m, fid, f, since); cands += len(seen)
             print(f"  PNCP {fid}: {len(seen)} editais candidatos")
@@ -446,6 +446,24 @@ def m05_pncp():
                     if f["item_re"].search(d) and f["ctx_re"].search(d):
                         # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
                         sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
+                # preço homologado (resultado do item): só valor unitário, quantidade e data — o fornecedor é descartado na leitura
+                prices, last = [], None
+                for it_ in sel[:15]:
+                    if not it_.get("n") or time.time() > DEADLINE: continue
+                    rk = f"{key}/{it_['n']}"
+                    if rk not in rescache:
+                        rescache[rk] = []
+                        rr = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{it_['n']}/resultados")
+                        if rr.status_code == 200:
+                            jr = rr.json(); jr = jr if isinstance(jr, list) else jr.get("data", []) if isinstance(jr, dict) else []
+                            for x in jr:
+                                vu = x.get("valorUnitarioHomologado")
+                                if vu: rescache[rk].append({"n": it_["n"], "unit": float(vu), "qty": x.get("quantidadeHomologada"), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None})
+                        time.sleep(0.2)
+                    for x in rescache[rk]:
+                        prices.append({**x, "descricao": it_["descricao"][:200], "unidade": it_.get("unidade")})
+                        if x["at"] and (not last or x["at"] > last): last = x["at"]
+                srp = bool(re.search(r"REGISTRO DE PRECO", norm(title + " " + str(it.get("modalidade_licitacao_nome") or ""))))
                 nt = norm(title)
                 if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt)):
                     m.reject(f"{fid}:{cid}", f"edital sem item da família {fid} (termo amplo)", {"titulo": title[:200]}); continue
@@ -459,7 +477,10 @@ def m05_pncp():
                              "published_at": pub or None, "opens_at": it.get("data_inicio_vigencia"), "closes_at": closes,
                              "url": f"https://pncp.gov.br/app/editais/{re.sub(r'[^0-9]', '', str(cnpj))}/{ano}/{seq}" if cnpj else None,
                              "terms": [t for t in f["pncp"] if norm(t) in norm(title + ' ' + ' '.join(s['descricao'] for s in sel))][:5],
-                             "items": sel, "updated_at": datetime.now(timezone.utc).isoformat()})
+                             "items": sel, "prices": prices or None, "result_at": last,
+                             # ata de registro de preços vale até 1 ano (Lei 14.133, art. 84): data estimada de recompra
+                             "valid_until": (datetime.fromisoformat(last) + timedelta(days=365)).date().isoformat() if (srp and last) else None,
+                             "updated_at": datetime.now(timezone.utc).isoformat()})
             if rows: upsert("lo_purchases", rows, "id"); m.ok += len(rows); rows = []
         m.notes = {"candidatos": cands, "familias": list(FAMILIES)}
         m.finish()
@@ -509,7 +530,262 @@ def m09_ciencia():
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
-ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "pncp": m05_pncp, "ciencia": m09_ciencia}
+# ---------------------------------------------------------------- M04 · Capacidade e especialistas (CNES · arquivos do DATASUS)
+# Arquivos mensais por UF: HB (habilitações), EQ (equipamentos), LT (leitos), PF (profissionais). Lidos do FTP do DATASUS;
+# se o FTP falhar, do espelho público dos mesmos arquivos (DATASUS_MIRROR). Do PF só guardamos NOME, especialidade (CBO)
+# e o estabelecimento — o que o próprio CNES mostra em público. Nunca CPF, CNS ou registro no conselho.
+MIRROR = "https://datasus-ftp-mirror.nyc3.cdn.digitaloceanspaces.com"
+CBO_AREA = {
+    "225203": ("vascular", "Cirurgia vascular"), "225115": ("vascular", "Angiologia"), "225355": ("vascular", "Radiologia intervencionista"),
+    "225120": ("cardiologia", "Cardiologia"), "225210": ("cardiologia", "Cirurgia cardiovascular"),
+    "225285": ("urologia", "Urologia"),
+    "225270": ("ortopedia", "Ortopedia e traumatologia"), "225260": ("ortopedia", "Neurocirurgia"),
+    "225121": ("oncologia", "Oncologia clínica"), "225290": ("oncologia", "Cirurgia oncológica"), "225330": ("oncologia", "Radioterapia"), "225255": ("oncologia", "Mastologia"),
+    "225155": ("endocrinologia", "Endocrinologia"), "225185": ("hematologia", "Hematologia"),
+}
+UFS = list(UF_COD.values())
+
+def datasus_file(kind, name, dest):
+    """Baixa CNES/200508_/Dados/<kind>/<name>: FTP oficial primeiro; espelho público se falhar (ou DATASUS_MIRROR=1)."""
+    order = ["mirror", "ftp"] if os.environ.get("DATASUS_MIRROR") == "1" else ["ftp", "mirror"]
+    for src in order:
+        if src == "ftp":
+            try:
+                if ftp_get("ftp.datasus.gov.br", f"/dissemin/publicos/CNES/200508_/Dados/{kind}", name, dest): return "ftp"
+            except Exception: pass
+        else:
+            try:
+                with requests.get(f"{MIRROR}/CNES/200508_/Dados/{kind}/{name}", headers=UA, timeout=900, stream=True) as r:
+                    if r.status_code == 200:
+                        with open(dest, "wb") as fh:
+                            for ch in r.iter_content(1 << 20): fh.write(ch)
+                        return "espelho"
+            except Exception: pass
+    return None
+
+def latest_comp(kind="HB", uf="SP"):
+    """Competência mais recente publicada (AAMM). Tenta o espelho (lista) e depois o FTP."""
+    try:
+        r = requests.get(f"{MIRROR}/", params={"list-type": "2", "prefix": f"CNES/200508_/Dados/{kind}/{kind}{uf}", "max-keys": "1000"}, headers=UA, timeout=60)
+        keys = re.findall(rf"{kind}{uf}(\d{{4}})\.dbc", r.text)
+        if keys: return max(keys, key=lambda k: (k[:2], k[2:]))
+    except Exception: pass
+    names = ftp_list("ftp.datasus.gov.br", f"/dissemin/publicos/CNES/200508_/Dados/{kind}")
+    keys = [n[4:8] for n in names if re.match(rf"{kind}{uf}\d{{4}}\.dbc$", n, re.I)]
+    return max(keys) if keys else None
+
+def cnes_labels():
+    """Rótulos de habilitação, equipamento e leito (TAB_CNES do DATASUS)."""
+    hab, eq, lt = {}, {}, {}
+    try:
+        tmp = os.path.join(tempfile.gettempdir(), "tab_cnes.zip")
+        with requests.get(f"{MIRROR}/CNES/200508_/Auxiliar/TAB_CNES.zip", headers=UA, timeout=300) as r:
+            r.raise_for_status(); open(tmp, "wb").write(r.content)
+        z = zipfile.ZipFile(tmp)
+        from dbfread import DBF
+        hp = os.path.join(tempfile.gettempdir(), "habilita.dbf"); open(hp, "wb").write(z.read("DBF/HABILITA.DBF"))
+        for x in DBF(hp, encoding="latin-1"): hab[str(x["CD_HABILIT"]).strip()] = str(x["DS_HABIL"]).strip().rstrip("*. ")
+        def cnv(name, dst):
+            for line in z.read(name).decode("latin-1").splitlines()[1:]:
+                mm = re.match(r"\s*\d+\s+(.+?)\s{2,}(\S+)\s*$", line)
+                if mm and mm.group(2) not in ("0000", "-9999"): dst[mm.group(2)] = re.sub(r"^\d{4}-", "", mm.group(1)).strip()
+        eqn = sorted([n for n in z.namelist() if re.match(r"CNV/equipam\d{4}\.cnv$", n, re.I)])
+        cnv(eqn[-1] if eqn else "CNV/Equip_Tp.cnv", eq); cnv("CNV/Esp_leit.CNV", lt)
+    except Exception as e:
+        print(f"  rótulos CNES: {e}")
+    return hab, eq, lt
+
+def _read_dbc(path):
+    import pyreaddbc
+    from dbfread import DBF
+    dbf = path[:-4] + ".dbf"
+    pyreaddbc.dbc2dbf(path, dbf)
+    return dbf, DBF(dbf, encoding="latin-1", load=False)
+
+def _process_cnes_uf(args):
+    """Lê HB, EQ, LT e PF de uma UF; devolve só o que é dos estabelecimentos da base."""
+    uf, aamm, want = args
+    out = {"hb": {}, "eq": {}, "lt": {}, "pf": [], "src": {}, "err": []}
+    d = tempfile.mkdtemp()
+    for kind in ("HB", "EQ", "LT", "PF"):
+        name = f"{kind}{uf}{aamm}.dbc"; path = os.path.join(d, name)
+        src = datasus_file(kind, name, path)
+        if not src: out["err"].append(name); continue
+        out["src"][kind] = src
+        try:
+            dbf, rows = _read_dbc(path)
+            comp = f"20{aamm}"
+            for x in rows:
+                cnes = str(x.get("CNES") or "").strip().zfill(7)
+                if cnes not in want: continue
+                if kind == "HB":
+                    fim = str(x.get("CMPT_FIM") or "999999")
+                    if fim < comp: continue
+                    out["hb"].setdefault(cnes, set()).add(str(x.get("SGRUPHAB") or "").strip())
+                elif kind == "EQ":
+                    code = f"{str(x.get('TIPEQUIP') or '').strip()}{str(x.get('CODEQUIP') or '').strip()}"
+                    e = out["eq"].setdefault(cnes, {}).setdefault(code, [0, 0])
+                    e[0] += int(x.get("QT_EXIST") or 0); e[1] += int(x.get("QT_EXIST") or 0) if str(x.get("IND_SUS")) == "1" else 0
+                elif kind == "LT":
+                    b = out["lt"].setdefault(cnes, {}).setdefault(str(x.get("CODLEITO") or "").strip(), [0, 0])
+                    b[0] += int(x.get("QT_EXIST") or 0); b[1] += int(x.get("QT_SUS") or 0)
+                else:
+                    cbo = str(x.get("CBO") or "").strip()
+                    if cbo not in CBO_AREA: continue
+                    nm = re.sub(r"\s+", " ", str(x.get("NOMEPROF") or "")).strip()
+                    if len(nm) < 5: continue
+                    import hashlib  # chave pseudônima só para juntar vínculos da mesma pessoa; o número não é guardado
+                    pk = hashlib.sha256(("lonora:" + str(x.get("CNS_PROF") or nm)).encode()).hexdigest()[:16]
+                    out["pf"].append((cnes, pk, nm, cbo, str(x.get("PROF_SUS")) == "1"))
+            os.remove(dbf)
+        except Exception as e:
+            out["err"].append(f"{name}: {e}")
+        try: os.remove(path)
+        except Exception: pass
+    for k in ("hb",): out[k] = {c: sorted(v) for c, v in out[k].items()}
+    return uf, out
+
+PARTS = {"DE", "DA", "DO", "DAS", "DOS", "E", "DI", "DU", "DEL", "VON", "VAN"}
+SUFFIX = {"FILHO", "JUNIOR", "JR", "NETO", "SOBRINHO"}
+COMMON_LAST = {"SILVA", "SANTOS", "OLIVEIRA", "SOUZA", "SOUSA", "LIMA", "PEREIRA", "FERREIRA", "COSTA", "RODRIGUES", "ALMEIDA", "NASCIMENTO", "ALVES", "CARVALHO", "ARAUJO", "RIBEIRO", "GOMES", "MARTINS", "BARBOSA", "ROCHA", "MOREIRA", "MELO", "CARDOSO", "TEIXEIRA", "MENDES", "FERNANDES", "LOPES", "SOARES", "CASTRO", "VIEIRA", "DIAS", "CAMPOS", "ROSA", "MACHADO", "CRUZ", "RAMOS", "REIS", "NUNES", "MOURA", "FREITAS", "PINTO", "MONTEIRO", "CORREIA", "CORREA", "BATISTA", "MIRANDA", "ANDRADE", "BARROS", "FARIAS", "FONSECA", "MOREIRA", "CAVALCANTI", "CUNHA", "DUARTE", "SAMPAIO", "AZEVEDO", "PIRES", "BRITO", "MEDEIROS", "AMARAL", "BEZERRA", "BORGES", "GUIMARAES", "HENRIQUE", "JESUS", "LEITE", "MARQUES", "MATOS", "MOTA", "NEVES", "PAIVA", "QUEIROZ", "SALES", "SILVEIRA", "TAVARES", "VASCONCELOS", "XAVIER"}
+def name_tokens(s):
+    s = re.sub(r"^(DRA?|PROF[AOª]?|PROFESSORA?)\.?\s+", "", norm(s))
+    s = re.sub(r"[^A-Z ]", " ", s)
+    return [t for t in s.split() if t not in PARTS and len(t) > 1]
+
+def match_people(staff):
+    """Liga especialista do CNES ↔ palestrante (sem IA, regra estrita):
+    nome completo igual, ou nome do palestrante contido NA ORDEM no nome do CNES com o mesmo primeiro nome e sobrenome final,
+    mesma área (CBO ↔ áreas dos congressos em que palestrou), um único candidato no país, e sem sobrenome comum quando o nome é curto."""
+    people = read("ls_people", "id,name,aliases,opt_out,merged_into", {"merged_into": "is.null"})
+    areas = {r["person_id"]: set(r["areas"] or []) for r in read("lo_v_person_areas", "person_id,areas")}
+    by_first = {}
+    for i, s in enumerate(staff):
+        s["_t"] = name_tokens(s["name"])
+        if s["_t"]: by_first.setdefault(s["_t"][0], []).append(i)
+    tok_by_pk = {s["pkey"]: s["_t"] for s in staff}
+    links, hidden = {}, set()
+    for p in people:
+        pa = areas.get(p["id"]) or set()
+        for nm in [p["name"]] + list(p.get("aliases") or []):
+            t = name_tokens(nm)
+            if len(t) < 2: continue
+            cands = {}
+            for i in by_first.get(t[0], []):
+                st = staff[i]["_t"]
+                if pa and CBO_AREA[staff[i]["cbo"]][0] not in pa: continue
+                if (t[-1] in SUFFIX) != (st[-1] in SUFFIX) and t[-1] in SUFFIX: continue
+                core = [x for x in t if x not in SUFFIX]
+                if core[-1] not in st: continue
+                j, ok = 0, True
+                for x in t:
+                    while j < len(st) and st[j] != x: j += 1
+                    if j == len(st): ok = False; break
+                    j += 1
+                if ok: cands.setdefault(staff[i]["pkey"], "exato" if st == t else "nome contido")
+            if len(cands) != 1: continue
+            pk, how = next(iter(cands.items()))
+            if how != "exato":
+                if not pa: continue  # sem área conhecida só vale nome idêntico
+                st = tok_by_pk[pk]
+                core, score = [x for x in t if x not in SUFFIX], [x for x in st if x not in SUFFIX]
+                # sobrenome comum só vale se for o ÚLTIMO sobrenome do cadastro; nome curto com sobrenome comum, nunca
+                if core[-1] in COMMON_LAST and (len(core) == 2 or core[-1] != score[-1]): continue
+            if p.get("opt_out"): hidden.add(pk); break
+            links[pk] = (p["id"], how); break
+    return links, hidden
+
+def m04_capacidade():
+    m = Motor("M04 Capacidade e especialistas · CNES")
+    try:
+        want = {str(p["cnes"]).zfill(7) for p in read("lo_sus_production", "cnes")}
+        aamm = os.environ.get("CNES_COMP") or latest_comp()
+        if not aamm: raise RuntimeError("competência do CNES não encontrada")
+        hab, eqn, ltn = cnes_labels()
+        print(f"  CNES {aamm}: {len(want)} estabelecimentos, {len(hab)} habilitações, {len(eqn)} equipamentos rotulados")
+        cap, staff, srcs = {}, {}, {}
+        with ProcessPoolExecutor(max_workers=int(os.environ.get("CNES_PARALELO", "4"))) as ex:
+            futs = [ex.submit(_process_cnes_uf, (uf, aamm, want)) for uf in UFS]
+            for f in as_completed(futs):
+                uf, o = f.result()
+                for e in o["err"]: m.reject(e, "arquivo do CNES não lido")
+                srcs[uf] = o["src"]
+                for cnes, codes in o["hb"].items(): cap.setdefault(cnes, {})["habs"] = [{"c": c, "d": hab.get(c, c)} for c in codes]
+                for cnes, eqs in o["eq"].items(): cap.setdefault(cnes, {})["equip"] = {c: {"n": v[0], "sus": v[1], "d": eqn.get(c, c)} for c, v in eqs.items() if v[0]}
+                for cnes, bs in o["lt"].items():
+                    tot = sum(v[0] for v in bs.values()); sus = sum(v[1] for v in bs.values())
+                    uti = sum(v[0] for k, v in bs.items() if re.search(r"UTI|UCO|CORONARIANA", ltn.get(k, ""), re.I))
+                    cap.setdefault(cnes, {})["beds"] = {"total": tot, "sus": sus, "uti": uti, "by": {ltn.get(k, k): v[0] for k, v in bs.items() if v[0]}}
+                for cnes, pk, nm, cbo, sus in o["pf"]:
+                    k = (cnes, pk, cbo)
+                    if k not in staff: staff[k] = {"cnes": cnes, "pkey": pk, "name": nice(nm), "cbo": cbo, "cbo_name": CBO_AREA[cbo][1], "sus": sus}
+                    else: staff[k]["sus"] = staff[k]["sus"] or sus
+                print(f"  {uf}: ok ({', '.join(f'{k}:{v}' for k, v in o['src'].items())})")
+        comp = f"20{aamm}"
+        now = datetime.now(timezone.utc).isoformat()
+        rows = [{"cnes": c, "comp": comp, "habs": v.get("habs") or [], "equip": v.get("equip") or {}, "beds": v.get("beds") or {}, "updated_at": now} for c, v in cap.items()]
+        upsert("lo_capacity", rows, "cnes", chunk=300)
+        st = list(staff.values())
+        links, hidden = match_people(st)
+        out = []
+        for s in st:
+            pid, how = links.get(s["pkey"], (None, None))
+            out.append({"cnes": s["cnes"], "pkey": s["pkey"], "name": s["name"], "cbo": s["cbo"], "cbo_name": s["cbo_name"], "sus": s["sus"], "person_id": pid, "match": how,
+                        "comp": comp, "opt_out": s["pkey"] in hidden, "updated_at": now})
+        upsert("lo_staff", out, "cnes,pkey,cbo", chunk=500)
+        # vínculos que sumiram do CNES nesta competência saem da base (só o que é desta execução fica)
+        gw({"ops": [{"action": "remove", "table": "lo_staff", "match": "comp", "payload": {"comp": c}} for c in {r["comp"] for r in read("lo_staff", "comp", {"comp": f"neq.{comp}"})}]}) if out else None
+        m.ok = len(rows) + len(out)
+        m.notes = {"competencia": comp, "estabelecimentos": len(rows), "especialistas": len({s['pkey'] for s in st}), "vinculos": len(out),
+                   "palestrantes_ligados": len({v[0] for v in links.values()}), "fonte": sorted({v for s in srcs.values() for v in s.values()})}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+# ---------------------------------------------------------------- M10 · Estudos clínicos (ClinicalTrials.gov, centros no Brasil)
+# Regra de produto: NENHUM patrocinador/empresa é coletado (nem pedido à API) — só o estudo, a fase, o status e os centros brasileiros.
+def m10_estudos():
+    m = Motor("M10 Estudos clínicos · ClinicalTrials.gov")
+    try:
+        per = {}
+        fields = "NCTId,BriefTitle,Phase,OverallStatus,StartDate,PrimaryCompletionDate,CompletionDate,Condition,LocationFacility,LocationCity,LocationState,LocationCountry"
+        for fid, f in FAMILIES.items():
+            rows = {}
+            for q in f["oa"]:
+                token = None
+                for _ in range(10):
+                    if time.time() > DEADLINE: break
+                    params = {"query.term": q, "query.locn": "Brazil", "fields": fields, "pageSize": 200, "filter.advanced": "AREA[StartDate]RANGE[2015-01-01,MAX]"}
+                    if token: params["pageToken"] = token
+                    r = http_get("https://clinicaltrials.gov/api/v2/studies", params=params)
+                    if r.status_code != 200: m.reject(f"{fid}:{q}", f"ClinicalTrials respondeu {r.status_code}"); break
+                    j = r.json()
+                    for s in j.get("studies", []):
+                        ps = s.get("protocolSection") or {}
+                        idm, st, dm, cm = ps.get("identificationModule") or {}, ps.get("statusModule") or {}, ps.get("designModule") or {}, ps.get("conditionsModule") or {}
+                        title = idm.get("briefTitle") or ""
+                        conds = cm.get("conditions") or []
+                        if not f["oa_title_re"].search(title + " " + " ".join(conds)): m.bad += 1; continue
+                        sites = [{"facility": l.get("facility"), "city": l.get("city"), "state": l.get("state")}
+                                 for l in ((ps.get("contactsLocationsModule") or {}).get("locations") or []) if l.get("country") == "Brazil"]
+                        if not sites: continue
+                        nct = idm.get("nctId")
+                        rows[nct] = {"id": f"{fid}:{nct}", "family": fid, "nct": nct, "title": title[:1000], "phase": ", ".join(dm.get("phases") or []) or None,
+                                     "status": st.get("overallStatus"), "start_date": (st.get("startDateStruct") or {}).get("date"),
+                                     "completion_date": ((st.get("primaryCompletionDateStruct") or st.get("completionDateStruct") or {}).get("date")),
+                                     "conditions": conds[:10], "sites": sites[:60], "url": f"https://clinicaltrials.gov/study/{nct}", "updated_at": datetime.now(timezone.utc).isoformat()}
+                    token = j.get("nextPageToken")
+                    if not token: break
+                    time.sleep(0.3)
+            if rows: upsert("lo_trials", list(rows.values()), "id", chunk=200)
+            per[fid] = len(rows); m.ok += len(rows)
+            print(f"  ClinicalTrials {fid}: {len(rows)}")
+        m.notes = {"por_familia": per, "desde": 2015, "sem_patrocinador": True}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
+
+ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "capacidade": m04_capacidade, "pncp": m05_pncp, "ciencia": m09_ciencia, "estudos": m10_estudos}
 if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
     for k in want:

@@ -1,6 +1,6 @@
 name: Motores de dados Lonora
 
-# M01 SIGTAP · M02 SIH/SUS · M03 CNES · M05 PNCP · M09 OpenAlex (sem IA).
+# M01 SIGTAP · M02 SIH/SUS · M03 CNES · M04 Capacidade e especialistas · M05 PNCP (com preço homologado) · M09 OpenAlex · M10 ClinicalTrials (sem IA).
 # Toda semana (segunda 03:00 de Brasília) roda tudo; todo dia 08:30 de Brasília atualiza só as compras públicas.
 # Commit com [motores] roda tudo na hora. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
 
@@ -48,4 +48,4 @@ jobs:
 
       - name: Todos os motores
         if: env.SCHED != '30 11 * * *'
-        run: python worker/motores.py sigtap sih cnes pncp ciencia
+        run: python worker/motores.py sigtap sih cnes capacidade pncp ciencia estudos

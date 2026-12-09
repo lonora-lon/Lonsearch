@@ -7,6 +7,7 @@ import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
 import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
+import { PersonHospitals } from "./Lonora";
 import { buildSeries, sameSeries, safeHref } from "../ui";
 
 type LS = ReturnType<typeof useLS>;
@@ -217,6 +218,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
               <div className="lx-kpis ix-kpis">
                 <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.last ? d.last.slice(0, 4) : "–"}</b>último registro</span>
               </div>
+              <PersonHospitals id={d.id} />
               <div className="ix-grid2">
                 <div className="ix-box">
                   <div className="ix-box-h">Temas em que palestrou</div>
@@ -238,7 +240,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
                   const src = rows.find((t) => t.source_url)?.source_url || c.program_url || c.official_url;
                   return (
                     <div key={c.id} className="ix-li ix-li-row">
-                      <a onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}{src ? <> · <a className="ix-src" href={safeHref(src)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>fonte</a></> : null}</small></a>
+                      <div className="ix-click" role="link" tabIndex={0} onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}{src ? <> · <a className="ix-src" href={safeHref(src)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>fonte</a></> : null}</small></div>
                       <span className="ix-mini">{rows.map((t) => t.talk).slice(0, 3).join(" · ")}</span>
                     </div>
                   );

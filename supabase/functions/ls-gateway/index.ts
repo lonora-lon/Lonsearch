@@ -3,7 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 // Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_motor_runs", "lo_quarantine"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_motor_runs", "lo_quarantine"]);
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";

@@ -1,5 +1,6 @@
 "use client";
 import { safeHref } from "../ui";
+import { PersonHospitals } from "./Lonora";
 import { useMemo, useState } from "react";
 import type { useLS, Appearance, Congress } from "../store";
 import type { Nav } from "../App";
@@ -230,6 +231,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
                 <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Pesquisa IA" : "Robô", t.source_url || t.c.program_url]))} />
               </div>
               <div className="lx-md-scroll">
+                <div style={{ marginBottom: 12 }}><PersonHospitals id={me.id} /></div>
                 {byCong.map((c) => (
                   <div key={c.id} className="lx-pc">
                     <div className="lx-pc-h">

@@ -11,7 +11,7 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
 import { useLonora, FAMILIES, FamCtx } from "./lonora";
 import { MeProvider, useMe } from "./me";
@@ -20,9 +20,9 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
@@ -92,9 +92,12 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const withFiles = live.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
   const openBuys = lo.buys.filter((b) => b.status === "aberta").length;
   const { saved } = useMe();
+  const insN = useInsights(ls, lo).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: "Lonora" },
+      { p: "descobertas" as Page, l: "Descobertas", i: Icon.search, n: insN || undefined, group: "Lonora" },
+      { p: "mapa" as Page, l: "Mapa do Brasil", i: Icon.cal, group: "Lonora" },
       { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: "Lonora" },
       { p: "hospitais" as Page, l: "Hospitais", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: "Lonora" },
       { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: "Lonora" },
@@ -200,6 +203,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "ciencia" ? <LoScience ls={ls} lo={lo} nav={nav} />
             : page === "oportunidades" ? <LoOpportunities ls={ls} lo={lo} nav={nav} />
             : page === "motores" ? <LoMotors ls={ls} lo={lo} nav={nav} />
+            : page === "descobertas" ? <LoDiscoveries ls={ls} lo={lo} nav={nav} />
+            : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "congressos" ? <CongressList ls={ls} nav={nav} />

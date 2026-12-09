@@ -6,26 +6,38 @@ import { todayBR } from "@/lib/crawler/dates";
 
 /** Famílias de dispositivos por área (taxonomia M01 no worker/motores.py — mesmos ids).
  *  proc: como chamar os procedimentos; device: o produto nas compras; sci: tema na ciência; talk: palestras da família. */
-export type Family = { id: string; short: string; label: string; proc: string; device: string; sci: string; talk: RegExp };
+export type Family = { id: string; short: string; label: string; proc: string; device: string; sci: string; talk: RegExp; prices?: [string, RegExp][]; habs?: string[]; trial?: RegExp };
+/** Especialidades (CBO) do CNES por área — o que conta como "especialista" no hospital. */
+export const AREA_CBO: Partial<Record<Area, Record<string, string>>> = {
+  vascular: { "225203": "Cirurgia vascular", "225115": "Angiologia", "225355": "Radiologia intervencionista" },
+  cardiologia: { "225120": "Cardiologia", "225210": "Cirurgia cardiovascular" },
+  urologia: { "225285": "Urologia" },
+  ortopedia: { "225270": "Ortopedia e traumatologia", "225260": "Neurocirurgia" },
+  oncologia: { "225121": "Oncologia clínica", "225290": "Cirurgia oncológica", "225330": "Radioterapia", "225255": "Mastologia" },
+  endocrinologia: { "225155": "Endocrinologia" },
+  hematologia: { "225185": "Hematologia" },
+};
+/** Equipamentos do CNES que importam para a indústria de dispositivos (rótulo do DATASUS). */
+export const KEY_EQUIP = /hemodin|arco cir|tom[oó]grafo|resson[aâ]ncia|litotri|rob[oó]tic|angi[oó]graf|videolaparosc|acelerador|ultrass.*doppler|endosc/i;
 export const FAMILIES: Partial<Record<Area, Family[]>> = {
   vascular: [
-    { id: "aorta", short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
-    { id: "dap", short: "Arterial periférica", label: "Doença arterial periférica", proc: "procedimentos arteriais periféricos", device: "stent e balão periféricos", sci: "doença arterial periférica e isquemia de membros", talk: /arterial perif|\bdap\b|\bdaop\b|claudica|isquemia cr[ií]tica|femoropopl|infrapopl|bal[aã]o farmacol|revasculariza/i },
-    { id: "varizes", short: "Varizes", label: "Varizes e doença venosa", proc: "procedimentos de varizes", device: "termoablação e escleroterapia", sci: "varizes e insuficiência venosa", talk: /varizes|safena|termoabla|radiofrequ|laser endovenoso|espuma|escleroter|insufici[eê]ncia venosa/i },
+    { id: "aorta", prices: [["Endoprótese", /endopr[oó]tese|stent.?graft|endograft/i], ["Extensão ilíaca", /extens[aã]o|il[ií]ac/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
+    { id: "dap", prices: [["Stent periférico", /stent/i], ["Balão farmacológico", /bal[aã]o.*farmac|farmac.*bal[aã]o/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Arterial periférica", label: "Doença arterial periférica", proc: "procedimentos arteriais periféricos", device: "stent e balão periféricos", sci: "doença arterial periférica e isquemia de membros", talk: /arterial perif|\bdap\b|\bdaop\b|claudica|isquemia cr[ií]tica|femoropopl|infrapopl|bal[aã]o farmacol|revasculariza/i },
+    { id: "varizes", prices: [["Cateter de radiofrequência", /radiofreq/i], ["Fibra/laser endovenoso", /laser|fibra/i], ["Esclerosante", /polidocanol|espuma|escleros/i]], habs: ["0805", "0806"],  short: "Varizes", label: "Varizes e doença venosa", proc: "procedimentos de varizes", device: "termoablação e escleroterapia", sci: "varizes e insuficiência venosa", talk: /varizes|safena|termoabla|radiofrequ|laser endovenoso|espuma|escleroter|insufici[eê]ncia venosa/i },
   ],
   cardiologia: [
-    { id: "coronaria", short: "Coronária", label: "Angioplastia coronária e stents", proc: "procedimentos coronários", device: "stent e balão coronários", sci: "intervenção coronária e stents", talk: /coron[aá]ri|angioplastia|\bstent|infarto|\bicp\b|revasculariza/i },
-    { id: "valvas", short: "Valvas", label: "Valvas cardíacas e TAVI", proc: "procedimentos valvares", device: "prótese valvar", sci: "valvopatias e TAVI", talk: /valv|\btavi\b|\btavr\b|mitral|estenose a[oó]rtica|transcateter/i },
-    { id: "ritmo", short: "Ritmo", label: "Marcapasso, CDI e ablação", proc: "procedimentos de ritmo", device: "marcapasso, CDI e cateter de ablação", sci: "arritmias e dispositivos implantáveis", talk: /marca.?passo|\bcdi\b|desfibrilador|abla[cç][aã]o|ressincroniza|fibrila[cç][aã]o atrial|arritm/i },
+    { id: "coronaria", prices: [["Stent farmacológico", /farmac/i], ["Stent coronário", /stent/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0801", "0802", "0803", "0807"],  short: "Coronária", label: "Angioplastia coronária e stents", proc: "procedimentos coronários", device: "stent e balão coronários", sci: "intervenção coronária e stents", talk: /coron[aá]ri|angioplastia|\bstent|infarto|\bicp\b|revasculariza/i },
+    { id: "valvas", prices: [["Válvula transcateter", /transcateter|tavi/i], ["Bioprótese valvar", /biopr[oó]tese|biol[oó]gic/i], ["Prótese valvar", /v[aá]lv|pr[oó]tese/i]], habs: ["0801", "0802", "0803"],  short: "Valvas", label: "Valvas cardíacas e TAVI", proc: "procedimentos valvares", device: "prótese valvar", sci: "valvopatias e TAVI", talk: /valv|\btavi\b|\btavr\b|mitral|estenose a[oó]rtica|transcateter/i },
+    { id: "ritmo", prices: [["Cardiodesfibrilador", /desfibril|\bcdi\b/i], ["Ressincronizador", /ressincron/i], ["Marcapasso", /marca.?passo|gerador/i], ["Cateter de ablação", /abla/i], ["Eletrodo", /eletrodo/i]], habs: ["0807", "0810", "0801", "0802"],  short: "Ritmo", label: "Marcapasso, CDI e ablação", proc: "procedimentos de ritmo", device: "marcapasso, CDI e cateter de ablação", sci: "arritmias e dispositivos implantáveis", talk: /marca.?passo|\bcdi\b|desfibrilador|abla[cç][aã]o|ressincroniza|fibrila[cç][aã]o atrial|arritm/i },
   ],
   urologia: [
-    { id: "litiase", short: "Litíase", label: "Cálculo urinário e endourologia", proc: "procedimentos de cálculo urinário", device: "material de endourologia", sci: "litíase e endourologia", talk: /c[aá]lculo|lit[ií]ase|litotri|ureteroscop|nefrolito|endourolog/i },
-    { id: "prostata", short: "Próstata", label: "Próstata (HPB e câncer)", proc: "procedimentos de próstata", device: "material para ressecção prostática", sci: "cirurgia da próstata", talk: /pr[oó]stat|\bhpb\b|\brtu\b|enuclea/i },
+    { id: "litiase", prices: [["Fibra laser", /holmium|fibra|laser/i], ["Cateter duplo J", /duplo.?j/i], ["Cesta extratora", /cesta/i], ["Ureteroscópio", /ureterosc/i]], habs: [],  short: "Litíase", label: "Cálculo urinário e endourologia", proc: "procedimentos de cálculo urinário", device: "material de endourologia", sci: "litíase e endourologia", talk: /c[aá]lculo|lit[ií]ase|litotri|ureteroscop|nefrolito|endourolog/i },
+    { id: "prostata", prices: [["Alça de ressecção", /al[cç]a/i], ["Ressectoscópio", /ressectosc/i], ["Laser", /laser/i]], habs: [],  short: "Próstata", label: "Próstata (HPB e câncer)", proc: "procedimentos de próstata", device: "material para ressecção prostática", sci: "cirurgia da próstata", talk: /pr[oó]stat|\bhpb\b|\brtu\b|enuclea/i },
   ],
   ortopedia: [
-    { id: "quadril", short: "Quadril", label: "Prótese de quadril", proc: "artroplastias de quadril", device: "prótese de quadril", sci: "artroplastia de quadril", talk: /quadril|acet[aá]bul|artroplastia total do quadril/i },
-    { id: "joelho", short: "Joelho", label: "Prótese de joelho", proc: "artroplastias de joelho", device: "prótese de joelho", sci: "artroplastia de joelho", talk: /joelho|artroplastia total do joelho|\batj\b/i },
-    { id: "coluna", short: "Coluna", label: "Coluna (artrodese e descompressão)", proc: "cirurgias de coluna", device: "implante de coluna", sci: "cirurgia de coluna", talk: /coluna|lombar|cervical|artrodese|discectomia|vertebr/i },
+    { id: "quadril", prices: [["Haste femoral", /haste/i], ["Componente acetabular", /acet[aá]bul/i], ["Cabeça femoral", /cabe[cç]a/i], ["Prótese total", /pr[oó]tese/i]], habs: ["2501", "2502", "2514"],  short: "Quadril", label: "Prótese de quadril", proc: "artroplastias de quadril", device: "prótese de quadril", sci: "artroplastia de quadril", talk: /quadril|acet[aá]bul|artroplastia total do quadril/i },
+    { id: "joelho", prices: [["Componente tibial", /tibial/i], ["Componente femoral", /femoral/i], ["Prótese total", /pr[oó]tese/i]], habs: ["2501", "2502", "2515"],  short: "Joelho", label: "Prótese de joelho", proc: "artroplastias de joelho", device: "prótese de joelho", sci: "artroplastia de joelho", talk: /joelho|artroplastia total do joelho|\batj\b/i },
+    { id: "coluna", prices: [["Parafuso pedicular", /pedicular|parafuso/i], ["Cage intersomático", /cage|intersom/i], ["Placa cervical", /placa/i]], habs: ["2501", "2502", "2503", "2511", "1604"],  short: "Coluna", label: "Coluna (artrodese e descompressão)", proc: "cirurgias de coluna", device: "implante de coluna", sci: "cirurgia de coluna", talk: /coluna|lombar|cervical|artrodese|discectomia|vertebr/i },
   ],
 };
 
@@ -33,8 +45,13 @@ export type HospRow = { cnes: string; uf: string | null; munic: string | null; q
 export type Est = { cnes: string; name: string | null; legal_name: string | null; cnpj: string | null; owner_cnpj: string | null; uf: string | null; city: string | null; kind: string | null; management: string | null; raw?: { lat?: number | null; lng?: number | null; bairro?: string | null } | null };
 export type MonthRow = { comp: string; uf: string | null; rule: string; qty: number; value: number };
 export type Proc = { code: string; name: string; include: boolean; rule: string | null; competence: string | null };
-export type Purchase = { id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
+export type PriceRow = { n?: number; unit: number; qty?: number | null; at?: string | null; descricao?: string; unidade?: string };
+export type Purchase = { prices?: PriceRow[] | null; result_at?: string | null; valid_until?: string | null; id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
 export type Work = { id: string; doi: string | null; pmid: string | null; title: string | null; year: number | null; venue: string | null; type: string | null; cited_by: number | null; institutions: { name: string; ror?: string }[] | null; authors: { name: string; br?: boolean; inst?: string[] }[] | null; url: string | null };
+export type Capacity = { cnes: string; comp: string; habs: { c: string; d: string }[]; equip: Record<string, { n: number; sus: number; d: string }>; beds: { total?: number; sus?: number; uti?: number; by?: Record<string, number> } };
+export type StaffCount = { cnes: string; cbo: string; n: number; n_sus: number; speakers: number };
+export type StaffLink = { cnes: string; person_id: string; name: string; cbo_name: string };
+export type Trial = { id: string; nct: string; title: string; phase: string | null; status: string | null; start_date: string | null; completion_date: string | null; conditions: string[] | null; sites: { facility?: string; city?: string; state?: string }[] | null; url: string | null };
 export type MotorRun = { id: number; motor: string; started_at: string; finished_at: string | null; status: string; accepted: number; rejected: number; notes: any };
 export type Quar = { id: number; motor: string; ref: string | null; reason: string; at: string };
 export type Hospital = HospRow & { name: string; city: string | null; est?: Est; growth: number | null };
@@ -42,24 +59,30 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export function useLonora(area: Area, famId?: string) {
   const fams = FAMILIES[area] || [];
   const fam = fams.find((f) => f.id === famId) || fams[0];
-  const [state, setState] = useState<{ ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[] }>({ ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [] });
+  type St = { ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; links: StaffLink[]; trials: Trial[] };
+  const [state, setState] = useState<St>({ ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], links: [], trials: [] });
   useEffect(() => {
     if (!fam) { setState((s) => ({ ...s, ready: true })); return; }
     let alive = true;
     const load = async (attempt = 0): Promise<void> => {
       try {
         const f = (q: any) => q.eq("family", fam.id);
-        const [hosp, est, month, procs, buys, works, runs, quar] = await Promise.all([
+        const cbos = Object.keys(AREA_CBO[area] || {});
+        const [hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials] = await Promise.all([
           readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
           readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
           readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
           readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
-          readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items", f),
+          readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f),
           readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f),
           supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || []),
           supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || []),
+          readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds").catch(() => [] as Capacity[]),
+          cbos.length ? readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos)).catch(() => [] as StaffCount[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
+          cbos.length ? readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)).catch(() => [] as StaffLink[]) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
+          readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f).catch(() => [] as Trial[]),
         ]);
-        if (alive) setState({ ready: true, hosp, est, month, procs, buys, works, runs, quar });
+        if (alive) setState({ ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, links, trials });
       } catch (e: any) {
         console.error("lonora", e);
         if (alive && attempt < 4) setTimeout(() => load(attempt + 1), 2000 * (attempt + 1));
@@ -89,10 +112,38 @@ export function useLonora(area: Area, famId?: string) {
   }, [state.buys]);
   const buysOf = (h: Hospital) => [...new Set([...(h.est?.cnpj ? buysByCnpj.get(h.est.cnpj) || [] : []), ...(h.est?.owner_cnpj ? buysByCnpj.get(h.est.owner_cnpj) || [] : [])])];
 
-  return { fam, fams, ...state, hospitals, buysOf, comps, full };
+  const capOf = useMemo(() => new Map(state.cap.map((c) => [c.cnes, c])), [state.cap]);
+  const staffOf = useMemo(() => { const m = new Map<string, StaffCount[]>(); for (const x of state.staff) m.set(x.cnes, [...(m.get(x.cnes) || []), x]); return m; }, [state.staff]);
+  /** palestrante ↔ hospitais (CNES) e hospital ↔ palestrantes — ligação estrita feita no motor M04 */
+  const linksBy = useMemo(() => {
+    const byCnes = new Map<string, StaffLink[]>(), byPerson = new Map<string, Set<string>>();
+    for (const l of state.links) {
+      if (!(byCnes.get(l.cnes) || []).some((x) => x.person_id === l.person_id)) byCnes.set(l.cnes, [...(byCnes.get(l.cnes) || []), l]);
+      byPerson.set(l.person_id, (byPerson.get(l.person_id) || new Set()).add(l.cnes));
+    }
+    return { byCnes, byPerson };
+  }, [state.links]);
+  /** centros brasileiros de estudos clínicos → hospital da base (mesma cidade + palavra distintiva do nome) */
+  const trialsOf = useMemo(() => {
+    const m = new Map<string, Trial[]>();
+    const STOP = new Set(["HOSPITAL", "DE", "DA", "DO", "DAS", "DOS", "E", "INSTITUTO", "CENTRO", "CLINICAS", "SAO", "SANTA", "UNIVERSIDADE", "FEDERAL", "ESTADUAL", "MEDICO", "SAUDE", "BRASIL", "DR", "FUNDACAO", "ASSOCIACAO", "GERAL", "PAULO", "RIO", "JANEIRO", "HC", "HOSP"]);
+    const toks = (x: string) => new Set(normU(x).split(" ").filter((w) => w.length > 2 && !STOP.has(w)));
+    const byCity = new Map<string, Hospital[]>();
+    for (const h of hospitals) if (h.city) byCity.set(normU(h.city), [...(byCity.get(normU(h.city)) || []), h]);
+    for (const t of state.trials) for (const site of t.sites || []) {
+      const cand = byCity.get(normU(site.city || "")) || [];
+      const ft = toks(site.facility || "");
+      let best: Hospital | null = null, bs = 0;
+      for (const h of cand) { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; if (n > bs) { bs = n; best = h; } }
+      if (best && bs >= 1 && !(m.get(best.cnes) || []).includes(t)) m.set(best.cnes, [...(m.get(best.cnes) || []), t]);
+    }
+    return m;
+  }, [state.trials, hospitals]);
+  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, linksBy, trialsOf, area };
 }
 export type LO = ReturnType<typeof useLonora>;
 
+export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 export const isOpen = (b: Purchase) => b.status === "aberta" || (!!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|desert|fracass/i.test(b.status || ""));
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
