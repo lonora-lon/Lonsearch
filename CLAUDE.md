@@ -33,6 +33,15 @@
 - Menu do cliente sem Calendário, O que mudou, Pergunte, Palestras, Médicos e Motores (telas seguem por link). Fontes com nome de negócio (`SRC_LABEL`, sigla no `SRC_HINT`). "Exportar PDF" na ficha estratégica do congresso.
 - Commit `[motores: pncp estudos]` roda só os motores listados; `[investigar]` caça programações (cardiologia primeiro, futuros antes).
 
+## Regras de lógica (10/12/2026) — não quebrar
+- **Mesma marca** = `sameBrand` (ui.tsx), não `sameSeries`: base do índice, edições e previsões. Sigla de sociedade sozinha não liga eventos.
+- **Base do índice**: programação com 20+ palestras; futura/prevista usa a última da mesma marca de até 3 anos antes (`baseGap` diz os anos sem programação); edição realizada só pela própria.
+- **Previsão**: última + intervalo; se a data já passou, não prevê. Não prevê se a marca já tem edição futura. Futura com o mesmo nº de edição de uma passada fica fora (ano errado na fonte).
+- **Status**: realizada · acontecendo · futura · prevista (`future` = fim ≥ hoje).
+- **Edital aberto** (`isOpen` e M05): prazo de hoje em diante e sem resultado homologado. Compra da mantenedora só conta se ela mantém 1 hospital da base.
+- **Crescimento**: só com base anterior ≥ `MIN_PREV` (30); "acima do mercado" = acima do crescimento nacional da família.
+- **Preço**: um voto por edital; item fora dos grupos da família não entra. Equipamento-chave por família (`equipOf`).
+
 # LonSearch — contexto do projeto (base)
 
 Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora/Longecta (dono: Thiago Ferrari).
