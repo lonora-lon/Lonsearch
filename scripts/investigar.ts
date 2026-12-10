@@ -17,7 +17,9 @@ import { withArea } from "../lib/crawler/areas";
     const ok = new Set(files.filter((f) => f.status !== "revisar").map((f) => f.congress_id));
     // prioridade: o que ainda vai acontecer (mais próximo primeiro), depois o passado mais recente — é o que o cliente usa
     const today = todayBR();
-    const queue = cs.filter((c) => !ok.has(c.id)).sort((a, b) => {
+    // quem já foi investigado nos últimos 5 dias fica para depois (a fila anda entre execuções)
+    const fresh = (c: any) => c.raw?.files_checked_at && Date.now() - Date.parse(c.raw.files_checked_at) < 5 * 864e5;
+    const queue = cs.filter((c) => !ok.has(c.id) && !fresh(c)).sort((a, b) => {
       const fa = (a.start_date || "") >= today, fb = (b.start_date || "") >= today;
       if (fa !== fb) return fa ? -1 : 1;
       return fa ? (a.start_date || "").localeCompare(b.start_date || "") : (b.start_date || "").localeCompare(a.start_date || "");
