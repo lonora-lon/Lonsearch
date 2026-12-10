@@ -110,7 +110,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
     soft(readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
     // onde atuam palestrantes ligados fora dos hospitais com produção SUS (para a rede palestrante → hospital)
-    soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw")),
+    soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
   ]);
 
   return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
