@@ -92,12 +92,12 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   const soft = <T,>(p: PromiseLike<T[]>) => Promise.resolve(p).catch(() => [] as T[]);
   const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
     readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
-    readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
+    readAll<Est>("lo_r_est_prod", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
     readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
-  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH] = await Promise.all([
+  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
     soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
@@ -109,9 +109,11 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     // pessoas distintas (uma pessoa em 3 hospitais conta 1): Brasil, UF e hospital
     soft(readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
     soft(readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
+    // onde atuam palestrantes ligados fora dos hospitais com produção SUS (para a rede palestrante → hospital)
+    soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw")),
   ]);
 
-  return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
+  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
 }
 
 /** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
