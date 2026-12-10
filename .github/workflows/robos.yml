@@ -22,7 +22,7 @@ jobs:
     concurrency:
       group: robos-lonsearch
       cancel-in-progress: false
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]') || contains(github.event.head_commit.message, '[investigar]')
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[bench') || contains(github.event.head_commit.message, '[navegador]') || contains(github.event.head_commit.message, '[investigar]') || contains(github.event.head_commit.message, '[uf]')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -55,6 +55,9 @@ jobs:
       - name: Investigação completa (motor v2, todas as áreas)
         if: contains(env.MSG, '[investigar]')
         run: npx tsx scripts/investigar.ts
+      - name: Completar estado dos congressos
+        if: contains(env.MSG, '[uf]')
+        run: npx tsx scripts/completar-uf.ts
 
       - name: Navegador (Chromium)
         if: github.event_name != 'push' || contains(env.MSG, '[navegador]')
