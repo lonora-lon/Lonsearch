@@ -60,7 +60,8 @@ async function main() {
       const dayStart = now.slice(0, 10);
       const rows = ins.map((x) => {
         const id = `${fam.id}:${x.id}`, p = pm.get(id);
-        const fs = PURGE && (!p || (p.first_seen || "").slice(0, 10) >= dayStart) ? { first_seen: base } : {};
+        // first_seen sempre preenchido (lote misto vira nulo no banco): mantém o antigo; novo = agora; recálculo = linha de base
+        const fs = { first_seen: PURGE && (!p || (p.first_seen || "").slice(0, 10) >= dayStart) ? base : p?.first_seen || now };
         return { ...fs, id, family: fam.id, area, sig: x.id, tone: x.tone, k: x.k, k_prev: p ? (p.k !== x.k ? p.k : p.k_prev) : null, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go, uf: x.uf || null, cnes: x.cnes || null, w: Math.round(x.w), status: "ativo", last_seen: now, ended_at: null, updated_at: now };
       });
       const live = new Set(rows.map((r) => r.id));
