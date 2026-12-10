@@ -356,7 +356,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   const newB = lo.buys.filter((b) => (b.published_at || "") > from).length;
   const runs = lo.runs.filter((r) => r.status === "ok" && (r.finished_at || "") > from).length;
   const next = ci.filter((x) => x.future && !x.partial).sort((a, b) => b.score - a.score)[0];
-  const soon = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 30).sort((a, b) => (a.daysTo || 0) - (b.daysTo || 0))[0];
+  const soon = ci.filter((x) => x.future && !x.predicted && (x.daysTo ?? 999) <= 30).sort((a, b) => (a.daysTo || 0) - (b.daysTo || 0))[0];
   const closing = lo.buys.filter((b) => isOpen(b) && b.closes_at).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || ""))[0];
   const top = ins.find((x) => x.tone !== "agenda") || ins[0];
   const d = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
@@ -1225,7 +1225,7 @@ function StrategicStrip({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-cg-grid">
         {list.map((x) => (
           <button key={x.c.id} className="lo-cg" onClick={() => nav.go("eventos", x.c.id)}>
-            <div className="lo-cg-top"><span className="lo-cg-date"><b>{fmtD(x.c.start_date)}</b><small>em {x.daysTo} dias</small></span><ScoreRing v={x.score} size={52} /></div>
+            <div className="lo-cg-top"><span className="lo-cg-date"><b>{x.predicted ? new Date(x.c.start_date! + "T12:00:00").toLocaleDateString("pt-BR", { month: "short", year: "numeric" }) : fmtD(x.c.start_date)}</b><small>{x.predicted ? "data prevista" : `em ${x.daysTo} dias`}</small></span><ScoreRing v={x.score} size={52} /></div>
             <b className="lo-cg-n">{x.c.name}</b>
             <small className="lo-cg-l">{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small>
             <PillarBars x={x} />
@@ -1276,7 +1276,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {list.map((x) => (
             <div key={x.c.id} className={`lx-doc lo-ev ${x.c.id === sel?.c.id ? "on" : ""}`} role="button" tabIndex={0} onClick={() => nav.go("eventos", x.c.id)}>
               <span className="lo-ev-d"><b>{(x.c.start_date || "").slice(8, 10)}</b><small>{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number((x.c.start_date || "").slice(5, 7)) - 1]}{x.c.start_date!.slice(0, 4) !== today().slice(0, 4) ? ` ${x.c.start_date!.slice(2, 4)}` : ""}</small></span>
-              <span className="lx-doc-n">{x.c.name}<small>{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}{x.partial ? " · sem grade ainda" : x.prevBase ? ` · grade de ${(x.base!.start_date || "").slice(0, 4)}` : ""}</small><PillarBars x={x} /></span>
+              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Data prevista · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}{x.partial ? " · sem grade ainda" : x.prevBase ? ` · grade de ${(x.base!.start_date || "").slice(0, 4)}` : ""}</small><PillarBars x={x} /></span>
               <span className="lo-ev-s"><b>{x.score}</b><label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={cmp.includes(x.c.id)} onChange={() => toggle(x.c.id)} />comparar</label></span>
             </div>
           ))}
@@ -1287,10 +1287,10 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <div className="lx-md-scroll">
               <div className="lo-ev-head">
                 <div>
-                  <span className="lx-eyebrow">{sel.future ? `Em ${sel.daysTo} dias` : "Realizado"} · {fmtRange(sel.c.start_date, sel.c.end_date)}</span>
+                  <span className="lx-eyebrow">{sel.predicted ? `Edição prevista · por volta de ${new Date(sel.c.start_date! + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" })} · padrão da marca (${sel.predicted.basis})` : <>{sel.future ? `Em ${sel.daysTo} dias` : "Realizado"} · {fmtRange(sel.c.start_date, sel.c.end_date)}</>}</span>
                   <h2>{sel.c.name}</h2>
                   <p className="lo-city">{[sel.c.venue, sel.c.city, sel.c.state && ufName(sel.c.state)].filter(Boolean).join(" · ") || "Local a confirmar"}</p>
-                  <div className="lo-links"><a className="lo-link" onClick={() => nav.go("ficha", sel.c.id)}>Ficha completa →</a><a className="lo-link" onClick={() => { document.body.classList.add("print-ev"); setTimeout(() => { window.print(); document.body.classList.remove("print-ev"); }, 60); }}>Exportar PDF</a>{safeHref(sel.c.official_url) ? <a className="lo-link" href={safeHref(sel.c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}<SaveBtn kind="congresso" refId={sel.c.id} label={sel.c.name} /></div>
+                  <div className="lo-links">{!sel.predicted ? <a className="lo-link" onClick={() => nav.go("ficha", sel.c.id)}>Ficha completa →</a> : null}<a className="lo-link" onClick={() => { document.body.classList.add("print-ev"); setTimeout(() => { window.print(); document.body.classList.remove("print-ev"); }, 60); }}>Exportar PDF</a>{safeHref(sel.c.official_url) ? <a className="lo-link" href={safeHref(sel.c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}{!sel.predicted ? <SaveBtn kind="congresso" refId={sel.c.id} label={sel.c.name} /> : null}</div>
                 </div>
                 <div className="lo-ev-score"><ScoreRing v={sel.score} size={92} /><small>Índice para {lo.fam?.short.toLowerCase()}</small></div>
               </div>

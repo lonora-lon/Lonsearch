@@ -528,6 +528,13 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       }
     }
 
+    // ---------- Leitura das programações guardadas na pasta → grade + palestras (com portão de qualidade) ----------
+    if (Date.now() < deadline - 30_000) {
+      const { readStoredPrograms } = await import("./readFiles");
+      const rf = await readStoredPrograms(area, { deadline: deadline - 25_000, log: (m) => log("success", "programação", m) }).catch(() => ({ done: 0, talks: 0 }));
+      S.programs_found += rf.done;
+    }
+
     // ---------- Patrocinadores ----------
     const spCands = pool_
       .filter((p) => p.id && p.official_url && p.status !== "descartado" && !/sympla|instagram|facebook/.test(p.official_url))
@@ -603,7 +610,7 @@ async function removeRobotApps(congressId: string) {
   return rows.some((r) => r.origin === "ia");
 }
 
-async function savePeople(congressId: string, items: Item[]) {
+export async function savePeople(congressId: string, items: Item[]) {
   // grade revisada (origin='ia') tem prioridade: o robô não duplica nem substitui; senão limpa só o que ele mesmo gravou
   if (await removeRobotApps(congressId)) return;
   const people = new Map<string, { key: string; name: string; title?: string }>();

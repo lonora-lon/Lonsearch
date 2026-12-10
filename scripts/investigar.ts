@@ -34,6 +34,10 @@ import { withArea } from "../lib/crawler/areas";
       }
     };
     await Promise.all([work(), work(), work()]);
+    // o que foi guardado vira grade + palestras (portão de qualidade em readFiles.gradeOk)
+    const { readStoredPrograms } = await import("../lib/crawler/readFiles");
+    const rf = await withArea(area as any, () => readStoredPrograms(area, { log: (m) => console.log(`[${area}] ${m}`) }));
+    console.log(`[${area}] ${rf.done} grades lidas · ${rf.talks} atividades`);
   }
   console.log("FIM", JSON.stringify(tot));
 })();

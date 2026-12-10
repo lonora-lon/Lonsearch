@@ -88,7 +88,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of [...fut].filter((x) => !x.partial && x.score >= 35).sort((a, b) => b.score - a.score).slice(0, 4)) {
     const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
-      k: `${x.score}`, kl: `índice do evento · em ${x.daysTo} dias`, title: x.c.name,
+      k: `${x.score}`, kl: x.predicted ? "índice do evento · edição prevista" : `índice do evento · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
       body: `${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.${x.prevBase ? ` Grade medida pela edição de ${(x.base?.start_date || "").slice(0, 4)}.` : ""}`,
       chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
   }
@@ -96,7 +96,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // (a primeira semana de cada área é a importação do histórico — não é notícia)
   const firstAll = ls.congresses.map((c) => c.first_seen_at || "").filter(Boolean).sort()[0] || "";
   const bootEnd = firstAll ? new Date(Date.parse(firstAll) + 7 * 864e5).toISOString() : "";
-  for (const x of fut.filter((x) => (x.c.first_seen_at || "") >= ago30 && (x.c.first_seen_at || "") > bootEnd)) {
+  for (const x of fut.filter((x) => !x.predicted && (x.c.first_seen_at || "") >= ago30 && (x.c.first_seen_at || "") > bootEnd)) {
     out.push({ id: `novo:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 760 - (x.daysTo || 0) / 10,
       k: "Novo", kl: `anunciado · em ${x.daysTo} dias`, title: x.c.name,
       body: `Congresso detectado pelos robôs em ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.pillars[3].fact}.`,
@@ -105,7 +105,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const filesNew = new Map<string, string>();
   for (const f of (ls as any).files || []) if ((f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
   // grade nova só de congresso que AINDA VAI acontecer (programação de evento passado não é notícia)
-  for (const x of ci.filter((x) => x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
+  for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
       k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na grade`, title: `${x.c.name}: programação disponível`,
       body: `Grade lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dias antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,

@@ -410,7 +410,8 @@ def m03_cnes():
         for x in (r.json() if r.status_code == 200 else []):
             mun[str(x["id"])[:6]] = x["nome"]
         want = {str(p["cnes"]).zfill(7) for p in read("lo_sus_production", "cnes")}
-        print(f"  CNES: {len(want)} estabelecimentos com produção")
+        want |= {str(p["cnes"]).zfill(7) for p in read("lo_staff", "cnes")}  # onde atuam os palestrantes ligados
+        print(f"  CNES: {len(want)} estabelecimentos (produção SUS + onde atuam palestrantes)")
         tmp = os.path.join(tempfile.gettempdir(), "cnes.zip")
         with requests.get("https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos.zip", headers=UA, timeout=600, stream=True) as rr:
             rr.raise_for_status()
@@ -674,7 +675,8 @@ def _process_cnes_uf(args):
             comp = f"20{aamm}"
             for x in rows:
                 cnes = str(x.get("CNES") or "").strip().zfill(7)
-                if cnes not in want: continue
+                # PF é lido no país todo (só CBOs da área): a ligação palestrante ↔ hospital procura em todo estabelecimento
+                if cnes not in want and kind != "PF": continue
                 if kind == "HB":
                     fim = str(x.get("CMPT_FIM") or "999999")
                     if fim < comp: continue
@@ -693,7 +695,7 @@ def _process_cnes_uf(args):
                     if len(nm) < 5: continue
                     import hashlib  # chave pseudônima só para juntar vínculos da mesma pessoa; o número não é guardado
                     pk = hashlib.sha256(("lonora:" + str(x.get("CNS_PROF") or nm)).encode()).hexdigest()[:16]
-                    out["pf"].append((cnes, pk, nm, cbo, str(x.get("PROF_SUS")) == "1"))
+                    out["pf"].append((cnes, pk, nm, cbo, str(x.get("PROF_SUS")) == "1", cnes in want))
             os.remove(dbf)
         except Exception as e:
             out["err"].append(f"{name}: {e}")
@@ -773,22 +775,24 @@ def m04_capacidade():
                     tot = sum(v[0] for v in bs.values()); sus = sum(v[1] for v in bs.values())
                     uti = sum(v[0] for k, v in bs.items() if re.search(r"UTI|UCO|CORONARIANA", ltn.get(k, ""), re.I))
                     cap.setdefault(cnes, {})["beds"] = {"total": tot, "sus": sus, "uti": uti, "by": {ltn.get(k, k): v[0] for k, v in bs.items() if v[0]}}
-                for cnes, pk, nm, cbo, sus in o["pf"]:
+                for cnes, pk, nm, cbo, sus, inb in o["pf"]:
                     k = (cnes, pk, cbo)
-                    if k not in staff: staff[k] = {"cnes": cnes, "pkey": pk, "name": nice(nm), "cbo": cbo, "cbo_name": CBO_AREA[cbo][1], "sus": sus}
+                    if k not in staff: staff[k] = {"cnes": cnes, "pkey": pk, "name": nice(nm), "cbo": cbo, "cbo_name": CBO_AREA[cbo][1], "sus": sus, "_in": inb}
                     else: staff[k]["sus"] = staff[k]["sus"] or sus
                 print(f"  {uf}: ok ({', '.join(f'{k}:{v}' for k, v in o['src'].items())})")
         comp = f"20{aamm}"
         now = datetime.now(timezone.utc).isoformat()
         rows = [{"cnes": c, "comp": comp, "habs": v.get("habs") or [], "equip": v.get("equip") or {}, "beds": v.get("beds") or {}, "updated_at": now} for c, v in cap.items()]
         upsert("lo_capacity", rows, "cnes", chunk=300)
-        st = list(staff.values())
-        links, hidden = match_people(st)
+        st_all = list(staff.values())
+        # unicidade no país inteiro (mais candidatos = ligação mais segura); grava a base + os vínculos dos palestrantes ligados
+        links, hidden = match_people(st_all)
+        st = [s for s in st_all if s["_in"] or s["pkey"] in links or s["pkey"] in hidden]
         out = []
         for s in st:
             pid, how = links.get(s["pkey"], (None, None))
             out.append({"cnes": s["cnes"], "pkey": s["pkey"], "name": s["name"], "cbo": s["cbo"], "cbo_name": s["cbo_name"], "sus": s["sus"], "person_id": pid, "match": how,
-                        "comp": comp, "opt_out": s["pkey"] in hidden, "updated_at": now})
+                        "comp": comp, "opt_out": s["pkey"] in hidden, "in_base": bool(s["_in"]), "updated_at": now})
         upsert("lo_staff", out, "cnes,pkey,cbo", chunk=500)
         # vínculos que sumiram do CNES nesta competência saem da base (só o que é desta execução fica)
         gw({"ops": [{"action": "remove", "table": "lo_staff", "match": "comp", "payload": {"comp": c}} for c in {r["comp"] for r in read("lo_staff", "comp", {"comp": f"neq.{comp}"})}]}) if out else None
@@ -847,5 +851,8 @@ if __name__ == "__main__":
     want = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
     for k in want:
         print(f"== {k}"); budget(k); ALL[k]()
+    # agregados pré-calculados (lo_mv_*) — as telas leem prontos
+    try: gw({"action": "refresh_aggregates"}); print("agregados atualizados")
+    except Exception as e: print(f"agregados: {e}")
     # processos de leitura cancelados por prazo não podem segurar o fim do job (o Actions ficava "em andamento")
     sys.stdout.flush(); sys.stderr.flush(); os._exit(0)

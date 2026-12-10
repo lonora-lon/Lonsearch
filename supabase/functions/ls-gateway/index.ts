@@ -257,6 +257,12 @@ Deno.serve(async (req) => {
         if (error) throw error;
         results.push({ ok: true, id: data }); continue;
       }
+      if (act === "refresh_aggregates") {
+        // agregados pré-calculados (lo_mv_*) — chamado pelos motores e pelo motor de sinais depois de gravar
+        const { error } = await db.rpc("lo_refresh_aggregates");
+        if (error) throw error;
+        results.push({ ok: true }); continue;
+      }
       if (act === "remove_file") {
         const path = String(payload?.path || "");
         if (!/^[a-z]+\/[A-Za-z0-9._\/-]+$/.test(path) || path.includes("..")) throw new Error("bad path");

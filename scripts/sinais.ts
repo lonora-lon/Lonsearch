@@ -31,6 +31,7 @@ function weekStart(day: string) {
 }
 
 async function main() {
+  if (!DRY) await gw([{ action: "refresh_aggregates" } as any]).catch(() => {}); // agregados em dia antes de calcular
   const today = todayBR(), now = new Date().toISOString(), week = weekStart(today);
   for (const [area, fams] of Object.entries(FAMILIES)) {
     if (!fams?.length) continue;

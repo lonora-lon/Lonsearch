@@ -7,7 +7,7 @@
  */
 import type { Congress } from "./store";
 import { type LO, talkOf } from "./lonora";
-import { sameSeries } from "./ui";
+import { sameSeries, buildSeries } from "./ui";
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; c: Congress };
 export type Pillar = { k: string; pts: number; max: number; fact: string };
@@ -17,6 +17,8 @@ export type CI = {
   reachVol: number; reachShare: number; reachHosp: string[]; inCnes: number;
   ufShare: number; ufVol: number; editions: Congress[]; prevTalks: number | null;
   overlap: Congress[]; score: number; pillars: Pillar[]; partial: boolean;
+  /** edição prevista pelo padrão da marca (anual/bienal), ainda sem data oficial */
+  predicted?: { basis: string } | null;
 };
 
 const DAY = 864e5;
@@ -41,8 +43,18 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   const spkSizes = [...byCong.values()].map((l) => new Set(l.map((t) => t.person_id)).size).sort((a, b) => a - b);
   const sp90 = spkSizes[Math.floor(spkSizes.length * 0.9)] || 1;
 
+  // edições previstas: marca com 2+ edições e padrão anual/bienal, sem a próxima cadastrada → entra com a data prevista
+  // (rotulada "prevista"; a medida usa a última grade da marca). Só até 15 meses à frente.
+  const lim = addD(today, 460);
+  const pred: (Congress & { _pred: string })[] = [];
+  for (const sr of buildSeries(live)) {
+    if (!sr.predicted || sr.predicted > lim) continue;
+    if (pred.some((p) => p.name === sr.last.name || (sr.label && (p as any)._label === sr.label))) continue;
+    const dur = sr.last.end_date && sr.last.start_date ? Date.parse(sr.last.end_date) - Date.parse(sr.last.start_date) : 0;
+    pred.push({ ...sr.last, id: `prev:${sr.last.id}`, start_date: sr.predicted, end_date: new Date(Date.parse(sr.predicted) + dur).toISOString().slice(0, 10), official_url: null, _pred: sr.basis, _label: sr.label } as any);
+  }
   const out: CI[] = [];
-  for (const c of live) {
+  for (const c of [...live, ...pred]) {
     const editions = live.filter((e) => e.id === c.id || sameSeries(e, c)).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
     let base: Congress | null = byCong.has(c.id) ? c : null;
     if (!base) base = [...editions].reverse().find((e) => e.start_date! < c.start_date! && byCong.has(e.id)) || null;
@@ -72,7 +84,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     pillars.push({ k: "Território", max: 15, pts: Math.round(Math.min(1, ufShare / 0.2) * 15), fact: c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "Estado não informado" });
     out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: st >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
       themeIdx: natShare && bt.length ? famShare / natShare : null, reachVol, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
-      ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base });
+      ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null });
   }
   return out;
 }

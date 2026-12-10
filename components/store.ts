@@ -62,8 +62,9 @@ export function useLS(area: Area = "vascular") {
   }, []);
   const loadPeopleOnce = async () => {
     const [p, a] = await Promise.all([
-      readAll<Person & { opt_out?: boolean; merged_into?: string | null }>("ls_people", "id,key,name,title,congress_count,appearance_count,opt_out,aliases,merged_into"),
-      readAll<Appearance>("ls_appearances", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin"),
+      // só a área aberta (antes vinham todas as áreas: 5–6 s a mais na primeira carga)
+      readAll<Person & { opt_out?: boolean; merged_into?: string | null }>("ls_v_people", "id,key,name,title,congress_count,appearance_count,opt_out,aliases,merged_into", (q) => q.eq("area", areaRef.current)),
+      readAll<Appearance>("ls_v_apps", "id,person_id,congress_id,role,talk,session,day,start_time,end_time,source_url,origin", (q) => q.eq("area", areaRef.current)),
     ]);
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
     // fichas unificadas (merged_into) são só ponte para a ficha principal
@@ -79,25 +80,24 @@ export function useLS(area: Area = "vascular") {
       catch (e) { console.error("carga", e); if (alive && attempt < 5) setTimeout(() => boot(attempt + 1), 2000 * (attempt + 1)); }
     };
     const bootOnce = async () => {
-      const [c, p, r, s, sg] = await Promise.all([
+      const [c, p, r, s, sg, pf] = await Promise.all([
         readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw", (q) => q.eq("area", area)),
         readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
         supa().from("ls_runs").select("*").eq("area", area).order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
         readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)),
         readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)),
-      ]);
-      const pf = await readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at,score,doc_type,completeness,method,generated", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]);
-      const iv = await supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => (x.data as Investigation[]) || []);
-      const lastInv = new Map<string, Investigation>(); for (const x of iv) if (!lastInv.has(x.congress_id)) lastInv.set(x.congress_id, x);
+        readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at,score,doc_type,completeness,method,generated", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]),
+      ]).then((x) => x as unknown as [Congress[], ProgramMeta[], Run[], SourceRow[], SignalRow[], ProgramFile[]]);
       if (!alive) return;
-      setInvs([...lastInv.values()]);
       setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg); setFiles(pf);
       runIds.current = new Set(r.map((x) => x.id));
-      if (r[0]) {
-        const { data } = await supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000);
-        if (alive) setLogs((data as LogRow[]) || []);
-      }
       setReady(true);
+      // investigações e logs só servem às telas do robô: chegam depois, sem segurar a primeira tela
+      supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => {
+        const lastInv = new Map<string, Investigation>(); for (const v of (x.data as Investigation[]) || []) if (!lastInv.has(v.congress_id)) lastInv.set(v.congress_id, v);
+        if (alive) setInvs([...lastInv.values()]);
+      });
+      if (r[0]) supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000).then(({ data }) => { if (alive) setLogs((data as LogRow[]) || []); });
       loadPeople();
       loadSponsors().catch((e) => console.error("patrocinadores", e));
     };

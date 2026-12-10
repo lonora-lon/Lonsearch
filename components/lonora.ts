@@ -91,9 +91,9 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   // bases principais primeiro (com nova tentativa no hook); as secundárias nunca travam a tela: se demorarem, entram vazias
   const soft = <T,>(p: PromiseLike<T[]>) => Promise.resolve(p).catch(() => [] as T[]);
   const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
-    readAll<HospRow>("lo_v_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
+    readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
     readAll<Est>("lo_establishments", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
-    readAll<MonthRow>("lo_v_month", "comp,uf,rule,qty,value", f),
+    readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
@@ -103,12 +103,12 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
     soft(supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
     soft(readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds")),
-    cbos.length ? soft(readAll<StaffCount>("lo_v_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
+    cbos.length ? soft(readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
     cbos.length ? soft(readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
     soft(readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f)),
     // pessoas distintas (uma pessoa em 3 hospitais conta 1): Brasil, UF e hospital
-    soft(readAll<StaffPeople>("lo_v_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
-    soft(readAll<StaffHosp>("lo_v_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
+    soft(readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
+    soft(readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
   ]);
 
   return { signals, digests, pulse, ready: true, hosp, est, month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
