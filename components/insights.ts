@@ -95,7 +95,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
       k: `${x.score}`, kl: x.predicted ? `índice estimado · edição prevista · programação de ${(x.base?.start_date || "").slice(0, 4)}` : x.prevBase ? `índice estimado · em ${x.daysTo} dias · programação de ${(x.base?.start_date || "").slice(0, 4)}` : `índice medido · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
-      body: `${x.prevBase ? `Estimado pela programação da edição de ${(x.base?.start_date || "").slice(0, 4)} (realizada); a Lonora recalcula quando a nova programação sair. ` : "Medido pela programação desta edição. "}${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.`,
+      body: `${x.prevBase ? `Estimado pela programação da edição de ${(x.base?.start_date || "").slice(0, 4)} (realizada); a Lonora recalcula quando a nova programação sair. ` : "Medido pela programação desta edição. "}${x.pillars.map((p) => `${p.k}: ${p.fact.replace(/^Na edição/, "na edição")}`).join(". ")}.`,
       chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume SUS onde os palestrantes atuam${x.prevBase ? ` (programação ${(x.base?.start_date || "").slice(0, 4)})` : ""}` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
@@ -250,7 +250,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (a != null && b && p) {
       const dc = (a - b) / b, ds = (q - p) / p;
       const same = Math.sign(dc) === Math.sign(ds);
-      out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["temas"], w: 650,
+      out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["eventos"], w: 650,
         k: pct(dc), kl: "peso do tema nos congressos",
         title: same ? `${fam.short}: ciência e prática na mesma direção` : `${fam.short}: ciência e prática divergem`,
         body: `Peso do tema nas programações: ${pct(dc)} no último ano. Procedimentos pagos pelo SUS: ${pct(ds)} em 12 meses. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
