@@ -50,10 +50,25 @@ export function supa(): SupabaseClient {
   return client;
 }
 
+/**
+ * Ordem fixa por chave única de cada tabela/visão. Sem ORDER BY o Postgres não garante a mesma ordem entre
+ * páginas: a leitura em páginas podia repetir e pular linhas, e o mesmo número mudava de uma carga para outra.
+ */
+const ORDER: Record<string, string[]> = {
+  lo_capacity: ["cnes", "comp"], lo_digests: ["id"], lo_procedures: ["code"], lo_pulse: ["family", "day"], lo_purchases: ["id"],
+  lo_r_est_linked: ["area", "cnes"], lo_r_est_prod: ["cnes"], lo_r_hospital: ["family", "cnes"], lo_r_month: ["family", "comp", "uf", "rule"],
+  lo_r_staff_count: ["cnes", "cbo"], lo_r_staff_hosp: ["area", "cnes"], lo_r_staff_people: ["area", "uf"], lo_signals: ["id"], lo_staff: ["cnes", "pkey"],
+  lo_trials: ["id"], lo_works: ["id"], lo_establishments: ["cnes"], lo_sus_production: ["cnes", "comp", "proc"], lo_v_hospital: ["family", "cnes"],
+  lo_v_month: ["family", "comp", "uf", "rule"], lo_v_staff_count: ["cnes", "cbo"], lo_v_staff_hosp: ["area", "cnes"], lo_v_staff_people: ["area", "uf"],
+  lo_v_person_areas: ["person_id"], lo_motor_runs: ["id"], lo_quarantine: ["id"], lo_saved: ["id"], lo_orgs: ["id"], lo_users: ["id"],
+  ls_people_pairs: ["a", "b"], ls_private: ["k"], ls_programs: ["congress_id"],
+};
+const orderOf = (t: string) => ORDER[t] || (/^ls_/.test(t) ? ["id"] : []);
 export async function readAll<T = any>(table: string, select = "*", build?: (q: any) => any): Promise<T[]> {
   const page = async (from: number): Promise<T[]> => {
     let q: any = supa().from(table).select(select).range(from, from + 999);
     if (build) q = build(q);
+    for (const c of orderOf(table)) q = q.order(c, { ascending: true }); // desempate estável (depois de qualquer ordem pedida)
     const { data, error } = await q;
     if (error) throw error;
     return (data as T[]) || [];

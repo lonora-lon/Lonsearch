@@ -1,7 +1,7 @@
 "use client";
 import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useState } from "react";
-import { supa } from "@/lib/supa";
+import { supa, readAll } from "@/lib/supa";
 import type { Area } from "../store";
 import { Brain } from "../Brand";
 import { useMe } from "../me";
@@ -28,8 +28,8 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
     let alive = true;
     const load = async () => {
       const today = todayBR();
-      const [{ data: cs }, { data: rs }, ap, pp] = await Promise.all([
-        supa().from("ls_congresses").select("area,name,start_date,end_date,status").neq("status", "descartado").range(0, 9999),
+      const [cs, { data: rs }, ap, pp] = await Promise.all([
+        readAll<any>("ls_congresses", "id,area,name,start_date,end_date,status", (q: any) => q.neq("status", "descartado")).catch(() => [] as any[]), // em páginas: o servidor corta em 1.000 linhas
         supa().from("ls_runs").select("area,status").eq("status", "running").gte("started_at", new Date(Date.now() - 20 * 60000).toISOString()),
         supa().from("ls_appearances").select("id", { count: "exact", head: true }),
         supa().from("ls_people").select("id", { count: "exact", head: true }).is("merged_into", null).eq("opt_out", false).gt("appearance_count", 0), // sem fichas unificadas, sem quem pediu exclusão
