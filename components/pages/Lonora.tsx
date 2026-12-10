@@ -1371,6 +1371,12 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               <div className="lo-ev-pillars">
                 {sel.pillars.map((p) => <div key={p.k}><span><em>{p.k}</em><b>{p.pts}<small>/{p.max}</small></b></span><i><u style={{ width: `${(p.pts / p.max) * 100}%` }} /></i><p>{p.fact}</p></div>)}
               </div>
+              {sel.base ? <div className="lo-rings">
+                <ShareRing v={sel.reachShare} label="Volume SUS onde os palestrantes atuam" sub={`${sel.reachHosp.length} hospitais${sel.prevBase ? ` · programação ${(sel.base!.start_date || "").slice(0, 4)}` : ""}`} />
+                <ShareRing v={sel.famShare} label={`Programação sobre ${lo.fam?.short.toLowerCase()}`} sub={`${sel.famTalks} de ${sel.talks} palestras${sel.prevBase ? ` · ${(sel.base!.start_date || "").slice(0, 4)}` : ""}`} />
+                <ShareRing v={sel.speakers ? sel.inCnes / sel.speakers : 0} label="Palestrantes com vínculo hospitalar" sub={`${sel.inCnes} de ${sel.speakers}${sel.prevBase ? ` · ${(sel.base!.start_date || "").slice(0, 4)}` : ""}`} />
+                <ShareRing v={sel.ufShare} label={`Peso de ${sel.c.state ? ufName(sel.c.state) : "—"}`} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} />
+              </div> : <div className="lo-rings one"><ShareRing v={sel.ufShare} label={`Peso de ${sel.c.state ? ufName(sel.c.state) : "—"}`} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} /></div>}
               <CongressCross ls={ls} lo={lo} x={sel} nav={nav} />
               {sel.prevBase ? <p className="ix-note">Esta edição ainda não publicou a programação: porte, tema e alcance medidos pela edição de {(sel.base!.start_date || "").slice(0, 4)} da mesma marca{sel.baseGap ? ` (edições de ${sel.baseGap} sem programação na base)` : ""}.</p> : null}
               <div className="ix-grid2">
@@ -1518,6 +1524,10 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const contas = S.ranked.filter((r) => inT(r.h.uf)).slice(0, 5);
   // estados que mais crescem em %, só entre os que pesam no mercado (≥ 3% do volume nacional): sem exagero de base pequena
   const terr = T.rows.filter((r) => inT(r.uf) && r.g != null && (r.share >= 0.03 || p.ufs.length)).sort((a, b) => b.g! - a.g!).slice(0, 3);
+  // recorte com menos de 3 estados: completa com a referência nacional (maiores altas entre os estados de peso), rotulada
+  const ref = p.ufs.length && terr.length < 3 ? T.rows.filter((r) => !inT(r.uf) && r.g != null && r.share >= 0.03).sort((a, b) => b.g! - a.g!).slice(0, 4 - terr.length) : [];
+  const recV = T.rows.filter((r) => inT(r.uf)).reduce((a, r) => a + r.q12, 0);
+  const recSpec = p.ufs.length ? p.ufs.reduce((a, u) => a + (lo.peopleUF.get(u)?.n || 0), 0) : 0;
   const short = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
   const ed = lo.digests[0]?.edition;
   const date = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
@@ -1529,6 +1539,10 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <section key="c" className="lo-bf-sec">
         <div className="lo-bf-k">Congressos · onde estar nos próximos 12 meses</div>
         {topC ? <h3>{topC.c.name}{topC.predicted ? " (edição prevista)" : ""} é o congresso de maior alcance em {lo.fam?.short.toLowerCase()}: {topC.prevBase ? `na edição de ${(topC.base!.start_date || "").slice(0, 4)}, os palestrantes atuavam` : "os palestrantes atuam"} em hospitais com {Math.round(topC.reachShare * 100)}% dos {proc} do SUS.</h3> : <h3>Ainda sem programação suficiente para medir os próximos congressos desta família.</h3>}
+        {topC ? <div className="lo-bf-rings">
+          <ShareRing size={62} v={topC.reachShare} label="Volume SUS onde os palestrantes atuam" sub={`${topC.reachHosp.length} hospitais${topC.prevBase ? ` · programação ${(topC.base!.start_date || "").slice(0, 4)}` : ""}`} />
+          <ShareRing size={62} v={topC.famShare} label={`Programação sobre ${lo.fam?.short.toLowerCase()}`} sub={`${topC.famTalks} de ${topC.talks} palestras`} />
+        </div> : null}
         {fut.map((x) => (
           <a key={x.c.id} className="lo-bf-row" onClick={() => nav.go("eventos", x.c.id)}>
             <span className="lo-bf-n">{x.score}<small>{x.partial ? "parcial" : x.prevBase ? "estimado" : "medido"}</small></span>
@@ -1542,6 +1556,10 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <section key="a" className="lo-bf-sec">
         <div className="lo-bf-k">Contas-chave · {scope}</div>
         {contas[0] ? <h3>{contas[0].h.name} lidera: {decap1(thesisOf(lo, contas[0].h, pctl(contas[0].h.q12)).t)}.</h3> : <h3>Nenhuma conta com sinais no recorte escolhido.</h3>}
+        {contas.length ? <div className="lo-bf-rings">
+          <ShareRing size={62} v={contas.reduce((x, r) => x + r.h.q12, 0) / Math.max(1, recV)} label={`${contas.length} contas no volume ${p.ufs.length ? "do recorte" : "do Brasil"}`} sub={`${fmtN(contas.reduce((x, r) => x + r.h.q12, 0))} ${proc}`} />
+          <ShareRing size={62} v={contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length / contas.length} label="Com especialistas que palestram" sub={`${contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length} de ${contas.length} contas`} />
+        </div> : null}
         {contas.map((r) => { const th = thesisOf(lo, r.h, pctl(r.h.q12)); return (
           <a key={r.h.cnes} className="lo-bf-row" onClick={() => nav.go("hospitais", r.h.cnes)}>
             <span className="lo-bf-n">{r.total}<small>índice</small></span>
@@ -1554,11 +1572,22 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     territorio: (
       <section key="t" className="lo-bf-sec">
         <div className="lo-bf-k">Território · onde o mercado se move</div>
-        {topUF ? <h3>{ufName(topUF.uf)} é onde {proc} mais crescem entre os estados de peso: {pct(topUF.g!)} em 12 meses{topUF.next ? `, com ${topUF.next} congresso${topUF.next === 1 ? "" : "s"} da especialidade previsto${topUF.next === 1 ? "" : "s"}` : ", sem congresso da especialidade previsto"}.</h3> : <h3>Série de 24 meses ainda incompleta para comparar estados.</h3>}
+        {topUF ? <h3>{p.ufs.length ? (terr.length > 1 ? <>No seu recorte, {ufName(topUF.uf)} {topUF.g! >= 0 ? "é o que mais cresce" : "é o que menos cai"}: {pct(topUF.g!)} em 12 meses</> : <>{ufName(topUF.uf)}: {pct(topUF.g!)} em 12 meses{topUF.g! < 0 ? `, enquanto o Brasil faz ${pct(T.g)}` : ""}</>) : topUF.g! > 0 ? <>{ufName(topUF.uf)} é onde {proc} mais crescem entre os estados de peso: {pct(topUF.g!)} em 12 meses</> : <>Nenhum estado de peso em alta: {ufName(topUF.uf)} tem a menor queda ({pct(topUF.g!)})</>}{topUF.next ? `, com ${topUF.next} congresso${topUF.next === 1 ? "" : "s"} da especialidade previsto${topUF.next === 1 ? "" : "s"}` : ", sem congresso da especialidade previsto"}.</h3> : <h3>Série de 24 meses ainda incompleta para comparar estados.</h3>}
+        <div className="lo-bf-rings">
+          <ShareRing size={62} v={p.ufs.length ? recV / (T.tot || 1) : terr.reduce((a, r) => a + r.share, 0)} label={p.ufs.length ? `Recorte no volume do Brasil` : "Os 3 estados no volume do Brasil"} sub={`${fmtN(p.ufs.length ? recV : terr.reduce((a, r) => a + r.q12, 0))} ${proc}`} />
+          {p.ufs.length && lo.peopleBR.n ? <ShareRing size={62} v={recSpec / lo.peopleBR.n} label={`Especialistas · ${scope}`} sub={`${fmtN(recSpec)} de ${fmtN(lo.peopleBR.n)} no Brasil`} /> : <ShareRing size={62} v={T.rows.filter((r) => r.g != null && r.g > 0).length / Math.max(1, T.rows.filter((r) => r.g != null).length)} label="Estados em alta" sub={`${T.rows.filter((r) => r.g != null && r.g > 0).length} de ${T.rows.filter((r) => r.g != null).length} com base de comparação`} />}
+        </div>
         {terr.map((r) => (
           <a key={r.uf} className="lo-bf-row" onClick={() => nav.go("mapa", r.uf)}>
             <span className="lo-bf-n">{pct(r.g!)}<small>12 meses</small></span>
             <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional · {r.next ? `${r.next} congresso${r.next === 1 ? "" : "s"} em 12 meses` : "sem congresso previsto"}</small></span>
+          </a>
+        ))}
+        {ref.length ? <div className="lo-bf-sub-k">Referência nacional · maiores altas</div> : null}
+        {ref.map((r) => (
+          <a key={r.uf} className="lo-bf-row ref" onClick={() => nav.go("mapa", r.uf)}>
+            <span className="lo-bf-n">{pct(r.g!)}<small>12 meses</small></span>
+            <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional</small></span>
           </a>
         ))}
         <div className="lo-bf-src">Bases: produção SUS · agenda de congressos · <a onClick={() => nav.go("mapa")}>Ver o território →</a></div>
@@ -1577,7 +1606,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-bf-top">
         <div>
           <div className="lx-eyebrow lo-eyebrow">Briefing executivo{ed ? ` nº ${ed}` : ""} · {lo.fam?.label} · {date}</div>
-          <h1 className="lo-bf-h1">{cap1(proc)} no SUS, Brasil: {T.g != null ? <><b>{pct(T.g)}</b> em 12 meses</> : <><b>{fmtN(T.tot)}</b> em 12 meses</>}.{topUF ? <> Maior alta{p.ufs.length ? " no seu recorte" : ""}: <b>{ufName(topUF.uf)}</b> ({pct(topUF.g!)}).</> : null}{topC ? <> Congresso de maior alcance: <b>{short(topC.c.name)}</b>{topC.predicted ? " (edição prevista)" : ""}.</> : null}</h1>
+          <h1 className="lo-bf-h1">{cap1(proc)} no SUS, Brasil: {T.g != null ? <><b>{pct(T.g)}</b> em 12 meses</> : <><b>{fmtN(T.tot)}</b> em 12 meses</>}.{topUF ? (p.ufs.length ? <> No seu recorte, <b>{ufName(topUF.uf)}</b>: {pct(topUF.g!)}.</> : topUF.g! > 0 ? <> Maior alta: <b>{ufName(topUF.uf)}</b> ({pct(topUF.g!)}).</> : null) : null}{topC ? <> Congresso de maior alcance: <b>{short(topC.c.name)}</b>{topC.predicted ? " (edição prevista)" : ""}.</> : null}</h1>
           <p className="lo-bf-sub">Recorte: {PERFIS[p.perfil].l} · {scope}. Três conclusões, cada uma com a sua base.</p>
         </div>
         <div className="lo-bf-actions">

@@ -1522,10 +1522,10 @@ body {
 .lo-btn:hover { background: #1b1f27; } .lo-btn:active { transform: scale(.98); }
 .lo-btn-ghost { height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: rgba(255,255,255,.7); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; box-shadow: 0 0 0 1px rgba(14,17,22,.08); }
 .lo-btn-ghost:hover { background: #fff; }
-.lo-brief { max-width: 1180px; }
+.lo-brief { max-width: none; }
 .lo-bf-cover { display: none; }
 .lo-bf-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; margin: 4px 0 18px; }
-.lo-bf-h1 { font-size: clamp(24px, 2.4vw, 34px); line-height: 1.18; font-weight: 400; letter-spacing: -0.035em; color: var(--ink); margin: 8px 0 10px; max-width: 900px; }
+.lo-bf-h1 { font-size: clamp(26px, 2.3vw, 40px); line-height: 1.16; font-weight: 400; letter-spacing: -0.035em; color: var(--ink); margin: 8px 0 10px; max-width: 1180px; text-wrap: balance; }
 .lo-bf-h1 b { font-weight: 600; }
 .lo-bf-sub { margin: 0; font-size: 14px; color: var(--muted); }
 .lo-bf-actions { display: flex; gap: 10px; flex-shrink: 0; }
@@ -1579,7 +1579,7 @@ body {
 .lo-ob-nav { display: flex; justify-content: space-between; margin-top: 22px; }
 @media (max-width: 640px) { .lo-ob-opts { grid-template-columns: 1fr; } .lo-ob-ufs { grid-template-columns: repeat(6, 1fr); } }
 
-.lo-method-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1100px; }
+.lo-method-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 14px; }
 .lo-method-grid section { padding: 20px 22px; border-radius: 22px; background: rgba(255,255,255,.66); box-shadow: var(--soft-shadow); }
 .lo-method-grid h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); } .lo-method-grid p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
 @media (max-width: 900px) { .lo-method-grid { grid-template-columns: 1fr; } }
@@ -1637,3 +1637,25 @@ body {
 .lo-ev-basis.e { background: rgba(245,158,11,.13); color: #92400e !important; }
 .lo-ev-d.pred b { color: #6d63ff; }
 .lx-go { cursor: pointer; color: var(--ink); } .lx-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* briefing · anéis e referência nacional */
+.lo-bf-rings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+.lo-bf-rings .lo-sr { padding: 10px 12px; border-radius: 16px; gap: 10px; }
+.lo-bf-rings .lo-sr text { font-size: 13px; }
+.lo-bf-rings .lo-sr b { font-size: 11.5px; font-weight: 550; }
+.lo-bf-rings .lo-sr small { font-size: 10.5px; }
+.lo-bf-sec:first-child .lo-sr { background: rgba(255,255,255,.06); }
+.lo-bf-sec:first-child .lo-sr .bg { stroke: rgba(255,255,255,.14); }
+.lo-bf-sec:first-child .lo-sr .fg { stroke: #fff; }
+.lo-bf-sec:first-child .lo-sr text { fill: #fff; }
+.lo-bf-sec:first-child .lo-sr b { color: #fff; }
+.lo-bf-sec:first-child .lo-sr small { color: rgba(255,255,255,.55); }
+.lo-bf-sub-k { margin: 14px 0 2px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); font-weight: 600; }
+.lo-bf-row.ref .lo-bf-n { color: var(--muted); }
+.lo-rings.one { grid-template-columns: minmax(0, 320px); }
+@media (min-width: 1600px) { .lo-bf-grid { gap: 20px; } .lo-bf-sec { padding: 26px 26px 18px; } .lo-bf-sec h3 { font-size: 21px; } }
+@media (max-width: 1400px) { .lo-bf-rings { grid-template-columns: 1fr; } }
+/* anéis em grade: anel em cima, rótulo embaixo (não espreme o texto) */
+.lo-rings .lo-sr { flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 12px 16px; border-radius: 20px; background: rgba(255,255,255,.72); box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 14px 30px -24px rgba(14,17,22,.35); }
+.lo-rings .lo-sr b { font-size: 12px; max-width: 18ch; }
+.lo-rings .lo-sr small { max-width: 22ch; margin-left: auto; margin-right: auto; }
