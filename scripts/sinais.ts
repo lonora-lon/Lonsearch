@@ -54,9 +54,13 @@ async function main() {
       // memória: o que já existia continua (first_seen preservado), o que sumiu é encerrado
       const prev = await readAll<any>("lo_signals", "id,k,k_prev,status,first_seen", (q: any) => q.eq("family", fam.id).eq("status", "ativo"));
       const pm = new Map(prev.map((p) => [p.id, p]));
+      // recálculo por mudança de REGRA (PURGE) não é notícia: sinal que nasce do recálculo entra na linha de base
+      const base = prev.map((p) => p.first_seen).filter(Boolean).sort()[0] || now;
+      const dayStart = now.slice(0, 10);
       const rows = ins.map((x) => {
         const id = `${fam.id}:${x.id}`, p = pm.get(id);
-        return { id, family: fam.id, area, sig: x.id, tone: x.tone, k: x.k, k_prev: p ? (p.k !== x.k ? p.k : p.k_prev) : null, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go, uf: x.uf || null, cnes: x.cnes || null, w: Math.round(x.w), status: "ativo", last_seen: now, ended_at: null, updated_at: now };
+        const fs = PURGE && (!p || (p.first_seen || "").slice(0, 10) >= dayStart) ? { first_seen: base } : {};
+        return { ...fs, id, family: fam.id, area, sig: x.id, tone: x.tone, k: x.k, k_prev: p ? (p.k !== x.k ? p.k : p.k_prev) : null, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go, uf: x.uf || null, cnes: x.cnes || null, w: Math.round(x.w), status: "ativo", last_seen: now, ended_at: null, updated_at: now };
       });
       const live = new Set(rows.map((r) => r.id));
       const ended = prev.filter((p) => !live.has(p.id)).map((p) => ({ id: p.id, status: "encerrado", ended_at: now, updated_at: now }));

@@ -40,7 +40,7 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const 
 const days = (iso: string, from: string) => Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(from)) / 864e5);
 
 const q = (s: number[], p: number) => { if (!s.length) return 0; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
-const NOT_UNIT = /contrata[çc][ãa]o|empresa especializada|presta[çc][ãa]o de servi|loca[çc][ãa]o|comodato|manuten[çc][ãa]o|procedimento cir[úu]rgico|\blote\b|\bkit\b|conjunto/i;
+const NOT_UNIT = /contrata[çc][ãa]o|empresa especializada|presta[çc][ãa]o de servi|loca[çc][ãa]o|comodato|manuten[çc][ãa]o|procedimento cir[úu]rgico|\blote\b|\bkit\b|conjunto|^\W*(di[aá]ria|interna[çc][ãa]o|angioplastia|corre[çc][ãa]o|cirurgia|tratamento (cir[úu]rgico|endovascular))/i;
 /**
  * Preço homologado por grupo de dispositivo. Limpeza (sem IA, regra exposta):
  * 1) fora: serviço, locação, lote/kit/conjunto (não é preço de 1 unidade);

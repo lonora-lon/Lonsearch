@@ -196,7 +196,7 @@ for _f in FAMILIES.values():
     for _k in ("pull", "core", "out", "opm", "item", "ctx", "xitem"): _f[_k + "_re"] = re.compile(_f[_k])
     _f["oa_title_re"] = re.compile(_f["oa_title"], re.I)
 # item de edital que é serviço, locação ou contratação de empresa não é preço de dispositivo
-NOT_DEVICE = re.compile(r"CONTRATACAO|EMPRESA ESPECIALIZADA|PRESTACAO DE SERVICO|^SERVICO|LOCACAO|COMODATO|MANUTENCAO|PROCEDIMENTO CIRURGICO|REALIZACAO D[OE] PROCEDIMENTO|CREDENCIAMENTO")
+NOT_DEVICE = re.compile(r"CONTRATACAO|EMPRESA ESPECIALIZADA|PRESTACAO DE SERVICO|^SERVICO|LOCACAO|COMODATO|MANUTENCAO|PROCEDIMENTO CIRURGICO|REALIZACAO D[OE] PROCEDIMENTO|CREDENCIAMENTO|^\W*(DIARIA|INTERNACAO|ANGIOPLASTIA|CORRECAO|CIRURGIA|TRATAMENTO (CIRURGICO|ENDOVASCULAR)|PROCEDIMENTO)\b|DIARIA DE UNIDADE")
 
 def classify_proc(code, n):
     """Devolve (família, incluir, regra) ou None. Um código pertence a uma família só (a primeira que o confirma)."""
