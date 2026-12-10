@@ -41,6 +41,11 @@
 - **Edital aberto** (`isOpen` e M05): prazo de hoje em diante e sem resultado homologado. Compra da mantenedora só conta se ela mantém 1 hospital da base.
 - **Crescimento**: só com base anterior ≥ `MIN_PREV` (30); "acima do mercado" = acima do crescimento nacional da família.
 - **Preço**: um voto por edital; item fora dos grupos da família não entra. Equipamento-chave por família (`equipOf`).
+- **Leitura em páginas** (`readAll`): sempre com ordem fixa por chave (`ORDER` em lib/supa.ts) — sem isso linhas repetem/somem. Nunca `.limit(N)`/`.range(0, 9999)` para ler tudo (o servidor corta em 1.000).
+- **Palestrante ≠ título** (`notPersonName`/`stripPersonPrefix` em text.ts + prenomes do CNES em `lib/crawler/firstNames.ts`, gerado por `scripts/gerar-prenomes.ts`): rótulos saem sozinhos no `dedupePeople`; prefixos (Dr.X, Psic., Acad. Med.) viram nome limpo.
+- **Editais de serviço** (credenciamento de hospital, prestação de serviço) ficam fora (`isService` na tela, `SERVICE_BID` no M05); valor mostrado = itens da família (`itemsValue`), não o edital inteiro.
+- **Índice da conta** pondera pelo canal do cliente (`CANAIS`: licitação, público e privado, distribuidores, privados), escolhido no recorte.
+- **"Maior alcance"** exige aderência (5+ palestras e 3%+ da programação); cartão de congresso exige 3+ palestras do tema. Congresso sem programação mostra "—" (não é baixa relevância).
 
 # LonSearch — contexto do projeto (base)
 

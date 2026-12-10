@@ -367,3 +367,66 @@ export function expandName<T extends { name: string; trusted?: boolean }>(c: T):
 
 /** Instituições, títulos de aula e rótulos que a leitura confunde com nome de pessoa. */
 export const NOT_PERSON = /\b(academia|sociedade|associa[cç][aã]o|hospital|instituto|universidade|faculdade|departamento|comiss[aã]o|diretoria|congresso|simp[oó]sio|informa[cç][oõ]es|palestrante|prospective|single|healing|revasculari[sz]ation|interven[cç][oõ]es|acessos?\s+vasculares|plen[aá]ria|presidente|reservado|insufici[eê]ncia|temas?\s+livres?|melhores|mesa\s+redonda|sbacv|sbu|sboc|sbc|sbot|sbem|cbacv|comit[eê]|intervalo|abertura|encerramento)\b/i;
+
+/* ───────── nome de pessoa × título/rótulo (sem IA) ─────────
+ * Programações e sites trazem títulos de aula, rótulos de página e lugares onde o robô espera um nome
+ * ("Câncer de Bexiga", "Vagas Esgotadas", "Política de Privacidade", "São Paulo"). Regra:
+ *  - palavra de título/rótulo forte em qualquer posição → não é pessoa;
+ *  - 1ª palavra é substantivo comum → não é pessoa;
+ *  - 1ª palavra não é prenome conhecido (CNES) e há substantivo comum no nome → não é pessoa.
+ * Sobrenomes que também são palavras (ex.: "Eduardo Café") passam, porque o prenome é real. */
+import { FIRST_NAMES } from "./firstNames";
+const foldW = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const W = (s: string) => new Set(s.split(/\s+/).filter(Boolean));
+const P_STRONG = W(`privacidade esgotadas esgotado expositores posteres poster certificado compliance anvisa turismo agencia ceremony lunch coffee break
+  inscricoes inscricao programacao patrocinio patrocinadores apoiadores apoios realizacao organizacao secretaria executiva hotel hospedagem
+  credenciamento cookies termos copyright newsletter whatsapp instagram facebook youtube download clique acesse saiba visitacao visita
+  horario atividade atividades intervalo almoco jantar coquetel abertura encerramento plenaria auditorio sala salas moderador moderadores
+  debatedor debatedores coordenador coordenadores palestrante palestrantes convidado convidados comissao diretoria diretor diretora tesoureiro
+  secretario presidente vice camara deputados vereadores ministerio prefeitura governo`);
+const P_NOUN = W(`cancer tumor tumores aneurisma aorta aortica sindrome doenca doencas cirurgia cirurgias prostatectomia nefrectomia litiase urinaria
+  bexiga rim rins prostata mama metastatico metastatica coronaria coronariana aguda cronica trombose embolia varizes veias veia arterias arteria
+  valvula valvar mitral tricuspide apendice atrial esquerdo direito insuficiencia cardiaca hipertensao diabetes obesidade dor dores lesao lesoes
+  disfuncao miccional ejaculacao precoce erecao infertilidade incontinencia infeccao sepse choque arritmia fibrilacao sincope
+  tratamento tratamentos manejo diagnostico abordagem abordagens casos caso clinico clinicos clinicas discussao sessao sessoes mesa mesas aula aulas
+  debate conferencia mini simposio workshop curso cursos atualizacao atualizacoes novidades desafios desafio atuais atual futuro perspectivas
+  evidencias evidencia guideline guidelines controversias controversia prevencao avaliacao estrategias estrategia complicacoes implicacoes
+  indicacoes resultados tecnica tecnicas uso papel importancia mecanismo acao acoes sindicais isolamento alem quando como porque qual quais
+  inovacoes inovacao tecnologicas tecnologia inteligencia artificial generativa terapia terapias reabilitacao exercicio ergometrico teste testes
+  trabalhos cientificos cientifico cientifica saude homem mulher crianca idoso paciente pacientes portador portadores beira leito membros inferiores
+  superiores cardiologia urologia oncologia traumatologia ortopedia angiologia endocrinologia hematologia geral esporte liga ligas centro centros
+  conjunto hospitalar hospitais clinica risco cardiovascular cardiovasculares cardio intervencao intervencoes complexa complexas complexo
+  surgery private practice presentations oral business introduction session panel live relive closing opening welcome keynote award
+  estados unidos sao paulo janeiro recife mineiro mineira paulista carioca gaucho baiano medica medico medicos medicas praticas profissionais
+  area outros outras forum italo brasileiro brasileira internacional nacional banda labor prova provas premio premiacao concurso
+  educacionais educacao ensino residencia residentes academica academico`);
+const TITLE = /^(dr|dra|prof|profa|psic|esp|ms|me|msc|phd|enf|ft|fisio|nutr|nut|acad|med|pod|dtnda|biomed|cir|dent|eng|civil|biol|educ|dm|sr|sra)$/i;
+/** sempre rótulo de página/evento, mesmo depois de um prenome */
+const P_ALWAYS = W(`privacidade esgotadas esgotado expositores posteres poster certificado compliance anvisa turismo agencia ceremony lunch
+  cookies newsletter whatsapp instagram facebook youtube download inscricoes inscricao credenciamento hospedagem copyright`);
+const PLACES = /\b(s[aã]o paulo|estados unidos|rio de janeiro|belo horizonte|porto alegre|centro de conven[cç][oõ]es)\b/i;
+/**
+ * Tira prefixos de formação e tratamento coláveis ("Dr.Fabio", "Psic. Ms. Jane", "Acad. Med. Pedro", "e Dr. Inner", "do Dr. Márcio")
+ * e devolve o nome limpo, ou o original se não havia prefixo.
+ */
+export function stripPersonPrefix(name: string): string {
+  let t = name.trim().replace(/^(e|do|da|de)\s+(?=(dr|dra|prof)\b)/i, "").replace(/\b(Dra?|Prof[a]?)\.(?=\S)/g, "$1. ");
+  const parts = t.split(/\s+/);
+  while (parts.length > 2 && (/^[A-Z]\.[A-Z]\.?$/.test(parts[0]) || TITLE.test(foldW(parts[0]).replace(/[^a-z]/g, "")))) parts.shift();
+  return parts.join(" ");
+}
+export function notPersonName(name: string): boolean {
+  if (!name) return true;
+  if (NOT_PERSON.test(name) || PLACES.test(name)) return true;
+  const clean = stripPersonPrefix(name);
+  if (/^(de|da|do|das|dos|e|em|a|o|para|com)\s/i.test(clean)) return true;
+  if (/[:;!?]/.test(clean) || /\.\s+\S+\s/.test(clean.replace(/\b[A-Z]\.\s/g, ""))) return true; // frase com pontuação no meio
+  const toks = clean.split(/\s+/).map((t) => foldW(t).replace(/[^a-z]/g, "")).filter((t) => t && !TITLE.test(t));
+  if (toks.length < 2) return true;
+  if (toks.some((t) => P_ALWAYS.has(t))) return true;
+  const first = toks[0], isName = FIRST_NAMES.has(first);
+  if (!isName && toks.some((t) => P_STRONG.has(t))) return true;
+  if (P_NOUN.has(first) && !isName) return true;
+  if (!isName && toks.some((t) => P_NOUN.has(t))) return true;
+  return false;
+}

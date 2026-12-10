@@ -140,15 +140,15 @@ FAMILIES = {
     "oa_title": r"coronary|stent|\bpci\b|myocardial infarction|bypass graft"},
   "valvas": {"area": "cardiologia",
     "groups": ("0406",), "pull": r"VALV|VALVOPLASTIA|TRANSCATETER",
-    "core": r"VALV|TRANSCATETER", "out": r"CRIANCA|VENOS|URETR|URETER",
-    "opm": r"VALV|BIOPROTESE", "rule": lambda n: "transcateter" if ("TRANSCATETER" in n or "PERCUTANEA" in n) else "cirurgia valvar",
+    "core": r"VALV|TRANSCATETER", "out": r"CRIANCA|VENOS|URETR|URETER|HIDROCEF|ASCITE|INTRODUTOR|DERIVA",
+    "opm": r"VALV|BIOPROTESE", "rule": lambda n: "transcateter" if ("TRANSCATETER" in n or "PERCUT" in n or "TAVI" in n) else "cirurgia valvar",
     "pncp": ["prótese valvar", "válvula aórtica transcateter", "bioprótese valvar", "TAVI", "prótese valvar mitral"],
     "item": r"VALV|BIOPROTESE|TAVI|TRANSCATETER", "ctx": r"AORT|MITRAL|TRICUSP|CARDIAC|TRANSCATETER|BIOPROTESE",
     "oa": ["transcatheter aortic valve", "aortic stenosis", "mitral regurgitation", "heart valve surgery"],
     "oa_title": r"valv|tavi|tavr|mitral|aortic stenosis"},
   "ritmo": {"area": "cardiologia",
     "groups": ("0406",), "pull": r"MARCAPASSO|MARCA-PASSO|DESFIBRIL|CARDIOVERSOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO|GERADOR",
-    "core": r"MARCAPASSO|MARCA-PASSO|DESFIBRIL|CARDIOVERSOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO", "out": r"VARIZ|PROSTAT",
+    "core": r"MARCAPASSO|MARCA-PASSO|DESFIBRIL|CARDIOVERSOR|RESSINCRONIZ|ELETROFISIOL|ABLACAO", "out": r"VARIZ|PROSTAT|CEREBR|MEDULA|NEURO|FRENIC|VAGAL",
     "opm": r"MARCAPASSO|MARCA-PASSO|CARDIODESFIBRILADOR|RESSINCRONIZ|ELETRODO|GERADOR", "rule": lambda n: "ablação/eletrofisiologia" if ("ABLACAO" in n or "ELETROFISIOL" in n) else "dispositivo implantável",
     "pncp": ["marcapasso", "cardiodesfibrilador implantável", "gerador de pulso cardíaco", "cateter de ablação", "ressincronizador cardíaco"],
     "item": r"MARCAPASSO|MARCA-PASSO|DESFIBRILADOR|RESSINCRONIZ|GERADOR DE PULSO|ABLACAO|ELETRODO", "ctx": r"CARDI|MARCAPASSO|MARCA-PASSO|DESFIBRIL|ABLACAO|ATRIAL",
@@ -196,6 +196,8 @@ for _f in FAMILIES.values():
     for _k in ("pull", "core", "out", "opm", "item", "ctx", "xitem"): _f[_k + "_re"] = re.compile(_f[_k])
     _f["oa_title_re"] = re.compile(_f["oa_title"], re.I)
 # item de edital que é serviço, locação ou contratação de empresa não é preço de dispositivo
+# edital de SERVIÇO (credenciar hospital/clínica, contratar procedimento) não é mercado de dispositivo, mesmo que liste materiais
+SERVICE_BID = re.compile(r"PRESTACAO DE SERVICO|CREDENCIAMENTO DE (UNIDADE|PESSOAS|CLINICA|HOSPITA|PRESTADOR|ESTABELEC|EMPRESA|ENTIDADE)|SERVICOS? (MEDICO|HOSPITALAR|DE SAUDE|ASSISTENCIA)|FORMA COMPLEMENTAR AO SISTEMA|CONTRATACAO DE (EMPRESA|PESSOA|SERVICO)|LOCACAO|COMODATO")
 NOT_DEVICE = re.compile(r"CONTRATACAO|EMPRESA ESPECIALIZADA|PRESTACAO DE SERVICO|^SERVICO|LOCACAO|COMODATO|MANUTENCAO|PROCEDIMENTO CIRURGICO|REALIZACAO D[OE] PROCEDIMENTO|CREDENCIAMENTO|^\W*(DIARIA|INTERNACAO|ANGIOPLASTIA|CORRECAO|CIRURGIA|TRATAMENTO (CIRURGICO|ENDOVASCULAR)|PROCEDIMENTO)\b|DIARIA DE UNIDADE")
 
 def classify_proc(code, n):
@@ -204,7 +206,8 @@ def classify_proc(code, n):
     for fid, f in FAMILIES.items():
         if not f["pull_re"].search(n): continue
         if code.startswith("0702"):
-            if f["opm_re"].search(n): return (fid, True, "material (OPM)")
+            if f["opm_re"].search(n) and not f["out_re"].search(n): return (fid, True, "material (OPM)")
+            if f["opm_re"].search(n): hits.append(fid)
             continue
         if not code.startswith(f["groups"]): continue
         if f["core_re"].search(n) and not f["out_re"].search(n): return (fid, True, f["rule"](n))
@@ -483,6 +486,7 @@ def m05_pncp():
                     skip += 1; continue
                 pub = (it.get("data_publicacao_pncp") or "")[:19]
                 if pub and pub[:10] < since.isoformat()[:10]: continue
+                if SERVICE_BID.search(norm(it.get("description") or it.get("title") or "")): continue
                 cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
                 if not (cnpj and ano and seq):
                     mm = re.match(r"(\d{14})-\d-(\d+)/(\d{4})", str(cid))

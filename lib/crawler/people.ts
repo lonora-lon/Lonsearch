@@ -1,6 +1,6 @@
 // Identidade de palestrantes (sem IA): limpa o nome, reconhece variações do mesmo médico
 // ("Julio Peclat" = "Julio Cesar Peclat de Oliveira") e separa o que é certo do que precisa de olho humano.
-import { norm, NOT_PERSON } from "./text";
+import { norm, notPersonName, stripPersonPrefix } from "./text";
 
 const PART = new Set(["de", "da", "do", "dos", "das", "e", "van", "von", "del", "di", "y", "la", "le", "du"]);
 const SUFFIX = new Set(["junior", "jr", "filho", "neto", "sobrinho", "segundo", "terceiro"]);
@@ -13,7 +13,7 @@ const UF = "AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR
 
 /** Nome limpo e padronizado: sem Dr./Prof., sem sufixo de estado (-RJ, (SP), – SP), sem CRM, "Sobrenome, Nome" invertido, caixa correta. */
 export function normalizePersonName(raw: string): string {
-  let s = String(raw || "").replace(/\s+/g, " ").trim();
+  let s = stripPersonPrefix(String(raw || "").replace(/\s+/g, " ").trim());
   s = s.replace(/^((prof(\.|ª|a|essora|essor)?|dr(\.|ª|a)?|dra\.?|doutor(a)?|enf\.?)\s+)+/i, "");
   s = s.replace(/\bCRM[\s/-]*[A-Z]{0,2}[\s-]*\d[\d.\s-]*/gi, " ");
   s = s.replace(new RegExp(`\\s*[-–—/]\\s*(${UF})\\b\\.?$`), "").replace(new RegExp(`\\s*\\((${UF})\\)$`), "").replace(new RegExp(`\\s+(${UF})$`), "");
@@ -62,7 +62,7 @@ export const pairKey = (x: string, y: string) => (x < y ? `${x}|${y}` : `${y}|${
  * decided = pares já decididos por alguém (mesma pessoa ou pessoas diferentes): nunca voltam.
  */
 export function findDuplicates(people: PersonLite[], decided: Set<string>): { auto: Dup[]; review: Review[] } {
-  const live = people.filter((p) => !p.merged_into && !NOT_PERSON.test(p.name) && !twoPeople(p.name)).map((p) => ({ ...p, t: nameTokens(p.name) })).filter((p) => p.t.length >= 2);
+  const live = people.filter((p) => !p.merged_into && !notPersonName(p.name) && !twoPeople(p.name)).map((p) => ({ ...p, t: nameTokens(p.name) })).filter((p) => p.t.length >= 2);
   // palavras que são primeiro nome de alguém na base ("Jorge", "Guilherme"): sozinhas não identificam sobrenome
   const given = new Map<string, number>(); for (const p of live) given.set(p.t[0], (given.get(p.t[0]) || 0) + 1);
   const isGiven = (x: string) => (given.get(x) || 0) >= 2;

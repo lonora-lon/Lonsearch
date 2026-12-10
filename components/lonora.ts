@@ -113,7 +113,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
   ]);
 
-  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys, works, runs, quar, cap, staff, people, staffH, links, trials };
+  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys: buys.filter((b) => !isService(b)), works, runs, quar, cap, staff, people, staffH, links, trials };
 }
 
 /** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
@@ -207,6 +207,10 @@ export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {
 export const MIN_PREV = 30;
 export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 /** Edital aberto = data de encerramento de hoje em diante (status "divulgada" sozinho não basta) e não cancelado. */
+/** edital de SERVIÇO (credenciar hospital, contratar procedimento): não é mercado de dispositivo, mesmo listando materiais */
+export const isService = (b: Purchase) => /presta[çc][ãa]o de servi|credenciamento de (unidade|pessoas|cl[íi]nica|hospita|prestador|estabelec|empresa|entidade)|servi[çc]os? (m[ée]dic|hospitalar|de sa[úu]de|de assist)|forma complementar ao sistema|contrata[çc][ãa]o de (empresa|pessoa|servi)|loca[çc][ãa]o|comodato/i.test(`${b.title || ""}`);
+/** valor estimado só dos itens da família no edital (o valor total do edital mistura outros itens) */
+export const itemsValue = (b: Purchase) => (b.items || []).reduce((a, it: any) => a + (Number(it.valor_total_est) > 0 ? Number(it.valor_total_est) : 0), 0);
 export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));

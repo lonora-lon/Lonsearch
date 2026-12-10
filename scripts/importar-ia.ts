@@ -15,7 +15,7 @@ import { identityOf } from "../lib/crawler/hunt/classify";
 import { personKey } from "../lib/crawler/program";
 
 import { regionOf } from "../lib/crawler/geo";
-import { eventKind, scopeOf, sizeOf, slug, hash, NOT_PERSON } from "../lib/crawler/text";
+import { eventKind, scopeOf, sizeOf, slug, hash, notPersonName } from "../lib/crawler/text";
 import { normalizePersonName } from "../lib/crawler/people";
 import { fetchDoc, sniff } from "../lib/crawler/hunt/net";
 
@@ -98,7 +98,7 @@ async function one(e: any) {
     }
   }
   // tabela de palestras
-  const pal = (e.palestras || []).filter((p: any) => p.medico && p.medico.trim().split(/\s+/).length >= 2 && !NOT_PERSON.test(p.medico));
+  const pal = (e.palestras || []).filter((p: any) => p.medico && p.medico.trim().split(/\s+/).length >= 2 && !notPersonName(p.medico));
   if (pal.length) {
     const people = new Map<string, string>();
     for (const p of pal) { const n = fixName(p.medico); const k = personKey(n); if (!people.has(k) || n.length > people.get(k)!.length) people.set(k, n); }

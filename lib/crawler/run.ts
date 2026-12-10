@@ -15,7 +15,7 @@ import { site } from "./sources/site";
 import { rss } from "./sources/rss";
 import { brave } from "./sources/brave";
 import { cleanTalk } from "./cleanTalk";
-import { slug, cleanName, eventKind, junkEventName, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, NOT_PERSON } from "./text";
+import { slug, cleanName, eventKind, junkEventName, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, notPersonName } from "./text";
 import { detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
@@ -620,7 +620,7 @@ export async function savePeople(congressId: string, items: Item[]) {
     for (const sp of it.speakers) {
       sp.name = normalizePersonName(sp.name);
       const key = personKey(sp.name);
-      if (!key.includes("-") || NOT_PERSON.test(sp.name)) continue;
+      if (!key.includes("-") || notPersonName(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
       apps.push({ pkey: key, role: sp.role, talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });

@@ -6,7 +6,7 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase } from "./lonora";
-import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf } from "./lonora";
+import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import type { CI } from "./congressIntel";
 
@@ -91,7 +91,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 0 · CONGRESSOS (o coração): estratégicos à frente, recém-anunciados e grades recém-publicadas
   const ago30 = new Date(Date.parse(today) - 30 * 864e5).toISOString();
   const fut = ci.filter((x) => x.future && x.daysTo != null && x.daysTo <= 365);
-  for (const x of [...fut].filter((x) => !x.partial && x.score >= 35).sort((a, b) => b.score - a.score).slice(0, 4)) {
+  for (const x of [...fut].filter((x) => !x.partial && x.score >= 35 && x.famTalks >= 3).sort((a, b) => b.score - a.score).slice(0, 4)) {
     const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
       k: `${x.score}`, kl: x.predicted ? `índice estimado · edição prevista · programação de ${(x.base?.start_date || "").slice(0, 4)}` : x.prevBase ? `índice estimado · em ${x.daysTo} dias · programação de ${(x.base?.start_date || "").slice(0, 4)}` : `índice medido · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
@@ -143,10 +143,10 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
-      k: d != null && d >= 0 ? `${d}d` : b.value_est ? brl(b.value_est) : `${open.length}`, kl: d != null && d >= 0 ? "até encerrar o edital" : b.value_est ? "valor estimado" : "edital aberto",
+      k: d != null && d >= 0 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 ? "até encerrar o edital" : itemsValue(b) ? "itens da família, estimado" : "edital aberto",
       title: `${h.name}: edital aberto de ${fam.device}`,
       body: `Edital aberto${d != null && d >= 0 ? `, encerra em ${d} dia${d === 1 ? "" : "s"}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${Math.round(h.q12 / total * 1000) / 10}% do Brasil).`,
-      chips: [{ s: "PNCP", t: `${open.length} edital aberto${b.value_est ? ` · ${brl(b.value_est)}` : ""}` }, ...hospChips(h)] });
+      chips: [{ s: "PNCP", t: `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"}${itemsValue(b) ? ` · itens ${brl(itemsValue(b))}` : ""}` }, ...hospChips(h)] });
   }
   // 2 · Recompra prevista: ata de registro de preços perto do fim
   for (const b of lo.buys) {

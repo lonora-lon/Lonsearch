@@ -485,8 +485,8 @@ function ufsIn(raw: string): { ufs: string[]; rest: string } {
   return { ufs: out, rest };
 }
 const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
-  vascular: { ph: "Ex.: quem mais fala de aorta em São Paulo em 2026?", list: ["Quem mais fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"] },
-  cardiologia: { ph: "Ex.: quem mais fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem mais fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
+  vascular: { ph: "Ex.: quem fala de aorta em São Paulo em 2026?", list: ["Quem fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"] },
+  cardiologia: { ph: "Ex.: quem fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
 };
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];
 export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
@@ -505,11 +505,14 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     if (/nordeste/.test(rest)) ufs = [...ufs, ...NE]; if (/\bsul\b/.test(rest)) ufs = [...ufs, ...SUL]; if (/sudeste/.test(rest)) ufs = [...ufs, ...SE_]; if (/centro.?oeste/.test(rest)) ufs = [...ufs, ...CO]; if (/\bnorte\b/.test(rest)) ufs = [...ufs, ...N];
     const years = [...new Set(s.match(/\b20[2-3]\d\b/g) || [])];
     const role = /moder|presid|coorden|mesa/.test(s) ? "lead" : /palestr|fala|aula/.test(s) ? "talk" : "";
+    // fora do que esta busca responde (mercado, hospitais, volume, editais): diz isso e aponta a tela certa, sem trocar a pergunta
+    const fora = /hospita|procediment|volume|\bsus\b|cresc|edita|licita|compra|preco|mercado|venda|faturament|stent|protese|equipament|leito/.test(s) && !/palestr|congress|quem fala|aula/.test(s);
+    if (fora) return { th: [], ufs: [], years: [], role: "", intent: "fora" as const, mkt: /edita|licita|compra|preco/.test(s) ? "compras" : /hospita/.test(s) ? "hospitais" : "mapa" };
     const intent = /congress|evento|quando|onde|calend/.test(s) && !/quem|medic|kol|palestrante/.test(s) ? "congressos" : /palestra|tema|aula/.test(s) && !/quem|kol|medic/.test(s) ? "palestras" : "medicos";
-    return { th, ufs: [...new Set(ufs)], years, role, intent };
+    return { th, ufs: [...new Set(ufs)], years, role, intent, mkt: "" };
   }, [ask, themes]);
   const res = useMemo(() => {
-    if (!parsed) return null;
+    if (!parsed || parsed.intent === "fora") return null;
     const okT = (x: { t: Talk; th: string[] }) => (!parsed.th.length || parsed.th.some((t) => x.th.includes(t.id))) && (!parsed.ufs.length || parsed.ufs.includes(x.t.c.state || "")) && (!parsed.years.length || parsed.years.includes((x.t.c.start_date || "").slice(0, 4))) && (!parsed.role || (parsed.role === "lead" ? isLead(x.t.role) : !isLead(x.t.role)));
     if (parsed.intent === "congressos") {
       const live = ls.congresses.filter((c) => c.status !== "descartado" && c.start_date && (!parsed.ufs.length || parsed.ufs.includes(c.state || "")) && (!parsed.years.length || parsed.years.includes(c.start_date.slice(0, 4))));
@@ -521,7 +524,7 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     const m = new Map<string, number>();
     for (const x of hits) m.set(x.t.person_id, (m.get(x.t.person_id) || 0) + 1);
     let rows = [...m.entries()].map(([id, n]) => ({ d: I.byId.get(id)!, n })).filter((x) => x.d);
-    rows.sort((a, b) => b.n - a.n || a.d.name.localeCompare(b.d.name, "pt-BR"));
+    rows.sort((a, b) => a.d.name.localeCompare(b.d.name, "pt-BR")); // A–Z: nunca ranking de pessoa (LGPD art. 20; CFM 2.336)
     return { kind: "medicos" as const, rows };
   }, [parsed, I, ls.congresses]);
   const go = (v: string) => { setQ(v); setAsk(v); };
@@ -533,7 +536,12 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
         <button type="submit">Perguntar</button>
       </form>
       <div className="ix-tags ix-ex">{(EXAMPLES[ls.area] || EXAMPLES.vascular).list.map((x) => <button key={x} className="ix-tag" onClick={() => go(x)}>{x}</button>)}</div>
-      {parsed ? (
+      {parsed?.intent === "fora" ? (
+        <div className="ix-understood ix-fora">
+          <span>Esta busca responde sobre congressos, palestras e palestrantes. Perguntas de mercado (hospitais, volume do SUS, crescimento, editais e preços) estão nas telas de inteligência de mercado:</span>
+          <button className="ix-tag" onClick={() => nav.go(parsed.mkt === "compras" ? "compras" : parsed.mkt === "hospitais" ? "hospitais" : "mapa")}>{parsed.mkt === "compras" ? "Abrir Compras públicas →" : parsed.mkt === "hospitais" ? "Abrir Contas-chave →" : "Abrir Território →"}</button>
+        </div>
+      ) : parsed ? (
         <div className="ix-understood">
           <span>Entendi:</span>
           <em>{parsed.intent === "congressos" ? "congressos" : parsed.intent === "palestras" ? "palestras" : "médicos"}</em>
@@ -654,7 +662,9 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
     // palavras do próprio nome do tema não contam como "assunto novo" (ex.: venosa, varizes)
     const own = strip(th.label).split(/\s+/).filter((x) => x.length >= 4).map((x) => x.slice(0, 5));
     const isOwn = (w: string) => w.split(" ").every((x) => own.some((o) => x.startsWith(o))) || (w.length <= 3 && th.re.test(w)); // "IC" é o próprio tema
-    const rows = [...cn].filter(([w, n]) => n >= 2 && (cgn.get(w)?.size || 0) >= 2 && !isOwn(w)).map(([w, n]) => {
+    // base mínima: com poucas palestras, um termo "cresce" por acaso — sem base, não há destaque
+    if (nowU.length < 30 || beforeU.length < 30) return { rows: [], baseNow: nowU.length, baseBefore: beforeU.length };
+    const rows = [...cn].filter(([w, n]) => n >= 4 && (cgn.get(w)?.size || 0) >= 3 && !isOwn(w)).map(([w, n]) => {
       const nb = cb.get(w) || 0;
       return { term: pretty.get(w) || w, now: (n / nowU.length) * 100, before: beforeU.length ? (nb / beforeU.length) * 100 : 0, nNow: n, nBefore: nb, isNew: nb === 0, congs: cgn.get(w)!.size };
     }).filter((r) => r.now - r.before > 0.5)
@@ -752,13 +762,13 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
                 <div key={r.term} className="ix-term"><b>{r.term}</b>{r.isNew ? <em className="new">novo em {Y}</em> : <em>{r.before.toFixed(0)}% → {r.now.toFixed(0)}%</em>}<small>{r.nNow} palestra{r.nNow === 1 ? "" : "s"} em {r.congs} congressos</small></div>
               ))}
             </div>
-          ) : <p className="ix-empty">Sem termos novos com base suficiente{Y ? ` em ${Y}` : ""}.</p>}
+          ) : <p className="ix-empty">{emerging.baseNow < 30 || emerging.baseBefore < 30 ? `Base pequena para medir tendência (mínimo de 30 palestras no ano e 30 antes).` : `Nenhum termo cresceu com base suficiente${Y ? ` em ${Y}` : ""} (4+ palestras em 3+ congressos).`}</p>}
           <p className="ix-note">Palavras dos títulos das palestras sobre {tn} que ganharam espaço em relação aos anos anteriores.</p>
         </Q>
         <Q q={`Como ${tn} é apresentado nos congressos?`} base={baseN(mineAll.length)}>
           <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({pctOf(fmtTop[1])}%).{debUf ? <> Onde mais se debate o tema: <b>{UF_NAMES[debUf[0]]}</b> ({debUf[1]}% em debate e caso clínico).</> : null}</p>
           {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} color={color} /><b>{pctOf(n)}%</b></div>)}
-          <p className="ix-note">{debateShare >= 25 ? "Muito debate e caso clínico: tema com controvérsia ou técnica em evolução." : "Predomínio de palestra: tema com mais consenso, em fase de ensino."}</p>
+          <p className="ix-note">{Math.round(debateShare)}% das participações do tema são debate ou caso clínico. O formato descreve a programação; não mede consenso científico.</p>
         </Q>
         <Q q={`Com quais temas ${tn} aparece junto?`} base={`${co.withCur} sessões sobre o tema`}>
           {co.list.length ? <p className="ix-ans"><N>{tn}</N> divide sessão principalmente com <b>{T.get(co.list[0][0])!.label}</b> ({Math.round((co.list[0][1] / Math.max(1, co.withCur)) * 100)}% das sessões).</p> : null}
