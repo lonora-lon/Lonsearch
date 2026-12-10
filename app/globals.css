@@ -1507,3 +1507,12 @@ body {
   body.print-ev .lo-links { display: none !important; }
   body.print-ev .lx-md-detail::after { content: "Lonora · inteligência a partir de dados públicos · conteúdo informativo, não é recomendação comercial"; display: block; margin-top: 18px; font-size: 9px; color: #667; visibility: visible; }
 }
+
+/* celular: pilares da nota em 2 colunas, cartões de congresso em 1, preços sem quebrar */
+@media (max-width: 640px) {
+  .lo-sigs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lo-cg-grid { grid-template-columns: 1fr !important; }
+  .lo-price { grid-template-columns: 1fr !important; gap: 6px; }
+  .lo-links { flex-wrap: wrap; }
+  .lo-weights { flex-wrap: wrap; }
+}
