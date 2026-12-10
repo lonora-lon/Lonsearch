@@ -33,9 +33,9 @@ export function placeLabel(c: { city?: string | null; state?: string | null; ven
 const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Busca + fase + ano — mesmo filtro nas duas abas. */
-export function useListFilter<T extends { name: string; start_date: string | null; end_date: string | null; city?: string | null; state?: string | null }>(rows: T[]) {
+export function useListFilter<T extends { name: string; start_date: string | null; end_date: string | null; city?: string | null; state?: string | null }>(rows: T[], initial: Phase = "todos") {
   const [q, setQ] = useState("");
-  const [phase, setPhase] = useState<Phase>("todos");
+  const [phase, setPhase] = useState<Phase>(initial);
   const [year, setYear] = useState<string>("todos");
   const years = useMemo(() => {
     const ys = new Set<string>();

@@ -2,6 +2,7 @@
 import { safeHref } from "../ui";
 import { PersonHospitals } from "./Lonora";
 import { useMemo, useState } from "react";
+import { useMe } from "../me";
 import type { useLS, Appearance, Congress } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
@@ -48,7 +49,7 @@ const ExportBtn = ({ onClick, n }: { onClick: () => void; n: number }) => (
   </button>
 );
 
-const Origin = ({ o }: { o?: string | null }) => (o === "ia" ? <span className="lx-tag lx-tag-ia">Pesquisa IA</span> : <span className="lx-tag">Robô</span>);
+const Origin = (_: { o?: string | null }) => null; // a origem técnica (importação × leitura) não aparece na tela
 
 function Search({ q, setQ, ph }: { q: string; setQ: (v: string) => void; ph: string }) {
   return (
@@ -92,7 +93,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
         </div>
         <div className="lx-actions">
           <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} />
-          <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Pesquisa IA" : "Robô", r.source_url || link]))} />
+          <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Programação importada" : "Programação lida no site", r.source_url || link]))} />
         </div>
       </div>
       <div className="lx-bar">
@@ -140,7 +141,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
           <h1>Palestras</h1>
           <p>{list.length} palestras · {nDoc} médicos · {nCong} congressos</p>
         </div>
-        <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Pesquisa IA" : "Robô", t.source_url || t.c.program_url]))} />
+        <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
       </div>
       <div className="lx-bar">
         <Search q={q} setQ={(v) => { setQ(v); setLimit(300); }} ph="Buscar médico, tema (ex.: aorta) ou congresso" />
@@ -171,7 +172,9 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
 /* ───────────── Médicos: lista factual + perfil (sem posição/nota — LGPD e CFM) ───────────── */
 export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
   const all = useTalks(ls);
-  const [q, setQ] = useState(""), [sort, setSort] = useState<"az" | "palestras" | "congressos" | "moderacoes">("az");
+  const client = useMe().me?.role === "cliente"; // cliente: só ordem alfabética (sem lista por contagem de pessoas)
+  const [q, setQ] = useState(""), [sort0, setSort] = useState<"az" | "palestras" | "congressos" | "moderacoes">("az");
+  const sort = client ? "az" : sort0;
   const stats = useMemo(() => {
     const m = new Map<string, { id: string; name: string; talks: number; lead: number; congs: Set<string>; last: string }>();
     for (const t of all) {
@@ -197,17 +200,17 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="page-head">
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
-          <h1>Médicos</h1>
+          <h1>Palestrantes</h1>
           <p>{stats.length} médicos em {new Set(all.map((t) => t.congress_id)).size} programações lidas · {all.length} participações</p>
         </div>
-        <ExportBtn n={list.length} onClick={() => exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]))} />
+        <ExportBtn n={list.length} onClick={() => client ? exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Palestrante", "Último congresso"], list.map((x) => [x.name, x.last])) : exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]))} />
       </div>
       <div className="lx-md">
         <div className="lx-md-list">
           <Search q={q} setQ={setQ} ph="Buscar médico" />
-          <div className="seg lx-sort">
+          {client ? null : <div className="seg lx-sort">
             {([["az", "A–Z"], ["congressos", "Congressos"], ["palestras", "Palestras"], ["moderacoes", "Mesas"]] as const).map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
-          </div>
+          </div>}
           <div className="lx-md-scroll">
             {list.slice(0, 400).map((x, i) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("medicos", x.id)}>
@@ -228,7 +231,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
                     <span><b>{me.congs.size}</b>congressos</span><span><b>{me.talks}</b>palestras</span><span><b>{me.lead}</b>mesas e moderações</span>
                   </div>
                 </div>
-                <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Pesquisa IA" : "Robô", t.source_url || t.c.program_url]))} />
+                <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
               </div>
               <div className="lx-md-scroll">
                 <div style={{ marginBottom: 12 }}><PersonHospitals id={me.id} /></div>

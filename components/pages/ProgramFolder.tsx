@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { useLS, ProgramFile, Investigation } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
+import { useMe } from "../me";
 import { useListFilter, FilterBar, dateLabel, placeLabel, KIND, sizeLabel, downloadUrl, hostOf } from "./lists";
 
 type LS = ReturnType<typeof useLS>;
@@ -39,6 +40,8 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
 
 export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
   const [tab, setTab] = useState<"com" | "sem">("com");
+  const { me } = useMe();
+  const client = me?.role === "cliente"; // cliente vê o resultado; o controle de qualidade da busca é interno
   const all = ls.congresses.filter((c) => c.status !== "descartado");
   const nTalks = new Map<string, number>();
   for (const a of ls.apps) nTalks.set(a.congress_id, (nTalks.get(a.congress_id) || 0) + 1);
@@ -54,12 +57,12 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Programações</h1>
-          <p>{fileCount} arquivos de {withFiles.length} congressos, no formato original · {without.length} ainda sem programação</p>
+          <p>{fileCount} arquivos de {withFiles.length} congressos, no formato original · {without.length} congressos ainda sem programação publicada</p>
         </div>
-        <div className="seg">
+        {client ? null : <div className="seg">
           <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>
           <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Não encontradas<span className="lx-n">{without.length}</span></button>
-        </div>
+        </div>}
       </div>
 
       <FilterBar f={f} placeholder="Buscar congresso, cidade ou estado" />
@@ -80,14 +83,14 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
               </div>
               {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (
                 <div className="lx-files">
-                  {!files.length ? <div className="lx-inv">Programação lida pela Pesquisa IA (arquivo original não pôde ser baixado). {c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
+                  {!files.length ? <div className="lx-inv">Programação disponível no link original. {c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
                   {files.map((x: ProgramFile) => (
                     <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
                       <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
                       <span className="lx-file-t">
                         {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? x.title : "Programação científica"}
-                        <small>{sizeLabel(x.bytes)} · {new Date(x.captured_at).toLocaleDateString("pt-BR")} · {x.method ? `${x.method} · ` : ""}{hostOf(x.source_url).includes("archive.org") ? "Internet Archive" : hostOf(x.source_url)}</small>
-                        {x.score != null ? (
+                        <small>{sizeLabel(x.bytes)} · {new Date(x.captured_at).toLocaleDateString("pt-BR")} · {x.method && !client ? `${x.method} · ` : ""}{hostOf(x.source_url).includes("archive.org") ? "Internet Archive" : hostOf(x.source_url)}</small>
+                        {x.score != null && !client ? (
                           <span className="lx-score">
                             <b className={x.score < 70 ? "mid" : ""}>{x.score}</b>
                             {x.status === "revisar" ? <span className="lx-tag">A conferir</span> : null}

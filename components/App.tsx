@@ -14,7 +14,7 @@ import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
 import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
-import { useLonora, FAMILIES, FamCtx, LoCtx } from "./lonora";
+import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
@@ -79,6 +79,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   if (page === "salvos" && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
   if (page === "visao" && me?.role === "cliente") page = "briefing";
+  // a ficha antiga tem outra nota para o mesmo congresso: o cliente vai sempre para a inteligência do congresso
+  if (page === "ficha" && me?.role === "cliente" && fam) page = "eventos";
   const ls = useLS(area);
   const lo = useLonora(area, fam?.id);
   const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
@@ -93,7 +95,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
   const withFiles = live.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
-  const openBuys = lo.buys.filter((b) => b.status === "aberta").length;
+  const openBuys = lo.buys.filter(isOpen).length;
   const { saved } = useMe();
   const insN = useInsights(ls, lo).length;
   // Dois pilares lado a lado: inteligência de mercado e inteligência de congressos (nenhum abaixo do outro).
@@ -101,13 +103,13 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
-      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
+      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: M },
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
       { p: "boletim" as Page, l: "Boletim semanal", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
       { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
       { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
-      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: M },
+      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, group: M },
       { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: M },
       { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
@@ -207,7 +209,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         </aside>
         <main className="main">
-          {sel && (page === "perfis" || page === "medicos" || page === "hospitais") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
+          {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
           ) : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />

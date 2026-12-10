@@ -525,7 +525,8 @@ def m05_pncp():
                     m.reject(f"{fid}:{cid}", f"edital sem item da família {fid} (termo amplo)", {"titulo": title[:200]}); continue
                 status_raw = norm(it.get("situacao_nome") or "")
                 closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
-                aberto = "RECEBENDO" in status_raw or "DIVULGADA" in status_raw
+                # aberto só com prazo de proposta de hoje em diante e sem resultado homologado ("divulgada" sozinho não basta)
+                aberto = ("RECEBENDO" in status_raw or "DIVULGADA" in status_raw) and bool(closes) and str(closes)[:10] >= datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d") and not prices
                 rows.append({"id": f"{fid}:{cid}", "family": fid, "orgao_cnpj": re.sub(r"\D", "", str(cnpj or "")) or None, "orgao_name": it.get("orgao_nome"),
                              "unit_name": it.get("unidade_nome"), "uf": it.get("uf"), "city": it.get("municipio_nome"), "title": title[:1000],
                              "modality": it.get("modalidade_licitacao_nome"), "status": "aberta" if aberto else (it.get("situacao_nome") or "encerrada"),

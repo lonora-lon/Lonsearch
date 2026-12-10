@@ -41,7 +41,7 @@ export default function Login() {
           </label>
           {err && <div className="pill err" style={{ alignSelf: "flex-start" }}>{err}</div>}
           <button className="btn btn-black hz-enter" disabled={busy || !pw}>{busy ? "Entrando…" : "Entrar na Lonora"} <span aria-hidden>→</span></button>
-          <small className="faint" style={{ textAlign: "center" }}>Acesso somente por convite. Administrador: deixe o e-mail em branco e use a senha mestra.</small>
+          <small className="faint" style={{ textAlign: "center" }}>Acesso somente por convite.</small>
         </form>
         <div className="hz-foot">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z" /><path d="m9 12 2 2 4-4" /></svg>

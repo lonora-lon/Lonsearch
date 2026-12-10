@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { gwSession } from "@/lib/session";
+import { PREVIEW } from "@/lib/preview";
 
 export const dynamic = "force-dynamic";
 // Itens salvos da empresa logada. A empresa vem do token (gateway), nunca do pedido.
 export async function GET() {
+  if (PREVIEW) return NextResponse.json({ results: [] });
   const r = await gwSession({ action: "saved_list" });
   return NextResponse.json({ results: r.results || [] }, { status: r.status === 401 ? 401 : 200, headers: { "cache-control": "no-store, private" } });
 }

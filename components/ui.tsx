@@ -172,6 +172,28 @@ export function sameSeries(a: { name: string }, b: { name: string }): boolean {
   const sameKind = kindOf(a.name) === kindOf(b.name) || kindOf(a.name) === "c" || kindOf(b.name) === "c";
   return sameKind && small.length >= 2 && small.every((x) => bigSet.has(x)) && !(kindOf(a.name) === "s" || kindOf(b.name) === "s") ;
 }
+/**
+ * Mesma MARCA de congresso (estrito, para base do índice, edições e previsão). Mais rígido que sameSeries:
+ * nome da marca igual (sem número de edição, ano e "+ evento junto"), ou sigla do evento em comum com o mesmo
+ * núcleo de palavras distintivas. Sigla de SOCIEDADE sozinha não basta (SOCERJ organiza vários congressos).
+ */
+const SOCIETY = new Set(["sbacv", "sbc", "sbu", "socerj", "socergs", "sbhci", "sboc", "sbco", "sbot", "sbem", "abhh", "sobrac", "sbccv", "sobrice", "amb", "sbd", "solaci", "esc", "sbacvsp", "socesp"]);
+const brandCore = (name: string) => normTxt(seriesLabel(name).split(/\s(?:\+|together with|e o|e a|junto com)\s/i)[0]).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const distinct = (name: string) => nameTokens(seriesLabel(name).split(/\s(?:\+|together with)\s/i)[0]).filter((x) => !GENERIC.has(x) && !SOCIETY.has(x) && !["congresso", "simposio", "jornada", "encontro", "forum", "meeting", "summit", "brasileiro", "brasileira", "internacional", "nacional", "estadual", "regional", "anual"].includes(x));
+export function sameBrand(a: { name: string }, b: { name: string }): boolean {
+  const ca = brandCore(a.name), cb = brandCore(b.name);
+  if (ca && ca === cb) return true;
+  if (kindOf(a.name) !== kindOf(b.name)) return false;
+  const da = distinct(a.name), db = distinct(b.name);
+  const eq = da.length === db.length && da.every((x) => db.includes(x));
+  const A = acronyms(a.name).filter((x) => !SOCIETY.has(x)), B = acronyms(b.name).filter((x) => !SOCIETY.has(x));
+  if (A.some((x) => B.includes(x))) {
+    // sigla do evento em comum: o núcleo distintivo de um contido no outro (ex.: "CICE" × "CICE – Congresso … Endovascular")
+    const [sm, bg] = da.length <= db.length ? [da, db] : [db, da];
+    return sm.every((x) => bg.includes(x) || A.includes(x));
+  }
+  return eq && da.length >= 1;
+}
 export const monthKey = (s?: string | null) => (s ? s.slice(0, 7) : "s-d");
 export const monthTitle = (k: string) => (k === "s-d" ? "Data a definir" : `${MONTHS_FULL[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`);
 
@@ -187,7 +209,7 @@ export function TrustPill({ status }: { status: string }) {
 }
 
 // ---------- Marca (série) × edição, com previsão da próxima ----------
-export type Series = { id: string; label: string; editions: Congress[]; last: Congress; predicted?: string; basis: string };
+export type Series = { id: string; label: string; editions: Congress[]; last: Congress; predicted?: string; basis: string; cadence?: string };
 export function seriesLabel(name: string): string {
   return name
     .replace(/\b(19|20)\d{2}\b/g, "")
@@ -199,25 +221,32 @@ export function buildSeries(list: Congress[]): Series[] {
   const live = list.filter((c) => c.status !== "descartado" && c.start_date).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
   const out: Series[] = [];
   for (const c of live) {
-    const s = out.find((x) => x.editions.some((e) => sameSeries(e, c)) && !x.editions.some((e) => e.start_date!.slice(0, 4) === c.start_date!.slice(0, 4)));
-    if (s) { s.editions.push(c); s.last = c; } else out.push({ id: c.id, label: "", editions: [c], last: c, basis: "" });
+    const s = out.find((x) => x.editions.some((e) => sameBrand(e, c)));
+    if (s) {
+      // mesmo ano de uma edição já na série = cadastro duplicado (não abre série nova nem conta como edição)
+      if (s.editions.some((e) => e.start_date!.slice(0, 4) === c.start_date!.slice(0, 4))) continue;
+      s.editions.push(c); s.last = c;
+    } else out.push({ id: c.id, label: "", editions: [c], last: c, basis: "" });
   }
   const t = today();
   const future = live.filter((c) => phase(c) !== "passado");
   for (const s of out) {
     s.label = seriesLabel(s.last.name);
     if (s.editions.length < 2 || phase(s.last) !== "passado") continue;
-    if (future.some((f) => s.editions.some((e) => sameSeries(e, f)))) continue; // próxima edição já cadastrada
+    if (future.some((f) => s.editions.some((e) => sameBrand(e, f)) || brandCore(f.name).startsWith(brandCore(s.last.name)) || brandCore(s.last.name).startsWith(brandCore(f.name) + " "))) continue; // próxima edição já cadastrada
     const ds = s.editions.map((e) => Date.parse(e.start_date!));
     const gaps = ds.slice(1).map((d, i) => d - ds[i]);
     const avgDays = gaps.reduce((a, b) => a + b, 0) / gaps.length / 86400000;
     const gapDays = avgDays > 540 ? 730 : 365; // anual ou bienal
     const gap = gapDays * 86400000;
-    let next = ds[ds.length - 1] + gap;
-    while (new Date(next).toISOString().slice(0, 10) < t) next += gap;
+    // próxima = última + intervalo. Se essa data já passou sem edição na base, não prevemos:
+    // ou aconteceu e não foi cadastrada, ou a marca pulou o ano — nos dois casos, inventar uma data seria afirmar o que não sabemos.
+    const next = ds[ds.length - 1] + gap;
+    if (next < Date.parse(t)) continue;
     s.predicted = new Date(next).toISOString().slice(0, 10);
     s.id = s.last.id;
     s.basis = `${s.editions.length} edições: ${s.editions.map((e) => e.start_date!.slice(0, 4)).join(", ")}`;
+    s.cadence = gapDays === 730 ? "a marca acontece a cada dois anos" : "a marca acontece todo ano";
   }
   return out;
 }

@@ -1525,8 +1525,8 @@ body {
 .lo-brief { max-width: 1180px; }
 .lo-bf-cover { display: none; }
 .lo-bf-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 28px; margin: 4px 0 18px; }
-.lo-bf-h1 { font-size: clamp(26px, 3.1vw, 40px); line-height: 1.12; font-weight: 500; letter-spacing: -0.035em; color: var(--ink); margin: 8px 0 10px; max-width: 900px; }
-.lo-bf-h1 b { font-weight: 650; }
+.lo-bf-h1 { font-size: clamp(24px, 2.4vw, 34px); line-height: 1.18; font-weight: 400; letter-spacing: -0.035em; color: var(--ink); margin: 8px 0 10px; max-width: 900px; }
+.lo-bf-h1 b { font-weight: 600; }
 .lo-bf-sub { margin: 0; font-size: 14px; color: var(--muted); }
 .lo-bf-actions { display: flex; gap: 10px; flex-shrink: 0; }
 .lo-bf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
@@ -1632,3 +1632,8 @@ body {
 .lo-cmp-h .lo-edb { display: flex; margin-top: 6px; }
 .lo-sim-ask { margin: 2px 0 8px; font-size: 13px; color: var(--ink-2); }
 .lo-sim-in { margin-top: 10px; }
+.lo-ev-basis { display: inline-block !important; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px !important; background: rgba(14,17,22,.05); color: var(--muted) !important; }
+.lo-ev-basis.m { background: rgba(22,163,74,.1); color: #166534 !important; }
+.lo-ev-basis.e { background: rgba(245,158,11,.13); color: #92400e !important; }
+.lo-ev-d.pred b { color: #6d63ff; }
+.lx-go { cursor: pointer; color: var(--ink); } .lx-go:hover { text-decoration: underline; text-underline-offset: 3px; }

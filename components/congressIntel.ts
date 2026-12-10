@@ -7,7 +7,7 @@
  */
 import type { Congress } from "./store";
 import { type LO, talkOf } from "./lonora";
-import { sameSeries, buildSeries } from "./ui";
+import { sameBrand, buildSeries } from "./ui";
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; c: Congress };
 export type Pillar = { k: string; pts: number; max: number; fact: string };
@@ -20,7 +20,9 @@ export type CI = {
   /** edição prevista pelo padrão da marca (anual/bienal), ainda sem data oficial */
   predicted?: { basis: string } | null;
   /** situação da edição: realizada · futura (data oficial) · prevista (data estimada) */
-  status: "realizada" | "futura" | "prevista";
+  status: "realizada" | "acontecendo" | "futura" | "prevista";
+  /** edições mais novas da marca sem programação lida ("2024–2026"), quando a base é mais antiga */
+  baseGap?: string;
   /** de onde vêm os números: "grade desta edição" · "edição de 2026 (realizada)" · "sem grade" */
   basisLabel: string;
   /** frase curta para prefixar números medidos em outra edição ("Na edição de 2026, ") — vazia quando é a própria */
@@ -32,7 +34,10 @@ const pctTxt = (x: number) => `${Math.round(x * 100)}%`;
 
 export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, today: string): CI[] {
   const fam = lo.fam;
-  const live = congresses.filter((c) => c.status !== "descartado" && c.start_date);
+  const live0 = congresses.filter((c) => c.status !== "descartado" && c.start_date);
+  // edição futura com o MESMO número de uma edição já realizada da mesma marca = cadastro com ano errado (fica fora)
+  const ord = (n: string) => { const m = n.match(/^\s*(\d{1,3})\s*[ºª°o]?\s/) || n.match(/\b(\d{1,3})\s*[ºª°]\s/) || n.match(/^\s*([IVXLC]{1,7})\s/); return m ? m[1].toUpperCase() : null; };
+  const live = live0.filter((c) => { if (c.start_date! < today) return true; const o = ord(c.name); return !o || !live0.some((e) => e.id !== c.id && e.start_date! < c.start_date! && ord(e.name) === o && sameBrand(e, c)); });
   const byCong = new Map<string, Talk[]>();
   for (const t of talks) byCong.set(t.congress_id, [...(byCong.get(t.congress_id) || []), t]);
   const famRe = fam?.talk;
@@ -55,15 +60,26 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   const pred: (Congress & { _pred: string })[] = [];
   for (const sr of buildSeries(live)) {
     if (!sr.predicted || sr.predicted > lim) continue;
-    if (pred.some((p) => p.name === sr.last.name || (sr.label && (p as any)._label === sr.label))) continue;
+    if (pred.some((p) => (sr.label && (p as any)._label === sr.label) || sameBrand(p, sr.last))) continue;
+    // a mesma marca já tem edição futura cadastrada (com outro nome) → não inventar uma segunda
+    if (live.some((f) => f.start_date! >= today && sameBrand(f, sr.last))) continue;
     const dur = sr.last.end_date && sr.last.start_date ? Date.parse(sr.last.end_date) - Date.parse(sr.last.start_date) : 0;
-    pred.push({ ...sr.last, id: `prev:${sr.last.id}`, start_date: sr.predicted, end_date: new Date(Date.parse(sr.predicted) + dur).toISOString().slice(0, 10), official_url: null, _pred: sr.basis, _label: sr.label } as any);
+    // nome da edição prevista: marca + ano previsto (nunca o ano ou o número da edição passada)
+    const pname = `${sr.label || sr.last.name.replace(/\b(19|20)\d{2}\b/g, "").trim()} ${sr.predicted.slice(0, 4)}`;
+    pred.push({ ...sr.last, name: pname, id: `prev:${sr.last.id}`, start_date: sr.predicted, end_date: new Date(Date.parse(sr.predicted) + dur).toISOString().slice(0, 10), official_url: null, _pred: sr.cadence || sr.basis, _label: sr.label, _eds: sr.editions } as any);
   }
   const out: CI[] = [];
   for (const c of [...live, ...pred]) {
-    const editions = live.filter((e) => e.id === c.id || sameSeries(e, c)).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
-    let base: Congress | null = byCong.has(c.id) ? c : null;
-    if (!base) base = [...editions].reverse().find((e) => e.start_date! < c.start_date! && byCong.has(e.id)) || null;
+    const editions = ((c as any)._eds as Congress[] | undefined || live.filter((e) => e.id === c.id || sameBrand(e, c))).slice().sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
+    const st0 = c.start_date!, en0 = c.end_date || st0;
+    // programação que vale como base: 20+ palestras (grade mínima lida não mede nada)
+    const okG = (id: string) => (byCong.get(id)?.length || 0) >= 20;
+    let base: Congress | null = okG(c.id) ? c : null;
+    // edição já realizada só é medida pela própria programação; futura/prevista pode usar a última da mesma marca, de até 3 anos antes
+    if (!base && en0 >= today) base = [...editions].reverse().find((e) => e.start_date! < st0 && e.start_date! >= addD(st0, -3 * 365 - 30) && okG(e.id)) || null;
+    const newer = base && base.id !== c.id ? editions.filter((e) => e.start_date! > base!.start_date! && e.start_date! < st0 && e.id !== c.id) : [];
+    const ys = [...new Set(newer.map((e) => e.start_date!.slice(0, 4)))];
+    const baseGap = ys.length ? (ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]) : undefined;
     const bt = base ? byCong.get(base.id) || [] : [];
     const people = new Set(bt.map((t) => t.person_id));
     const famT = bt.filter(isFam);
@@ -73,7 +89,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const reachVol = [...hs].reduce((a, x) => a + (hBy.get(x)?.q12 || 0), 0);
     const uv = c.state ? ufVol.get(c.state) || 0 : 0;
     const famShare = bt.length ? famT.length / bt.length : 0;
-    const prevEd = [...editions].reverse().find((e) => e.start_date! < (base?.start_date || c.start_date!) && byCong.has(e.id));
+    const prevEd = [...editions].reverse().find((e) => e.start_date! < (base?.start_date || c.start_date!) && okG(e.id));
     const prevTalks = prevEd ? (byCong.get(prevEd.id) || []).length : null;
     const st = c.start_date!, en = c.end_date || st;
     const overlap = live.filter((o) => o.id !== c.id && !editions.includes(o) && o.start_date! <= addD(en, 3) && (o.end_date || o.start_date!) >= addD(st, -3));
@@ -84,18 +100,18 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const lead = base && !own ? `Na edição de ${by}: ` : "";
     const pillars: Pillar[] = [];
     const porte = bt.length ? Math.min(1, (bt.length / p90) * 0.6 + (people.size / sp90) * 0.3 + Math.min(1, days / 4) * 0.1) : 0;
-    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestras · ${people.size} palestrantes · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
+    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestra${bt.length === 1 ? "" : "s"} · ${people.size} palestrante${people.size === 1 ? "" : "s"} · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
     const ader = bt.length && natShare ? Math.min(1, famShare / (natShare * 2)) : 0;
-    pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${lead}${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da grade; média nacional ${pctTxt(natShare)})` : `${lead}nenhuma palestra sobre ${fam?.short.toLowerCase()} na grade`) : "Sem grade para medir" });
+    pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${lead}${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da programação; média nacional ${pctTxt(natShare)})` : `${lead}nenhuma palestra sobre ${fam?.short.toLowerCase()} na programação`) : "Sem programação para medir" });
     const reachShare = reachVol / total;
     pillars.push({ k: "Alcance no mercado", max: 30, pts: Math.round(Math.min(1, reachShare / 0.25) * 30), fact: reachVol ? `${lead}palestrantes atuam em ${hs.size} hospitais que somam ${pctTxt(reachShare)} do volume SUS de ${fam?.short.toLowerCase()}` : inCnes ? `${lead}${inCnes} palestrantes no CNES, sem volume da família` : "Palestrantes ainda não ligados ao CNES" });
     const ufShare = uv / total;
     pillars.push({ k: "Território", max: 15, pts: Math.round(Math.min(1, ufShare / 0.2) * 15), fact: c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "Estado não informado" });
-    out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: st >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
+    out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: en >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
       themeIdx: natShare && bt.length ? famShare / natShare : null, reachVol, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
-      status: (c as any)._pred ? "prevista" : st >= today ? "futura" : "realizada",
-      basisLabel: !base ? "sem grade publicada" : own ? "grade desta edição" : `grade da edição de ${by} (realizada)`, basisLead: lead });
+      status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
+      basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `programação da edição de ${by} (realizada)`, basisLead: lead });
   }
   return out;
 }

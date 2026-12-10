@@ -64,7 +64,7 @@ export const LegalNote = () => (
   <p className="ix-legal">Dados de acesso público extraídos de programações científicas, com link para a fonte. Sem notas, posições ou avaliação de médicos. Pedido de correção ou exclusão: <a href="mailto:projetos@longecta.com">projetos@longecta.com</a> · <a href="/privacidade" target="_blank" rel="noreferrer">Aviso de privacidade</a></p>
 );
 const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
-  <button className="lx-xls" onClick={onClick} disabled={!n}><span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>Exportar</button>
+  <button className="lx-xls" onClick={onClick} disabled={!n}><span className="lx-kind" style={{ background: "#16A34A" }}>CSV</span>Exportar planilha</button>
 );
 const Bar = ({ v, max, color }: { v: number; max: number; color?: string }) => (
   <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "#0b0b14" }} /></span>

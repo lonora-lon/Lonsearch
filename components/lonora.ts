@@ -21,14 +21,14 @@ export const AREA_CBO: Partial<Record<Area, Record<string, string>>> = {
 export const KEY_EQUIP = /hemodin|arco cir|tom[oó]grafo|resson[aâ]ncia|litotri|rob[oó]tic|angi[oó]graf|videolaparosc|acelerador|ultrass.*doppler|endosc/i;
 export const FAMILIES: Partial<Record<Area, Family[]>> = {
   vascular: [
-    { id: "aorta", prices: [["Endoprótese", /endopr[oó]tese|stent.?graft|endograft/i], ["Extensão ilíaca", /extens[aã]o|il[ií]ac/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
+    { id: "aorta", prices: [["Endoprótese", /^(?!.*(bal[aã]o|v[aá]lv)).*(endopr[oó]tese|stent.?graft|endograft)/i], ["Extensão ilíaca", /extens[aã]o|il[ií]ac/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
     { id: "dap", prices: [["Stent periférico", /stent/i], ["Balão farmacológico", /bal[aã]o.*farmac|farmac.*bal[aã]o/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Arterial periférica", label: "Doença arterial periférica", proc: "procedimentos arteriais periféricos", device: "stent e balão periféricos", sci: "doença arterial periférica e isquemia de membros", talk: /arterial perif|\bdap\b|\bdaop\b|claudica|isquemia cr[ií]tica|femoropopl|infrapopl|bal[aã]o farmacol|revasculariza/i },
     { id: "varizes", prices: [["Cateter de radiofrequência", /radiofreq/i], ["Fibra/laser endovenoso", /laser|fibra/i], ["Esclerosante", /polidocanol|espuma|escleros/i]], habs: ["0805", "0806"],  short: "Varizes", label: "Varizes e doença venosa", proc: "procedimentos de varizes", device: "termoablação e escleroterapia", sci: "varizes e insuficiência venosa", talk: /varizes|safena|termoabla|radiofrequ|laser endovenoso|espuma|escleroter|insufici[eê]ncia venosa/i },
   ],
   cardiologia: [
-    { id: "coronaria", prices: [["Stent farmacológico", /farmac/i], ["Stent coronário", /stent/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0801", "0802", "0803", "0807"],  short: "Coronária", label: "Angioplastia coronária e stents", proc: "procedimentos coronários", device: "stent e balão coronários", sci: "intervenção coronária e stents", talk: /coron[aá]ri|angioplastia|\bstent|infarto|\bicp\b|revasculariza/i },
+    { id: "coronaria", prices: [["Stent farmacológico", /farmac/i], ["Stent coronário", /^(?!.*revestid).*stent/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0801", "0802", "0803", "0807"],  short: "Coronária", label: "Angioplastia coronária e stents", proc: "procedimentos coronários", device: "stent e balão coronários", sci: "intervenção coronária e stents", talk: /coron[aá]ri|angioplastia|\bstent|infarto|\bicp\b|revasculariza/i },
     { id: "valvas", prices: [["Válvula transcateter", /transcateter|tavi/i], ["Bioprótese valvar", /biopr[oó]tese|biol[oó]gic/i], ["Prótese valvar", /v[aá]lv|pr[oó]tese/i]], habs: ["0801", "0802", "0803"],  short: "Valvas", label: "Valvas cardíacas e TAVI", proc: "procedimentos valvares", device: "prótese valvar", sci: "valvopatias e TAVI", talk: /valv|\btavi\b|\btavr\b|mitral|estenose a[oó]rtica|transcateter/i },
-    { id: "ritmo", prices: [["Cardiodesfibrilador", /desfibril|\bcdi\b/i], ["Ressincronizador", /ressincron/i], ["Marcapasso", /marca.?passo|gerador/i], ["Cateter de ablação", /abla/i], ["Eletrodo", /eletrodo/i]], habs: ["0807", "0810", "0801", "0802"],  short: "Ritmo", label: "Marcapasso, CDI e ablação", proc: "procedimentos de ritmo", device: "marcapasso, CDI e cateter de ablação", sci: "arritmias e dispositivos implantáveis", talk: /marca.?passo|\bcdi\b|desfibrilador|abla[cç][aã]o|ressincroniza|fibrila[cç][aã]o atrial|arritm/i },
+    { id: "ritmo", prices: [["Cardiodesfibrilador", /^(?=.*implant).*(desfibril|\bcdi\b)/i], ["Ressincronizador", /ressincron/i], ["Marcapasso", /marca.?passo|gerador/i], ["Cateter de ablação", /abla/i], ["Eletrodo", /eletrodo/i]], habs: ["0807", "0810", "0801", "0802"],  short: "Ritmo", label: "Marcapasso, CDI e ablação", proc: "procedimentos de ritmo", device: "marcapasso, CDI e cateter de ablação", sci: "arritmias e dispositivos implantáveis", talk: /marca.?passo|\bcdi\b|desfibrilador|abla[cç][aã]o|ressincroniza|fibrila[cç][aã]o atrial|arritm/i },
   ],
   urologia: [
     { id: "litiase", prices: [["Fibra laser", /holmium|fibra|laser/i], ["Cateter duplo J", /duplo.?j/i], ["Cesta extratora", /cesta/i], ["Ureteroscópio", /ureterosc/i]], habs: [],  short: "Litíase", label: "Cálculo urinário e endourologia", proc: "procedimentos de cálculo urinário", device: "material de endourologia", sci: "litíase e endourologia", talk: /c[aá]lculo|lit[ií]ase|litotri|ureteroscop|nefrolito|endourolog/i },
@@ -124,12 +124,15 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const em = new Map(state.est.map((e) => [e.cnes, e]));
   const hospitals: Hospital[] = state.hosp.map((h) => {
     const e = em.get(h.cnes);
-    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= 5 ? (h.q12 - h.qprev) / h.qprev : null };
+    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV ? (h.q12 - h.qprev) / h.qprev : null };
   }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
   /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
   const buysByCnpj = new Map<string, Purchase[]>();
   for (const b of state.buys) if (b.orgao_cnpj) { const l = buysByCnpj.get(b.orgao_cnpj) || []; l.push(b); buysByCnpj.set(b.orgao_cnpj, l); }
-  const buysOf = (h: Hospital) => [...new Set([...(h.est?.cnpj ? buysByCnpj.get(h.est.cnpj) || [] : []), ...(h.est?.owner_cnpj ? buysByCnpj.get(h.est.owner_cnpj) || [] : [])])];
+  // mantenedora só conta quando mantém UM hospital da base (uma Secretaria de Saúde compra para a rede inteira, não para cada hospital)
+  const ownerN = new Map<string, number>(); for (const h of hospitals) if (h.est?.owner_cnpj) ownerN.set(h.est.owner_cnpj, (ownerN.get(h.est.owner_cnpj) || 0) + 1);
+  const buyCnpjOf = (h: Hospital) => [h.est?.cnpj, h.est?.owner_cnpj && ownerN.get(h.est.owner_cnpj) === 1 ? h.est.owner_cnpj : null].filter(Boolean) as string[];
+  const buysOf = (h: Hospital) => [...new Set(buyCnpjOf(h).flatMap((c) => buysByCnpj.get(c) || []))];
   const capOf = new Map(state.cap.map((c) => [c.cnes, c]));
   const staffOf = new Map<string, StaffCount[]>(); for (const x of state.staff) staffOf.set(x.cnes, [...(staffOf.get(x.cnes) || []), x]);
   /** especialistas = PESSOAS distintas (não vínculos): por hospital, por UF e no Brasil */
@@ -193,8 +196,18 @@ export function useLonora(area: Area, famId?: string) {
 }
 export type LO = ReturnType<typeof deriveLonora>;
 
+/** equipamento-chave do CNES por família (o que mede capacidade instalada para AQUELE procedimento) */
+export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {
+  const id = fam?.id || "";
+  if (["litiase", "prostata"].includes(id)) return { re: /litotri|endosc|uretero|cistosc|laser/i, label: "litotripsia, endoscopia ou laser" };
+  if (["quadril", "joelho", "coluna"].includes(id)) return { re: /arco cir|intensificador|v[ií]deo.?artrosc|artrosc/i, label: "arco cirúrgico ou artroscopia" };
+  return { re: /hemodin|arco cir|angi/i, label: "hemodinâmica ou arco cirúrgico" };
+};
+/** base mínima para falar em crescimento (abaixo disso, uma variação de poucos casos vira +1.000%) */
+export const MIN_PREV = 30;
 export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-export const isOpen = (b: Purchase) => b.status === "aberta" || (!!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|desert|fracass/i.test(b.status || ""));
+/** Edital aberto = data de encerramento de hoje em diante (status "divulgada" sozinho não basta) e não cancelado. */
+export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 export const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
