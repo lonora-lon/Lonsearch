@@ -84,7 +84,7 @@ async function main() {
         const firstSeen = new Map(prev.map((p) => [p.id, p.first_seen]));
         const novos = rows.filter((r) => !firstSeen.has(r.id)).length;
         const top = diversify(ins, 5).map((x) => ({ id: x.id, tone: x.tone, k: x.k, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go }));
-        const nextCong = ci.filter((x) => x.future && !x.partial).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, score: x.score }));
+        const nextCong = ci.filter((x) => x.future && !x.partial).sort((a, b) => b.score - a.score).slice(0, 3).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, score: x.score, status: x.status, base: x.prevBase ? (x.base?.start_date || "").slice(0, 4) : null }));
         await write("lo_digests", [{ id: did, family: fam.id, area, edition: (Math.max(0, ...digs.map((d) => d.edition || 0)) + 1), week_start: week, stats: { ...stats, novos, encerrados: PURGE ? 0 : ended.length, ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
       }
       console.log(`${area}/${fam.id}: ${rows.length} sinais (${rows.filter((r) => !pm.has(r.id)).length} novos, ${ended.length} encerrados)`);

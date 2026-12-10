@@ -19,6 +19,12 @@ export type CI = {
   overlap: Congress[]; score: number; pillars: Pillar[]; partial: boolean;
   /** edição prevista pelo padrão da marca (anual/bienal), ainda sem data oficial */
   predicted?: { basis: string } | null;
+  /** situação da edição: realizada · futura (data oficial) · prevista (data estimada) */
+  status: "realizada" | "futura" | "prevista";
+  /** de onde vêm os números: "grade desta edição" · "edição de 2026 (realizada)" · "sem grade" */
+  basisLabel: string;
+  /** frase curta para prefixar números medidos em outra edição ("Na edição de 2026, ") — vazia quando é a própria */
+  basisLead: string;
 };
 
 const DAY = 864e5;
@@ -73,18 +79,23 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const overlap = live.filter((o) => o.id !== c.id && !editions.includes(o) && o.start_date! <= addD(en, 3) && (o.end_date || o.start_date!) >= addD(st, -3));
     const daysTo = Math.round((Date.parse(st) - Date.parse(today)) / DAY);
     // pilares (nota do evento, com o fato de cada ponto)
+    const by = (base?.start_date || "").slice(0, 4);
+    const own = !!base && base.id === c.id;
+    const lead = base && !own ? `Na edição de ${by}: ` : "";
     const pillars: Pillar[] = [];
     const porte = bt.length ? Math.min(1, (bt.length / p90) * 0.6 + (people.size / sp90) * 0.3 + Math.min(1, days / 4) * 0.1) : 0;
-    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${bt.length} palestras · ${people.size} palestrantes · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
+    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestras · ${people.size} palestrantes · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
     const ader = bt.length && natShare ? Math.min(1, famShare / (natShare * 2)) : 0;
-    pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da grade; média nacional ${pctTxt(natShare)})` : `Nenhuma palestra sobre ${fam?.short.toLowerCase()} na grade`) : "Sem grade para medir" });
+    pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${lead}${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da grade; média nacional ${pctTxt(natShare)})` : `${lead}nenhuma palestra sobre ${fam?.short.toLowerCase()} na grade`) : "Sem grade para medir" });
     const reachShare = reachVol / total;
-    pillars.push({ k: "Alcance no mercado", max: 30, pts: Math.round(Math.min(1, reachShare / 0.25) * 30), fact: reachVol ? `Palestrantes atuam em ${hs.size} hospitais que somam ${pctTxt(reachShare)} do volume SUS de ${fam?.short.toLowerCase()}` : inCnes ? `${inCnes} palestrantes no CNES, sem volume da família` : "Palestrantes ainda não ligados ao CNES" });
+    pillars.push({ k: "Alcance no mercado", max: 30, pts: Math.round(Math.min(1, reachShare / 0.25) * 30), fact: reachVol ? `${lead}palestrantes atuam em ${hs.size} hospitais que somam ${pctTxt(reachShare)} do volume SUS de ${fam?.short.toLowerCase()}` : inCnes ? `${lead}${inCnes} palestrantes no CNES, sem volume da família` : "Palestrantes ainda não ligados ao CNES" });
     const ufShare = uv / total;
     pillars.push({ k: "Território", max: 15, pts: Math.round(Math.min(1, ufShare / 0.2) * 15), fact: c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "Estado não informado" });
     out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: st >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
       themeIdx: natShare && bt.length ? famShare / natShare : null, reachVol, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
-      ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null });
+      ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
+      status: (c as any)._pred ? "prevista" : st >= today ? "futura" : "realizada",
+      basisLabel: !base ? "sem grade publicada" : own ? "grade desta edição" : `grade da edição de ${by} (realizada)`, basisLead: lead });
   }
   return out;
 }

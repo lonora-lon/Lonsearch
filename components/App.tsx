@@ -12,7 +12,7 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
 import { useLonora, FAMILIES, FamCtx, LoCtx } from "./lonora";
 import { MeProvider, useMe } from "./me";
@@ -21,9 +21,9 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
@@ -77,6 +77,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   if (LONORA_PAGES.includes(page) && !fam) page = "congressos";
   if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
   if (page === "salvos" && me?.role !== "cliente") page = fam ? "visao" : "congressos";
+  // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
+  if (page === "visao" && me?.role === "cliente") page = "briefing";
   const ls = useLS(area);
   const lo = useLonora(area, fam?.id);
   const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
@@ -99,6 +101,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
+      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
       { p: "boletim" as Page, l: "Boletim semanal", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
@@ -107,7 +110,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, n: lo.hospitals.filter((h) => h.q12 > 0).length || undefined, group: M },
       { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: M },
       { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
-      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Salvos", i: Icon.list, n: saved.length || undefined, group: M }] : []),
+      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
     ...(fam ? [{ p: "eventos" as Page, l: "Congressos estratégicos", i: Icon.chart, group: C }] : []),
     { p: "congressos", l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
@@ -132,7 +135,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   ];
   const GROUPS = [M, C, "Base", "Robô", "Administração"];
   // cliente vê o essencial (menos é mais): telas de apoio continuam acessíveis por link, fora do menu
-  const CLIENT_HIDE: string[] = ["calendario", "novidades", "pergunte", "palestras", "medicos", "motores"];
+  // menu do cliente: 8 lugares (briefing, contas, território, compras, minha lista | congressos estratégicos, agenda, programações)
+  const CLIENT_HIDE: string[] = ["visao", "descobertas", "boletim", "oportunidades", "ciencia", "calendario", "temas", "perfis", "novidades", "pergunte", "palestras", "medicos", "motores"];
   if (me?.role === "cliente") for (let i = items.length - 1; i >= 0; i--) if (CLIENT_HIDE.includes(items[i].p)) items.splice(i, 1);
 
   const last = ls.runs.find((r) => r.status !== "running");
@@ -216,6 +220,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
+            : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
+            : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "congressos" ? <CongressList ls={ls} nav={nav} />

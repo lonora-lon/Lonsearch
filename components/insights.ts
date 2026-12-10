@@ -88,9 +88,9 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of [...fut].filter((x) => !x.partial && x.score >= 35).sort((a, b) => b.score - a.score).slice(0, 4)) {
     const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
-      k: `${x.score}`, kl: x.predicted ? "índice do evento · edição prevista" : `índice do evento · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
-      body: `${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.${x.prevBase ? ` Grade medida pela edição de ${(x.base?.start_date || "").slice(0, 4)}.` : ""}`,
-      chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
+      k: `${x.score}`, kl: x.predicted ? `índice estimado · edição prevista · grade de ${(x.base?.start_date || "").slice(0, 4)}` : x.prevBase ? `índice estimado · em ${x.daysTo} dias · grade de ${(x.base?.start_date || "").slice(0, 4)}` : `índice medido · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
+      body: `${x.prevBase ? `Estimado pela grade da edição de ${(x.base?.start_date || "").slice(0, 4)} (realizada); a Lonora recalcula quando a nova programação sair. ` : "Medido pela grade desta edição. "}${x.pillars.map((p) => `${p.k}: ${p.fact}`).join(". ")}.`,
+      chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume no palco${x.prevBase ? ` (grade ${(x.base?.start_date || "").slice(0, 4)})` : ""}` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
   // (a primeira semana de cada área é a importação do histórico — não é notícia)
