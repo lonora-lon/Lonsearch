@@ -373,6 +373,18 @@ export function projectOLS(v: number[], h: number) {
   const wSum = 1.96 * se * sMean * Math.sqrt(h + (h * h) / n + (dx * dx) / sxx);
   return { p, band, sum, lo: Math.max(0, sum - wSum), hi: sum + wSum, slope: b, n, se, seasonal: !!seas };
 }
+/** Ícones em linha fina da faixa de números do Briefing. */
+const KI_P: Record<string, React.ReactNode> = {
+  pulse: <path d="M2.5 12h3.6l2.2-5.2 3.6 10.4 2.6-6.6 1.6 1.4h5.4" />,
+  pin: <><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></>,
+  sus: <><path d="M4 20.5V8.5L12 4l8 4.5v12" /><path d="M2.5 20.5h19" /><path d="M12 9.2v5.6M9.2 12h5.6" /></>,
+  plan: <><path d="M12 3.2 19 6v5.4c0 4.6-3 8-7 9.4-4-1.4-7-4.8-7-9.4V6l7-2.8Z" /><path d="m9 12 2.1 2.1L15.3 10" /></>,
+  cal: <><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 9.8h17M8 3v3.6M16 3v3.6" /><circle cx="12" cy="14.8" r="1.1" /></>,
+  target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.6" /><circle cx="12" cy="12" r="1" /></>,
+};
+function KI({ n }: { n: keyof typeof KI_P | string }) {
+  return <i className="ki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round">{KI_P[n]}</svg></i>;
+}
 /** Pulso do mercado: série mensal nacional (ou de um estado) em linha fina, com projeção justificada. */
 function Pulse({ lo, uf, compact }: { lo: LO; uf?: string; compact?: boolean }) {
   const [how, setHow] = useState(false);
@@ -389,17 +401,25 @@ function Pulse({ lo, uf, compact }: { lo: LO; uf?: string; compact?: boolean }) 
   const procU = (lo.fam?.proc || "procedimentos");
   const where = uf ? ufName(uf) : "Brasil";
   return (
-    <section className={`lo-pulse ${compact ? "sm" : ""}`}>
-      <div className="lo-pulse-h">
+    <section className={`lo-pulse ${compact ? "sm" : "big"}`}>
+      {compact ? <div className="lo-pulse-h">
         <span className="lo-pulse-l">Mercado no SUS · {where}</span>
-        <span className="lo-pulse-q">
-          <b>{fmtN(l12)}</b> {procU} pagos pelo SUS nos últimos 12 meses
-          {d != null ? <>, <em className={d >= 0 ? "lo-up" : "lo-down"}>{pct(d)}</em> em relação aos 12 meses anteriores</> : null}.
-        </span>
-        {pr ? <span className="lo-pulse-p">Se a tendência continuar: cerca de <b>{fmtN(Math.round(pr.sum))}</b> nos próximos 6 meses <small>(entre {fmtN(Math.round(pr.lo))} e {fmtN(Math.round(pr.hi))})</small> · <button className="lo-proj-q" onClick={() => setHow(!how)}>{how ? "fechar" : "como calculamos"}</button></span> : null}
-      </div>
-      <LineChart values={v} labels={[...comps.map(compLabel), ...pLabels]} proj={pr?.p} band={pr?.band} height={compact ? 110 : 190} dark={!compact} />
-      {!compact ? <div className="lo-pulse-leg"><span><i className="a" />{capF(procU)} por mês (fonte: SIH/SUS, mês de processamento)</span>{pr ? <span><i className="b" />Projeção dos próximos 6 meses, com margem</span> : null}</div> : null}
+        <span className="lo-pulse-q"><b>{fmtN(l12)}</b> em 12 meses{d != null ? <> · <em className={d >= 0 ? "lo-up" : "lo-down"}>{pct(d)}</em></> : null}</span>
+      </div> : <div className="lo-pulse-top">
+        <div className="lo-pulse-tt">
+          <span className="lo-pulse-l"><KI n="pulse" />Mercado no SUS · {where}</span>
+          <h3>{capF(procU)} pagos pelo SUS, mês a mês</h3>
+          <p>A linha mostra quantos o SUS pagou em cada mês. O trecho pontilhado é uma projeção: onde a série chega nos próximos 6 meses se a tendência atual continuar.</p>
+        </div>
+        <div className="lo-pulse-st">
+          <div><b>{fmtN(l12)}</b><span>nos últimos 12 meses</span></div>
+          {d != null ? <div className={d >= 0 ? "up" : "down"}><b>{pct(d)}</b><span>frente aos 12 meses anteriores</span></div> : null}
+          {pr ? <div className="pj"><b>≈ {fmtN(Math.round(pr.sum))}</b><span>projeção para 6 meses · entre {fmtN(Math.round(pr.lo))} e {fmtN(Math.round(pr.hi))} · <button className="lo-proj-q" onClick={() => setHow(!how)}>{how ? "fechar" : "como calculamos"}</button></span></div> : null}
+        </div>
+      </div>}
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden><defs><linearGradient id="lo-aqua-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#34bfd2" stopOpacity=".18" /><stop offset="1" stopColor="#34bfd2" stopOpacity="0" /></linearGradient><linearGradient id="lo-aqua-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#3f86b0" /><stop offset="1" stopColor="#34bfd2" /></linearGradient></defs></svg>
+      <LineChart values={v} labels={[...comps.map(compLabel), ...pLabels]} proj={pr?.p} band={pr?.band} height={compact ? 110 : 200} />
+      {!compact ? <div className="lo-pulse-leg"><span><i className="a" />Pagos por mês (SIH/SUS, mês de processamento)</span>{pr ? <span><i className="b" />Projeção, com faixa de 95%</span> : null}</div> : null}
       {how && pr ? <p className="lo-proj-how">Tendência linear por mínimos quadrados sobre os últimos {pr.n} meses (inclinação {pr.slope >= 0 ? "+" : ""}{pr.slope.toFixed(1).replace(".", ",")} por mês). Faixa de 95% = projeção ± 1,96 × erro padrão dos resíduos ({fmtN(Math.round(pr.se))}/mês), alargada pela incerteza da própria tendência.{pr.seasonal ? " Sazonalidade corrigida: cada mês recebe o seu índice histórico." : " Sazonalidade só é corrigida com 36 meses de série."} Supõe que a tendência recente continue; não prevê mudanças de política do SUS.</p> : null}
     </section>
   );
@@ -523,7 +543,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {ins.length ? (
         <section className="lo-detect">
           <div className="lo-detect-h"><h2><span className="lo-spark" />Inteligência Lonora</h2><p>O que só aparece quando as bases se cruzam.</p><button className="lo-more" onClick={() => nav.go("descobertas")}>Ver os {ins.length} sinais →</button></div>
-          <div className="lo-ins-grid">{diversify(ins, 6).map((x) => <InsightCard key={x.id} x={x} nav={nav} detail />)}</div>
+          <div className="lo-sig-list">{diversify(ins, 6).map((x) => <InsightRow key={x.id} x={x} nav={nav} />)}</div>
         </section>
       ) : null}
       <StrategicStrip ls={ls} lo={lo} nav={nav} />
@@ -1173,10 +1193,37 @@ function BrazilMap({ lo, val, color, show, sel, layer, max, diverging, onPick, o
     const m = Math.max(1, ...H.map((h) => h.q12));
     return H.map((h) => { const [x, y] = projectBR(Number(h.est!.raw!.lng), Number(h.est!.raw!.lat)); return { h, x, y, r: 2 + Math.sqrt(h.q12 / m) * 13 }; }).sort((a, b) => b.r - a.r);
   }, [lo.hospitals]);
+  // estado escolhido: o Brasil sai e o estado ocupa o mapa inteiro, com os hospitais dele
+  const box = useMemo(() => {
+    if (!sel || !BR_PATHS[sel]) return null;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const m of BR_PATHS[sel].matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) { const x = +m[1], y = +m[2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const span = Math.max(x1 - x0, y1 - y0), pad = span * 0.08;
+    return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2, span };
+  }, [sel]);
+  const ptsUf = useMemo(() => {
+    if (!box || !sel) return [];
+    const H = pts.filter((p) => p.h.uf === sel); const m = Math.max(1, ...H.map((p) => p.h.q12));
+    return H.map((p) => ({ ...p, r: box.span * (0.006 + Math.sqrt(p.h.q12 / m) * 0.03) }));
+  }, [box, pts, sel]);
   const tip = (e: React.MouseEvent, t: string, s2: string) => { const r = ref.el?.getBoundingClientRect(); if (r) setHov({ x: e.clientX - r.left, y: e.clientY - r.top, t, s: s2 }); };
   const dark = (u: string) => { const v = val(u); return !diverging && v != null && v > 0 && Math.sqrt(v / max) > 0.62; };
   return (
     <div className="lo-br" ref={(el) => { ref.el = el; }} onMouseLeave={() => setHov(null)}>
+      {box && sel ? (
+        <div className="lo-br-state" key={sel}>
+          <button className="lo-br-back" onClick={() => onPick(sel)}>← Brasil inteiro</button>
+          <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="lo-br-svg st" role="img" aria-label={`Mapa de ${UF_NAMES[sel] || sel} · ${layer}`}>
+            <defs><linearGradient id="lo-st-g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#f4f7fa" /><stop offset="1" stopColor="#dfe7ee" /></linearGradient><filter id="lo-st-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy={box.span * 0.012} stdDeviation={box.span * 0.018} floodColor="#1e293b" floodOpacity=".16" /></filter></defs>
+            <path d={BR_PATHS[sel]} className="lo-br-uf st" style={{ fill: "url(#lo-st-g)" }} filter="url(#lo-st-sh)" onMouseMove={(e) => tip(e, UF_NAMES[sel] || sel, `${layer}: ${show(val(sel))}`)} />
+            {dots ? ptsUf.map(({ h, x, y, r }) => (
+              <circle key={h.cnes} cx={x} cy={y} r={r} className="lo-br-dot st" onClick={(e) => { e.stopPropagation(); onHosp(h.cnes); }}
+                onMouseMove={(e) => { e.stopPropagation(); tip(e, h.name, `${h.city || ""} · ${fmtN(h.q12)} ${lo.fam?.proc} em 12m`); }} />
+            )) : null}
+          </svg>
+          <span className="lo-br-stn"><b>{UF_NAMES[sel] || sel}</b>{layer}: {show(val(sel))} · {ptsUf.length} hospitais com {lo.fam?.proc} no SUS</span>
+        </div>
+      ) : (
       <svg viewBox={`0 0 ${BR_VIEW.w} ${BR_VIEW.h}`} className="lo-br-svg" role="img" aria-label={`Mapa do Brasil · ${layer}`}>
         <defs>
           <filter id="lo-br-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#1e293b" floodOpacity=".18" /></filter>
@@ -1196,6 +1243,7 @@ function BrazilMap({ lo, val, color, show, sel, layer, max, diverging, onPick, o
           <text key={u} x={x} y={y} className={`lo-br-lbl ${dark(u) ? "inv" : ""}`}>{u}</text>
         ))}
       </svg>
+      )}
       {hov ? <div className="lo-br-tip" style={{ left: hov.x, top: hov.y }}><b>{hov.t}</b><span>{hov.s}</span></div> : null}
       <div className="lo-br-legend">
         <span className="lo-br-l">{layer}</span>
@@ -1888,12 +1936,12 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       </div>
       {/* os números falam: um por bloco, rótulo mínimo, cor só no sinal */}
       <div className="lo-bf-kpis">
-        {T.g != null ? <div className={`k ${T.g >= 0 ? "up" : "down"}`}><b>{pct(T.g)}</b><span>{cap1(proc)} no SUS · Brasil · 12 meses</span></div> : <div className="k"><b>{fmtN(T.tot)}</b><span>{cap1(proc)} no SUS · Brasil · 12 meses</span></div>}
-        {p.ufs.length && topUF ? <div className={`k ${topUF.g! >= 0 ? "up" : "down"}`}><b>{pct(topUF.g!)}</b><span>{ufName(topUF.uf)} · {p.ufs.length > 1 ? "maior variação do recorte" : "seu recorte"}</span></div> : !p.ufs.length && topUF && topUF.g! > 0 ? <div className="k up"><b>{pct(topUF.g!)}</b><span>{ufName(topUF.uf)} · maior alta entre os estados</span></div> : null}
-        <div className="k c-steel"><b>{brlShort(recR)}</b><span>pagos pelo SUS{p.ufs.length ? " no recorte" : ""} · até {compLabel(lo.hospitals[0]?.ref_comp)}</span></div>
-        {lo.ans?.ready ? <div className="k c-lav"><b>{brlShort(ansR)}</b><span>pagos por planos de saúde · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span></div> : null}
-        {p.perfil === "vendas" && contas[0] ? <div className="k c-aqua k-name" onClick={() => nav.go("hospitais", contas[0].h.cnes)}><b>{contas[0].total}<small>/100</small></b><span>{contas[0].h.name}</span></div>
-          : topC ? <div className="k c-aqua k-name" onClick={() => nav.go("eventos", topC.c.id)}><b>{topC.predicted ? "~" : ""}{topC.daysTo ?? "—"}<small> dias</small></b><span>até {short(topC.c.name)}</span></div> : null}
+        {T.g != null ? <div className={`k ${T.g >= 0 ? "up" : "down"}`}><span><KI n="pulse" />{cap1(proc)} no SUS · Brasil · 12 meses</span><b>{pct(T.g)}</b></div> : <div className="k"><span><KI n="pulse" />{cap1(proc)} no SUS · Brasil · 12 meses</span><b>{fmtN(T.tot)}</b></div>}
+        {p.ufs.length && topUF ? <div className={`k ${topUF.g! >= 0 ? "up" : "down"}`}><span><KI n="pin" />{ufName(topUF.uf)} · {p.ufs.length > 1 ? "maior variação do recorte" : "seu recorte"}</span><b>{pct(topUF.g!)}</b></div> : !p.ufs.length && topUF && topUF.g! > 0 ? <div className="k up"><span><KI n="pin" />{ufName(topUF.uf)} · maior alta entre os estados</span><b>{pct(topUF.g!)}</b></div> : null}
+        <div className="k c-steel"><span><KI n="sus" />Pagos pelo SUS{p.ufs.length ? " no recorte" : ""} · até {compLabel(lo.hospitals[0]?.ref_comp)}</span><b>{brlShort(recR)}</b></div>
+        {lo.ans?.ready ? <div className="k c-lav"><span><KI n="plan" />Pagos por planos de saúde · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span><b>{brlShort(ansR)}</b></div> : null}
+        {p.perfil === "vendas" && contas[0] ? <div className="k c-aqua k-name" onClick={() => nav.go("hospitais", contas[0].h.cnes)}><span><KI n="target" />{contas[0].h.name}</span><b>{contas[0].total}<small>/100</small></b></div>
+          : topC ? <div className="k c-aqua k-name" onClick={() => nav.go("eventos", topC.c.id)}><span><KI n="cal" />Até {short(topC.c.name)}</span><b>{topC.predicted ? "~" : ""}{topC.daysTo ?? "—"}<small> dias</small></b></div> : null}
       </div>
       <p className="lo-bf-note">Valores de reembolso pagos aos hospitais, não o faturamento da indústria. Fontes: DATASUS e ANS.</p>
       <div className="lo-bf-grid">{PERFIS[p.perfil].order.map((k) => sec[k])}</div>
