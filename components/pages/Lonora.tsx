@@ -163,7 +163,7 @@ export function ShareRing({ v, label, sub, size = 78 }: { v: number; label: stri
         <defs>
           {/* degradê nas cores das pastas, girando devagar: o anel nunca fica parado */}
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#7ccfdc" /><stop offset=".5" stopColor="#5e8ba6" /><stop offset="1" stopColor="#9a9dba" />
+            <stop offset="0" stopColor="#8B6CF0" /><stop offset=".55" stopColor="#1EA8E0" /><stop offset="1" stopColor="#1FC8B0" />
             <animateTransform attributeName="gradientTransform" type="rotate" from="0 .5 .5" to="360 .5 .5" dur="9s" repeatCount="indefinite" />
           </linearGradient>
         </defs>
@@ -417,7 +417,7 @@ function Pulse({ lo, uf, compact }: { lo: LO; uf?: string; compact?: boolean }) 
           {pr ? <div className="pj"><b>≈ {fmtN(Math.round(pr.sum))}</b><span>projeção para 6 meses · entre {fmtN(Math.round(pr.lo))} e {fmtN(Math.round(pr.hi))} · <button className="lo-proj-q" onClick={() => setHow(!how)}>{how ? "fechar" : "como calculamos"}</button></span></div> : null}
         </div>
       </div>}
-      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden><defs><linearGradient id="lo-aqua-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#34bfd2" stopOpacity=".18" /><stop offset="1" stopColor="#34bfd2" stopOpacity="0" /></linearGradient><linearGradient id="lo-aqua-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#3f86b0" /><stop offset="1" stopColor="#34bfd2" /></linearGradient></defs></svg>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden><defs><linearGradient id="lo-aqua-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#1EA8E0" stopOpacity=".16" /><stop offset="1" stopColor="#1EA8E0" stopOpacity="0" /></linearGradient><linearGradient id="lo-aqua-line" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#1EA8E0" /><stop offset="1" stopColor="#1FC8B0" /></linearGradient></defs></svg>
       <LineChart values={v} labels={[...comps.map(compLabel), ...pLabels]} proj={pr?.p} band={pr?.band} height={compact ? 110 : 200} />
       {!compact ? <div className="lo-pulse-leg"><span><i className="a" />Pagos por mês (SIH/SUS, mês de processamento)</span>{pr ? <span><i className="b" />Projeção, com faixa de 95%</span> : null}</div> : null}
       {how && pr ? <p className="lo-proj-how">Tendência linear por mínimos quadrados sobre os últimos {pr.n} meses (inclinação {pr.slope >= 0 ? "+" : ""}{pr.slope.toFixed(1).replace(".", ",")} por mês). Faixa de 95% = projeção ± 1,96 × erro padrão dos resíduos ({fmtN(Math.round(pr.se))}/mês), alargada pela incerteza da própria tendência.{pr.seasonal ? " Sazonalidade corrigida: cada mês recebe o seu índice histórico." : " Sazonalidade só é corrigida com 36 meses de série."} Supõe que a tendência recente continue; não prevê mudanças de política do SUS.</p> : null}
@@ -1296,8 +1296,8 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const max = Math.max(1e-9, ...vals.map(Math.abs));
   const color = (x: number | null) => {
     if (x == null || x === 0) return "rgba(255,255,255,.72)";
-    if (layer === "cresc") return x >= 0 ? `rgba(22,163,74,${0.16 + 0.6 * Math.min(1, x / max)})` : `rgba(229,72,77,${0.16 + 0.6 * Math.min(1, -x / max)})`;
-    return `rgba(30,38,50,${0.07 + 0.6 * Math.sqrt(x / max)})`;
+    if (layer === "cresc") return x >= 0 ? `rgba(31,200,176,${0.16 + 0.66 * Math.min(1, x / max)})` : `rgba(245,154,74,${0.16 + 0.66 * Math.min(1, -x / max)})`;
+    return `rgba(18,136,190,${0.07 + 0.78 * Math.sqrt(x / max)})`;
   };
   const show = (x: number | null) => (x == null ? "—" : layer === "cresc" ? pct(x) : fmtN(Math.round(x)));
   if (!lo.ready) return <Wait lo={lo} />;
@@ -1333,7 +1333,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               {ranked.slice(0, 12).map((x, i) => (
                 <a key={x.u} className="lo-rank" onClick={() => pick(x.u)}>
                   <span className="lo-rank-n">{i + 1}</span><span className="lo-rank-u">{ufName(x.u)}</span>
-                  <span className="lo-rank-bar"><i style={{ width: `${Math.max(3, (Math.abs(x.v) / max) * 100)}%`, background: layer === "cresc" ? (x.v >= 0 ? "#16A34A" : "#E5484D") : "#1d2430" }} /></span>
+                  <span className="lo-rank-bar"><i style={{ width: `${Math.max(3, (Math.abs(x.v) / max) * 100)}%`, background: layer === "cresc" ? (x.v >= 0 ? "#1FC8B0" : "#F59A4A") : "linear-gradient(90deg, #1EA8E0, #8B6CF0)" }} /></span>
                   <b>{show(x.v)}</b>
                 </a>
               ))}

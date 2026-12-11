@@ -10,8 +10,10 @@ import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue } fr
 import { UF_NAMES } from "@/lib/intel/themes";
 import type { CI } from "./congressIntel";
 
+/** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
+export const PAL = { agua: "#1FC8B0", aguaD: "#0E9E8A", pisc: "#1EA8E0", piscD: "#1288BE", roxo: "#8B6CF0", roxoD: "#6E4FE0", lar: "#F59A4A", larD: "#D9782A" };
 export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos";
-export const SRC_COLOR: Record<Src, string> = { SUS: "#2F6BFF", CNES: "#0EA5A4", PNCP: "#F59E0B", Congressos: "#7C3AED", Ciência: "#DB2777", Estudos: "#16A34A" };
+export const SRC_COLOR: Record<Src, string> = { SUS: "#1EA8E0", CNES: "#1FC8B0", PNCP: "#F59A4A", Congressos: "#8B6CF0", Ciência: "#B9A6F7", Estudos: "#7FE0D2" };
 /** Nome em linguagem de negócio (a sigla fica no detalhe, para quem quiser conferir a fonte). */
 export const SRC_LABEL: Record<Src, string> = { SUS: "Produção SUS", CNES: "Hospitais e especialistas", PNCP: "Compras públicas", Congressos: "Congressos", Ciência: "Ciência", Estudos: "Estudos clínicos" };
 export const SRC_HINT: Record<Src, string> = {
@@ -30,12 +32,12 @@ export function emDias(d: number | null | undefined, acontecendo?: boolean) {
 }
 export type Tone = "agenda" | "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
-  agenda: { l: "Agenda científica", c: "#7f83c9" },
-  janela: { l: "Edital público", c: "#2f8fb3" },
-  alta: { l: "Movimento de mercado", c: "#22b0c4" },
-  conexao: { l: "Conexão estratégica", c: "#9b7fd6" },
-  alerta: { l: "Território em aberto", c: "#e2786a" },
-  preco: { l: "Inteligência de preço", c: "#dfa24a" },
+  agenda: { l: "Agenda científica", c: "#8B6CF0" },
+  janela: { l: "Edital público", c: "#1EA8E0" },
+  alta: { l: "Movimento de mercado", c: "#1FC8B0" },
+  conexao: { l: "Conexão estratégica", c: "#B9A6F7" },
+  alerta: { l: "Território em aberto", c: "#F59A4A" },
+  preco: { l: "Inteligência de preço", c: "#F8BE8A" },
 };
 export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
 

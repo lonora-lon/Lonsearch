@@ -62,6 +62,7 @@
 - **Área só na tela inicial (11/12)**: dentro do sistema o menu mostra só a área em uso (`area-cur`) com "Trocar" (volta a `#/`) quando o usuário tem mais de uma; o cliente só vê as áreas do plano.
 - **Sala de controle · Ao vivo**: mostra as atualizações do dia (desde 00:00 BRT): marcos dos robôs em `ls_logs` (sucesso/alerta/erro e início/gravação/radar/sentinela) + motores de dados que rodaram hoje (`lo_motor_runs`) + linhas novas em tempo real no topo.
 - **Radar · Mercado no SUS** (`Pulse`, 11/12): cartão claro, título em frase + 3 números (12 meses, variação, projeção 6 meses com faixa) e linha água/aço com projeção lavanda pontilhada; sinais do Radar em linhas (`InsightRow`). **Território**: estado escolhido substitui o Brasil (contorno do estado ampliado, hospitais dele, "← Brasil inteiro"). **Briefing**: ícone em linha (`KI`) antes de cada título da faixa de números.
+- **Paleta única (11/12)** — `PAL` em insights.ts + tokens `--p-*` no fim do globals.css: **água** #1FC8B0 (alta, atual, positivo) · **azul piscina** #1EA8E0 (dado, SUS, futuro) · **roxinho** #8B6CF0 (destaque, projeção, previsto, congressos) · **laranjinha** #F59A4A (edição anterior, queda, atenção, preço). Nada de vermelho/verde/cinza-escuro soltos. Anéis em degradê roxinho → piscina → água. Mapa: volume em piscina, crescimento água × laranjinha, hospitais em roxinho. Exceção: o "Ao vivo" do topo mantém o verde.
 - **Prévia**: `LONORA_PREVIEW=1` só vale em host localhost (middleware); `LONORA_PREVIEW_ROLE=dono` mostra telas do dono.
 
 # LonSearch — contexto do projeto (base)

@@ -67,9 +67,9 @@ const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
   <button className="lx-xls" onClick={onClick} disabled={!n}><span className="lx-kind" style={{ background: "#16A34A" }}>CSV</span>Exportar planilha</button>
 );
 const Bar = ({ v, max, color }: { v: number; max: number; color?: string }) => (
-  <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "linear-gradient(90deg, #7ccfdc, #5e8ba6)" }} /></span>
+  <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "linear-gradient(90deg, #1EA8E0, #8B6CF0)" }} /></span>
 );
-function BrazilTiles({ values, color = "#5e8ba6", onPick, sel, fmt }: { values: Map<string, number>; color?: string; onPick?: (uf: string) => void; sel?: string; fmt?: (n: number) => string }) {
+function BrazilTiles({ values, color = "#1EA8E0", onPick, sel, fmt }: { values: Map<string, number>; color?: string; onPick?: (uf: string) => void; sel?: string; fmt?: (n: number) => string }) {
   const max = Math.max(1, ...values.values());
   return (
     <div className="ix-br">
