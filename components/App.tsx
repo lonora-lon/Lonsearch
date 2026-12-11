@@ -68,6 +68,22 @@ function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   return <AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} />;
 }
 
+/** Sinal de vida no topo: verde pulsando, "Atualizando agora" quando um motor ou robô está rodando. */
+function LivePill({ ls, lo }: { ls: ReturnType<typeof useLS>; lo: ReturnType<typeof useLonora> }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
+  const recent = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 3 * 3600e3;
+  const running = ls.running || lo.runs.some((r) => r.status === "running" && recent(r.started_at));
+  const last = [...lo.runs.filter((r) => r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
+  const m = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 60000)) : null;
+  const ago = m == null ? "" : m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 48 * 60 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias`;
+  return (
+    <span className={`live-pill ${running ? "run" : ""}`} title="A Lonora confere as fontes todo dia; os robôs de congressos rodam ao longo do dia.">
+      <i />{running ? <>Atualizando agora<em className="live-dots"><b>.</b><b>.</b><b>.</b></em></> : <>Ao vivo{ago ? <small> · atualizado {ago}</small> : null}</>}
+    </span>
+  );
+}
+
 function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: string }) {
   const { isOwner, me, areas } = useMe();
   const fams = FAMILIES[area] || [];
@@ -165,13 +181,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           <div className="m-sheet" onClick={() => setMenu(false)}>
             <div className="m-sheet-in" onClick={(e) => e.stopPropagation()}>
               <div className="m-sheet-h"><span className="nav-label">Área</span><button className="m-close" aria-label="Fechar" onClick={() => setMenu(false)}>✕</button></div>
-              <div className="m-areas">
-                {areaIds.map((a) => (
-                  <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page === "ficha" ? "congressos" : page}`; }}>
-                    <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
-                  </button>
-                ))}
-              </div>
+              <div className="area-cur"><span className="region-dot" style={{ background: AREA_META[area].color }} /><b>{AREA_META[area].label}</b>{areaIds.length > 1 ? <a href="#/">Trocar área</a> : null}</div>
                   {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
                 <div key={g} className="m-group">
                   <span className="nav-label">{g}</span>
@@ -190,15 +200,9 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         <aside className="side">
           <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Prism size={30} /><div className="lo-word">Lonora<sup>™</sup></div></a>
           {me?.role === "cliente" && me.org ? <div className="lo-org">{me.org.name}<small>{me.user.email}</small></div> : null}
-          <div className="area-switch">
-            {areaIds.map((a) => (
-              <button key={a} className={a === area ? "on" : ""} onClick={() => { window.location.hash = `/${a}/${page}`; }} title={AREA_META[a].label}>
-                <span className="region-dot" style={{ background: AREA_META[a].color }} />{AREA_META[a].label}
-              </button>
-            ))}
-          </div>
+          <div className="area-cur"><span className="region-dot" style={{ background: AREA_META[area].color }} /><b>{AREA_META[area].label}</b>{areaIds.length > 1 ? <a href="#/" title="Voltar à tela inicial para escolher outra área">Trocar</a> : null}</div>
           {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
-            <div key={g} className="nav-group">
+            <div key={g} className={`nav-group g-${GROUPS.indexOf(g)}`}>
               <div className="nav-label">{g}</div>
               {items.filter((x) => x.group === g).map((x) => (
                 <button key={x.p} className={`nav-item ${navP === x.p ? "active" : ""}`} onClick={() => go(x.p)}>
@@ -217,7 +221,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         </aside>
         <main className="main">
-          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}</nav>
+          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}</nav>
           {fam && CG_TABS.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label="Congressos">{CG_TABS.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} onClick={() => go(p)}>{l}</button>)}</nav> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (

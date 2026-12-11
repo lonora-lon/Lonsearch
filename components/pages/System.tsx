@@ -157,18 +157,35 @@ export default function SystemRoom() {
   const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [sel, setSel] = useState<string>("m02"), [now, setNow] = useState(Date.now());
   const [logs, setLogs] = useState<{ at: string; level: string; stage: string; message: string }[]>([]);
   const [hot, setHot] = useState<Record<string, number>>({});
+  const [dayLogs, setDayLogs] = useState<{ at: string; level: string; stage: string; message: string }[]>([]);
   useEffect(() => {
     let alive = true;
     const load = () => fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!alive) return; if (j.error) setErr(/timeout|statement/i.test(j.error) ? "o banco demorou a responder, nova leitura em 20 s" : j.error === "sem permissão" ? "sem permissão" : "falha na leitura, nova tentativa em 20 s"); else { setS(j); setErr(""); } }).catch(() => alive && setErr("sem conexão"));
+    // o que já aconteceu hoje (horário de Brasília): marcos dos robôs, não cada linha
+    const d0 = new Date(Date.now() - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z";
+    const loadDay = () => supa().from("ls_logs").select("at,level,stage,message").gte("at", d0).or("level.in.(success,warn,error),stage.in.(início,gravação,radar,sentinela)").order("at", { ascending: false }).limit(40)
+      .then(({ data }) => { if (alive && data) setDayLogs(data as any); });
+    loadDay(); const tl = setInterval(loadDay, 60000);
     load(); const t = setInterval(load, 20000), c = setInterval(() => setNow(Date.now()), 5000);
     // ao vivo: cada linha de log dos robôs acende o robô e a base correspondente
     const ch = supa().channel("lonora-sala").on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
       const r = e.new; setLogs((l) => [{ at: r.at, level: r.level, stage: r.stage, message: r.message }, ...l].slice(0, 14));
       setHot((h) => ({ ...h, r_cong: Date.now(), b_cong: Date.now(), s_web: Date.now() }));
     }).subscribe();
-    return () => { alive = false; clearInterval(t); clearInterval(c); supa().removeChannel(ch); };
+    return () => { alive = false; clearInterval(tl); clearInterval(t); clearInterval(c); supa().removeChannel(ch); };
   }, []);
   const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, now)); return m; }, [s, now]);
+  // hoje = linhas ao vivo + marcos do dia dos robôs + motores de dados que rodaram hoje
+  const feed = useMemo(() => {
+    const d0 = Date.parse(new Date(now - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z");
+    const mot = (s?.motors || []).filter((m) => Date.parse(m.finished_at || m.started_at) >= d0).map((m) => ({
+      at: m.finished_at || m.started_at, level: m.status === "erro" ? "error" : m.finished_at ? "success" : "info", m: true,
+      stage: m.motor.split(" ")[0], message: `${m.motor.replace(/^M\d+b?\s*/, "")}${m.family ? ` · ${m.family}` : ""} — ${!m.finished_at ? "rodando" : m.status === "erro" ? "com erro" : `${n(m.accepted)} aceitos${m.rejected ? ` · ${n(m.rejected)} barrados` : ""}`}`,
+    }));
+    const seen = new Set<string>(), out: { at: string; level: string; stage: string; message: string; m?: boolean }[] = [];
+    for (const l of [...logs, ...dayLogs, ...mot].sort((a, b) => b.at.localeCompare(a.at))) { const k = l.at + l.message; if (seen.has(k)) continue; seen.add(k); out.push(l); }
+    return out.slice(0, 40);
+  }, [logs, dayLogs, s, now]);
   const stateOf = (id: string): State => (hot[id] && now - hot[id] < 15000 ? "run" : live.get(id)?.state || "idle");
 
   // posições reais dos cartões → curvas do fluxograma
@@ -258,8 +275,8 @@ export default function SystemRoom() {
 
       <div className="sys-grid3">
         <section className="sys-box">
-          <h3><Gem />Ao vivo · robôs de congressos</h3>
-          {logs.length ? logs.map((l, i) => <div key={i} className={`sys-log ${l.level}`}><span>{new Date(l.at).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" })}</span><b>{l.stage}</b><em>{l.message}</em></div>) : <p className="sys-empty">Aguardando a próxima linha dos robôs. As buscas rodam por área ao longo do dia.</p>}
+          <h3><Gem />Ao vivo · atualizações de hoje<small className="sys-cnt">{feed.length ? `${feed.length} registros desde 00:00` : ""}</small></h3>
+          {feed.length ? <div className="sys-feed">{feed.map((l, i) => <div key={i} className={`sys-log ${l.level}${l.m ? " mot" : ""}${i < logs.length ? " new" : ""}`}><span>{new Date(l.at).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span><b>{l.stage}</b><em title={l.message}>{l.message}</em></div>)}</div> : <p className="sys-empty">Nenhuma atualização ainda hoje. As buscas rodam por área ao longo do dia.</p>}
         </section>
         <section className="sys-box">
           <h3><Gem />Agenda</h3>

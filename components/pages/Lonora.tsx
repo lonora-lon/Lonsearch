@@ -187,6 +187,11 @@ export function When({ status, days, date }: { status: "realizada" | "acontecend
   const l = status === "acontecendo" ? "Acontecendo agora" : status === "prevista" ? `Edição prevista${mon ? ` · ~${mon}` : ""}` : status === "futura" ? (days == null ? "Próxima edição" : days <= 0 ? "Começa hoje" : days === 1 ? "Amanhã" : `Em ${days} dias`) : `Realizado${mon ? ` · ${mon}` : ""}`;
   return <span className={`lo-when w-${status}`}><i />{l}</span>;
 }
+/** Origem do fato em cor: verde = programação desta edição · âmbar = da edição anterior (com o ano) · cinza = ainda não publicada. */
+export function Base({ x, lead = " · " }: { x: { base: { start_date?: string | null } | null; prevBase: boolean }; lead?: string }) {
+  if (!x.base) return <span className="tx-none">{lead}programação ainda não publicada</span>;
+  return x.prevBase ? <span className="tx-prev">{lead}programação de {(x.base.start_date || "").slice(0, 4)}</span> : <span className="tx-cur">{lead}programação desta edição</span>;
+}
 /** crescimento nacional da família em 12 meses (referência para dizer "acima do mercado") */
 const natG = (lo: LO) => { const a = lo.hospitals.reduce((x, h) => x + h.q12, 0), b = lo.hospitals.reduce((x, h) => x + h.qprev, 0); return lo.full && b ? (a - b) / b : 0; };
 /* ───────────── sinais por hospital (nota só para instituição; nunca para pessoas) ───────────── */
@@ -452,6 +457,15 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
     { k: fmtN(newB), l: `edita${newB === 1 ? "l" : "is"} de ${lo.fam?.device}`, go: () => nav.go("compras") },
     ...(lo.signals.length ? [] : [{ k: fmtN(runs), l: `ciclo${runs === 1 ? "" : "s"} dos motores`, go: () => nav.go("motores") }]),
   ];
+  // nunca um zero na frente: mostra só o que mudou; se for pouco, completa com o panorama de hoje (o que está valendo)
+  const moved = tiles.filter((x) => x.k !== "0");
+  const openB = lo.buys.filter(isOpen).length, futC = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 365).length;
+  const stock = [
+    { k: fmtN(ins.length), l: "sinais ativos agora", go: () => nav.go("descobertas"), stock: true },
+    { k: fmtN(openB), l: `edita${openB === 1 ? "l aberto" : "is abertos"}`, go: () => nav.go("compras"), stock: true },
+    { k: fmtN(futC), l: "congressos nos próximos 12 meses", go: () => nav.go("eventos"), stock: true },
+  ].filter((x) => x.k !== "0");
+  const show: { k: string; l: string; go?: () => void; stock?: boolean }[] = moved.length >= 2 ? moved : [...moved, ...stock].slice(0, 4);
   const focus: { tag: string; t: string; s: string; go: () => void }[] = [];
   if (soon) focus.push({ tag: cap1(emDias(soon.daysTo, soon.status === "acontecendo")), t: soon.c.name, s: `${[soon.c.city, soon.c.state].filter(Boolean).join("/")}${soon.base ? ` · ${soon.famTalks} palestras sobre ${lo.fam?.short.toLowerCase()}${soon.prevBase ? ` (programação de ${(soon.base?.start_date || "").slice(0, 4)})` : ""}` : " · programação ainda não publicada"}`, go: () => nav.go("eventos", soon.c.id) });
   else if (next) focus.push({ tag: "Próximo congresso com o tema", t: next.c.name, s: `${next.predicted ? "edição prevista" : emDias(next.daysTo, next.status === "acontecendo")} · ${next.famTalks} palestras sobre ${lo.fam?.short.toLowerCase()}${next.prevBase ? ` (programação de ${(next.base?.start_date || "").slice(0, 4)})` : ""}`, go: () => nav.go("eventos", next.c.id) });
@@ -462,9 +476,9 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
     <section className="lo-today">
       <div className="lo-today-h">
         <span className="lo-today-d">{d}</span>
-        <h2>{winL === "visita" && since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos {winL} dias{since ? <small>nada mudou desde a sua última visita</small> : null}</>}</h2>
+        <h2>{!moved.length ? <>Panorama de hoje<small>sem mudanças nos últimos 30 dias; abaixo, o que está valendo agora</small></> : winL === "visita" && since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos {winL} dias{since ? <small>nada mudou desde a sua última visita</small> : null}</>}</h2>
       </div>
-      <div className="lo-today-n">{tiles.map((x) => <button key={x.l} onClick={x.go} className={x.k === "0" ? "zero" : ""}><b>{x.k}</b>{x.l}</button>)}</div>
+      <div className="lo-today-n">{show.map((x) => <button key={x.l} onClick={x.go} className={x.stock ? "stock" : "new"}><b>{x.k}</b>{x.l}</button>)}</div>
       {focus.length ? <div className="lo-today-f">{focus.slice(0, 3).map((f, i) => <button key={i} onClick={f.go}><em>{f.tag}</em><b>{f.t}</b><small>{f.s}</small></button>)}</div> : null}
     </section>
   );
@@ -526,7 +540,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </Q>
         <Q n={3} q="Em quais próximos congressos o tema está na programação?" go={() => nav.go("eventos")} goL="Todos os congressos"
           a={nextCg.length ? <><b>{nextCg.length}</b> congresso{nextCg.length === 1 ? "" : "s"} dos próximos 12 meses {nextCg.length === 1 ? "tem" : "têm"} {lo.fam?.short.toLowerCase()} na programação. O primeiro: <b>{nextCg[0].c.name}</b>.</> : `Nenhum congresso dos próximos 12 meses com ${lo.fam?.short.toLowerCase()} na programação lida até agora.`}>
-          {nextCg.slice(0, 6).map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{x.c.city || "—"}{x.c.state ? `/${x.c.state}` : ""} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}{x.prevBase ? ` (programação de ${(x.base?.start_date || "").slice(0, 4)})` : ""}</small></a>)}
+          {nextCg.slice(0, 6).map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{x.c.city || "—"}{x.c.state ? `/${x.c.state}` : ""} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}<Base x={x} /></small></a>)}
           {aortaC.length ? <p className="lo-evid">Evidência: nos últimos 2 anos, {aortaC.length} congressos já realizados somaram {fmtN(aortaC.reduce((a, x) => a + x.n, 0))} palestras sobre {lo.fam?.short.toLowerCase()}. <a onClick={() => nav.go("congressos")}>Ver na agenda →</a></p> : null}
         </Q>
         <Q n={4} q="Quais profissionais aparecem nessas sessões ou em publicações?" go={() => nav.go(THEMES[ls.area] ? "perfis" : "medicos")} goL={THEMES[ls.area] ? "Perfis de palestrantes" : "Médicos"}
@@ -1523,7 +1537,7 @@ function ThemeSessions({ ls, lo, x }: { ls: LS; lo: LO; x: CI }) {
 
 export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ci = useCI(ls, lo);
-  const [when, setWhen] = useState<"prox" | "real">("prox"), [uf, setUf] = useState(""), [cmp, setCmp] = useState<string[]>([]), [ord, setOrd] = useState<CgSort>("data");
+  const [when, setWhen] = useState<"prox" | "real">("prox"), [uf, setUf] = useState(""), [cmp, setCmp] = useState<string[]>([]), [ord, setOrd] = useState<CgSort>("data"), [showCmp, setShowCmp] = useState(false);
   const t = today();
   const list = useMemo(() => {
     const l = ci.filter((x) => (when === "prox" ? x.future && (x.daysTo ?? 999) <= 400 : !x.future && x.c.start_date! >= new Date(Date.parse(t) - 730 * 864e5).toISOString().slice(0, 10)) && (!uf || x.c.state === uf));
@@ -1539,7 +1553,6 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const toggle = (id: string) => setCmp((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id].slice(-3)));
   const comp = cmp.map((id) => ci.find((x) => x.c.id === id)).filter(Boolean) as CI[];
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));
-  const fact = (x: CI) => !x.base ? "Programação ainda não publicada" : `${x.famTalks} palestra${x.famTalks === 1 ? "" : "s"} do tema · ${x.reachHosp.length} hospita${x.reachHosp.length === 1 ? "l" : "is"} na rede${x.prevBase ? ` · programação de ${yr(x)}` : ""}`;
   return (
     <div className="page fade-in lx-page-fill">
       <Head ls={ls} lo={lo} title="Congressos" sub={<>Agenda e fatos das programações sobre {lo.fam?.short.toLowerCase()}. Enquanto a programação desta edição não sai, mostramos a da edição anterior, com o ano.</>}
@@ -1550,12 +1563,11 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="seg"><button className={when === "prox" ? "on" : ""} onClick={() => setWhen("prox")}>Próximos e previstos</button><button className={when === "real" ? "on" : ""} onClick={() => setWhen("real")}>Realizados (2 anos)</button></div>
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Todo o Brasil</option>{ufs.map((u) => <option key={u} value={u}>{ufName(u)}</option>)}</select>
           <select className="lx-select" value={ord} onChange={(e) => setOrd(e.target.value as CgSort)} aria-label="Ordenar por">{(Object.keys(CG_SORT) as CgSort[]).map((k) => <option key={k} value={k}>Ordenar: {CG_SORT[k]}</option>)}</select>
-          {cmp.length ? <button className="lo-cmp-btn" onClick={() => setCmp([])}>Comparando {cmp.length} · limpar</button> : <span className="lo-dim" style={{ fontSize: 12 }}>Marque até 3 para ver lado a lado</span>}
         </div>
       </div>
-      {comp.length >= 2 ? (
+      {comp.length >= 2 && showCmp ? (
         <div className="ix-box lo-cmp">
-          <div className="ix-box-h"><Gem />Lado a lado · só fatos</div>
+          <div className="ix-box-h"><Gem />Lado a lado · só fatos<button className="lo-cmp-x" onClick={() => setShowCmp(false)}>Fechar</button></div>
           <div className="lo-cmp-grid" style={{ gridTemplateColumns: `170px repeat(${comp.length}, minmax(0, 1fr))` }}>
             <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {x.c.city || "—"}/{x.c.state || "—"}</small><EdBadge x={x} /></b>)}
             <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> palestras</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}{x.prevBase ? ` · ${yr(x)}` : ""}</> : <b className="na">—</b>}</span>)}
@@ -1579,9 +1591,9 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lx-md-list"><div className="lx-md-scroll">
           {list.map((x) => (
             <div key={x.c.id} className={`lx-doc lo-ev ${x.c.id === sel?.c.id ? "on" : ""}`} role="button" tabIndex={0} onClick={() => nav.go("eventos", x.c.id)}>
-              <span className={`lo-ev-d ${x.predicted ? "pred" : ""}`}><b>{x.predicted ? "~" : (x.c.start_date || "").slice(8, 10)}</b><small>{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number((x.c.start_date || "").slice(5, 7)) - 1]}{x.c.start_date!.slice(0, 4) !== today().slice(0, 4) ? ` ${x.c.start_date!.slice(2, 4)}` : ""}</small></span>
-              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className={`lo-ev-basis ${x.prevBase ? "e" : x.base ? "m" : ""}`}>{fact(x)}</small></span>
-              <span className="lo-ev-s"><label onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={cmp.includes(x.c.id)} onChange={() => toggle(x.c.id)} />comparar</label></span>
+              <span className={`lo-ev-d s-${x.status} ${x.predicted ? "pred" : ""}`}><b>{x.predicted ? "~" : (x.c.start_date || "").slice(8, 10)}</b><small>{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number((x.c.start_date || "").slice(5, 7)) - 1]}{x.c.start_date!.slice(0, 4) !== today().slice(0, 4) ? ` ${x.c.start_date!.slice(2, 4)}` : ""}</small></span>
+              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="lo-ev-fact">{x.base ? <>{x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} do tema · {x.reachHosp.length} hospita{x.reachHosp.length === 1 ? "l" : "is"}</> : null}<Base x={x} lead={x.base ? " · " : ""} /></small></span>
+              {cmp.includes(x.c.id) ? <span className="lo-ev-in" title="Na comparação">✓</span> : null}
             </div>
           ))}
           {!list.length ? <div className="lx-empty">Nenhum congresso com esses filtros.</div> : null}
@@ -1595,7 +1607,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                   <h2>{sel.c.name}</h2>
                   <EdBadge x={sel} big />
                   <p className="lo-city">{[sel.c.venue, sel.c.city, sel.c.state && ufName(sel.c.state) !== sel.c.city ? ufName(sel.c.state) : null].filter(Boolean).join(" · ") || "Local a confirmar"}{sel.predicted ? " · local da última edição" : ""}</p>
-                  <div className="lo-links"><a className="lo-link" onClick={() => { document.body.classList.add("print-ev"); setTimeout(() => { window.print(); document.body.classList.remove("print-ev"); }, 60); }}>Exportar PDF</a>{safeHref(sel.c.official_url) ? <a className="lo-link" href={safeHref(sel.c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}{!sel.predicted ? <SaveBtn kind="congresso" refId={sel.c.id} label={sel.c.name} /> : null}</div>
+                  <div className="lo-links"><button className={`lo-cmp-add ${cmp.includes(sel.c.id) ? "on" : ""}`} onClick={() => { toggle(sel.c.id); }}>{cmp.includes(sel.c.id) ? "✓ Na comparação" : "+ Comparar"}</button><a className="lo-link" onClick={() => { document.body.classList.add("print-ev"); setTimeout(() => { window.print(); document.body.classList.remove("print-ev"); }, 60); }}>Exportar PDF</a>{safeHref(sel.c.official_url) ? <a className="lo-link" href={safeHref(sel.c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}{!sel.predicted ? <SaveBtn kind="congresso" refId={sel.c.id} label={sel.c.name} /> : null}</div>
                 </div>
               </div>
               <div className="lo-facts">
@@ -1623,6 +1635,15 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           )}
         </div>
       </div>
+      {comp.length ? (
+        <div className="lo-tray" role="region" aria-label="Comparação">
+          <span className="lo-tray-k">Comparar</span>
+          {comp.map((x) => <span key={x.c.id} className="lo-tray-c">{x.c.name.length > 34 ? x.c.name.slice(0, 32) + "…" : x.c.name}<button aria-label="Tirar" onClick={() => toggle(x.c.id)}>×</button></span>)}
+          {comp.length < 3 ? <span className="lo-tray-h">{comp.length === 1 ? "escolha mais um ou dois" : "pode somar mais um"}</span> : null}
+          <button className="lo-tray-go" disabled={comp.length < 2} onClick={() => { setShowCmp(true); document.querySelector(".lx-page-fill")?.scrollTo({ top: 0, behavior: "smooth" }); }}>Ver lado a lado</button>
+          <button className="lo-tray-clear" onClick={() => { setCmp([]); setShowCmp(false); }}>Limpar</button>
+        </div>
+      ) : null}
       <Src>Programações públicas cruzadas com o cadastro de hospitais (CNES) e a produção do SUS (SIH).</Src>
     </div>
   );
@@ -1779,7 +1800,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const scope = p.ufs.length ? (p.ufs.length <= 3 ? p.ufs.map(ufName).join(", ") : `${p.ufs.length} estados`) : "Brasil";
   const sec = {
     congressos: (
-      <section key="c" className="lo-bf-sec">
+      <section key="c" className="lo-bf-sec s-cong">
         <div className="lo-bf-k"><Gem />Congressos · próximos 12 meses</div>
         {futAll.length ? <h3>{futAll.length} congresso{futAll.length === 1 ? "" : "s"} da área nos próximos 12 meses; {fut.length ? <>{fut.length} já {fut.length === 1 ? "tem" : "têm"} {lo.fam?.short.toLowerCase()} na programação lida. O próximo: {short(fut[0].c.name)}, {fut[0].predicted ? "com data prevista" : fut[0].status === "acontecendo" ? "acontecendo agora" : `${emDias(fut[0].daysTo)}`}.</> : <>nenhum com programação lida sobre {lo.fam?.short.toLowerCase()} ainda.</>}</h3> : <h3>Nenhum congresso da área nos próximos 12 meses na base.</h3>}
         {futAll.length ? <div className="lo-bf-rings">
@@ -1791,14 +1812,14 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {fut.slice(0, 4).map((x) => (
           <a key={x.c.id} className="lo-bf-row" onClick={() => nav.go("eventos", x.c.id)}>
             <span className="lo-bf-n">{x.predicted ? (x.c.start_date ? `~${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.c.start_date.slice(5, 7)) - 1]}` : "~") : fmtD(x.c.start_date)}<small>{x.predicted ? "edição prevista" : x.status === "acontecendo" ? "agora" : emDias(x.daysTo)}</small></span>
-            <span><b>{x.c.name}</b><small>{x.c.state ? `${ufName(x.c.state)} · ` : ""}{x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()} · {x.reachHosp.length} hospita{x.reachHosp.length === 1 ? "l" : "is"} na rede{x.prevBase ? ` · programação de ${(x.base!.start_date || "").slice(0, 4)}` : ""}</small></span>
+            <span><b>{x.c.name}</b><small>{x.c.state ? `${ufName(x.c.state)} · ` : ""}{x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()} · {x.reachHosp.length} hospita{x.reachHosp.length === 1 ? "l" : "is"} na rede<Base x={x} /></small></span>
           </a>
         ))}
         <div className="lo-bf-src">Bases: produção SUS · hospitais e especialistas · programações · <a onClick={() => nav.go("eventos")}>Ver todos os congressos →</a></div>
       </section>
     ),
     contas: (
-      <section key="a" className="lo-bf-sec">
+      <section key="a" className="lo-bf-sec s-acc">
         <div className="lo-bf-k">Contas-chave · {scope}</div>
         {contas[0] ? <h3>{contas[0].h.name} lidera: {decap1(thesisOf(lo, contas[0].h, pctl(contas[0].h.q12)).t)}.</h3> : <h3>Nenhuma conta com sinais no recorte escolhido.</h3>}
         {contas.length ? <div className="lo-bf-rings">
@@ -1815,7 +1836,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       </section>
     ),
     territorio: (
-      <section key="t" className="lo-bf-sec">
+      <section key="t" className="lo-bf-sec s-ter">
         <div className="lo-bf-k">Território · onde o mercado se move</div>
         {topUF ? <h3>{p.ufs.length ? (terr.length > 1 ? <>No seu recorte, {ufName(topUF.uf)} {topUF.g! >= 0 ? "é o que mais cresce" : "é o que menos cai"}: {pct(topUF.g!)} em 12 meses</> : <>{ufName(topUF.uf)}: {pct(topUF.g!)} em 12 meses{topUF.g! < 0 ? `, enquanto o Brasil faz ${pct(T.g)}` : ""}</>) : topUF.g! > 0 ? <>{ufName(topUF.uf)} é onde {proc} mais crescem entre os estados de peso: {pct(topUF.g!)} em 12 meses</> : <>Nenhum estado de peso em alta: {ufName(topUF.uf)} tem a menor queda ({pct(topUF.g!)})</>}{topUF.next ? `, com ${topUF.next} congresso${topUF.next === 1 ? "" : "s"} da especialidade previsto${topUF.next === 1 ? "" : "s"}` : ", sem congresso da especialidade previsto"}.</h3> : <h3>Série de 24 meses ainda incompleta para comparar estados.</h3>}
         <div className="lo-bf-rings">
@@ -1824,14 +1845,14 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
         {terr.map((r) => (
           <a key={r.uf} className="lo-bf-row" onClick={() => nav.go("mapa", r.uf)}>
-            <span className="lo-bf-n">{pct(r.g!)}<small>12 meses</small></span>
+            <span className={`lo-bf-n ${r.g! >= 0 ? "up" : "down"}`}>{pct(r.g!)}<small>12 meses</small></span>
             <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional · {r.next ? `${r.next} congresso${r.next === 1 ? "" : "s"} em 12 meses` : "sem congresso previsto"}</small></span>
           </a>
         ))}
         {ref.length ? <div className="lo-bf-sub-k">Referência nacional · maiores altas</div> : null}
         {ref.map((r) => (
           <a key={r.uf} className="lo-bf-row ref" onClick={() => nav.go("mapa", r.uf)}>
-            <span className="lo-bf-n">{pct(r.g!)}<small>12 meses</small></span>
+            <span className={`lo-bf-n ${r.g! >= 0 ? "up" : "down"}`}>{pct(r.g!)}<small>12 meses</small></span>
             <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional</small></span>
           </a>
         ))}
@@ -1855,26 +1876,26 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-bf-cover-s">{date} · {scope}{me?.org?.name ? ` · preparado para ${me.org.name}` : ""}</div>
       </div>
       <div className="lo-bf-top">
-        <div>
-          <div className="lx-eyebrow lo-eyebrow">Briefing executivo{ed ? ` nº ${ed}` : ""} · {lo.fam?.label} · {date}</div>
-          <h1 className="lo-bf-h1">{cap1(proc)} no SUS, Brasil: {T.g != null ? <><b>{pct(T.g)}</b> em 12 meses</> : <><b>{fmtN(T.tot)}</b> em 12 meses</>}.{topUF ? (p.ufs.length ? <> No seu recorte, <b>{ufName(topUF.uf)}</b>: {pct(topUF.g!)}.</> : topUF.g! > 0 ? <> Maior alta: <b>{ufName(topUF.uf)}</b> ({pct(topUF.g!)}).</> : null) : null}{
-            // a última frase segue o perfil: vendas → a conta; marketing → o congresso; inteligência e direção → o valor
-            p.perfil === "vendas" && contas[0] ? <> Conta em destaque: <b>{contas[0].h.name}</b>.</>
-            : p.perfil === "marketing" && topC ? <> Próximo congresso com o tema: <b>{short(topC.c.name)}</b>{topC.predicted ? " (edição prevista)" : ""}.</>
-            : recR ? <> Valor pago pelo SUS{p.ufs.length ? " no recorte" : ""}: <b>{brlShort(recR)}</b> em 12 meses.</> : null}</h1>
-          <div className="lo-bf-money">
-            <span><b>{brlShort(recR)}</b>pagos pelo SUS nessas internações{p.ufs.length ? " no seu recorte" : ""} · 12 meses até {compLabel(lo.hospitals[0]?.ref_comp)}</span>
-            {lo.ans?.ready ? <span><b>{brlShort(ansR)}</b>pagos por planos de saúde nos procedimentos da família · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span> : null}
-            <em>Valores de reembolso pagos aos hospitais (não é o faturamento da indústria). Fontes: DATASUS e ANS.</em>
-          </div>
-          <p className="lo-bf-sub">Recorte: {PERFIS[p.perfil].l} · {scope}. Três conclusões, cada uma com a sua base.</p>
+        <div className="lo-bf-l">
+          <div className="lx-eyebrow lo-eyebrow">Briefing executivo{ed ? ` nº ${ed}` : ""} · {date}</div>
+          <h1 className="lo-bf-h1">{lo.fam?.short}{p.ufs.length ? <span> · {scope}</span> : <span> · Brasil</span>}</h1>
+          <p className="lo-bf-sub"><span className="lo-chip-p">{PERFIS[p.perfil].l}</span>Três conclusões, cada uma com a sua base.</p>
         </div>
         <div className="lo-bf-actions">
-          <button className="lo-btn-ghost" onClick={() => setEdit(true)}>Ajustar recorte</button>
-          <button className="lo-btn" onClick={printBrief}>Exportar PDF</button>
+          <FamilyPills />
+          <div className="lo-bf-btns"><button className="lo-btn-ghost" onClick={() => setEdit(true)}>Ajustar recorte</button><button className="lo-btn" onClick={printBrief}>Exportar PDF</button></div>
         </div>
       </div>
-      <FamilyPills />
+      {/* os números falam: um por bloco, rótulo mínimo, cor só no sinal */}
+      <div className="lo-bf-kpis">
+        {T.g != null ? <div className={`k ${T.g >= 0 ? "up" : "down"}`}><b>{pct(T.g)}</b><span>{cap1(proc)} no SUS · Brasil · 12 meses</span></div> : <div className="k"><b>{fmtN(T.tot)}</b><span>{cap1(proc)} no SUS · Brasil · 12 meses</span></div>}
+        {p.ufs.length && topUF ? <div className={`k ${topUF.g! >= 0 ? "up" : "down"}`}><b>{pct(topUF.g!)}</b><span>{ufName(topUF.uf)} · {p.ufs.length > 1 ? "maior variação do recorte" : "seu recorte"}</span></div> : !p.ufs.length && topUF && topUF.g! > 0 ? <div className="k up"><b>{pct(topUF.g!)}</b><span>{ufName(topUF.uf)} · maior alta entre os estados</span></div> : null}
+        <div className="k c-steel"><b>{brlShort(recR)}</b><span>pagos pelo SUS{p.ufs.length ? " no recorte" : ""} · até {compLabel(lo.hospitals[0]?.ref_comp)}</span></div>
+        {lo.ans?.ready ? <div className="k c-lav"><b>{brlShort(ansR)}</b><span>pagos por planos de saúde · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span></div> : null}
+        {p.perfil === "vendas" && contas[0] ? <div className="k c-aqua k-name" onClick={() => nav.go("hospitais", contas[0].h.cnes)}><b>{contas[0].total}<small>/100</small></b><span>{contas[0].h.name}</span></div>
+          : topC ? <div className="k c-aqua k-name" onClick={() => nav.go("eventos", topC.c.id)}><b>{topC.predicted ? "~" : ""}{topC.daysTo ?? "—"}<small> dias</small></b><span>até {short(topC.c.name)}</span></div> : null}
+      </div>
+      <p className="lo-bf-note">Valores de reembolso pagos aos hospitais, não o faturamento da indústria. Fontes: DATASUS e ANS.</p>
       <div className="lo-bf-grid">{PERFIS[p.perfil].order.map((k) => sec[k])}</div>
       <section className="lo-use">
         <div className="lo-use-h"><Gem size={13} />Seu roteiro na Lonora · {PERFIS[p.perfil].l}</div>
