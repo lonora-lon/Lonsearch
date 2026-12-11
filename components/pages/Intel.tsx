@@ -7,7 +7,7 @@ import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
 import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
-import { PersonHospitals, PersonWorks } from "./Lonora";
+import { PersonHospitals, PersonWorks, LineChart } from "./Lonora";
 import { buildSeries, sameSeries, safeHref } from "../ui";
 
 type LS = ReturnType<typeof useLS>;
@@ -67,9 +67,9 @@ const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
   <button className="lx-xls" onClick={onClick} disabled={!n}><span className="lx-kind" style={{ background: "#16A34A" }}>CSV</span>Exportar planilha</button>
 );
 const Bar = ({ v, max, color }: { v: number; max: number; color?: string }) => (
-  <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "#0b0b14" }} /></span>
+  <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "linear-gradient(90deg, #7ccfdc, #5e8ba6)" }} /></span>
 );
-function BrazilTiles({ values, color, onPick, sel, fmt }: { values: Map<string, number>; color: string; onPick?: (uf: string) => void; sel?: string; fmt?: (n: number) => string }) {
+function BrazilTiles({ values, color = "#5e8ba6", onPick, sel, fmt }: { values: Map<string, number>; color?: string; onPick?: (uf: string) => void; sel?: string; fmt?: (n: number) => string }) {
   const max = Math.max(1, ...values.values());
   return (
     <div className="ix-br">
@@ -164,7 +164,6 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
 export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
   const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
-  const color = AREA_META[ls.area].color;
   const list = useMemo(() => {
     const s = strip(q);
     const key = (d: Doc) => (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
@@ -215,13 +214,13 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
                   <div className="ix-box-h">Temas em que palestrou</div>
                   {[...d.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => {
                     const t = themeById(ls.area).get(id)!;
-                    return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={Math.max(...d.themes.values())} color={t.color} /><b>{n}</b></div>;
+                    return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={Math.max(...d.themes.values())} /><b>{n}</b></div>;
                   })}
                   {!d.themes.size ? <p className="ix-empty">Nenhum tema do dicionário nos títulos.</p> : null}
                 </div>
                 <div className="ix-box">
                   <div className="ix-box-h">Participações por ano</div>
-                  {years.map((y) => <div key={y} className="ix-row"><span>{y}</span><Bar v={perYear(y)} max={Math.max(...years.map(perYear))} color={color} /><b>{perYear(y)}</b></div>)}
+                  {years.map((y) => <div key={y} className="ix-row"><span>{y}</span><Bar v={perYear(y)} max={Math.max(...years.map(perYear))} /><b>{perYear(y)}</b></div>)}
                 </div>
               </div>
               <div className="ix-box">
@@ -286,8 +285,6 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
     for (const { t, th } of pool) { const v = m.get(t.congress_id) || { c: t.c, n: 0, all: 0 }; v.all++; if (th.includes(cur)) v.n++; m.set(t.congress_id, v); }
     return [...m.values()].filter((x) => x.n).sort((a, b) => b.n / b.all - a.n / a.all).slice(0, 8);
   }, [pool, cur]);
-  const W = 560, H = 180, pad = 28;
-  const pts = (id: string) => years.map((y, i) => [pad + (years.length > 1 ? (i * (W - 2 * pad)) / (years.length - 1) : (W - 2 * pad) / 2), H - pad - (share(id, y) / Math.max(1, ...years.map((yy) => share(id, yy)))) * (H - 2 * pad)] as [number, number]);
   return (
     <div className="page fade-in">
       <Head ls={ls} title="Radar de temas" sub={<>Do que a especialidade está falando: {fmtN(I.tagged.filter((x) => x.th.length).length)} palestras classificadas em {themes.length} temas. Percentual = fatia das palestras do ano.</>}
@@ -311,20 +308,18 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="ix-grid2">
           <div className="ix-box">
             <div className="ix-box-h">{curT.label} · fatia por ano</div>
-            <svg viewBox={`0 0 ${W} ${H}`} className="ix-line">
-              <polyline points={pts(cur).map((p) => p.join(",")).join(" ")} fill="none" stroke={curT.color} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              {pts(cur).map(([x, y], i) => <g key={i} style={{ cursor: "pointer" }} onClick={() => setYf(years[i] === yf ? "" : years[i])}><circle cx={x} cy={y} r={years[i] === yf ? 7 : 5} fill={years[i] === yf ? curT.color : "#fff"} stroke={curT.color} strokeWidth="2.5" /><text x={x} y={y - 12} textAnchor="middle" className="v">{share(cur, years[i]).toFixed(0)}%</text><text x={x} y={H - 6} textAnchor="middle" className="y">{years[i]}</text></g>)}
-            </svg>
+            {/* mesmo gráfico de linha fina do resto da Lonora; clicar num ano filtra a tela */}
+            <LineChart values={years.map((y) => share(cur, y))} labels={years.map(String)} fmt={(v) => `${v.toFixed(0)}%`} height={170} markers picked={yf ? years.indexOf(yf) : undefined} onPick={(i) => setYf(years[i] === yf ? "" : years[i])} />
             <p className="ix-note">Os anos com poucas programações lidas pesam menos; o percentual corrige o volume.</p>
           </div>
           <div className="ix-box">
             <div className="ix-box-h">Palestrantes com mais falas registradas no tema{yf ? ` · ${yf}` : ""}</div>
-            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.n} max={owners[0]?.n || 1} color={curT.color} /><b>{d.n}</b></a>)}
+            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.n} max={owners[0]?.n || 1} /><b>{d.n}</b></a>)}
             {!owners.length ? <p className="ix-empty">Nenhuma fala registrada{yf ? ` em ${yf}` : ""}.</p> : null}
           </div>
           <div className="ix-box">
             <div className="ix-box-h">Congressos que mais abordam{yf ? ` · ${yf}` : ""}</div>
-            {congs.map(({ c, n, all }) => <a key={c.id} className="ix-row ix-click" onClick={() => nav.go("ficha", c.id)}><span>{c.name}</span><Bar v={n / all} max={congs[0] ? congs[0].n / congs[0].all : 1} color={curT.color} /><b>{Math.round((n / all) * 100)}%</b></a>)}
+            {congs.map(({ c, n, all }) => <a key={c.id} className="ix-row ix-click" onClick={() => nav.go("ficha", c.id)}><span>{c.name}</span><Bar v={n / all} max={congs[0] ? congs[0].n / congs[0].all : 1} /><b>{Math.round((n / all) * 100)}%</b></a>)}
             {!congs.length ? <p className="ix-empty">Nenhum congresso com o tema{yf ? ` em ${yf}` : ""}.</p> : null}
           </div>
           <div className="ix-box">
@@ -385,7 +380,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Congressos por estado em {year}</div>
-          <BrazilTiles values={ufVals} color={color} sel={uf} onPick={(u) => setUf(u === uf ? "" : u)} />
+          <BrazilTiles values={ufVals} sel={uf} onPick={(u) => setUf(u === uf ? "" : u)} />
           <p className="ix-note">Clique num estado para filtrar. Barras com contorno vermelho caem na mesma data de outro congresso.</p>
         </div>
       </div>
@@ -397,7 +392,6 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
 export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
   const I = useIntel(ls);
   const c = id ? ls.byId.get(id) : undefined;
-  const color = AREA_META[ls.area].color;
   if (!c) return <div className="page"><div className="lx-empty">Escolha um congresso no calendário, nos perfis ou nos temas.</div></div>;
   const live = ls.congresses.filter((x) => x.status !== "descartado" && x.start_date);
   const editions = live.filter((x) => x.id === c.id || sameSeries(x, c)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
@@ -430,12 +424,12 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Evolução por edição</div>
-          {perEd.map(({ e, n }) => <a key={e.id} className={`ix-row ix-click ${e.id === c.id ? "cur" : ""}`} onClick={() => nav.go("ficha", e.id)}><span>{(e.start_date || "").slice(0, 4)} · {e.city || e.state || "—"}</span><Bar v={n} max={Math.max(1, ...perEd.map((x) => x.n))} color={color} /><b>{n || "–"}</b></a>)}
+          {perEd.map(({ e, n }) => <a key={e.id} className={`ix-row ix-click ${e.id === c.id ? "cur" : ""}`} onClick={() => nav.go("ficha", e.id)}><span>{(e.start_date || "").slice(0, 4)} · {e.city || e.state || "—"}</span><Bar v={n} max={Math.max(1, ...perEd.map((x) => x.n))} /><b>{n || "–"}</b></a>)}
           <p className="ix-note">Número de atividades lidas por edição.</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Temas da grade</div>
-          {thList.map(([id, n]) => { const t = themeById(ls.area).get(id)!; return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={thList[0][1]} color={t.color} /><b>{n}</b></div>; })}
+          {thList.map(([id, n]) => { const t = themeById(ls.area).get(id)!; return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={thList[0][1]} /><b>{n}</b></div>; })}
           {!thList.length ? <p className="ix-empty">Sem grade lida.</p> : null}
         </div>
         <div className="ix-box">
@@ -729,7 +723,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
         </Q>
         <Q q={`Em que estado mais se fala de ${tn}?`} base="estados com 15+ palestras" tall>
           {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado em <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => UF_NAMES[u]).join(" e ")}</b>: {ufSorted[0][1]}% das palestras {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
-          <BrazilTiles values={ufShare} color={color} fmt={(n) => `${n}%`} />
+          <BrazilTiles values={ufShare} fmt={(n) => `${n}%`} />
           <p className="ix-note">Cada número = quanto das palestras do estado foi sobre {tn}. Média geral: {national.toFixed(0)}%.{mostTalksUf ? ` Em quantidade, ${UF_NAMES[mostTalksUf[0]]} teve mais palestras sobre o tema (${mostTalksUf[1]}).` : ""}</p>
         </Q>
         <Q q={`Em quantos congressos ${tn} aparece?`} base={`base: ${congAll.size} congressos`}>
@@ -738,8 +732,8 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
         </Q>
         <Q q={`${tn} já chegou aos congressos regionais?`} base={`${fmtN(scopeBase("Nacional e internacional"))} palestras nacionais · ${fmtN(scopeBase("Regional e estadual"))} regionais`}>
           <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e só {sReg.toFixed(0)}% nos regionais: está chegando agora.</>}</p>
-          <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} color={color} /><b>{sNat.toFixed(0)}%</b></div>
-          <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} color={color} /><b>{sReg.toFixed(0)}%</b></div>
+          <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} /><b>{sNat.toFixed(0)}%</b></div>
+          <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} /><b>{sReg.toFixed(0)}%</b></div>
         </Q>
         <Q q={`O que está crescendo dentro de ${tn}${Y ? ` em ${Y}` : ""}?`} base={`${fmtN(emerging.baseNow)} palestras de ${Y} × ${fmtN(emerging.baseBefore)} anteriores`} wide>
           {emerging.rows.length ? <p className="ix-ans">Dentro de <N>{tn}</N>, o assunto que mais cresceu em {Y} foi <b>{emerging.rows[0].term}</b>{emerging.rows[1] ? <>, seguido de <b>{emerging.rows[1].term}</b></> : null}.</p> : null}
@@ -754,12 +748,12 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
         </Q>
         <Q q={`Como ${tn} é apresentado nos congressos?`} base={baseN(mineAll.length)}>
           <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({pctOf(fmtTop[1])}%).{debUf ? <> Onde mais se debate o tema: <b>{UF_NAMES[debUf[0]]}</b> ({debUf[1]}% em debate e caso clínico).</> : null}</p>
-          {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} color={color} /><b>{pctOf(n)}%</b></div>)}
+          {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} /><b>{pctOf(n)}%</b></div>)}
           <p className="ix-note">{Math.round(debateShare)}% das participações do tema são debate ou caso clínico. O formato descreve a programação; não mede consenso científico.</p>
         </Q>
         <Q q={`Com quais temas ${tn} aparece junto?`} base={`${co.withCur} sessões sobre o tema`}>
           {co.list.length ? <p className="ix-ans"><N>{tn}</N> divide sessão principalmente com <b>{T.get(co.list[0][0])!.label}</b> ({Math.round((co.list[0][1] / Math.max(1, co.withCur)) * 100)}% das sessões).</p> : null}
-          {co.list.map(([id, n]) => { const t = T.get(id)!; return <a key={id} className="ix-row ix-click" onClick={() => document.dispatchEvent(new CustomEvent("ix-theme", { detail: id }))}><span>{t.label}</span><Bar v={n} max={co.list[0][1]} color={t.color} /><b>{Math.round((n / Math.max(1, co.withCur)) * 100)}%</b></a>; })}
+          {co.list.map(([id, n]) => { const t = T.get(id)!; return <a key={id} className="ix-row ix-click" onClick={() => document.dispatchEvent(new CustomEvent("ix-theme", { detail: id }))}><span>{t.label}</span><Bar v={n} max={co.list[0][1]} /><b>{Math.round((n / Math.max(1, co.withCur)) * 100)}%</b></a>; })}
           {!co.list.length ? <p className="ix-empty">Sem sessões em comum com outros temas.</p> : <p className="ix-note">Percentual das sessões sobre {tn} que também falam do outro tema. Clique para abrir.</p>}
         </Q>
         <Q q={`Quantas pessoas falam de ${tn}?`} base={baseN(mineAll.length)}>

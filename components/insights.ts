@@ -30,12 +30,12 @@ export function emDias(d: number | null | undefined, acontecendo?: boolean) {
 }
 export type Tone = "agenda" | "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
-  agenda: { l: "Agenda científica", c: "#7C3AED" },
-  janela: { l: "Edital público", c: "#16A34A" },
-  alta: { l: "Movimento de mercado", c: "#2F6BFF" },
-  conexao: { l: "Conexão estratégica", c: "#7C3AED" },
-  alerta: { l: "Território em aberto", c: "#E5484D" },
-  preco: { l: "Inteligência de preço", c: "#F59E0B" },
+  agenda: { l: "Agenda científica", c: "#7f83c9" },
+  janela: { l: "Edital público", c: "#2f8fb3" },
+  alta: { l: "Movimento de mercado", c: "#22b0c4" },
+  conexao: { l: "Conexão estratégica", c: "#9b7fd6" },
+  alerta: { l: "Território em aberto", c: "#e2786a" },
+  preco: { l: "Inteligência de preço", c: "#dfa24a" },
 };
 export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
 
@@ -151,7 +151,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
-      k: d != null && d >= 0 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 ? "até encerrar o edital" : itemsValue(b) ? "itens da família, estimado" : "edital aberto",
+      k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da família, estimado" : "edital aberto",
       title: `${h.name}: edital aberto de ${fam.device}`,
       body: `Edital aberto${d != null && d >= 0 ? `, encerra em ${d} dia${d === 1 ? "" : "s"}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${Math.round(h.q12 / total * 1000) / 10}% do Brasil).`,
       chips: [{ s: "PNCP", t: `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"}${itemsValue(b) ? ` · itens ${brl(itemsValue(b))}` : ""}` }, ...hospChips(h)] });

@@ -7,7 +7,7 @@ import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
 import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, useFam, LoCtx, MIN_PREV, equipOf, itemsValue } from "../lonora";
 import { SaveBtn, useMe } from "../me";
-import { safeHref, today, fmtRange, normTxt } from "../ui";
+import { safeHref, today, fmtRange, normTxt, sameBrand } from "../ui";
 import { supa, readAll } from "@/lib/supa";
 import { Gem } from "../Gem";
 import { UF_NAMES, THEMES } from "@/lib/intel/themes";
@@ -181,6 +181,12 @@ export function ShareRing({ v, label, sub, size = 78 }: { v: number; label: stri
   );
 }
 
+/** Selo de tempo único da Lonora: o usuário sabe na hora se dá para agir (futuro) ou se é evidência (passado). */
+export function When({ status, days, date }: { status: "realizada" | "acontecendo" | "futura" | "prevista"; days?: number | null; date?: string | null }) {
+  const mon = date ? ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(date.slice(5, 7)) - 1] + " " + date.slice(2, 4) : "";
+  const l = status === "acontecendo" ? "Acontecendo agora" : status === "prevista" ? `Edição prevista${mon ? ` · ~${mon}` : ""}` : status === "futura" ? (days == null ? "Próxima edição" : days <= 0 ? "Começa hoje" : days === 1 ? "Amanhã" : `Em ${days} dias`) : `Realizado${mon ? ` · ${mon}` : ""}`;
+  return <span className={`lo-when w-${status}`}><i />{l}</span>;
+}
 /** crescimento nacional da família em 12 meses (referência para dizer "acima do mercado") */
 const natG = (lo: LO) => { const a = lo.hospitals.reduce((x, h) => x + h.q12, 0), b = lo.hospitals.reduce((x, h) => x + h.qprev, 0); return lo.full && b ? (a - b) / b : 0; };
 /* ───────────── sinais por hospital (nota só para instituição; nunca para pessoas) ───────────── */
@@ -266,6 +272,22 @@ function InsightCard({ x, nav, compact, detail }: { x: Insight; nav: Nav; compac
         {detail ? <button className="lo-ins-why" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{open ? "Fechar" : "Evidência"}</button> : null}
       </span>
       {open ? <div className="lo-ins-ev" onClick={(e) => e.stopPropagation()}><p>{x.body}</p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u title={SRC_HINT[c.s]}>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
+    </div>
+  );
+}
+/** Sinal em linha: tipo colorido, número, título e fontes; a evidência abre embaixo, sem sair da lista. */
+function InsightRow({ x, nav }: { x: Insight; nav: Nav }) {
+  const [open, setOpen] = useState(false);
+  const isNew = x.first_seen && Date.now() - Date.parse(x.first_seen) < 7 * 864e5;
+  return (
+    <div className={`lo-sr-row t-${x.tone} ${open ? "open" : ""}`}>
+      <button className="lo-sr-main" onClick={() => nav.go(x.go[0], x.go[1])}>
+        <span className="lo-sr-tag"><i />{TONE[x.tone]?.l}{isNew ? <em>Novo</em> : null}</span>
+        <span className="lo-sr-t"><b>{x.title}</b><small>{[...new Set(x.chips.map((c) => c.s))].map((src) => SRC_LABEL[src]).join(" · ")}</small></span>
+        <span className="lo-sr-k"><b>{x.k}</b><small>{x.kl}</small></span>
+      </button>
+      <button className="lo-sr-why" onClick={() => setOpen(!open)} aria-label="Evidência">{open ? "Fechar" : "Evidência"}</button>
+      {open ? <div className="lo-sr-ev"><p>{x.body}</p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
     </div>
   );
 }
@@ -399,15 +421,23 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   const key = `lonora.visto.${ls.area}.${lo.fam?.id || "-"}`;
   const [since] = useState<string | null>(() => { try { return localStorage.getItem(key); } catch { return null; } });
   useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(key, new Date().toISOString()); } catch {} }, 8000); return () => clearTimeout(t); }, [key]);
-  const from = since || new Date(Date.now() - 7 * 864e5).toISOString();
   const tday = today();
   const firstAll = ls.congresses.map((c) => c.first_seen_at || "").filter(Boolean).sort()[0] || "";
   const bootEnd = firstAll ? new Date(Date.parse(firstAll) + 7 * 864e5).toISOString() : "";
-  const newC = ls.congresses.filter((c) => c.status !== "descartado" && (c.first_seen_at || "") > from && (c.first_seen_at || "") > bootEnd && (c.start_date || "") >= tday);
   // programação nova = de congresso que ainda vai acontecer (ler hoje a grade de 2021 não é novidade de mercado)
   const futIds = new Set(ls.congresses.filter((c) => (c.end_date || c.start_date || "") >= tday).map((c) => c.id));
-  const newP = new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id)).size;
-  const newB = lo.buys.filter((b) => (b.published_at || "") > from).length;
+  const countFrom = (from: string) => ({
+    newC: ls.congresses.filter((c) => c.status !== "descartado" && (c.first_seen_at || "") > from && (c.first_seen_at || "") > bootEnd && (c.start_date || "") >= tday),
+    newP: new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id)).size,
+    newB: lo.buys.filter((b) => (b.published_at || "") > from).length,
+    newS: ins.filter((x) => (x.first_seen || "") > from).length,
+  });
+  // nunca abre com tudo zerado: se nada mudou desde a última visita, mostra 7 dias; se ainda nada, 30 dias
+  const d7 = new Date(Date.now() - 7 * 864e5).toISOString(), d30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const tries: [string, string][] = [...(since ? [[since, "visita"] as [string, string]] : []), [d7, "7"], [d30, "30"]];
+  const pick = tries.find(([f]) => { const c = countFrom(f); return c.newC.length + c.newP + c.newB + c.newS > 0; }) || tries[tries.length - 1];
+  const from = pick[0], winL = pick[1];
+  const { newC, newP, newB, newS } = countFrom(from);
   const runs = lo.runs.filter((r) => r.status === "ok" && (r.finished_at || "") > from).length;
   // próximo congresso com o tema na programação, por DATA (nunca por nota)
   const next = ci.filter((x) => x.future && !x.partial && x.famTalks > 0).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""))[0];
@@ -415,7 +445,6 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   const closing = lo.buys.filter((b) => isOpen(b) && b.closes_at).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || ""))[0];
   const top = ins.find((x) => x.tone !== "agenda") || ins[0];
   const d = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Sao_Paulo" });
-  const newS = ins.filter((x) => (x.first_seen || "") > from).length;
   const tiles: { k: string; l: string; go?: () => void }[] = [
     ...(lo.signals.length ? [{ k: fmtN(newS), l: `sina${newS === 1 ? "l novo" : "is novos"}`, go: () => nav.go("descobertas") }] : []),
     { k: fmtN(newC.length), l: `congresso${newC.length === 1 ? "" : "s"} anunciado${newC.length === 1 ? "" : "s"}`, go: () => nav.go("eventos") },
@@ -433,7 +462,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
     <section className="lo-today">
       <div className="lo-today-h">
         <span className="lo-today-d">{d}</span>
-        <h2>{since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos 7 dias</>}</h2>
+        <h2>{winL === "visita" && since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos {winL} dias{since ? <small>nada mudou desde a sua última visita</small> : null}</>}</h2>
       </div>
       <div className="lo-today-n">{tiles.map((x) => <button key={x.l} onClick={x.go} className={x.k === "0" ? "zero" : ""}><b>{x.k}</b>{x.l}</button>)}</div>
       {focus.length ? <div className="lo-today-f">{focus.slice(0, 3).map((f, i) => <button key={i} onClick={f.go}><em>{f.tag}</em><b>{f.t}</b><small>{f.s}</small></button>)}</div> : null}
@@ -444,6 +473,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
 /* ───────────── 1. Visão (as 5 perguntas) ───────────── */
 export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const S = useSignals(ls, lo);
+  const ci = useCI(ls, lo);
   const ins = useInsights(ls, lo);
   if (!lo.ready) return <Wait lo={lo} />;
   const H = lo.hospitals.filter((h) => h.q12 > 0);
@@ -452,7 +482,9 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const byUf = new Map<string, { q: number; p: number }>();
   for (const h of lo.hospitals) { if (!h.uf) continue; const v = byUf.get(h.uf) || { q: 0, p: 0 }; v.q += h.q12; v.p += h.qprev; byUf.set(h.uf, v); }
   const ufMoves = !lo.full ? [] : [...byUf.entries()].filter(([, v]) => v.p >= MIN_PREV).map(([uf, v]) => ({ uf, ...v, d: (v.q - v.p) / v.p })).sort((a, b) => b.d - a.d);
-  const aortaC = [...S.aortaCongs.entries()].map(([id, n]) => ({ c: ls.byId.get(id), n })).filter((x) => x.c).sort((a, b) => (b.c!.start_date || "").localeCompare(a.c!.start_date || ""));
+  const aortaC = [...S.aortaCongs.entries()].map(([id, n]) => ({ c: ls.byId.get(id), n })).filter((x) => x.c && (x.c.end_date || x.c.start_date || "") < today()).sort((a, b) => (b.c!.start_date || "").localeCompare(a.c!.start_date || ""));
+  // decidir é no futuro: próximos 12 meses (com a programação desta edição ou, enquanto não sai, a da anterior, com o ano)
+  const nextCg = ci.filter((x) => x.future && x.base && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
   const speakers = new Map<string, { name: string; congs: Set<string> }>();
   for (const t of S.famTalks) { const v = speakers.get(t.person_id) || { name: t.medico, congs: new Set() }; v.congs.add(t.congress_id); speakers.set(t.person_id, v); }
   const spk = [...speakers.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "pt-BR"));
@@ -492,9 +524,10 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {!ufMoves.length ? [...byUf.entries()].sort((a, b) => b[1].q - a[1].q).slice(0, 6).map(([uf, v]) => <div key={uf} className="ix-row"><span>{ufName(uf)}</span><Bar v={v.q} max={Math.max(...[...byUf.values()].map((x) => x.q))} /><b>{fmtN(v.q)}</b></div>) : null}
           {[...ufMoves.slice(0, 3), ...ufMoves.slice(-3).reverse()].filter((x, i, l) => l.indexOf(x) === i).map((x) => <div key={x.uf} className="ix-row"><span>{ufName(x.uf)}</span><Bar v={x.q} max={Math.max(...ufMoves.map((u) => u.q))} color={x.d >= 0 ? "#16A34A" : "#E5484D"} /><b>{pct(x.d)}</b></div>)}
         </Q>
-        <Q n={3} q="Quais congressos têm sessões pertinentes ao portfólio?" go={() => nav.go(THEMES[ls.area] ? "temas" : "congressos")} goL={THEMES[ls.area] ? "Radar de temas" : "Congressos"}
-          a={aortaC.length ? <>{aortaC.length} congressos tiveram palestras sobre {lo.fam?.short.toLowerCase()} nas programações lidas, somando {fmtN(aortaC.reduce((a, x) => a + x.n, 0))} palestras.</> : `Nenhuma programação com sessões sobre ${lo.fam?.short.toLowerCase()} lida ainda.`}>
-          {aortaC.slice(0, 6).map(({ c, n }) => <a key={c!.id} className="ix-li" onClick={() => nav.go("ficha", c!.id)}><b>{c!.name}</b><small>{fmtRange(c!.start_date, c!.end_date)} · {c!.city || "—"}{c!.state ? `/${c!.state}` : ""} · {n} palestra{n > 1 ? "s" : ""} sobre o tema</small></a>)}
+        <Q n={3} q="Em quais próximos congressos o tema está na programação?" go={() => nav.go("eventos")} goL="Todos os congressos"
+          a={nextCg.length ? <><b>{nextCg.length}</b> congresso{nextCg.length === 1 ? "" : "s"} dos próximos 12 meses {nextCg.length === 1 ? "tem" : "têm"} {lo.fam?.short.toLowerCase()} na programação. O primeiro: <b>{nextCg[0].c.name}</b>.</> : `Nenhum congresso dos próximos 12 meses com ${lo.fam?.short.toLowerCase()} na programação lida até agora.`}>
+          {nextCg.slice(0, 6).map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{x.c.city || "—"}{x.c.state ? `/${x.c.state}` : ""} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}{x.prevBase ? ` (programação de ${(x.base?.start_date || "").slice(0, 4)})` : ""}</small></a>)}
+          {aortaC.length ? <p className="lo-evid">Evidência: nos últimos 2 anos, {aortaC.length} congressos já realizados somaram {fmtN(aortaC.reduce((a, x) => a + x.n, 0))} palestras sobre {lo.fam?.short.toLowerCase()}. <a onClick={() => nav.go("congressos")}>Ver na agenda →</a></p> : null}
         </Q>
         <Q n={4} q="Quais profissionais aparecem nessas sessões ou em publicações?" go={() => nav.go(THEMES[ls.area] ? "perfis" : "medicos")} goL={THEMES[ls.area] ? "Perfis de palestrantes" : "Médicos"}
           a={<>{fmtN(spk.length)} médicos palestraram sobre {lo.fam?.short.toLowerCase()} nas programações públicas{(() => { const n = spk.filter(([id]) => lo.linksBy.byPerson.has(id)).length; return n ? <> — <b>{fmtN(n)}</b> deles estão no CNES de hospitais da base</> : null; })()} — e {fmtN(brAuthors.size)} autores com vínculo no Brasil publicaram sobre o tema desde 2021. Lista em ordem alfabética, só com fatos.</>}>
@@ -1109,7 +1142,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Todo o Brasil</option>{ufs.map((u) => <option key={u} value={u}>{ufName(u)}</option>)}</select>
         </div>
       </div>
-      {!ins.length ? <Empty lo={lo} what="sinais (os motores de inteligência ainda estão cruzando as bases)" /> : <div className="lo-ins-grid">{list.map((x) => <InsightCard key={x.id} x={x} nav={nav} detail />)}</div>}
+      {!ins.length ? <Empty lo={lo} what="sinais (os motores de inteligência ainda estão cruzando as bases)" /> : <div className="lo-sig-list">{list.map((x) => <InsightRow key={x.id} x={x} nav={nav} />)}</div>}
       <Src>Regras fixas e auditáveis, sem IA. Cada sinal cita a fonte de cada fato: SIH/SUS, CNES, PNCP, programações de congressos, OpenAlex e ClinicalTrials.gov. Conteúdo informativo de inteligência de mercado a partir de dados públicos — não é recomendação de compra, venda ou investimento; decisões comerciais são do usuário.</Src>
     </div>
   );
@@ -1388,28 +1421,34 @@ function CongressCross({ ls, lo, x, nav }: { ls: LS; lo: LO; x: CI; nav: Nav }) 
 /** Hospital: onde encontrar os especialistas desta conta (palcos passados e futuros). */
 function HospitalStages({ ls, lo, h, nav }: { ls: LS; lo: LO; h: Hospital; nav: Nav }) {
   const I = useIntel(ls);
+  const ci = useCI(ls, lo);
   const spk = new Set((lo.linksBy.byCnes.get(h.cnes) || []).map((l) => l.person_id));
   if (!spk.size) return null;
   const t = today(), ago24 = new Date(Date.parse(t) - 730 * 864e5).toISOString().slice(0, 10);
-  const famRe = lo.fam?.talk;
   const by = new Map<string, { c: any; p: Set<string>; fam: number }>();
   for (const a of I.talks as unknown as TalkX[]) {
-    if (!spk.has(a.person_id) || (a.c.start_date || "") < ago24) continue;
+    if (!spk.has(a.person_id) || (a.c.start_date || "") < ago24 || (a.c.end_date || a.c.start_date || "") >= t) continue;
     const v = by.get(a.congress_id) || { c: a.c, p: new Set(), fam: 0 };
-    v.p.add(a.person_id); if (famRe && talkOf(lo.fam, a.talk, a.session)) v.fam++;
+    v.p.add(a.person_id); if (talkOf(lo.fam, a.talk, a.session)) v.fam++;
     by.set(a.congress_id, v);
   }
-  const list = [...by.values()].sort((a, b) => Number((b.c.start_date || "") >= t) - Number((a.c.start_date || "") >= t) || (b.c.start_date || "").localeCompare(a.c.start_date || ""));
-  if (!list.length) return null;
+  const past = [...by.values()].sort((a, b) => (b.c.start_date || "").localeCompare(a.c.start_date || ""));
+  if (!past.length) return null;
+  // para cada marca em que a equipe palestrou, a próxima edição (anunciada ou prevista) é onde dá para agir
+  const rows: { nx: CI; ev: typeof past[number] }[] = [], seen = new Set<string>();
+  for (const ev of past) { const nx = ci.filter((x) => x.future && sameBrand(x.c, ev.c)).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""))[0]; if (nx && !seen.has(nx.c.id)) { seen.add(nx.c.id); rows.push({ nx, ev }); } }
+  rows.sort((a, b) => (a.nx.c.start_date || "").localeCompare(b.nx.c.start_date || ""));
+  const rest = past.length - rows.length;
   return (
     <div className="ix-box">
-      <div className="ix-box-h">Congressos onde a equipe desta conta palestra</div>
-      {list.slice(0, 8).map((x) => (
-        <a key={x.c.id} className="ix-li lo-stage" onClick={() => nav.go("eventos", x.c.id)}>
-          <b>{x.c.name}</b>
-          <small>{(x.c.start_date || "") > t ? "Próxima edição · " : (x.c.end_date || x.c.start_date || "") >= t ? "Acontecendo agora · " : "Realizado · "}{fmtRange(x.c.start_date, x.c.end_date)} · {x.p.size} especialista{x.p.size === 1 ? "" : "s"} deste hospital{x.fam ? ` · ${x.fam} palestra${x.fam === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()}` : ""}</small>
+      <div className="ix-box-h">Próximos congressos com a equipe desta conta</div>
+      {rows.slice(0, 6).map(({ nx, ev }) => (
+        <a key={nx.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", nx.c.id)}>
+          <When status={nx.status} days={nx.daysTo} date={nx.c.start_date} /><b>{nx.c.name}</b>
+          <small>Na edição de {(ev.c.start_date || "").slice(0, 4)}, {ev.p.size} especialista{ev.p.size === 1 ? "" : "s"} desta conta {ev.p.size === 1 ? "palestrou" : "palestraram"}{ev.fam ? ` (${ev.fam} palestra${ev.fam === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()})` : ""}</small>
         </a>
       ))}
+      {!rows.length ? <p className="ix-empty">A equipe palestrou em {past.length} congresso{past.length === 1 ? "" : "s"} realizado{past.length === 1 ? "" : "s"}; nenhuma próxima edição anunciada ainda.</p> : rest > 0 ? <p className="lo-evid">E em mais {rest} congresso{rest === 1 ? "" : "s"} realizado{rest === 1 ? "" : "s"} sem próxima edição anunciada.</p> : null}
       <p className="ix-note">Onde a indústria encontra o corpo clínico desta conta. Fonte: programações públicas × cadastro do CNES.</p>
     </div>
   );
@@ -2000,7 +2039,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const { saved } = useMe();
   const key = `lonora.visto.${ls.area}.${lo.fam?.id || "-"}`; // a mesma "última visita" do Radar
   const [since] = useState<string | null>(() => { try { return localStorage.getItem(key); } catch { return null; } });
-  const [win, setWin] = useState<"visita" | "7" | "30">(since ? "visita" : "7");
+  const [win, setWin] = useState<"visita" | "7" | "30">("30");
   useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(key, new Date().toISOString()); } catch {} }, 8000); return () => clearTimeout(t); }, [key]);
   // janela estável (início do dia em Brasília): sem isso a hora mudava a cada render e a busca não parava
   const from = useMemo(() => (win === "visita" && since ? since : new Date(Date.parse(today() + "T03:00:00Z") - (win === "30" ? 30 : 7) * 864e5).toISOString()), [win, since]);
@@ -2011,7 +2050,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     return () => { alive = false; };
   }, [lo.fam?.id, from]);
   if (!lo.ready) return <Wait lo={lo} />;
-  const t = today(), in7 = new Date(Date.parse(t + "T12:00:00Z") + 7 * 864e5).toISOString().slice(0, 10), in60 = new Date(Date.parse(t + "T12:00:00Z") + 60 * 864e5).toISOString().slice(0, 10);
+  const t = today(), in60 = new Date(Date.parse(t + "T12:00:00Z") + 60 * 864e5).toISOString().slice(0, 10);
   const firstAll = ls.congresses.map((c) => c.first_seen_at || "").filter(Boolean).sort()[0] || "";
   const bootEnd = firstAll ? new Date(Date.parse(firstAll) + 7 * 864e5).toISOString() : "";
   const born = ins.filter((x) => (x.first_seen || "") > from);
@@ -2053,7 +2092,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in lo-al">
       <Head ls={ls} lo={lo} title="O que mudou" sub={<>Em {lo.fam?.short.toLowerCase()}, {since2}.</>}
-        right={<div className="seg">{since ? <button className={win === "visita" ? "on" : ""} onClick={() => setWin("visita")}>Última visita</button> : null}<button className={win === "7" ? "on" : ""} onClick={() => setWin("7")}>7 dias</button><button className={win === "30" ? "on" : ""} onClick={() => setWin("30")}>30 dias</button></div>} />
+        right={<div className="seg"><button className={win === "30" ? "on" : ""} onClick={() => setWin("30")}>30 dias</button><button className={win === "7" ? "on" : ""} onClick={() => setWin("7")}>7 dias</button>{since ? <button className={win === "visita" ? "on" : ""} onClick={() => setWin("visita")}>Desde a última visita</button> : null}</div>} />
       <section className="lo-al-hero">
         <p>{total ? <>{nS ? <><b>{fmtN(nS)}</b> sina{nS === 1 ? "l nasceu" : "is nasceram"}, </> : null}<b>{fmtN(nB)}</b> edita{nB === 1 ? "l foi publicado" : "is foram publicados"} e <b>{fmtN(nC)}</b> congresso{nC === 1 ? " anunciou ou publicou" : "s anunciaram ou publicaram"} programação.</> : <>Semana calma: nada mudou {since2}. Veja ao lado o que vem aí.</>}</p>
         <div className="lo-al-k"><span className="c-aqua"><i /><b>{fmtN(nS)}</b>sinais novos</span><span className="c-steel"><i /><b>{fmtN(nB)}</b>editais publicados</span><span className="c-lav"><i /><b>{fmtN(nC)}</b>congressos e programações</span>{ended.length ? <span className="c-slate"><i /><b>{fmtN(ended.length)}</b>sinais encerrados</span> : null}</div>

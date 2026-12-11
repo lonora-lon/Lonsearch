@@ -67,7 +67,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
           {areas.map((a) => {
             const m = AREA_META[a]; const s = st[a];
             return (
-              <a key={a} href={`#/${a}/visao`} className="hz-area">
+              <a key={a} href={`#/${a}/briefing`} className="hz-area">
                 <i style={{ background: m.color }} />
                 <span><b>{m.label}</b><small>{s?.nextName ? `Próximo: ${s.nextName}${s.nextDate ? ` · ${new Date(s.nextDate + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })}` : ""}` : m.sub}</small></span>
                 <em>{s ? s.next : "–"}<small>próximos</small></em>

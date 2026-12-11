@@ -12,7 +12,7 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
 import SystemRoom from "./pages/System";
 import { Gem } from "./Gem";
@@ -28,7 +28,8 @@ export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "ra
 const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas"];
 const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema"];
-const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
+// ao entrar numa área, a primeira tela é o Briefing executivo (área sem família cai na agenda de congressos)
+const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "briefing");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
 export async function triggerRun(area: Area = "vascular") {
@@ -82,6 +83,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   if (page === "salvos" && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
   if (page === "visao" && me?.role === "cliente") page = "briefing";
+  // Motores de inteligência foi incorporado à Sala de controle (dono); cliente não vê motores
+  if (page === "motores") page = isOwner ? "sistema" : "briefing";
   // a ficha antiga tem outra nota para o mesmo congresso: o cliente vai sempre para a inteligência do congresso
   if (page === "ficha" && me?.role === "cliente" && fam) page = "eventos";
   const ls = useLS(area);
@@ -110,7 +113,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: M },
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
-      { p: "boletim" as Page, l: "Boletim semanal", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
       { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
       { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
       { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, group: M },
@@ -127,12 +129,10 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: C },
       { p: "temas" as Page, l: "Temas em alta", i: Icon.chart, group: C },
       { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: C },
-      { p: "novidades" as Page, l: "Novidades da agenda", i: Icon.home, group: C },
       { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: C },
     ] : []),
     { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base" },
     { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Base" },
-    ...(fam ? [{ p: "motores" as Page, l: "Motores de inteligência", i: Icon.runs, group: "Robô" }] : []),
     ...(isOwner ? [
       { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
       { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
@@ -227,7 +227,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "compras" ? <LoPurchases ls={ls} lo={lo} nav={nav} />
             : page === "ciencia" ? <LoScience ls={ls} lo={lo} nav={nav} />
             : page === "oportunidades" ? <LoOpportunities ls={ls} lo={lo} nav={nav} />
-            : page === "motores" ? <LoMotors ls={ls} lo={lo} nav={nav} />
+
             : page === "descobertas" ? <LoDiscoveries ls={ls} lo={lo} nav={nav} />
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
