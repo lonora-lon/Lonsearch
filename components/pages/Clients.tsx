@@ -20,7 +20,7 @@ export default function Clients() {
   const [data, setData] = useState<{ orgs: Org[]; users: User[] } | null>(null);
   const [err, setErr] = useState("");
   const [temp, setTemp] = useState<{ email: string; pass: string } | null>(null);
-  const [form, setForm] = useState<{ name: string; plan: string; areas: Area[]; family: string }>({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta" });
+  const [form, setForm] = useState<{ name: string; plan: string; areas: Area[]; family: string; cnpj: string }>({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta", cnpj: "" });
   const load = async () => {
     const r = await fetch("/api/clients", { cache: "no-store" });
     const j = await r.json().catch(() => ({}));
@@ -50,6 +50,18 @@ export default function Clients() {
     }
     await post({ org: { ...org, cnpjs: list } });
   };
+  /** cria a empresa já com o CNPJ conferido na Receita: a participação nos editais funciona no primeiro acesso */
+  const createOrg = async () => {
+    const c = form.cnpj.replace(/\D/g, "");
+    if (c && !cnpjOk(c)) { alert("CNPJ inválido. Confira os números ou deixe em branco."); return; }
+    if (c) {
+      const r = await fetch("/api/clients", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lookup: [c] }) }).then((x) => x.json()).catch(() => null);
+      const x = r?.results?.[0];
+      if (!confirm(`${fmtCnpj(c)} → ${x?.name || "não encontrado na Receita"}\n\nEste CNPJ é de ${form.name}?`)) return;
+    }
+    const { cnpj, ...org } = form;
+    if (await post({ org: { ...org, cnpjs: c ? [c] : [] } })) setForm({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta", cnpj: "" });
+  };
   const addUser = async (org: Org) => {
     const email = prompt(`E-mail do novo acesso para ${org.name}:`)?.trim();
     if (!email) return;
@@ -69,10 +81,11 @@ export default function Clients() {
         <div className="ix-box-h">Nova empresa</div>
         <div className="lo-form">
           <input className="input" placeholder="Nome da empresa" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <input className="input" placeholder="CNPJ da empresa (para a participação nos editais)" value={form.cnpj} onChange={(e) => setForm({ ...form, cnpj: e.target.value })} />
           <select className="lx-select" value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value })}>{PLANS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           <input className="input" placeholder="Família de produto (ex.: Aorta)" value={form.family} onChange={(e) => setForm({ ...form, family: e.target.value })} />
           <div className="lo-areas">{AREAS.map((a) => <label key={a}><input type="checkbox" checked={form.areas.includes(a)} onChange={(e) => setForm({ ...form, areas: e.target.checked ? [...form.areas, a] : form.areas.filter((x) => x !== a) })} />{AREA_META[a].label}</label>)}</div>
-          <button className="btn btn-black" disabled={!form.name.trim() || !form.areas.length} onClick={async () => { if (await post({ org: form })) setForm({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta" }); }}>Criar empresa</button>
+          <button className="btn btn-black" disabled={!form.name.trim() || !form.areas.length} onClick={createOrg}>Criar empresa</button>
         </div>
       </div>
       {!data.orgs.length ? <div className="lo-empty"><b>Nenhuma empresa cadastrada.</b><span>Crie a primeira acima — por exemplo, uma empresa de demonstração para apresentar aos pilotos.</span></div> : null}

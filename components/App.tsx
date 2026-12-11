@@ -16,6 +16,7 @@ import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMot
 import Clients from "./pages/Clients";
 import SystemRoom from "./pages/System";
 import { Gem } from "./Gem";
+import { QuickSearch } from "./QuickSearch";
 import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
@@ -117,9 +118,11 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
-    ...(fam ? [{ p: "eventos" as Page, l: `Congressos · ${fam.short}`, i: Icon.chart, group: C }] : []),
-    { p: "congressos", l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
-    { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
+    // com família: um só lugar para congressos (fatos, agenda e programações em abas no topo da tela)
+    ...(fam ? [{ p: "eventos" as Page, l: "Congressos", i: Icon.chart, n: nextN || undefined, group: C }] : [
+      { p: "congressos" as Page, l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
+      { p: "programacoes" as Page, l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
+    ]),
     ...(THEMES[area] ? [
       { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: C },
       { p: "temas" as Page, l: "Temas em alta", i: Icon.chart, group: C },
@@ -139,6 +142,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
     ] : []),
   ];
   const GROUPS = [M, C, "Base", "Robô", "Administração"];
+  const CG_TABS: [Page, string][] = [["eventos", "Fatos por congresso"], ["congressos", "Agenda"], ["programacoes", "Programações"]];
+  const navP: Page = fam && (page === "congressos" || page === "programacoes") ? "eventos" : page;
   // cliente vê o essencial (menos é mais): telas de apoio continuam acessíveis por link, fora do menu
   // menu do cliente: 8 lugares (briefing, contas, território, compras, minha lista | congressos estratégicos, agenda, programações)
   const CLIENT_HIDE: string[] = ["visao", "descobertas", "boletim", "oportunidades", "ciencia", "calendario", "temas", "perfis", "novidades", "pergunte", "palestras", "medicos", "motores"];
@@ -153,7 +158,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
         <header className="m-bar">
           <a href="#/" className="lo-mark" style={{ textDecoration: "none" }} aria-label="Lonora"><Prism size={28} /></a>
-          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === page)?.l || ({ ficha: "Ficha do congresso", visita: "Ficha de visita", sistema: "Sala de controle", metodo: "Método" } as Record<string, string>)[page] || ""}</small></button>
+          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === navP)?.l || ({ ficha: "Ficha do congresso", visita: "Ficha de visita", sistema: "Sala de controle", metodo: "Método" } as Record<string, string>)[page] || ""}</small></button>
           <button className="m-burger" aria-label="Abrir menu" onClick={() => setMenu(true)}><i /><i /></button>
         </header>
         {menu ? (
@@ -171,7 +176,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
                 <div key={g} className="m-group">
                   <span className="nav-label">{g}</span>
                   {items.filter((x) => x.group === g).map((x) => (
-                    <button key={x.p} className={`m-item ${page === x.p ? "on" : ""}`} onClick={() => go(x.p)}>{x.i}<span>{x.l}</span>{x.n ? <em>{x.n}</em> : null}</button>
+                    <button key={x.p} className={`m-item ${navP === x.p ? "on" : ""}`} onClick={() => go(x.p)}>{x.i}<span>{x.l}</span>{x.n ? <em>{x.n}</em> : null}</button>
                   ))}
                 </div>
               ))}
@@ -196,7 +201,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             <div key={g} className="nav-group">
               <div className="nav-label">{g}</div>
               {items.filter((x) => x.group === g).map((x) => (
-                <button key={x.p} className={`nav-item ${page === x.p ? "active" : ""}`} onClick={() => go(x.p)}>
+                <button key={x.p} className={`nav-item ${navP === x.p ? "active" : ""}`} onClick={() => go(x.p)}>
                   {x.i}<span>{x.l}</span>{x.n ? <span className="count">{x.n}</span> : null}
                 </button>
               ))}
@@ -212,7 +217,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         </aside>
         <main className="main">
-          {isOwner ? <nav className="sys-top"><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></nav> : null}
+          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}</nav>
+          {fam && CG_TABS.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label="Congressos">{CG_TABS.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} onClick={() => go(p)}>{l}</button>)}</nav> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>

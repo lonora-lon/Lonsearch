@@ -1891,3 +1891,45 @@ body {
 .lo-al-g:last-child:nth-child(odd) { grid-column: 1 / -1; }
 @media (max-width: 1400px) { .sys-side { position: static; } }
 @media (max-width: 640px) { .sys-kpis span:last-child { grid-column: 1 / -1; } .sys-n b, .sys-n small, .sys-n em { white-space: normal; } }
+
+/* ── Cabeçalho enxuto (11/12): família de produto no canto, um selo de data, sem faixa extra ── */
+.lo-head .page-head { margin-bottom: 0; align-items: flex-start; }
+.lo-head-r { flex-direction: column; align-items: flex-end; gap: 8px; flex-wrap: nowrap; }
+.lo-head-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.lo-head-r .lo-fams { padding: 4px; }
+.lo-head-r .lo-fams-l { display: none; }
+.lo-head-r .lo-fams button { height: 30px; padding: 0 14px; font-size: 13px; }
+.lo-trade { text-transform: none; letter-spacing: .02em; font-weight: 500; opacity: .75; }
+@media (max-width: 860px) { .lo-head .page-head { flex-direction: column; } .lo-head-r { align-items: flex-start; } .lo-head-meta { justify-content: flex-start; } }
+.cg-tabs { flex: none; display: flex; gap: 4px; padding: 18px clamp(18px, 3vw, 44px) 0; }
+.cg-tabs button { font: inherit; font-size: 13px; font-weight: 550; border: 0; background: rgba(255,255,255,.5); color: var(--ink-2); height: 34px; padding: 0 16px; border-radius: 99px; cursor: pointer; }
+.cg-tabs button:hover { background: rgba(255,255,255,.9); }
+.cg-tabs button.on { background: var(--lo-ink, #0e1116); color: #fff; }
+.cg-tabs + .page, .cg-tabs ~ .page { padding-top: 18px; }
+.lo-ring-txt { display: flex; flex-direction: column; gap: 4px; justify-content: center; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.6); font-size: 12px; color: var(--muted); line-height: 1.45; }
+.lo-ring-txt b { font-size: 14px; color: var(--ink); font-weight: 600; }
+.lo-lens .lo-lens-more { background: transparent !important; color: var(--muted) !important; box-shadow: none !important; text-decoration: underline; text-underline-offset: 3px; }
+.lo-verdict.sm { padding: 14px 20px; }
+.lo-verdict.sm .lo-verdict-h { display: none; }
+.lo-verdict.sm .lo-verdict-r:nth-of-type(3) { display: none; }
+.lo-verdict.sm .lo-verdict-r { padding: 6px 0; }
+.lx-doc .lo-thesis { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.lo-bf-money { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; margin: 6px 0 10px; }
+.lo-bf-money span { font-size: 12.5px; color: var(--muted); }
+.lo-bf-money b { font-size: 20px; font-weight: 550; color: var(--ink); margin-right: 8px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.lo-bf-money em { width: 100%; font-style: normal; font-size: 11px; color: var(--muted); opacity: .85; }
+@media print { .lo-bf-money em { display: block; } }
+/* ── Busca rápida ── */
+.qs-btn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; color: var(--ink-2); background: rgba(255,255,255,.55); border: 0; border-radius: 999px; padding: 6px 8px 6px 12px; cursor: pointer; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 1px 3px rgba(15,23,42,.06); margin-right: auto; }
+.sys-top { justify-content: flex-start !important; }
+.qs-btn kbd { font: inherit; font-size: 10.5px; color: var(--muted); background: rgba(15,23,42,.05); border-radius: 6px; padding: 1px 6px; }
+.qs-back { position: fixed; inset: 0; z-index: 60; background: rgba(236,240,244,.55); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.qs { width: min(640px, 92vw); background: rgba(255,255,255,.96); border-radius: 22px; box-shadow: 0 30px 80px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.04); overflow: hidden; }
+.qs input { width: 100%; border: 0; outline: 0; font: inherit; font-size: 18px; padding: 20px 22px; background: transparent; border-bottom: 1px solid rgba(15,23,42,.06); }
+.qs-list { max-height: 56vh; overflow: auto; padding: 6px; }
+.qs-list button { display: grid; grid-template-columns: 1fr; width: 100%; text-align: left; font: inherit; border: 0; background: transparent; border-radius: 12px; padding: 9px 12px; cursor: pointer; }
+.qs-list button.on { background: #f1f4f7; }
+.qs-list em { font-style: normal; font-size: 10px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: #8a7cf0; }
+.qs-list b { font-size: 14px; font-weight: 550; color: var(--ink); }
+.qs-list small { font-size: 12px; color: var(--muted); }
+.qs-list p { font-size: 12.5px; color: var(--muted); margin: 10px 12px; }

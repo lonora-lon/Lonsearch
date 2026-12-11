@@ -56,6 +56,7 @@
 - **O que mudou** (`alertas`): mesma "última visita" do Radar (`lonora.visto.*`); "Vence em breve" não conta como mudança. E-mail (Resend) depois.
 - **Ficha de visita** (`visita/<cnes>`): imprimível e celular, sem nomes de pessoas no papel. **Exportar** em Contas-chave: planilha, Salesforce (Account) e Veeva (External_ID_vod__c = CNES-xxx); só dados da instituição.
 - **Publicações no perfil** (`PersonWorks`): nome idêntico (3+ palavras), autoria brasileira, só famílias da área, sem contagem de citações.
+- **UX (11/12, restauração: ramo `restauracao-v3-antes-ajustes-ux`)**: menu com um só "Congressos" (abas Fatos por congresso · Agenda · Programações, `CG_TABS` em App.tsx); família de produto no canto do cabeçalho; termo da indústria em `Family.trade` (EVAR/TEVAR…); busca rápida ⌘K (`components/QuickSearch.tsx`); órgãos do PNCP em grafia de nome próprio (`niceName` em lonora.ts); manchete do Briefing segue o perfil + valores pagos SUS e planos (rótulo: reembolso, não faturamento); Território com 3–4 perguntas e "Mais perguntas"; última conta aberta lembrada; CNPJ já na criação da empresa (Clientes).
 - **Prévia**: `LONORA_PREVIEW=1` só vale em host localhost (middleware); `LONORA_PREVIEW_ROLE=dono` mostra telas do dono.
 
 # LonSearch — contexto do projeto (base)

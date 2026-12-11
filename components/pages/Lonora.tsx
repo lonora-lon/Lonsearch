@@ -19,6 +19,8 @@ import { Brain } from "../Brand";
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => n.toLocaleString("pt-BR");
+/** R$ curto para manchete: R$ 12,4 milhões · R$ 980 mil */
+const brlShort = (v: number) => { const f = (x: number) => x.toFixed(1).replace(".", ",").replace(",0", ""); return v >= 1e9 ? `R$ ${f(v / 1e9)} ${v < 2e9 ? "bilhão" : "bilhões"}` : v >= 1e6 ? `R$ ${f(v / 1e6)} ${v < 2e6 ? "milhão" : "milhões"}` : v >= 1e3 ? `R$ ${Math.round(v / 1e3)} mil` : `R$ ${Math.round(v)}`; };
 const cap1 = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const decap1 = (t: string) => (t && !/^[A-Z]{2}/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
 const capF = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase().replace(/\s+o$/, "");
@@ -41,17 +43,18 @@ function Head({ ls, lo, title, sub, right }: { ls: LS; lo: LO; title: string; su
     <div className="lo-head">
       <div className="page-head">
         <div>
-          <div className="lx-eyebrow lo-eyebrow">Lonora · {AREA_META[ls.area].label}{lo.fam ? ` · ${lo.fam.label}` : ""}</div>
+          <div className="lx-eyebrow lo-eyebrow">{AREA_META[ls.area].label}{lo.fam ? ` · ${lo.fam.label}` : ""}{lo.fam?.trade ? <span className="lo-trade"> · {lo.fam.trade}</span> : null}</div>
           <h1>{title}</h1>
           {sub ? <p>{sub}</p> : null}
         </div>
         <div className="lo-head-r">
-          <Heartbeat ls={ls} lo={lo} />
-          {ref ? <span className="lo-fresh" title="O DATASUS publica a produção com cerca de 2 a 3 meses de atraso"><i />Dados do SUS até {compLabel(ref)}</span> : null}
-          {right}
+          <FamilyPills />
+          <div className="lo-head-meta">
+            {ref ? <span className="lo-fresh" title={`Produção do SUS até ${compLabel(ref)} (o DATASUS publica com 2 a 3 meses de atraso). ${lo.runs.length ? "Fontes conferidas todo dia às 08:30 de Brasília." : ""}`}><i />SUS até {compLabel(ref)}</span> : <Heartbeat ls={ls} lo={lo} />}
+            {right}
+          </div>
         </div>
       </div>
-      <FamilyPills />
     </div>
   );
 }
@@ -371,7 +374,8 @@ const ago = (iso?: string | null) => {
 /** Último ciclo real dos robôs/motores e o próximo ciclo agendado (08:30 de Brasília, todo dia). */
 function Heartbeat({ ls, lo }: { ls: LS; lo: LO }) {
   const last = [...lo.runs.filter((r) => r.status === "ok" && r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
-  const live = lo.runs.some((r) => r.status === "running") || ls.runs.some((r) => r.status === "running");
+  const recent = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 3 * 3600e3;
+  const live = lo.runs.some((r) => r.status === "running" && recent(r.started_at)) || ls.runs.some((r) => r.status === "running" && recent(r.started_at));
   if (!last && !live) return null;
   return <span className={`lo-beat ${live ? "live" : ""}`} title="Última conferência das fontes pela Lonora (diária às 08:30 de Brasília; completa às segundas). O mês dos dados de cada fonte aparece ao lado."><i />{live ? "Atualizando agora" : `Fontes conferidas ${ago(last)}`}</span>;
 }
@@ -509,7 +513,11 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     // acréscimo = procedimentos a mais em 12 meses (escala real do crescimento, não só o %)
     return ord === "rel" ? [...l].sort((a, b) => (rank.get(a.cnes)?.i ?? 1e9) - (rank.get(b.cnes)?.i ?? 1e9)) : ord === "acr" && lo.full ? [...l].sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)) : l;
   }, [lo, q, uf, only, ord, rank, terr, mine.join()]);
-  const sel = nav.sel && lo.hospitals.some((h) => h.cnes === nav.sel) ? nav.sel : list[0]?.cnes;
+  // volta para a última conta aberta (por área e família), em vez de sempre a primeira da lista
+  const lastKey = `lonora.ultimaConta.${ls.area}.${lo.fam?.id || "-"}`;
+  const last = (() => { try { return localStorage.getItem(lastKey); } catch { return null; } })();
+  const sel = nav.sel && lo.hospitals.some((h) => h.cnes === nav.sel) ? nav.sel : last && list.some((h) => h.cnes === last) ? last : list[0]?.cnes;
+  useEffect(() => { if (nav.sel) try { localStorage.setItem(lastKey, nav.sel); } catch {} }, [nav.sel, lastKey]);
   const h = lo.hospitals.find((x) => x.cnes === sel);
   const [series, setSeries] = useState<{ comp: string; proc: string; qty: number; value: number }[]>([]);
   useEffect(() => {
@@ -550,7 +558,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="lx-md-list"><div className="lx-md-scroll">
             {list.slice(0, 500).map((x) => (
               <button key={x.cnes} className={`lx-doc ${x.cnes === sel ? "on" : ""}`} onClick={() => nav.go("hospitais", x.cnes)}>
-                <span className="lx-doc-n">{x.name}<small>{x.city || "Cidade não informada"} · {x.uf}{ord === "rel" && rank.get(x.cnes) ? ` · índice ${rank.get(x.cnes)!.total}` : ""}</small><span className="lo-thesis">{thesisOf(lo, x, pctl(x.q12)).t}</span></span>
+                <span className="lx-doc-n">{x.name}<small>{x.city || "Cidade não informada"} · {x.uf}{ord === "rel" && rank.get(x.cnes) ? ` · índice da conta ${rank.get(x.cnes)!.total}/100` : ""}</small><span className="lo-thesis">{thesisOf(lo, x, pctl(x.q12)).t}</span></span>
                 <span className="lo-doc-n">{ord === "acr" && lo.full ? <><b>{x.q12 - x.qprev >= 0 ? "+" : ""}{fmtN(x.q12 - x.qprev)}</b><small>procedimentos</small></> : <><b>{fmtN(x.q12)}</b>{x.growth != null ? <em className={x.growth >= 0 ? "lo-up" : "lo-down"}>{pct(x.growth)}</em> : <small>12 meses</small>}</>}</span>
               </button>
             ))}
@@ -772,7 +780,7 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <Head ls={ls} lo={lo} title="Compras públicas" sub={<>Editais com item de {lo.fam?.device} publicados no PNCP nos últimos 2 anos. {lo.buys.filter(isOpen).length} abertos agora. Só editais de compra de material (credenciamento de serviço fica fora). Mostramos o que foi pedido, o órgão, o valor dos itens da família e o preço homologado agregado — nunca o nome de quem venceu.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Compras públicas · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor estimado (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 10), b.value_est, (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]))} />} />
       {lo.buys.length ? (() => { const open = lo.buys.filter(isOpen); const pg = priceGroups(lo)[0]; const byUf = [...open.reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]); const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= today() && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).length; return (
-        <Verdict src={["PNCP"]}
+        <Verdict src={["PNCP"]} compact
           fact={<><b>{open.length}</b> edita{open.length === 1 ? "l aberto" : "is abertos"} com item de {lo.fam?.device}{byUf[0] && byUf[0][0] !== "?" ? <>, mais em <b>{ufName(byUf[0][0])}</b></> : null}{pg ? <>; preço homologado mediano de {pg.label.toLowerCase()}: <b>{brl(pg.med)}</b></> : null}.</>}
           means={open.length ? <>Editais em andamento agora; o preço homologado é a referência pública do mercado.</> : <>Nenhum edital aberto agora: o histórico mostra o ritmo e o preço de referência.</>}
           next={exp ? <>{exp} ata{exp === 1 ? "" : "s"} de registro de preços vence{exp === 1 ? "" : "m"} nos próximos 120 dias (veja a vigência no painel de preços).</> : <>Filtre por estado e acompanhe os editais abertos em Minha lista.</>} />
@@ -1121,6 +1129,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ins = useInsights(ls, lo);
   const S = useSignals(ls, lo);
   const [layer, setLayer] = useState<LayerK>("vol");
+  const [moreL, setMoreL] = useState(false);
   const data = useMemo(() => {
     const t = today(), in12 = new Date(Date.parse(t) + 365 * 864e5).toISOString().slice(0, 10);
     const NAME2UF = new Map(Object.entries(UF_NAMES).map(([k, v]) => [normTxt(v), k]));
@@ -1170,7 +1179,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Território" sub="Escolha uma pergunta. O mapa, a resposta e o ranking mudam juntos." />
-      <div className="lo-lens" role="tablist">{LENSES.filter((x) => x.k !== "priv" || lo.ans?.ready).map((x) => <button key={x.k} role="tab" aria-selected={layer === x.k} className={layer === x.k ? "on" : ""} onClick={() => setLayer(x.k)}>{x.ask}</button>)}</div>
+      <div className="lo-lens" role="tablist">{LENSES.filter((x) => (x.k !== "priv" || lo.ans?.ready) && (moreL || x.k === layer || (["vol", "cresc", "priv", "pncp"] as string[]).includes(x.k)) && !(x.k === "pncp" && lo.ans?.ready && !moreL && layer !== "pncp")).map((x) => <button key={x.k} role="tab" aria-selected={layer === x.k} className={layer === x.k ? "on" : ""} onClick={() => setLayer(x.k)}>{x.ask}</button>)}<button className="lo-lens-more" onClick={() => setMoreL(!moreL)}>{moreL ? "Menos perguntas" : "Mais perguntas"}</button></div>
       <section className="lo-answer"><p>{answer}</p><small>Quanto mais {layer === "cresc" ? "intenso o verde (alta) ou o vermelho (queda)" : "escuro o estado"}, maior o número de {unit[layer]}.</small></section>
       <div className="lo-map">
         <BrazilMap lo={lo} val={val} color={color} show={show} sel={sel} layer={LENSES.find((x) => x.k === layer)!.ask.replace("?", "")} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
@@ -1629,9 +1638,9 @@ function thesisOf(lo: LO, h: Hospital, pctl?: number): { t: string; s: SrcK[] } 
 }
 
 /** Conclusão no topo de cada tela: o fato, o que significa, o próximo passo (decisão sempre do cliente). */
-function Verdict({ fact, means, next, src }: { fact: React.ReactNode; means: React.ReactNode; next: React.ReactNode; src?: SrcK[] }) {
+function Verdict({ fact, means, next, src, compact }: { fact: React.ReactNode; means: React.ReactNode; next: React.ReactNode; src?: SrcK[]; compact?: boolean }) {
   return (
-    <div className="lo-verdict">
+    <div className={`lo-verdict ${compact ? "sm" : ""}`}>
       <div className="lo-verdict-h"><span className="lo-spark" />Conclusão{src?.length ? <span className="lo-verdict-src">{src.map((s) => <i key={s} title={SRC_HINT[s]} style={{ background: SRC_COLOR[s] }} />)}</span> : null}</div>
       <div className="lo-verdict-r"><em>O fato</em><p>{fact}</p></div>
       <div className="lo-verdict-r"><em>O que significa</em><p>{means}</p></div>
@@ -1672,6 +1681,8 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   // recorte com menos de 3 estados: completa com a referência nacional (maiores altas entre os estados de peso), rotulada
   const ref = p.ufs.length && terr.length < 3 ? T.rows.filter((r) => !inT(r.uf) && r.g != null && r.share >= 0.03).sort((a, b) => b.g! - a.g!).slice(0, 4 - terr.length) : [];
   const recV = T.rows.filter((r) => inT(r.uf)).reduce((a, r) => a + r.q12, 0);
+  const recR = lo.hospitals.filter((h) => inT(h.uf)).reduce((a, h) => a + (h.v12 || 0), 0);
+  const ansR = lo.ans?.ready ? (p.ufs.length ? p.ufs.reduce((a, u) => a + (lo.ans!.byUf.get(u)?.value || 0), 0) : lo.ans.value) : 0;
   const recSpec = p.ufs.length ? p.ufs.reduce((a, u) => a + (lo.peopleUF.get(u)?.n || 0), 0) : 0;
   const short = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
   const ed = lo.digests[0]?.edition;
@@ -1685,7 +1696,9 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-bf-k"><Gem />Congressos · próximos 12 meses</div>
         {futAll.length ? <h3>{futAll.length} congresso{futAll.length === 1 ? "" : "s"} da área nos próximos 12 meses; {fut.length ? <>{fut.length} já {fut.length === 1 ? "tem" : "têm"} {lo.fam?.short.toLowerCase()} na programação lida. O próximo: {short(fut[0].c.name)}, {fut[0].predicted ? "com data prevista" : fut[0].status === "acontecendo" ? "acontecendo agora" : `${emDias(fut[0].daysTo)}`}.</> : <>nenhum com programação lida sobre {lo.fam?.short.toLowerCase()} ainda.</>}</h3> : <h3>Nenhum congresso da área nos próximos 12 meses na base.</h3>}
         {futAll.length ? <div className="lo-bf-rings">
-          <ShareRing size={62} v={futAll.filter((x) => x.base && !x.prevBase).length / futAll.length} label="Com programação desta edição publicada" sub={`${futAll.filter((x) => x.base && !x.prevBase).length} de ${futAll.length} congressos`} />
+          {(() => { const pub = futAll.filter((x) => x.base && !x.prevBase).length; return pub
+            ? <ShareRing size={62} v={pub / futAll.length} label="Com programação desta edição publicada" sub={`${pub} de ${futAll.length} congressos`} />
+            : <div className="lo-ring-txt"><b>Nenhuma edição</b><span>dos próximos 12 meses publicou a programação ainda. Usamos a da edição anterior de cada um, com o ano.</span></div>; })()}
           <ShareRing size={62} v={fut.length / futAll.length} label={`Com ${lo.fam?.short.toLowerCase()} na programação lida`} sub={`${fut.length} de ${futAll.length} congressos`} />
         </div> : null}
         {fut.slice(0, 4).map((x) => (
@@ -1707,7 +1720,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div> : null}
         {contas.map((r) => { const th = thesisOf(lo, r.h, pctl(r.h.q12)); return (
           <a key={r.h.cnes} className="lo-bf-row" onClick={() => nav.go("hospitais", r.h.cnes)}>
-            <span className="lo-bf-n">{r.total}<small>índice</small></span>
+            <span className="lo-bf-n" title="Índice da conta (0–100): volume, crescimento, editais e agenda científica no estado, só com fatos públicos sobre a instituição">{r.total}<small>de 100</small></span>
             <span><b>{r.h.name}</b><small>{r.h.city}/{r.h.uf} · {th.t}</small></span>
           </a>
         ); })}
@@ -1757,7 +1770,16 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-bf-top">
         <div>
           <div className="lx-eyebrow lo-eyebrow">Briefing executivo{ed ? ` nº ${ed}` : ""} · {lo.fam?.label} · {date}</div>
-          <h1 className="lo-bf-h1">{cap1(proc)} no SUS, Brasil: {T.g != null ? <><b>{pct(T.g)}</b> em 12 meses</> : <><b>{fmtN(T.tot)}</b> em 12 meses</>}.{topUF ? (p.ufs.length ? <> No seu recorte, <b>{ufName(topUF.uf)}</b>: {pct(topUF.g!)}.</> : topUF.g! > 0 ? <> Maior alta: <b>{ufName(topUF.uf)}</b> ({pct(topUF.g!)}).</> : null) : null}{topC ? <> Próximo congresso com o tema: <b>{short(topC.c.name)}</b>{topC.predicted ? " (edição prevista)" : ""}.</> : null}</h1>
+          <h1 className="lo-bf-h1">{cap1(proc)} no SUS, Brasil: {T.g != null ? <><b>{pct(T.g)}</b> em 12 meses</> : <><b>{fmtN(T.tot)}</b> em 12 meses</>}.{topUF ? (p.ufs.length ? <> No seu recorte, <b>{ufName(topUF.uf)}</b>: {pct(topUF.g!)}.</> : topUF.g! > 0 ? <> Maior alta: <b>{ufName(topUF.uf)}</b> ({pct(topUF.g!)}).</> : null) : null}{
+            // a última frase segue o perfil: vendas → a conta; marketing → o congresso; inteligência e direção → o valor
+            p.perfil === "vendas" && contas[0] ? <> Conta em destaque: <b>{contas[0].h.name}</b>.</>
+            : p.perfil === "marketing" && topC ? <> Próximo congresso com o tema: <b>{short(topC.c.name)}</b>{topC.predicted ? " (edição prevista)" : ""}.</>
+            : recR ? <> Valor pago pelo SUS{p.ufs.length ? " no recorte" : ""}: <b>{brlShort(recR)}</b> em 12 meses.</> : null}</h1>
+          <div className="lo-bf-money">
+            <span><b>{brlShort(recR)}</b>pagos pelo SUS nessas internações{p.ufs.length ? " no seu recorte" : ""} · 12 meses até {compLabel(lo.hospitals[0]?.ref_comp)}</span>
+            {lo.ans?.ready ? <span><b>{brlShort(ansR)}</b>pagos por planos de saúde nos procedimentos da família · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span> : null}
+            <em>Valores de reembolso pagos aos hospitais (não é o faturamento da indústria). Fontes: DATASUS e ANS.</em>
+          </div>
           <p className="lo-bf-sub">Recorte: {PERFIS[p.perfil].l} · {scope}. Três conclusões, cada uma com a sua base.</p>
         </div>
         <div className="lo-bf-actions">
