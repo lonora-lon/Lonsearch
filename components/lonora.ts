@@ -75,7 +75,8 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[] };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[] };
+export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
@@ -97,7 +98,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
-  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked] = await Promise.all([
+  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked, ans, ansFiles] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
     soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
@@ -111,9 +112,37 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
     // onde atuam palestrantes ligados fora dos hospitais com produção SUS (para a rede palestrante → hospital)
     soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
+    // mercado privado (ANS · D-TISS): por estado e mês, e quais arquivos UF_mês já foram lidos (para só mostrar janela completa)
+    soft(readAll<AnsRow>("lo_v_ans_uf", "uf,comp,rule,events,value", f)),
+    soft(readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
   ]);
 
-  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys: buys.filter((b) => !isService(b)), works, runs, quar, cap, staff, people, staffH, links, trials };
+  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys: buys.filter((b) => !isService(b)), works, runs, quar, cap, staff, people, staffH, links, trials, ans, ansFiles };
+}
+
+/** Mercado privado (ANS): janela de 12 meses FECHADOS (termina 3 meses antes do último mês publicado, porque os
+ *  prestadores enviam dados atrasados) e só se todos os 27 estados de cada mês foram lidos. Sem isso, não aparece. */
+export const ANS_LAG = 3;
+export function ansSummary(rows: AnsRow[] = [], files: string[] = []) {
+  const comps = [...new Set(files.map((f) => f.slice(3)))].sort();
+  const last = comps[comps.length - 1];
+  if (!last) return null;
+  const shift = (c: string, k: number) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) - 1 - k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+  const to = shift(last, ANS_LAG), win = Array.from({ length: 12 }, (_, i) => shift(to, 11 - i));
+  const have = new Set(files);
+  const UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+  const missing = win.reduce((a, c) => a + UFS.filter((u) => !have.has(`${u}_${c}`)).length, 0);
+  const inWin = new Set(win);
+  const byUf = new Map<string, { events: number; value: number }>();
+  const byRule = new Map<string, number>();
+  let events = 0, value = 0;
+  for (const r of rows) if (inWin.has(r.comp)) {
+    // "*" = internação contada uma vez na família (totais e estados); as linhas por tipo servem só ao detalhe
+    if (r.rule !== "*") { byRule.set(r.rule, (byRule.get(r.rule) || 0) + (Number(r.events) || 0)); continue; }
+    const v = byUf.get(r.uf) || { events: 0, value: 0 }; v.events += Number(r.events) || 0; v.value += Number(r.value) || 0; byUf.set(r.uf, v);
+    events += Number(r.events) || 0; value += Number(r.value) || 0;
+  }
+  return { ready: missing === 0 && events > 0, missing, from: win[0], to, last, win, byUf, byRule, events, value };
 }
 
 /** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
@@ -162,7 +191,8 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
     const ties = best ? cand.filter((h) => { const ht = toks(`${h.name} ${h.est?.legal_name || ""}`); let n = 0; for (const w of ft) if (ht.has(w)) n++; return n === bs; }).length : 0;
     if (best && need && bs >= need && ties === 1 && !(trialsOf.get(best.cnes) || []).includes(t)) trialsOf.set(best.cnes, [...(trialsOf.get(best.cnes) || []), t]);
   }
-  return { fam, fams, ...state, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
+  const ans = ansSummary(state.ans, state.ansFiles);
+  return { fam, fams, ...state, ans, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)

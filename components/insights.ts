@@ -22,9 +22,15 @@ export const SRC_HINT: Record<Src, string> = {
   Ciência: "Publicações científicas com autor no Brasil (OpenAlex)",
   Estudos: "Estudos clínicos com centro no Brasil (ClinicalTrials.gov)",
 };
+/** "em N dias" sem erro de plural nem número negativo. */
+export function emDias(d: number | null | undefined, acontecendo?: boolean) {
+  if (acontecendo || (d != null && d < 0)) return "acontecendo agora";
+  if (d == null) return "data a confirmar";
+  return d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`;
+}
 export type Tone = "agenda" | "janela" | "alta" | "conexao" | "alerta" | "preco";
 export const TONE: Record<Tone, { l: string; c: string }> = {
-  agenda: { l: "Congresso estratégico", c: "#7C3AED" },
+  agenda: { l: "Agenda científica", c: "#7C3AED" },
   janela: { l: "Edital público", c: "#16A34A" },
   alta: { l: "Movimento de mercado", c: "#2F6BFF" },
   conexao: { l: "Conexão estratégica", c: "#7C3AED" },
@@ -91,12 +97,14 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 0 · CONGRESSOS (o coração): estratégicos à frente, recém-anunciados e grades recém-publicadas
   const ago30 = new Date(Date.parse(today) - 30 * 864e5).toISOString();
   const fut = ci.filter((x) => x.future && x.daysTo != null && x.daysTo <= 365);
-  for (const x of [...fut].filter((x) => !x.partial && x.score >= 35 && x.famTalks >= 3).sort((a, b) => b.score - a.score).slice(0, 4)) {
-    const best = [...x.pillars].sort((a, b) => b.pts / b.max - a.pts / a.max)[0];
-    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 + x.score * 3,
-      k: `${x.score}`, kl: x.predicted ? `índice estimado · edição prevista · programação de ${(x.base?.start_date || "").slice(0, 4)}` : x.prevBase ? `índice estimado · em ${x.daysTo} dias · programação de ${(x.base?.start_date || "").slice(0, 4)}` : `índice medido · em ${x.daysTo} dias`, title: x.predicted ? `${x.c.name} (edição prevista)` : x.c.name,
-      body: `${x.prevBase ? `Estimado pela programação da edição de ${(x.base?.start_date || "").slice(0, 4)} (realizada); a Lonora recalcula quando a nova programação sair. ` : "Medido pela programação desta edição. "}${x.pillars.map((p) => `${p.k}: ${p.fact.replace(/^Na edição/, "na edição")}`).join(". ")}.`,
-      chips: [{ s: "Congressos", t: best.fact }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume SUS onde os palestrantes atuam${x.prevBase ? ` (programação ${(x.base?.start_date || "").slice(0, 4)})` : ""}` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes no CNES` }] : [])] });
+  // Próximos congressos com o tema na programação, por DATA (a Lonora não avalia nem classifica congressos: só fatos)
+  for (const x of [...fut].filter((x) => !x.partial && x.famTalks >= 3).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4)) {
+    const y = (x.base?.start_date || "").slice(0, 4);
+    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 - (x.daysTo || 0) / 2,
+      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()}${x.prevBase ? ` · programação de ${y}` : " · programação desta edição"}`,
+      title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}`,
+      body: `${x.prevBase ? `Fatos da programação da edição de ${y} (realizada); passam a ser desta edição quando ela publicar a programação. ` : "Fatos da programação desta edição. "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${Math.round(x.famShare * 1000) / 10}% da programação). Os palestrantes atuam em ${x.reachHosp.length} hospitais com ${Math.round(x.reachShare * 1000) / 10}% do volume SUS da família. A Lonora não avalia nem recomenda congressos.`,
+      chips: [{ s: "Congressos", t: `${x.famTalks} palestras do tema` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 1000) / 10}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
   // (a primeira semana de cada área é a importação do histórico — não é notícia)
@@ -104,7 +112,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const bootEnd = firstAll ? new Date(Date.parse(firstAll) + 7 * 864e5).toISOString() : "";
   for (const x of fut.filter((x) => !x.predicted && (x.c.first_seen_at || "") >= ago30 && (x.c.first_seen_at || "") > bootEnd)) {
     out.push({ id: `novo:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 760 - (x.daysTo || 0) / 10,
-      k: "Novo", kl: `anunciado · em ${x.daysTo} dias`, title: x.c.name,
+      k: "Novo", kl: `anunciado · ${emDias(x.daysTo, x.status === "acontecendo")}`, title: x.c.name,
       body: `Congresso anunciado, na agenda da Lonora desde ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.pillars[3].fact}.`,
       chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.pillars[3].fact }] : [])] });
   }
@@ -202,7 +210,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       body: `Eles estão no cadastro do CNES deste hospital e falaram do tema em ${congs.size} congresso${congs.size === 1 ? "" : "s"}. O hospital fez ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses: volume e voz científica no mesmo endereço.`,
       chips: [{ s: "Congressos", t: `${congs.size} congresso${congs.size === 1 ? "" : "s"} com sessões do tema` }, { s: "CNES", t: `${sp.length} palestrantes no cadastro` }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
   }
-  // 6 · Estado com demanda e sem palco científico
+  // 6 · Estado com volume e sem congresso com o tema (fato da agenda, não sugestão)
   const byUf = new Map<string, { q: number; p: number }>();
   for (const h of lo.hospitals) if (h.uf) { const v = byUf.get(h.uf) || { q: 0, p: 0 }; v.q += h.q12; v.p += h.qprev; byUf.set(h.uf, v); }
   const congUf = new Map<string, number>();
@@ -215,8 +223,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const g = lo.full && v.p >= MIN_PREV ? (v.q - v.p) / v.p : null;
     out.push({ id: `uf:${u}`, tone: "alerta", uf: u, go: ["mapa", u], w: 500 + share * 1000,
       k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
-      title: `${uf(u)}: demanda sem palco científico`,
-      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem previsto para os próximos 12 meses. Lacuna na agenda científica do estado.`,
+      title: `${uf(u)}: volume no SUS e nenhum congresso com o tema`,
+      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem previsto para os próximos 12 meses.`,
       chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "0 sessões do tema no estado" }] });
   }
   // 7 · Estudo clínico recrutando em hospital da base
@@ -260,7 +268,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // foco: poucos sinais por tipo (os mais fortes), para não virar lista
   const CAP: Record<string, number> = { cg: 4, novo: 8, grade: 8, jan: 15, rec: 10, alta: 10, cap: 8, palco: 10, uf: 6, est: 8, preco: 6, tema: 1 };
   const used = new Map<string, number>();
-  // um cartão por congresso (fica o mais forte: índice > anunciado > programação) e no máximo 2 por hospital
+  // um cartão por congresso (fica um só: agenda > anunciado > programação) e no máximo 2 por hospital
   const perEvent = new Set<string>(), perHosp = new Map<string, number>();
   return out.sort((a, b) => b.w - a.w).filter((x) => {
     const k = x.id.split(":")[0];

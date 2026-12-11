@@ -12,8 +12,10 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoMotors, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
+import SystemRoom from "./pages/System";
+import { Gem } from "./Gem";
 import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
@@ -21,10 +23,10 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo"];
-const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas"];
+const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema"];
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "congressos");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
@@ -104,6 +106,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
       { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: M },
+      { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: M },
       { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
       { p: "boletim" as Page, l: "Boletim semanal", i: Icon.folder, n: lo.digests[0]?.edition || undefined, group: M },
@@ -114,14 +117,14 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
-    ...(fam ? [{ p: "eventos" as Page, l: "Congressos estratégicos", i: Icon.chart, group: C }] : []),
+    ...(fam ? [{ p: "eventos" as Page, l: `Congressos · ${fam.short}`, i: Icon.chart, group: C }] : []),
     { p: "congressos", l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
     { p: "programacoes", l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
     ...(THEMES[area] ? [
       { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: C },
       { p: "temas" as Page, l: "Temas em alta", i: Icon.chart, group: C },
       { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: C },
-      { p: "novidades" as Page, l: "O que mudou", i: Icon.home, group: C },
+      { p: "novidades" as Page, l: "Novidades da agenda", i: Icon.home, group: C },
       { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: C },
     ] : []),
     { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base" },
@@ -150,7 +153,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
         <header className="m-bar">
           <a href="#/" className="lo-mark" style={{ textDecoration: "none" }} aria-label="Lonora"><Prism size={28} /></a>
-          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === page)?.l || (page === "ficha" ? "Ficha do congresso" : "")}</small></button>
+          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === page)?.l || ({ ficha: "Ficha do congresso", visita: "Ficha de visita", sistema: "Sala de controle", metodo: "Método" } as Record<string, string>)[page] || ""}</small></button>
           <button className="m-burger" aria-label="Abrir menu" onClick={() => setMenu(true)}><i /><i /></button>
         </header>
         {menu ? (
@@ -209,6 +212,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         </aside>
         <main className="main">
+          {isOwner ? <nav className="sys-top"><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></nav> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
@@ -224,8 +228,11 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
             : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />
+            : page === "visita" ? <LoVisit ls={ls} lo={lo} nav={nav} />
+            : page === "alertas" ? <LoAlerts ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
+            : page === "sistema" ? <SystemRoom />
             : page === "congressos" ? <CongressList ls={ls} nav={nav} />
             : page === "programacoes" ? (sel ? <ProgramGrid ls={ls} nav={nav} id={sel} /> : <ProgramFolder ls={ls} nav={nav} />)
             : page === "palestras" ? <TalksBase ls={ls} nav={nav} />

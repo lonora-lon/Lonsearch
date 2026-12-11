@@ -9,7 +9,7 @@ export async function GET() {
 }
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
-  const body = b?.org ? { action: "admin_org", org: b.org } : b?.user ? { action: "admin_user", user: b.user } : null;
+  const body = b?.org ? { action: "admin_org", org: b.org } : b?.user ? { action: "admin_user", user: b.user } : Array.isArray(b?.lookup) ? { action: "cnpj_lookup", cnpjs: b.lookup } : null;
   if (!body) return NextResponse.json({ error: "pedido inválido" }, { status: 400 });
   const r = await gwSession(body);
   return NextResponse.json(r, { status: r.error ? 400 : 200, headers: { "cache-control": "no-store, private" } });

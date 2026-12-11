@@ -1,6 +1,6 @@
 "use client";
 import { safeHref } from "../ui";
-import { PersonHospitals } from "./Lonora";
+import { PersonHospitals, PersonWorks } from "./Lonora";
 import { useMemo, useState } from "react";
 import { useMe } from "../me";
 import type { useLS, Appearance, Congress } from "../store";
@@ -32,10 +32,12 @@ export function useTalks(ls: LS): Talk[] {
 }
 
 /** Planilha (CSV com BOM, separador ;) — abre direto no Excel. */
-export function exportCsv(name: string, head: string[], rows: (string | number | null | undefined)[][]) {
+export function exportCsv(name: string, head: string[], rows: (string | number | null | undefined)[][], opt?: { raw?: boolean }) {
+  // raw: formato de importação de CRM (vírgula, cabeçalho com nomes de campo da API)
+  const sep = opt?.raw ? "," : ";";
   // texto vindo de sites pode começar com = + - @ e virar fórmula no Excel: prefixa apóstrofo (números ficam como estão)
-  const esc = (v: any) => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const csv = "﻿" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
+  const esc = (v: any) => { let s = String(v ?? ""); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;,"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = "﻿" + [head, ...rows].map((r) => r.map(esc).join(sep)).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = name.replace(/[\\/:*?"<>|]+/g, "-") + ".csv";
@@ -234,7 +236,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
                 <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
               </div>
               <div className="lx-md-scroll">
-                <div style={{ marginBottom: 12 }}><PersonHospitals id={me.id} /></div>
+                <div style={{ marginBottom: 12 }}><PersonHospitals id={me.id} /><PersonWorks name={me.name} /></div>
                 {byCong.map((c) => (
                   <div key={c.id} className="lx-pc">
                     <div className="lx-pc-h">

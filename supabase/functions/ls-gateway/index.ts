@@ -3,10 +3,12 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 // Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_signals", "lo_pulse", "lo_digests", "lo_motor_runs", "lo_quarantine"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_signals", "lo_pulse", "lo_digests", "lo_motor_runs", "lo_quarantine", "lo_ans_production", "lo_ans_files", "lo_purchase_results"]);
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
+const FAM_AREA: Record<string, string> = { aorta: "vascular", dap: "vascular", varizes: "vascular", coronaria: "cardiologia", valvas: "cardiologia", ritmo: "cardiologia", litiase: "urologia", prostata: "urologia", quadril: "ortopedia", joelho: "ortopedia", coluna: "ortopedia" };
+const SHARE_CACHE = new Map<string, { t: number; v: unknown }>();
 const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
 let cache: { secret: string; password: string; brave: string; readKey: string; at: number } | null = null;
@@ -166,6 +168,47 @@ Deno.serve(async (req) => {
     await db.from("lo_users").update({ pass_hash: await hashPassword(np) }).eq("id", claims.u);
     return json({ ok: true });
   }
+  // participação de mercado do PRÓPRIO cliente nos resultados homologados (fornecedor = CNPJ da empresa dele, pela raiz de 8 dígitos).
+  // Nunca devolve nome, CNPJ ou fatia de outra empresa: só "a sua" contra "o resto do mercado".
+  if (action === "my_share") {
+    // Participação da PRÓPRIA empresa nos resultados homologados. Proteções (todas aqui, não na tela):
+    // família só do plano da empresa; meses fechados (janela fixa no mês, sem ataque por diferença diária);
+    // base mínima de 3 outras empresas e nenhuma com mais da metade do resto; valores arredondados; cache de 1 h.
+    const fam = String(body.family || "");
+    const area = FAM_AREA[fam];
+    if (!area) return json({ error: "família inválida" }, 400);
+    const orgId = role === "cliente" ? claims.o : role === "dono" ? String(body.org_id || "") : "";
+    if (!orgId) return json({ configured: false });
+    const { data: org } = await db.from("lo_orgs").select("cnpjs,areas").eq("id", orgId).maybeSingle();
+    if (role === "cliente" && !((org?.areas as string[]) || []).includes(area)) return json({ error: "família fora do plano" }, 403);
+    const roots = new Set(((org?.cnpjs as string[]) || []).map((x) => String(x).replace(/\D/g, "").slice(0, 8)).filter((x) => x.length === 8));
+    if (!roots.size) return json({ configured: false });
+    const now = new Date(), end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 24, 1));
+    const since = start.toISOString().slice(0, 10), until = end.toISOString().slice(0, 10);
+    const ck = `${orgId}:${fam}:${until}:${[...roots].sort().join(",")}`;
+    const hit = SHARE_CACHE.get(ck);
+    if (hit && Date.now() - hit.t < 3600e3) return json(hit.v);
+    let tv = 0, mv = 0; const ed = new Set<string>(), edm = new Set<string>(), other = new Map<string, number>();
+    for (let off = 0; off < 200000; off += 1000) {
+      const { data, error } = await db.from("lo_purchase_results").select("id,purchase_id,supplier_cnpj,qty,unit").eq("family", fam).gte("at", since).lt("at", until).order("id").range(off, off + 999);
+      if (error) return json({ error: "falha na leitura" }, 400);
+      for (const r of data || []) {
+        const v = (Number(r.qty) > 0 ? Number(r.qty) : 1) * (Number(r.unit) || 0);
+        if (!(v > 0)) continue;
+        const root = String(r.supplier_cnpj || "").slice(0, 8);
+        tv += v; ed.add(r.purchase_id);
+        if (roots.has(root)) { mv += v; edm.add(r.purchase_id); } else other.set(root, (other.get(root) || 0) + v);
+      }
+      if (!data || data.length < 1000) break;
+    }
+    const rest = tv - mv, biggest = Math.max(0, ...other.values());
+    const base = { configured: true, family: fam, since, until, total_bids: ed.size };
+    const v = other.size < 3 || !rest || biggest > rest * 0.5
+      ? { ...base, small: true }
+      : { ...base, small: false, share_pct: Math.round(((mv / tv) * 100) * 2) / 2, total_value_k: Math.round(tv / 1000), mine_value_k: Math.round(mv / 1000), mine_bids: edm.size };
+    SHARE_CACHE.set(ck, { t: Date.now(), v });
+    return json(v);
+  }
   // itens salvos: SEMPRE da empresa do token (nunca do corpo do pedido) — uma empresa não enxerga a outra
   if (action === "saved_list" || action === "saved_add" || action === "saved_remove") {
     if (role !== "cliente" || !claims.o) return json({ results: [] });
@@ -191,15 +234,37 @@ Deno.serve(async (req) => {
   if (action === "admin_list") {
     if (role !== "dono") return json({ error: "sem permissão" }, 403);
     const [{ data: orgs }, { data: users }] = await Promise.all([
-      db.from("lo_orgs").select("id,name,plan,areas,family,active,notes,created_at").order("name"),
+      db.from("lo_orgs").select("id,name,plan,areas,family,active,notes,cnpjs,created_at").order("name"),
       db.from("lo_users").select("id,org_id,email,name,role,active,created_at,last_login_at").order("email"),
     ]);
     return json({ orgs: orgs ?? [], users: users ?? [] });
+  }
+  if (action === "admin_system") {
+    // Sala de Controle: estado vivo do sistema (só o dono)
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    const { data, error } = await db.rpc("lo_system_status");
+    if (error) return json({ error: error.message }, 400);
+    return json({ status: data });
+  }
+  if (action === "cnpj_lookup") {
+    // conferência do dono antes de gravar o CNPJ de um cliente: razão social na base pública da Receita (BrasilAPI)
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    const list = (Array.isArray(body.cnpjs) ? body.cnpjs : []).map((x: string) => String(x).replace(/\D/g, "")).filter((x: string) => x.length === 14).slice(0, 20);
+    const out = await Promise.all(list.map(async (c: string) => {
+      try {
+        const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${c}`, { signal: AbortSignal.timeout(8000) });
+        if (!r.ok) return { cnpj: c, name: null, status: r.status };
+        const j = await r.json();
+        return { cnpj: c, name: j.razao_social || null, fantasia: j.nome_fantasia || null, situacao: j.descricao_situacao_cadastral || null };
+      } catch { return { cnpj: c, name: null }; }
+    }));
+    return json({ results: out });
   }
   if (action === "admin_org") {
     if (role !== "dono") return json({ error: "sem permissão" }, 403);
     const o = body.org || {};
     const row: any = { name: String(o.name || "").trim().slice(0, 120), plan: o.plan, areas: Array.isArray(o.areas) ? o.areas.filter((a: string) => AREAS.has(a)) : ["vascular"], family: o.family ? String(o.family).slice(0, 120) : null, active: o.active !== false, notes: o.notes ? String(o.notes).slice(0, 2000) : null };
+    if (Array.isArray(o.cnpjs)) row.cnpjs = [...new Set(o.cnpjs.map((x: string) => String(x).replace(/\D/g, "")).filter((x: string) => x.length === 14))].slice(0, 20);
     if (!row.name) return json({ error: "Informe o nome da empresa." }, 400);
     const q = o.id ? db.from("lo_orgs").update(row).eq("id", o.id) : db.from("lo_orgs").insert(row);
     const { data, error } = await q.select().single();

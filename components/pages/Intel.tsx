@@ -7,7 +7,7 @@ import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
 import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
-import { PersonHospitals } from "./Lonora";
+import { PersonHospitals, PersonWorks } from "./Lonora";
 import { buildSeries, sameSeries, safeHref } from "../ui";
 
 type LS = ReturnType<typeof useLS>;
@@ -69,16 +69,6 @@ const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
 const Bar = ({ v, max, color }: { v: number; max: number; color?: string }) => (
   <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "#0b0b14" }} /></span>
 );
-function ScoreRing({ v, color }: { v: number; color: string }) {
-  const r = 15, c = 2 * Math.PI * r;
-  return (
-    <svg width="38" height="38" viewBox="0 0 38 38" className="ix-ring">
-      <circle cx="19" cy="19" r={r} fill="none" stroke="rgba(15,23,42,.08)" strokeWidth="3.5" />
-      <circle cx="19" cy="19" r={r} fill="none" stroke={color} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 19 19)" />
-      <text x="19" y="23" textAnchor="middle">{v}</text>
-    </svg>
-  );
-}
 function BrazilTiles({ values, color, onPick, sel, fmt }: { values: Map<string, number>; color: string; onPick?: (uf: string) => void; sel?: string; fmt?: (n: number) => string }) {
   const max = Math.max(1, ...values.values());
   return (
@@ -219,6 +209,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
                 <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.last ? d.last.slice(0, 4) : "–"}</b>último registro</span>
               </div>
               <PersonHospitals id={d.id} />
+              <PersonWorks name={d.name} />
               <div className="ix-grid2">
                 <div className="ix-box">
                   <div className="ix-box-h">Temas em que palestrou</div>
@@ -418,9 +409,6 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
   for (const x of mine) for (const t of x.th) thCount.set(t, (thCount.get(t) || 0) + 1);
   const thList = [...thCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const perEd = editions.map((e) => ({ e, n: I.talks.filter((t) => t.congress_id === e.id).length }));
-  const ord = (c.name.match(/\b(\d{1,3})\s*[ºª°]/) || [])[1];
-  // porte do EVENTO (0–100) — avalia o congresso, nunca pessoas: grade, nº de palestrantes, recorrentes, duração, tradição
-  const rel = Math.min(100, Math.round(Math.min(30, mine.length / 4) + Math.min(25, docs.size / 2) + Math.min(25, recur.length * 1.5) + Math.min(10, days * 2.5) + Math.min(10, (Number(ord) || editions.length) / 2)));
   const files = ls.filesBy.get(c.id) || [];
   return (
     <div className="page fade-in ix-sheet">
@@ -436,7 +424,6 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
         </div>
       </div>
       <div className="ix-sheet-top">
-        <div className="ix-box ix-rel"><ScoreRing v={rel} color={color} /><div><b>Porte do evento {rel}/100</b><small>tamanho da grade, palestrantes, duração e tradição</small></div></div>
         <div className="lx-kpis ix-kpis ix-box"><span><b>{mine.length || "–"}</b>atividades</span><span><b>{docs.size || "–"}</b>médicos</span><span><b>{recur.length || "–"}</b>em {RECURRENT}+ congressos</span><span><b>{days}</b>dia{days > 1 ? "s" : ""}</span><span><b>{editions.length}</b>edições na base</span></div>
       </div>
       {!mine.length ? <p className="ix-note">A programação desta edição ainda não foi lida{files.length ? " (o arquivo original está em Programações)" : ""}. Os números da grade aparecem quando ela entrar.</p> : null}

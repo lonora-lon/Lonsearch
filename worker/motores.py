@@ -19,7 +19,7 @@ ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6In
         "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
 UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
 DEADLINE = time.time() + 600
-BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 75, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
+BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 75, "fornecedores": 40, "ans": 120, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
 def budget(k):
     global DEADLINE
     DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
@@ -50,13 +50,19 @@ def upsert(table, rows, on, chunk=400):
     return errs
 
 _key = None
+# ordem fixa por chave: sem ORDER BY o banco não garante a mesma ordem entre páginas (linhas repetem ou somem)
+READ_ORDER = {"lo_procedures": "code", "lo_establishments": "cnes", "lo_staff": "cnes,pkey", "lo_capacity": "cnes,comp", "lo_purchases": "id",
+              "lo_works": "id", "lo_trials": "id", "lo_ans_files": "file", "lo_sus_production": "cnes,comp,proc", "lo_v_person_areas": "person_id",
+              "ls_people": "id", "ls_appearances": "id", "ls_congresses": "id", "lo_motor_runs": "id"}
 def read(table, select="*", params=None):
     global _key
     if _key is None: _key = gw({"action": "read_key"}).get("key")
     out, off = [], 0
+    params = dict(params or {})
+    if "order" not in params and table in READ_ORDER: params["order"] = READ_ORDER[table]
     while True:
         h = {"apikey": ANON, "authorization": f"Bearer {ANON}", "x-ls-read": _key or "", "Range": f"{off}-{off + 999}"}
-        r = requests.get(f"{SUPA}/rest/v1/{table}", params={"select": select, **(params or {})}, headers=h, timeout=60)
+        r = requests.get(f"{SUPA}/rest/v1/{table}", params={"select": select, **params}, headers=h, timeout=60)
         r.raise_for_status()
         part = r.json(); out += part
         if len(part) < 1000: return out
@@ -466,6 +472,7 @@ def m05_pncp():
     try:
         since = datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))
         rows, cands, itemcache, rescache = [], 0, {}, {}
+        results_priv = []
         global DEADLINE
         final = DEADLINE
         # edital já gravado, encerrado e com resultado (ou antigo) não é relido: o tempo vai para o que é novo
@@ -518,10 +525,16 @@ def m05_pncp():
                             jr = rr.json(); jr = jr if isinstance(jr, list) else jr.get("data", []) if isinstance(jr, dict) else []
                             for x in jr:
                                 vu = x.get("valorUnitarioHomologado")
-                                if vu: rescache[rk].append({"n": it_["n"], "unit": float(vu), "qty": x.get("quantidadeHomologada"), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None})
+                                # fornecedor: só CNPJ de empresa (14 dígitos), guardado à parte em tabela PRIVADA (nunca na tela, nunca em "prices")
+                                ni = re.sub(r"\D", "", str(x.get("niFornecedor") or ""))
+                                if vu: rescache[rk].append({"n": it_["n"], "unit": float(vu), "qty": x.get("quantidadeHomologada"), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None, "_sup": ni if len(ni) == 14 else None})
                         time.sleep(0.2)
                     for x in rescache[rk]:
-                        prices.append({**x, "descricao": it_["descricao"][:200], "unidade": it_.get("unidade")})
+                        pub_x = {k: v for k, v in x.items() if k != "_sup"}
+                        prices.append({**pub_x, "descricao": it_["descricao"][:200], "unidade": it_.get("unidade")})
+                        if x.get("_sup"):
+                            results_priv.append({"id": f"{fid}:{cid}:{x['n']}:{x['_sup']}", "purchase_id": f"{fid}:{cid}", "family": fid, "n": x["n"],
+                                                 "supplier_cnpj": x["_sup"], "qty": x.get("qty"), "unit": x["unit"], "at": x["at"]})
                         if x["at"] and (not last or x["at"] > last): last = x["at"]
                 srp = bool(re.search(r"REGISTRO DE PRECO", norm(title + " " + str(it.get("modalidade_licitacao_nome") or ""))))
                 nt = norm(title)
@@ -544,6 +557,9 @@ def m05_pncp():
                              "updated_at": datetime.now(timezone.utc).isoformat()})
             per[fid] = {"candidatos": len(seen), "gravados": len(rows), "ja_conhecidos": skip}
             if rows: upsert("lo_purchases", rows, "id"); m.ok += len(rows); rows = []
+            if results_priv:
+                # deduplica pela chave (o mesmo resultado pode vir por mais de um termo de busca)
+                upsert("lo_purchase_results", list({r["id"]: r for r in results_priv}.values()), "id"); results_priv = []
         DEADLINE = final
         m.notes = {"candidatos": cands, "familias": list(FAMILIES), "por_familia": per}
         m.finish()
@@ -851,9 +867,130 @@ def m10_estudos():
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
-ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "capacidade": m04_capacidade, "pncp": m05_pncp, "ciencia": m09_ciencia, "estudos": m10_estudos}
+def m05b_fornecedores():
+    """Completa a tabela PRIVADA de resultados com o CNPJ do fornecedor (só empresa) dos editais já lidos.
+    Serve só para devolver a cada cliente a fatia DELE (gateway my_share); nunca aparece na tela."""
+    m = Motor("M05b Fornecedores homologados (privado)")
+    try:
+        buys = [b for b in read("lo_purchases", "id,family,prices") if b.get("prices")]
+        out, done = [], 0
+        for b in buys:
+            if time.time() > DEADLINE: break
+            fid, ctl = b["id"].split(":", 1)
+            mm = re.match(r"^(\d{14})-\d+-(\d+)/(\d{4})$", ctl)
+            if not mm: m.reject(b["id"], "controle fora do padrão"); continue
+            cnpj, seq, ano = mm.group(1), int(mm.group(2)), mm.group(3)
+            for n in sorted({p.get("n") for p in b["prices"] if p.get("n")}):
+                rr = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{n}/resultados")
+                if rr.status_code != 200: continue
+                jr = rr.json(); jr = jr if isinstance(jr, list) else jr.get("data", []) if isinstance(jr, dict) else []
+                for x in jr:
+                    ni = re.sub(r"\D", "", str(x.get("niFornecedor") or ""))
+                    vu = x.get("valorUnitarioHomologado")
+                    if len(ni) == 14 and vu:
+                        out.append({"id": f"{fid}:{ctl}:{n}:{ni}", "purchase_id": b["id"], "family": fid, "n": n, "supplier_cnpj": ni,
+                                    "qty": x.get("quantidadeHomologada"), "unit": float(vu), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None})
+                time.sleep(0.15)
+            done += 1
+            if len(out) >= 400:
+                upsert("lo_purchase_results", list({r["id"]: r for r in out}.values()), "id"); m.ok += len(out); out = []
+        if out: upsert("lo_purchase_results", list({r["id"]: r for r in out}.values()), "id"); m.ok += len(out)
+        m.notes = {"editais_lidos": done, "editais_com_preco": len(buys)}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes = {"erro": str(e)[:300]}; m.finish("erro")
+
+
+UF_IBGE = {"RO": "11", "AC": "12", "AM": "13", "RR": "14", "PA": "15", "AP": "16", "TO": "17", "MA": "21", "PI": "22", "CE": "23", "RN": "24", "PB": "25", "PE": "26", "AL": "27", "SE": "28", "BA": "29", "MG": "31", "ES": "32", "RJ": "33", "SP": "35", "PR": "41", "SC": "42", "RS": "43", "MS": "50", "MT": "51", "GO": "52", "DF": "53"}
+
+
+def m06_ans():
+    """M06 Mercado privado: ANS · D-TISS hospitalar (dados abertos). Por UF e mês: procedimentos TUSS das famílias
+    (lista curada em tuss_familias.py) × município do prestador. Conta INTERNAÇÕES (eventos distintos), itens e valor pago.
+    Sem dado de pessoa: o arquivo da ANS não traz paciente identificável e a Lonora só guarda o agregado por município."""
+    import pandas as pd
+    from tuss_familias import TUSS
+    m = Motor("M06 Mercado privado · ANS D-TISS")
+    base = "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/HOSPITALAR"
+    try:
+        idx = http_get(base + "/", timeout=60).text
+        years = sorted({int(y) for y in re.findall(r'href="(20\d\d)/"', idx)})[-3:]
+        files = {}
+        for y in years:
+            for uf in re.findall(r'href="([A-Z]{2})/"', http_get(f"{base}/{y}/", timeout=60).text):
+                for fn in re.findall(r'href="(' + uf + r'_(\d{6})_HOSP_DET\.zip)"', http_get(f"{base}/{y}/{uf}/", timeout=60).text):
+                    files[(uf, fn[1])] = f"{base}/{y}/{uf}/"
+        comps = sorted({c for _, c in files})
+        window = set(comps[-int(os.environ.get("ANS_MESES", "24")):])
+        loaded = {r["file"] for r in read("lo_ans_files", "file")}
+        only = set(filter(None, os.environ.get("ANS_UFS", "").split(",")))
+        todo = sorted([k for k in files if k[1] in window and f"{k[0]}_{k[1]}" not in loaded and (not only or k[0] in only)], key=lambda k: (k[1], k[0]), reverse=os.environ.get("ANS_ASC") != "1")  # ANS_ASC=1: dos meses antigos para os novos (2ª carga em paralelo)
+        print(f"  ANS: {len(files)} arquivos, janela {min(window)}–{max(window)}, faltam {len(todo)}")
+        codes = set(TUSS)
+        def num(x):  # campo vazio vira NaN no pandas: conta como zero, nunca como NaN
+            try:
+                v = float(str(x).replace(",", "."))
+                return v if v == v and abs(v) != float("inf") else 0.0
+            except (TypeError, ValueError):
+                return 0.0
+        for uf, comp in todo:
+            if time.time() > DEADLINE: break
+            url = files[(uf, comp)]
+            try:
+              with tempfile.TemporaryDirectory() as td:
+                det, cons = os.path.join(td, "d.zip"), os.path.join(td, "c.zip")
+                ok = True
+                for nm, dst in ((f"{uf}_{comp}_HOSP_DET.zip", det), (f"{uf}_{comp}_HOSP_CONS.zip", cons)):
+                    r = requests.get(url + nm, headers=UA, timeout=600, stream=True)
+                    if r.status_code != 200: ok = False; m.reject(f"{uf}_{comp}", f"arquivo indisponível ({r.status_code}): {nm}"); break
+                    with open(dst, "wb") as fh:
+                        for ch in r.iter_content(1 << 20): fh.write(ch)
+                if not ok: continue
+                ev = {}  # id_evento -> [(família, regra, qtd, valor)]
+                with zipfile.ZipFile(det) as z:
+                    for chunk in pd.read_csv(z.open(z.namelist()[0]), sep=";", dtype=str, chunksize=400000, encoding="latin-1",
+                                             usecols=["ID_EVENTO_ATENCAO_SAUDE", "CD_PROCEDIMENTO", "CD_TABELA_REFERENCIA", "QT_ITEM_EVENTO_INFORMADO", "VL_ITEM_EVENTO_PAGO"]):
+                        c = chunk[(chunk.CD_TABELA_REFERENCIA == "22") & chunk.CD_PROCEDIMENTO.isin(codes)]
+                        for e, cd, q, v in zip(c.ID_EVENTO_ATENCAO_SAUDE, c.CD_PROCEDIMENTO, c.QT_ITEM_EVENTO_INFORMADO, c.VL_ITEM_EVENTO_PAGO):
+                            f, rule = TUSS[cd]
+                            ev.setdefault(e, []).append((f, rule, num(q), num(v)))
+                mun = {}
+                if ev:
+                    with zipfile.ZipFile(cons) as z:
+                        for chunk in pd.read_csv(z.open(z.namelist()[0]), sep=";", dtype=str, chunksize=400000, encoding="latin-1",
+                                                 usecols=["ID_EVENTO_ATENCAO_SAUDE", "CD_MUNICIPIO_PRESTADOR"]):
+                            c = chunk[chunk.ID_EVENTO_ATENCAO_SAUDE.isin(ev)]
+                            mun.update(zip(c.ID_EVENTO_ATENCAO_SAUDE, c.CD_MUNICIPIO_PRESTADOR))
+                agg = {}
+                ufc = UF_IBGE.get(uf, "00")
+                for e, lst in ev.items():
+                    mu = str(mun.get(e) or "").strip()
+                    # município não informado: código "UF0000" (não existe no IBGE), que guarda o estado e não colide entre UFs
+                    if not re.fullmatch(r"\d{6}", mu): mu = f"{ufc}0000"
+                    seen = set()
+                    for f, rule, q, v in lst:
+                        for rk in (rule, "*"):  # "*" = a internação conta UMA vez na família (base dos totais); o tipo fica para o detalhe
+                            a = agg.setdefault((f, mu, rk), [0, 0.0, 0.0])
+                            if (f, rk) not in seen: a[0] += 1; seen.add((f, rk))
+                            a[1] += q; a[2] += v
+                rows = [{"family": f, "comp": comp, "uf": uf, "munic": mu, "rule": rule, "events": a[0], "items": round(a[1], 2), "value": round(a[2], 2)}
+                        for (f, mu, rule), a in agg.items()]
+                if rows and upsert("lo_ans_production", rows, "family,comp,munic,rule"): m.reject(f"{uf}_{comp}", "falha ao gravar"); continue
+                upsert("lo_ans_files", [{"file": f"{uf}_{comp}", "rows": len(rows), "events": len(ev)}], "file")
+                m.ok += len(rows)
+                print(f"  {uf} {comp}: {len(ev)} internações da família, {len(rows)} linhas")
+            except Exception as e:
+                m.reject(f"{uf}_{comp}", f"falha no arquivo: {str(e)[:150]}"); print(f"  {uf} {comp}: falha {e}")
+        m.notes = {"janela": [min(window), max(window)] if window else None, "arquivos_na_janela": sum(1 for k in files if k[1] in window), "faltavam": len(todo)}
+        m.finish()
+    except Exception as e:
+        traceback.print_exc(); m.notes = {"erro": str(e)[:300]}; m.finish("erro")
+
+
+ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "capacidade": m04_capacidade, "pncp": m05_pncp, "fornecedores": m05b_fornecedores, "ans": m06_ans, "ciencia": m09_ciencia, "estudos": m10_estudos}
 if __name__ == "__main__":
-    want = [a for a in sys.argv[1:] if a in ALL] or list(ALL)
+    # sem argumento: o ciclo semanal (ANS e fornecedores rodam à parte, com prazo próprio)
+    want = [a for a in sys.argv[1:] if a in ALL] or ["sigtap", "sih", "cnes", "capacidade", "pncp", "ciencia", "estudos"]
     for k in want:
         print(f"== {k}"); budget(k); ALL[k]()
     # agregados pré-calculados (lo_mv_*) — as telas leem prontos

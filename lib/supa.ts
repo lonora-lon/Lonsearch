@@ -61,7 +61,7 @@ const ORDER: Record<string, string[]> = {
   lo_trials: ["id"], lo_works: ["id"], lo_establishments: ["cnes"], lo_sus_production: ["cnes", "comp", "proc"], lo_v_hospital: ["family", "cnes"],
   lo_v_month: ["family", "comp", "uf", "rule"], lo_v_staff_count: ["cnes", "cbo"], lo_v_staff_hosp: ["area", "cnes"], lo_v_staff_people: ["area", "uf"],
   lo_v_person_areas: ["person_id"], lo_motor_runs: ["id"], lo_quarantine: ["id"], lo_saved: ["id"], lo_orgs: ["id"], lo_users: ["id"],
-  ls_people_pairs: ["a", "b"], ls_private: ["k"], ls_programs: ["congress_id"],
+  ls_people_pairs: ["a", "b"], ls_private: ["k"], ls_programs: ["congress_id"], lo_v_ans_uf: ["family", "comp", "uf", "rule"], lo_ans_files: ["file"],
 };
 const orderOf = (t: string) => ORDER[t] || (/^ls_/.test(t) ? ["id"] : []);
 export async function readAll<T = any>(table: string, select = "*", build?: (q: any) => any): Promise<T[]> {

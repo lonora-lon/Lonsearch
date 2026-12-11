@@ -3,7 +3,14 @@ import { useEffect, useState } from "react";
 import { AREA_META } from "./Home";
 import type { Area } from "../store";
 
-type Org = { id: string; name: string; plan: string; areas: Area[]; family: string | null; active: boolean; notes: string | null; created_at: string };
+type Org = { id: string; name: string; plan: string; areas: Area[]; family: string | null; active: boolean; notes: string | null; created_at: string; cnpjs?: string[] | null };
+const fmtCnpj = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+/** dígitos verificadores do CNPJ (Receita Federal) */
+function cnpjOk(c: string) {
+  if (!/^\d{14}$/.test(c) || /^(\d)\1+$/.test(c)) return false;
+  const dv = (n: number) => { const w = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; const s = w.reduce((a, x, i) => a + x * Number(c[i]), 0) % 11; return s < 2 ? 0 : 11 - s; };
+  return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
+}
 type User = { id: string; org_id: string | null; email: string; name: string | null; role: string; active: boolean; created_at: string; last_login_at: string | null };
 const PLANS = [["piloto", "Piloto · R$ 2.990"], ["professional", "Professional · R$ 4.990"], ["advanced", "Advanced · R$ 7.490"], ["enterprise", "Enterprise"], ["demo", "Demonstração"]];
 const AREAS = Object.keys(AREA_META) as Area[];
@@ -27,6 +34,21 @@ export default function Clients() {
     if (!r.ok || j.error) { alert(j.error || "Não deu certo. Tente de novo."); return null; }
     await load();
     return j;
+  };
+  /** CNPJs da própria empresa cliente: base da participação dela nos editais (nunca de outra empresa). */
+  const editCnpjs = async (org: Org) => {
+    const v = prompt(`CNPJs de ${org.name} (matriz e filiais), separados por vírgula.\nConfirme que pertencem à própria empresa cliente: a participação dela nos editais é calculada só por eles.`, (org.cnpjs || []).map(fmtCnpj).join(", "));
+    if (v == null) return;
+    const list = [...new Set(v.split(/[,;\s]+/).map((x) => x.replace(/\D/g, "")).filter(Boolean))];
+    const bad = list.filter((x) => !cnpjOk(x));
+    if (bad.length) { alert(`CNPJ inválido: ${bad.join(", ")}. Nada foi alterado.`); return; }
+    // confere a razão social na Receita antes de gravar: um CNPJ errado mostraria ao cliente a fatia de outra empresa
+    if (list.length) {
+      const r = await fetch("/api/clients", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lookup: list }) }).then((x) => x.json()).catch(() => null);
+      const lines = (r?.results || []).map((x: any) => `${fmtCnpj(x.cnpj)} → ${x.name || "não encontrado na Receita"}${x.situacao && x.situacao !== "ATIVA" ? ` (${x.situacao})` : ""}`);
+      if (!confirm(`Confira se todos são de ${org.name}:\n\n${lines.join("\n") || list.map(fmtCnpj).join("\n")}\n\nGravar?`)) return;
+    }
+    await post({ org: { ...org, cnpjs: list } });
   };
   const addUser = async (org: Org) => {
     const email = prompt(`E-mail do novo acesso para ${org.name}:`)?.trim();
@@ -68,6 +90,8 @@ export default function Clients() {
                 </div>
               ))}
               {!us.length ? <p className="ix-empty">Sem acessos ainda.</p> : null}
+              <div className="ix-row lo-user"><span>CNPJs da empresa<small className="lo-dim"> · {o.cnpjs?.length ? o.cnpjs.map(fmtCnpj).join(" · ") : "não informados: a participação nos editais não aparece para este cliente"}</small></span>
+                <button className="btn" onClick={() => editCnpjs(o)}>{o.cnpjs?.length ? "Editar CNPJs" : "+ CNPJ"}</button></div>
               <div className="lo-org-actions">
                 <button className="btn" onClick={() => addUser(o)}>+ Acesso</button>
                 <button className="btn" onClick={() => { if (confirm(o.active ? `Suspender ${o.name}? Todos os acessos param na hora.` : `Reativar ${o.name}?`)) post({ org: { ...o, active: !o.active } }); }}>{o.active ? "Suspender empresa" : "Reativar empresa"}</button>

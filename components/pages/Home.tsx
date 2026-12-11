@@ -125,13 +125,13 @@ export function Showcase({ slide, setSlide, stats }: { slide: number; setSlide: 
 
 export const SLIDES = [
   { pill: "Patrimônio de inteligência", h: "O mercado de dispositivos médicos, cruzado e pronto para decisão.", p: "Produção do SUS, capacidade dos hospitais, compras públicas, congressos, ciência e estudos clínicos em um único ativo — com a evidência de cada número." },
-  { pill: "Inteligência de congressos", h: "Cada congresso medido pelo que importa para o seu mercado.", p: "Porte, aderência ao tema, alcance no mercado e território de cada palco científico do Brasil — com a evidência de cada ponto." },
+  { pill: "Inteligência de congressos", h: "Os congressos do Brasil, com os fatos de cada programação.", p: "Tema, rede de hospitais dos palestrantes e território. Sem nota e sem indicação: a fonte de cada número, para a sua equipe decidir." },
   { pill: "Sinais de mercado", h: "Sinais de mercado com a evidência de cada fonte.", p: "Hospitais em aceleração, capacidade instalada, editais públicos e territórios sem palco científico — cruzados e atualizados toda semana. Inteligência para apoiar a sua decisão." },
 
 ];
 const ic = (children: React.ReactNode) => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">{children}</svg>;
 const FEATS = [
-  { t: "Congressos estratégicos", d: "Índice de cada evento: porte, aderência ao tema, alcance no mercado e território.", ic: ic(<><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>) },
+  { t: "Congressos", d: "Agenda e fatos das programações: tema, rede de hospitais e território, sem nota.", ic: ic(<><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>) },
   { t: "Sinais cruzados", d: "Congressos, SUS, hospitais e ciência viram sinais com evidência.", ic: ic(<><path d="M3 17l5-5 4 4 8-8" /><path d="M15 8h5v5" /></>) },
   { t: "Contas estratégicas", d: "Volume, capacidade instalada, especialistas e compras por hospital.", ic: ic(<><path d="M4 21V8l8-5 8 5v13" /><path d="M9 21v-6h6v6" /><path d="M12 8v4M10 10h4" /></>) },
 
