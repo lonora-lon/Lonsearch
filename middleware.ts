@@ -11,11 +11,12 @@ export async function middleware(req: NextRequest) {
     try { host = origin ? new URL(origin).host : ""; } catch {}
     if (origin && origin !== req.nextUrl.origin && host !== req.headers.get("host")) return NextResponse.json({ error: "origem não permitida" }, { status: 403 });
   }
-  if (pathname.startsWith("/login") || pathname.startsWith("/privacidade") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
+  if (pathname.startsWith("/login") || pathname.startsWith("/conheca") || pathname.startsWith("/privacidade") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
   if ((PREVIEW && localHost(req.headers.get("host"))) || (await validSession(req.cookies.get(COOKIE)?.value))) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const url = req.nextUrl.clone();
-  url.pathname = "/login";
+  // quem chega sem conta na página inicial vê a apresentação; o resto vai para o login
+  url.pathname = pathname === "/" ? "/conheca" : "/login";
   return NextResponse.redirect(url);
 }
 
