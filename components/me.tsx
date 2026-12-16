@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Area } from "./store";
+import type { Line, Decision } from "./lines";
 
 export type Role = "dono" | "cliente" | "robo";
 export type Me = {
@@ -17,8 +18,11 @@ type Ctx = {
   saved: Saved[];
   isSaved: (kind: Saved["kind"], ref: string) => Saved | undefined;
   toggleSave: (kind: Saved["kind"], ref: string, label: string) => Promise<void>;
+  /** linhas de produto da empresa (M21): montam a tela dela */
+  lines: Line[];
+  decisions: Decision[];
 };
-const C = createContext<Ctx>({ me: null, isOwner: false, areas: null, saved: [], isSaved: () => undefined, toggleSave: async () => {} });
+const C = createContext<Ctx>({ me: null, isOwner: false, areas: null, saved: [], isSaved: () => undefined, toggleSave: async () => {}, lines: [], decisions: [] });
 export const useMe = () => useContext(C);
 
 export function MeProvider({ children }: { children: React.ReactNode }) {
@@ -42,6 +46,13 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
     try { const r = await fetch("/api/saved", { cache: "no-store" }); if (r.ok) setSaved((await r.json()).results || []); } catch {}
   }, []);
   useEffect(() => { if (me?.role === "cliente") loadSaved(); }, [me, loadSaved]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [decisions, setDecisions] = useState<Decision[]>([]);
+  useEffect(() => {
+    if (me?.role !== "cliente") return;
+    fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "lines_list" }) })
+      .then((r) => r.json()).then((j) => { setLines(j.lines || []); setDecisions(j.decisions || []); }).catch(() => {});
+  }, [me]);
   const isSaved = useCallback((kind: Saved["kind"], ref: string) => saved.find((s) => s.kind === kind && s.ref === ref), [saved]);
   const toggleSave = useCallback(async (kind: Saved["kind"], ref: string, label: string) => {
     const cur = saved.find((s) => s.kind === kind && s.ref === ref);
@@ -58,7 +69,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   }, [saved, loadSaved]);
   const isOwner = me?.role === "dono";
   const areas = me?.role === "cliente" ? ((me.org?.areas || []) as Area[]) : null;
-  return <C.Provider value={{ me, isOwner, areas, saved, isSaved, toggleSave }}>{children}</C.Provider>;
+  return <C.Provider value={{ me, isOwner, areas, saved, isSaved, toggleSave, lines, decisions }}>{children}</C.Provider>;
 }
 
 /** Botão de salvar (só aparece para empresas clientes; o dono não tem lista própria). */

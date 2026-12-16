@@ -623,7 +623,7 @@ export async function savePeople(congressId: string, items: Item[]) {
       if (!key.includes("-") || notPersonName(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
-      apps.push({ pkey: key, role: sp.role, talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
+      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;

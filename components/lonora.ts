@@ -6,7 +6,7 @@ import { todayBR } from "@/lib/crawler/dates";
 
 /** Famílias de dispositivos por área (taxonomia M01 no worker/motores.py — mesmos ids).
  *  proc: como chamar os procedimentos; device: o produto nas compras; sci: tema na ciência; talk: palestras da família. */
-export type Family = { id: string; short: string; label: string; trade?: string; proc: string; device: string; sci: string; talk: RegExp; prices?: [string, RegExp][]; habs?: string[]; trial?: RegExp };
+export type Family = { id: string; short: string; label: string; trade?: string; proc: string; device: string; sci: string; talk: RegExp; prices?: [string, RegExp][]; habs?: string[]; trial?: RegExp; members?: string[] };
 /** Especialidades (CBO) do CNES por área — o que conta como "especialista" no hospital. */
 export const AREA_CBO: Partial<Record<Area, Record<string, string>>> = {
   vascular: { "225203": "Cirurgia vascular", "225115": "Angiologia", "225355": "Radiologia intervencionista" },
@@ -24,22 +24,68 @@ export const FAMILIES: Partial<Record<Area, Family[]>> = {
     { id: "aorta", trade: "EVAR · TEVAR · cirurgia aberta", prices: [["Endoprótese", /^(?!.*(bal[aã]o|v[aá]lv)).*(endopr[oó]tese|stent.?graft|endograft)/i], ["Extensão ilíaca", /extens[aã]o|il[ií]ac/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
     { id: "dap", trade: "angioplastia periférica · stent · balão", prices: [["Stent periférico", /stent/i], ["Balão farmacológico", /bal[aã]o.*farmac|farmac.*bal[aã]o/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Arterial periférica", label: "Doença arterial periférica", proc: "procedimentos arteriais periféricos", device: "stent e balão periféricos", sci: "doença arterial periférica e isquemia de membros", talk: /arterial perif|\bdap\b|\bdaop\b|claudica|isquemia cr[ií]tica|femoropopl|infrapopl|bal[aã]o farmacol|revasculariza/i },
     { id: "varizes", trade: "termoablação · laser · espuma", prices: [["Cateter de radiofrequência", /radiofreq/i], ["Fibra/laser endovenoso", /laser|fibra/i], ["Esclerosante", /polidocanol|espuma|escleros/i]], habs: ["0805", "0806"],  short: "Varizes", label: "Varizes e doença venosa", proc: "procedimentos de varizes", device: "termoablação e escleroterapia", sci: "varizes e insuficiência venosa", talk: /varizes|safena|termoabla|radiofrequ|laser endovenoso|espuma|escleroter|insufici[eê]ncia venosa/i },
+    { id: "acesso", trade: "fístula arteriovenosa · cateter de hemodiálise", prices: [["Cateter de hemodiálise", /cateter/i], ["Enxerto / PTFE", /enxerto|ptfe|pr[oó]tese/i]], habs: ["0805", "0806", "0801", "0802"], short: "Acesso de diálise", label: "Acesso para hemodiálise", proc: "procedimentos de acesso para diálise", device: "cateter e enxerto para hemodiálise", sci: "acesso vascular para hemodiálise", talk: /f[ií]stula arterio|acesso vascular|hemodi[aá]lise|\bfav\b|acesso para di[aá]lise/i },
+    { id: "trombose", trade: "trombectomia · filtro de veia cava · fibrinólise", prices: [["Filtro de veia cava", /filtro/i], ["Cateter de trombectomia", /trombect|aspira/i]], habs: ["0805", "0806", "0801", "0802"], short: "Trombose", label: "Trombose venosa e embolia", proc: "procedimentos de trombose e embolia", device: "filtro de cava e trombectomia", sci: "trombose venosa e embolia pulmonar", talk: /trombose|\btvp\b|tromboemb|embolia pulmonar|\btep\b|trombect|filtro de (veia )?cava/i },
+    { id: "venoso", trade: "stent venoso · reconstrução venosa", prices: [["Stent venoso", /stent/i]], habs: ["0805", "0806", "0801", "0802"], short: "Venoso profundo", label: "Doença venosa profunda", proc: "cirurgias do sistema venoso profundo", device: "stent venoso", sci: "doença venosa profunda e obstrução venosa", talk: /venoso profundo|stent venoso|compress[aã]o (da veia )?il[ií]aca|may.?thurner|p[oó]s.?tromb[oó]tic|obstru[cç][aã]o venosa|veia il[ií]aca/i },
+    { id: "carotidas", trade: "endarterectomia · stent carotídeo", prices: [["Stent carotídeo", /stent/i], ["Filtro de proteção", /filtro|prote[cç]/i]], habs: ["0805", "0806", "0801", "0802"], short: "Carótidas", label: "Carótidas e troncos supra-aórticos", proc: "procedimentos de carótida", device: "stent carotídeo", sci: "doença carotídea", talk: /car[oó]tid|endarterectomia|troncos supra.?a[oó]rt/i },
+    { id: "embolizacao", trade: "embolização · micromolas · partículas", prices: [["Micromola", /mola|coil/i], ["Microcateter", /microcateter/i], ["Partículas", /part[ií]cula|microesfera/i]], habs: ["0805", "0806", "0801", "0802"], short: "Embolização", label: "Embolização", proc: "embolizações", device: "material de embolização", sci: "embolização", talk: /emboliza/i },
+    { id: "malformacoes", trade: "escleroterapia · embolização", habs: ["0805", "0806", "0801", "0802"], short: "Malformações", label: "Malformações vasculares", proc: "tratamentos de malformação vascular", device: "material para malformações vasculares", sci: "malformações e anomalias vasculares", talk: /malforma\S* vascular|hemangioma|anomalias vasculares|linfangioma/i },
+    { id: "visceral", trade: "stent renal · TIPS · revascularização visceral", prices: [["Stent", /stent/i]], habs: ["0805", "0806", "0801", "0802"], short: "Visceral e renal", label: "Vasos viscerais e renais", proc: "procedimentos viscerais e renais", device: "stent visceral e renal", sci: "doença vascular visceral e renal", talk: /art[eé]ria renal|renovascular|mesent[eé]ric|visceral|\btips\b|hipertens[aã]o portal|espl[eê]nic/i },
+    { id: "trauma_vasc", trade: "cirurgia do trauma vascular", habs: ["0805", "0806", "0801", "0802"], short: "Trauma vascular", label: "Trauma vascular", proc: "cirurgias de trauma vascular", device: "material para trauma vascular", sci: "trauma vascular", talk: /trauma vascular|les[aã]o vascular traum|trauma arterial|vascular no trauma/i },
+    { id: "feridas", trade: "pé diabético · úlceras · amputações", prices: [["Pressão negativa", /press[aã]o negativa/i]], habs: ["0805", "0806", "0801", "0802"], short: "Feridas e pé diabético", label: "Feridas, pé diabético e amputações", proc: "tratamentos de feridas, pé diabético e amputações", device: "terapia de feridas", sci: "feridas, pé diabético e amputações", talk: /p[eé] diab[eé]tico|ferida|[uú]lcera|amputa[cç]|cicatriza|curativo/i },
+    { id: "linfedema", trade: "cirurgia linfática", habs: ["0805", "0806", "0801", "0802"], short: "Linfedema", label: "Linfedema e sistema linfático", proc: "cirurgias de linfedema", device: "material para cirurgia linfática", sci: "linfedema", talk: /linfedema|linf[aá]tic|linfologia/i },
+    { id: "lipedema", trade: "lipedema", habs: [], short: "Lipedema", label: "Lipedema", proc: "procedimentos de lipedema", device: "tecnologias para lipedema", sci: "lipedema", talk: /lipedema/i },
+    { id: "diag_vasc", trade: "ecografia vascular · angiografia", prices: [["Ultrassom com doppler", /ultrass|doppler/i]], habs: [], short: "Ecografia e diagnóstico", label: "Ecografia vascular e angiografia", proc: "exames vasculares", device: "ultrassom vascular", sci: "diagnóstico vascular por imagem", talk: /doppler|ecografia vascular|ultrass(om|onografia) vascular|eco.?doppler|duplex|angiotomografia|angiorresson|arteriografia|flebografia|imagem vascular/i },
   ],
   cardiologia: [
     { id: "coronaria", trade: "angioplastia coronária · stent farmacológico", prices: [["Stent farmacológico", /farmac/i], ["Stent coronário", /^(?!.*revestid).*stent/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0801", "0802", "0803", "0807"],  short: "Coronária", label: "Angioplastia coronária e stents", proc: "procedimentos coronários", device: "stent e balão coronários", sci: "intervenção coronária e stents", talk: /coron[aá]ri|angioplastia|\bstent|infarto|\bicp\b|revasculariza/i },
     { id: "valvas", trade: "TAVI · troca valvar cirúrgica", prices: [["Válvula transcateter", /transcateter|tavi/i], ["Bioprótese valvar", /biopr[oó]tese|biol[oó]gic/i], ["Prótese valvar", /v[aá]lv|pr[oó]tese/i]], habs: ["0801", "0802", "0803"],  short: "Valvas", label: "Valvas cardíacas e TAVI", proc: "procedimentos valvares", device: "prótese valvar", sci: "valvopatias e TAVI", talk: /valv|\btavi\b|\btavr\b|mitral|estenose a[oó]rtica|transcateter/i },
     { id: "ritmo", trade: "marcapasso · CDI · ablação", prices: [["Cardiodesfibrilador", /^(?=.*implant).*(desfibril|\bcdi\b)/i], ["Ressincronizador", /ressincron/i], ["Marcapasso", /marca.?passo|gerador/i], ["Cateter de ablação", /abla/i], ["Eletrodo", /eletrodo/i]], habs: ["0807", "0810", "0801", "0802"],  short: "Ritmo", label: "Marcapasso, CDI e ablação", proc: "procedimentos de ritmo", device: "marcapasso, CDI e cateter de ablação", sci: "arritmias e dispositivos implantáveis", talk: /marca.?passo|\bcdi\b|desfibrilador|abla[cç][aã]o|ressincroniza|fibrila[cç][aã]o atrial|arritm/i },
+    { id: "ic", trade: "suporte circulatório · balão intra-aórtico", prices: [["Balão intra-aórtico", /bal[aã]o/i], ["Assistência ventricular / ECMO", /assist|ecmo|oxigena/i]], habs: ["0801", "0802", "0803"], short: "Insuficiência cardíaca", label: "Insuficiência cardíaca e suporte circulatório", proc: "internações e procedimentos de insuficiência cardíaca", device: "suporte circulatório", sci: "insuficiência cardíaca e suporte circulatório", talk: /insufici[eê]ncia card[ií]aca|choque cardiog|assist[eê]ncia ventricular|\becmo\b|bal[aã]o intra.?a[oó]rtico|miocardiopat|cardiomiopat|transplante card/i },
+    { id: "congenitas", trade: "cirurgia congênita · oclusores", prices: [["Oclusor", /oclus/i]], habs: ["0801", "0802", "0803"], short: "Congênitas", label: "Cardiopatias congênitas", proc: "procedimentos de cardiopatia congênita", device: "oclusor e material congênito", sci: "cardiopatias congênitas", talk: /cong[eê]nit|cardiologia pedi[aá]tric|\bcia\b|\bciv\b|canal arterial|fallot/i },
+    { id: "diag_cardio", trade: "cateterismo · eco · imagem", prices: [["Cateter diagnóstico", /cateter/i], ["Introdutor", /introdutor/i]], habs: ["0801", "0802"], short: "Diagnóstico e imagem", label: "Cateterismo e imagem cardiovascular", proc: "exames cardiológicos", device: "cateter diagnóstico e introdutor", sci: "diagnóstico e imagem cardiovascular", talk: /ecocardiogra|cintilografia|resson[aâ]ncia card|tomografia card|angiotomografia coron|cateterismo|cineangio|imagem card|holter|ergom[eé]tric|teste de esfor/i },
   ],
   urologia: [
     { id: "litiase", trade: "ureteroscopia · nefrolitotripsia · LECO", prices: [["Fibra laser", /holmium|fibra|laser/i], ["Cateter duplo J", /duplo.?j/i], ["Cesta extratora", /cesta/i], ["Ureteroscópio", /ureterosc/i]], habs: [],  short: "Litíase", label: "Cálculo urinário e endourologia", proc: "procedimentos de cálculo urinário", device: "material de endourologia", sci: "litíase e endourologia", talk: /c[aá]lculo|lit[ií]ase|litotri|ureteroscop|nefrolito|endourolog/i },
     { id: "prostata", trade: "RTU · enucleação a laser", prices: [["Alça de ressecção", /al[cç]a/i], ["Ressectoscópio", /ressectosc/i], ["Laser", /laser/i]], habs: [],  short: "Próstata", label: "Próstata (HPB e câncer)", proc: "procedimentos de próstata", device: "material para ressecção prostática", sci: "cirurgia da próstata", talk: /pr[oó]stat|\bhpb\b|\brtu\b|enuclea/i },
+    { id: "uroonco", trade: "uro-oncologia cirúrgica", prices: [["Alça de ressecção", /al[cç]a/i], ["Ressectoscópio", /ressectosc/i]], habs: [], short: "Uro-oncologia", label: "Uro-oncologia (bexiga, rim, testículo)", proc: "cirurgias uro-oncológicas", device: "material de uro-oncologia", sci: "uro-oncologia", talk: /c[aâ]ncer|tumor|neoplasia|oncol|carcinoma|cistectomia|nefrectomia/i },
+    { id: "incontinencia", trade: "sling · esfíncter artificial", prices: [["Sling", /sling/i], ["Esfíncter artificial", /esf[ií]ncter/i], ["Tela", /tela/i]], habs: [], short: "Incontinência", label: "Incontinência e assoalho pélvico", proc: "cirurgias de incontinência", device: "sling e esfíncter artificial", sci: "incontinência urinária e assoalho pélvico", talk: /incontin[eê]ncia|\bsling|esf[ií]ncter|bexiga hiperativa|bexiga neurog|assoalho p[eé]lvico|uroginecolog|prolapso|urodin[aâ]mica/i },
+    { id: "andrologia", trade: "prótese peniana · microcirurgia", prices: [["Prótese peniana", /pr[oó]tese/i]], habs: [], short: "Andrologia", label: "Andrologia e saúde masculina", proc: "procedimentos de andrologia", device: "prótese peniana", sci: "andrologia", talk: /androlog|disfun[cç][aã]o er[eé]til|pr[oó]tese peniana|varicocele|vasectomia|infertilidade masculina|peyronie|hipogonadismo|sa[uú]de do homem/i },
+    { id: "reconstrucao", trade: "uretroplastia · pieloplastia", habs: [], short: "Reconstrução", label: "Uretra e reconstrução urológica", proc: "cirurgias reconstrutivas urológicas", device: "material de reconstrução urológica", sci: "reconstrução urológica", talk: /uretroplastia|estenose (de )?uretra|estenose uretral|reconstru[cç][aã]o urol|pieloplastia/i },
   ],
   ortopedia: [
     { id: "quadril", trade: "artroplastia de quadril", prices: [["Haste femoral", /haste/i], ["Componente acetabular", /acet[aá]bul/i], ["Cabeça femoral", /cabe[cç]a/i], ["Prótese total", /pr[oó]tese/i]], habs: ["2501", "2502", "2514"],  short: "Quadril", label: "Prótese de quadril", proc: "artroplastias de quadril", device: "prótese de quadril", sci: "artroplastia de quadril", talk: /quadril|acet[aá]bul|artroplastia total do quadril/i },
     { id: "joelho", trade: "artroplastia de joelho", prices: [["Componente tibial", /tibial/i], ["Componente femoral", /femoral/i], ["Prótese total", /pr[oó]tese/i]], habs: ["2501", "2502", "2515"],  short: "Joelho", label: "Prótese de joelho", proc: "artroplastias de joelho", device: "prótese de joelho", sci: "artroplastia de joelho", talk: /joelho|artroplastia total do joelho|\batj\b/i },
     { id: "coluna", trade: "artrodese · parafuso pedicular", prices: [["Parafuso pedicular", /pedicular|parafuso/i], ["Cage intersomático", /cage|intersom/i], ["Placa cervical", /placa/i]], habs: ["2501", "2502", "2503", "2511", "1604"],  short: "Coluna", label: "Coluna (artrodese e descompressão)", proc: "cirurgias de coluna", device: "implante de coluna", sci: "cirurgia de coluna", talk: /coluna|lombar|cervical|artrodese|discectomia|vertebr/i },
+    { id: "trauma_orto", trade: "osteossíntese · placa · haste", prices: [["Placa bloqueada", /placa/i], ["Haste intramedular", /haste/i], ["Parafuso", /parafuso/i], ["Fixador externo", /fixador/i]], habs: ["2501", "2502"], short: "Trauma", label: "Trauma ortopédico e fraturas", proc: "cirurgias de fratura", device: "implante de osteossíntese", sci: "trauma ortopédico", talk: /fratura|trauma|osteoss[ií]ntese|politrauma|pseudartrose|fixador externo/i },
+    { id: "ombro", trade: "artroplastia de ombro · manguito", prices: [["Prótese de ombro", /pr[oó]tese/i], ["Âncora", /[aâ]ncora/i]], habs: ["2501", "2502"], short: "Ombro", label: "Ombro (artroplastia e manguito)", proc: "cirurgias de ombro", device: "prótese de ombro e âncora", sci: "cirurgia do ombro", talk: /ombro|manguito|escapul|umeral/i },
+    { id: "esporte", trade: "ligamentos · menisco · artroscopia", prices: [["Parafuso de interferência", /interfer/i], ["Âncora", /[aâ]ncora/i]], habs: ["2501", "2502"], short: "Esporte e artroscopia", label: "Ligamentos, menisco e artroscopia", proc: "cirurgias de ligamento e menisco", device: "fixação ligamentar", sci: "medicina esportiva e artroscopia", talk: /ligamento|\blca\b|\blcp\b|menisco|artroscop|esportiv|cartilagem/i },
+    { id: "pe", trade: "hálux · deformidades do pé", habs: ["2501", "2502"], short: "Pé e tornozelo", label: "Pé e tornozelo (deformidades)", proc: "cirurgias de pé", device: "implante de pé e tornozelo", sci: "cirurgia do pé e tornozelo", talk: /\bp[eé] (torto|plano|cavo)|tornozelo|h[aá]lux|joanete|calc[aâ]neo|antep[eé]/i },
   ],
 };
+
+/** Ids das famílias que compõem a seleção (uma família = ela mesma). */
+export const famIds = (f?: Family | null) => (f ? f.members || [f.id] : []);
+/**
+ * Visão consolidada (arquivo mãe, pp. 48–50): várias linhas marcadas viram UMA seleção. Contagem distinta: hospital,
+ * edital, aula, artigo e estudo entram uma vez só, mesmo que pertençam a duas linhas (um código SIGTAP é de uma linha só).
+ */
+export function combineFams(area: Area, list: Family[]): Family | undefined {
+  if (list.length <= 1) return list[0];
+  const all = FAMILIES[area] || [];
+  const isAll = list.length === all.length;
+  const names = list.map((f) => f.short);
+  // "short" entra no meio das frases ("palestras sobre …", "têm … na programação"): nome genérico, sem sugerir "todas ao mesmo tempo"
+  const short = isAll ? "Linhas da área" : "Linhas selecionadas";
+  const label = isAll ? "Todas as linhas da área" : list.length <= 3 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} e mais ${list.length - 2}`;
+  return {
+    id: list.map((f) => f.id).sort().join("+"), members: list.map((f) => f.id), short, label,
+    trade: isAll ? undefined : list.map((f) => f.short).join(" · "),
+    proc: "procedimentos das linhas selecionadas", device: "dispositivos das linhas selecionadas", sci: "as linhas selecionadas",
+    talk: new RegExp(list.map((f) => `(?:${f.talk.source})`).join("|"), "i"),
+    prices: list.flatMap((f) => f.prices || []), habs: [...new Set(list.flatMap((f) => f.habs || []))],
+  };
+}
 
 /**
  * A palestra é desta família? Vale o título da palestra; o tema da sessão só decide quando o título não fala de
@@ -50,8 +96,9 @@ export function talkOf(fam: Family | undefined, talk: string | null | undefined,
   if (!fam) return false;
   const t = talk || "";
   if (fam.talk.test(t)) return true;
-  const sibs = Object.values(FAMILIES).find((l) => l?.some((f) => f.id === fam.id)) || [];
-  if (sibs.some((f) => f.id !== fam.id && f.talk.test(t))) return false;
+  const mine = famIds(fam);
+  const sibs = Object.values(FAMILIES).find((l) => l?.some((f) => mine.includes(f.id))) || [];
+  if (sibs.some((f) => !mine.includes(f.id) && f.talk.test(t))) return false;
   return !!session && fam.talk.test(session);
 }
 
@@ -75,7 +122,7 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[] };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean };
 export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
@@ -100,10 +147,11 @@ export function niceName(s?: string | null): string {
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
 export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoRaw) => void): Promise<LoRaw> {
-  const f = (q: any) => q.eq("family", fam.id);
+  const ids = famIds(fam), multi = ids.length > 1;
+  const f = (q: any) => (multi ? q.in("family", ids) /* AUDIT-OK: até 15 linhas da área */ : q.eq("family", fam.id));
   const cbos = Object.keys(AREA_CBO[area] || {});
   const since = new Date(Date.now() - 40 * 864e5).toISOString().slice(0, 10);
-  const memP = Promise.all([
+  const memP = multi ? Promise.resolve([[] as SignalRow[], [] as Digest[], [] as PulseRow[]] as const) : Promise.all([
     readAll<SignalRow>("lo_signals", "id,sig,tone,k,k_prev,kl,title,body,chips,go,uf,cnes,w,status,first_seen,last_seen", (q: any) => q.eq("family", fam.id).eq("status", "ativo")).catch(() => [] as SignalRow[]),
     readAll<Digest>("lo_digests", "id,edition,week_start,stats,items,created_at", (q: any) => q.eq("family", fam.id).order("week_start", { ascending: false })).catch(() => [] as Digest[]),
     readAll<PulseRow>("lo_pulse", "day,stats", (q: any) => q.eq("family", fam.id).gte("day", since).order("day")).catch(() => [] as PulseRow[]),
@@ -116,7 +164,8 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
-  onCore?.({ ...EMPTY, signals, digests, pulse, ready: true, hosp, est, month, procs });
+  const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
+  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est, month: monthM, procs });
   const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked, ans, ansFiles] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
@@ -136,7 +185,30 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
   ]);
 
-  return { signals, digests, pulse, ready: true, hosp, est: [...est, ...estLinked], month, procs, buys: buys.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })), works, runs, quar, cap, staff, people, staffH, links, trials, ans, ansFiles };
+  const buysU = multi ? uniqBy(buys, (b) => b.id.split(":").slice(1).join(":") || b.id) : buys;
+  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked], month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
+    works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
+    // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
+    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi };
+}
+const uniqBy = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T>(); for (const x of l) if (!m.has(k(x))) m.set(k(x), x); return [...m.values()]; };
+/** hospital em várias linhas = uma conta só (soma dos procedimentos; códigos não se repetem entre linhas) */
+function mergeHosp(rows: HospRow[]): HospRow[] {
+  const m = new Map<string, HospRow>();
+  for (const r of rows) {
+    const o = m.get(r.cnes);
+    if (!o) { m.set(r.cnes, { ...r, q12: Number(r.q12) || 0, qprev: Number(r.qprev) || 0, v12: Number(r.v12) || 0, endo12: Number(r.endo12) || 0, open12: Number(r.open12) || 0 }); continue; }
+    o.q12 += Number(r.q12) || 0; o.qprev += Number(r.qprev) || 0; o.v12 += Number(r.v12) || 0; o.endo12 += Number(r.endo12) || 0; o.open12 += Number(r.open12) || 0;
+    if ((r.last_comp || "") > (o.last_comp || "")) o.last_comp = r.last_comp;
+    if ((r.ref_comp || "") > (o.ref_comp || "")) o.ref_comp = r.ref_comp;
+    o.uf = o.uf || r.uf; o.munic = o.munic || r.munic;
+  }
+  return [...m.values()];
+}
+function mergeMonth(rows: MonthRow[]): MonthRow[] {
+  const m = new Map<string, MonthRow>();
+  for (const r of rows) { const k = `${r.comp}|${r.uf}|${r.rule}`; const o = m.get(k); if (o) { o.qty += Number(r.qty) || 0; o.value += Number(r.value) || 0; } else m.set(k, { ...r, qty: Number(r.qty) || 0, value: Number(r.value) || 0 }); }
+  return [...m.values()];
 }
 
 /** Mercado privado (ANS): janela de 12 meses FECHADOS (termina 3 meses antes do último mês publicado, porque os
@@ -216,9 +288,10 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)
 const CACHE = new Map<string, LoRaw>();
-export function useLonora(area: Area, famId?: string) {
+export function useLonora(area: Area, famSel?: string | string[]) {
   const fams = FAMILIES[area] || [];
-  const fam = fams.find((f) => f.id === famId) || fams[0];
+  const want = (Array.isArray(famSel) ? famSel : famSel ? [famSel] : []).filter((id) => fams.some((f) => f.id === id));
+  const fam = combineFams(area, want.length ? fams.filter((f) => want.includes(f.id)) : fams.slice(0, 1));
   const ck = `${area}:${fam?.id || "-"}`;
   const [state, setState] = useState<LoRaw>(() => CACHE.get(ck) || EMPTY);
   useEffect(() => {
@@ -247,7 +320,10 @@ export type LO = ReturnType<typeof deriveLonora>;
 
 /** equipamento-chave do CNES por família (o que mede capacidade instalada para AQUELE procedimento) */
 export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {
-  const id = fam?.id || "";
+  const ids = famIds(fam), id = ids.length === 1 ? ids[0] : "";
+  const ORTO = ["quadril", "joelho", "coluna", "trauma_orto", "ombro", "esporte", "pe"], URO = ["litiase", "prostata", "uroonco", "incontinencia", "andrologia", "reconstrucao"];
+  if (ids.length && ids.every((x) => URO.includes(x))) return { re: /litotri|endosc|uretero|cistosc|laser/i, label: "litotripsia, endoscopia ou laser" };
+  if (ids.length && ids.every((x) => ORTO.includes(x))) return { re: /arco cir|intensificador|v[ií]deo.?artrosc|artrosc/i, label: "arco cirúrgico ou artroscopia" };
   if (["litiase", "prostata"].includes(id)) return { re: /litotri|endosc|uretero|cistosc|laser/i, label: "litotripsia, endoscopia ou laser" };
   if (["quadril", "joelho", "coluna"].includes(id)) return { re: /arco cir|intensificador|v[ií]deo.?artrosc|artrosc/i, label: "arco cirúrgico ou artroscopia" };
   return { re: /hemodin|arco cir|angi/i, label: "hemodinâmica ou arco cirúrgico" };
@@ -257,9 +333,11 @@ export const MIN_PREV = 30;
 export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 /** Edital aberto = data de encerramento de hoje em diante (status "divulgada" sozinho não basta) e não cancelado. */
 /** edital de SERVIÇO (credenciar hospital, contratar procedimento): não é mercado de dispositivo, mesmo listando materiais */
-export const isService = (b: Purchase) => /presta[çc][ãa]o de servi|credenciamento de (unidade|pessoas|cl[íi]nica|hospita|prestador|estabelec|empresa|entidade)|servi[çc]os? (m[ée]dic|hospitalar|de sa[úu]de|de assist)|forma complementar ao sistema|contrata[çc][ãa]o de (empresa|pessoa|servi)|loca[çc][ãa]o|comodato/i.test(`${b.title || ""}`);
+export const isService = (b: Purchase) => /presta[çc][ãa]o de servi|credenciamento de (unidade|pessoas|cl[íi]nica|hospita|prestador|estabelec|empresa|entidade)|servi[çc]os? (m[ée]dic|hospitalar|de sa[úu]de|de assist)|forma complementar ao sistema|contrata[çc][ãa]o de (empresa|pessoa|servi)|loca[çc][ãa]o|comodato/i.test(`${b.title || ""}`) || (/credenciamento/i.test(b.modality || "") && !/aquisi|opme|material|pr[óo]tese|[óo]rtese|insumo|fornecimento|endopr|stent|cateter/i.test(b.title || ""));
 /** valor estimado só dos itens da família no edital (o valor total do edital mistura outros itens) */
 export const itemsValue = (b: Purchase) => (b.items || []).reduce((a, it: any) => a + (Number(it.valor_total_est) > 0 ? Number(it.valor_total_est) : 0), 0);
+/** credenciamento fica aberto por anos (janela contínua): o "prazo" não é de proposta */
+export const isCred = (b: Purchase) => /credenciamento/i.test(b.modality || "");
 export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
@@ -268,5 +346,5 @@ export const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : "
 /** Troca de família (seletor no topo das telas Lonora). */
 /** Dados Lonora da área/família aberta (para cruzar em telas fora do Lonora.tsx, ex.: perfis). */
 export const LoCtx = createContext<LO | null>(null);
-export const FamCtx = createContext<{ fams: Family[]; fam?: Family; pick: (id: string) => void }>({ fams: [], pick: () => {} });
+export const FamCtx = createContext<{ fams: Family[]; fam?: Family; pick: (id: string) => void; sel: string[]; setSel: (ids: string[]) => void }>({ fams: [], pick: () => {}, sel: [], setSel: () => {} });
 export const useFam = () => useContext(FamCtx);

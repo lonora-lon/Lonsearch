@@ -226,7 +226,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `uf:${u}`, tone: "alerta", uf: u, go: ["mapa", u], w: 500 + share * 1000,
       k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
       title: `${uf(u)}: volume no SUS e nenhum congresso com o tema`,
-      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem previsto para os próximos 12 meses.`,
+      body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem anunciado para os próximos 12 meses.`,
       chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "0 sessões do tema no estado" }] });
   }
   // 7 · Estudo clínico recrutando em hospital da base

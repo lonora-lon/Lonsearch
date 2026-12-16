@@ -197,6 +197,56 @@ FAMILIES = {
     "oa": ["spinal fusion", "lumbar spine surgery", "anterior cervical discectomy", "minimally invasive spine surgery"],
     "oa_title": r"spin|lumbar|cervical|vertebr|disc"},
 }
+# Linhas novas (arquivo mãe, p. 52): códigos SIGTAP conferidos um a um em worker/familias_codigos.py (sem regex,
+# sem IA). Ficam DEPOIS das famílias antigas: um código já confirmado por uma família antiga nunca muda de dono.
+from familias_codigos import CODES as _CODES
+def _nf(area, core, pncp=(), item=r"(?!)", ctx=r"(?!)", oa=(), oa_title=r"(?!)", xitem=r"(?!)"):
+    return {"area": area, "groups": (), "pull": r"(?!)", "core": core, "out": r"(?!)", "opm": r"(?!)", "rule": lambda n: "",
+            "pncp": list(pncp), "item": item, "ctx": ctx, "xitem": xitem, "oa": list(oa), "oa_title": oa_title}
+FAMILIES.update({
+  "acesso": _nf("vascular", r"FISTULA ARTERIO.?VENOSA|HEMODIALISE", ["cateter de hemodiálise", "enxerto de PTFE para fístula", "cateter de longa permanência para hemodiálise"],
+      r"CATETER|ENXERTO|PTFE|PROTESE VASCULAR", r"HEMODIALISE|DIALISE|FISTULA|ACESSO", ["arteriovenous fistula hemodialysis", "vascular access hemodialysis", "hemodialysis catheter"], r"fistula|vascular access|hemodialysis|dialysis access"),
+  "trombose": _nf("vascular", r"TROMBOSE|TROMBECTOMIA|EMBOLIA PULMONAR|VEIA CAVA", ["filtro de veia cava", "cateter de trombectomia", "trombectomia mecânica venosa"],
+      r"FILTRO DE VEIA CAVA|FILTRO DE CAVA|TROMBECT", r"VEIA CAVA|CAVA|TROMBECT", ["deep vein thrombosis", "pulmonary embolism catheter", "venous thromboembolism", "inferior vena cava filter"], r"thrombos|thrombect|embolism|vena cava"),
+  "venoso": _nf("vascular", r"VENOSO PROFUNDO|VALVULOPLASTIA.*VENOS|STENT VENOSO", ["stent venoso"], r"STENT", r"VENOS|CAVA", xitem=r"ARTERI|CORONAR|BILIAR|URETR",
+      oa=["venous stenting", "iliac vein compression", "post-thrombotic syndrome", "deep venous reconstruction"], oa_title=r"venous|vein|post-thrombotic"),
+  "carotidas": _nf("vascular", r"CAROTID|TRONCOS SUPRA.?AORT", ["stent carotídeo", "filtro de proteção cerebral"], r"STENT|FILTRO", r"CAROTID|PROTECAO CEREBRAL",
+      ["carotid endarterectomy", "carotid artery stenting", "carotid stenosis"], r"carotid"),
+  "malformacoes": _nf("vascular", r"MALFORMACAO VASCULAR|HEMANGIOMA|LINFANGIOMA", [], oa=["vascular malformation", "arteriovenous malformation embolization", "hemangioma"], oa_title=r"malformation|hemangioma|lymphangioma"),
+  "embolizacao": _nf("vascular", r"EMBOLIZA", ["micromola para embolização", "microcateter", "partículas para embolização"], r"MOLA|COIL|MICROCATETER|PARTICULA|EMBOLIZ", r"EMBOLIZ|MICRO|DESTACAVEL",
+      ["transarterial embolization", "prostatic artery embolization", "uterine artery embolization", "bronchial artery embolization"], r"^(?!.*(intracranial|cerebral|brain)).*emboliz"),
+  "visceral": _nf("vascular", r"VISCER|RENAL|MESENTER|PORTO|TIPS", ["stent renal", "stent para TIPS"], r"STENT", r"RENAL|VISCER|MESENTER|PORTO|HEPATIC", xitem=r"URETER|DUPLO J|BILIAR|COLEDOC|PANCREA",
+      oa=["renal artery stenosis", "mesenteric ischemia", "visceral artery aneurysm", "transjugular intrahepatic portosystemic shunt"], oa_title=r"renal artery|mesenteric|visceral|portosystemic|\btips\b"),
+  "trauma_vasc": _nf("vascular", r"LESOES VASCULARES TRAUMATICAS|TRAUMA VASCULAR", [], oa=["vascular trauma", "traumatic arterial injury"], oa_title=r"vascular trauma|vascular injur|arterial injur"),
+  "linfedema": _nf("vascular", r"LINFEDEMA|LINFOVENOSA", [], oa=["lymphedema", "lymphaticovenous anastomosis"], oa_title=r"lymphedema|lymphoedema|lymphatic"),
+  "lipedema": _nf("vascular", r"LIPEDEMA", [], oa=["lipedema", "lipoedema"], oa_title=r"lipedema|lipoedema"),
+  "feridas": _nf("vascular", r"PE DIABETICO|ULCERA|AMPUTACAO|DEBRIDAMENTO", ["curativo de pressão negativa", "terapia por pressão negativa"], r"PRESSAO NEGATIVA", r"CURATIVO|FERIDA|TERAPIA",
+      ["diabetic foot ulcer", "venous leg ulcer", "major amputation lower limb", "negative pressure wound therapy"], r"diabetic foot|leg ulcer|venous ulcer|foot ulcer|amputation|wound"),
+  "diag_vasc": _nf("vascular", r"DOPPLER|ARTERIOGRAFIA|FLEBOGRAFIA|AORTOGRAFIA|PLETISMOGRAFIA", ["ultrassom com doppler vascular"], r"ULTRASS|DOPPLER", r"VASCULAR|DOPPLER",
+      ["vascular ultrasound", "duplex ultrasound", "digital subtraction angiography"], r"duplex|doppler|vascular ultrasound|angiograph"),
+  "congenitas": _nf("cardiologia", r"CONGENIT|COMUNICACAO INTER|FALLOT|CANAL ARTERIAL|CARDIOPATIA CONGENITA", ["oclusor septal", "prótese oclusora de comunicação interatrial"], r"OCLUSOR|PROTESE OCLUSORA", r"SEPTAL|INTERATRIAL|CANAL ARTERIAL|CIA|CIV|PCA",
+      ["congenital heart disease surgery", "atrial septal defect closure", "patent ductus arteriosus closure", "tetralogy of fallot"], r"congenital|septal defect|ductus|fallot|pediatric cardiac"),
+  "ic": _nf("cardiologia", r"INSUFICIENCIA CARDIACA|ASSISTENCIA CIRCULATORIA|BALAO INTRA.?AORTICO|CHOQUE CARDIOGENICO|MIOCARDIOPATIA", ["balão intra-aórtico", "dispositivo de assistência ventricular", "oxigenação por membrana extracorpórea"], r"BALAO INTRA|ASSISTENCIA VENTRIC|ECMO|OXIGENACAO POR MEMBRANA", r"AORTIC|VENTRIC|EXTRACORP|ECMO",
+      ["heart failure", "left ventricular assist device", "cardiogenic shock mechanical support", "intra-aortic balloon pump"], r"heart failure|ventricular assist|cardiogenic shock|balloon pump|ecmo|cardiomyopath"),
+  "diag_cardio": _nf("cardiologia", r"CATETERISMO CARDIACO|ECOCARDIOGRAF|CINTILOGRAFIA DE MIOCARD|RESSONANCIA.*CORACAO|HOLTER|ERGOMETR", ["cateter diagnóstico angiográfico", "introdutor arterial"], r"CATETER DIAGNOSTICO|INTRODUTOR", r"ANGIOGRAF|CORONAR|HEMODINAM|RADIAL|FEMORAL",
+      ["cardiac catheterization", "coronary angiography", "echocardiography", "myocardial perfusion imaging"], r"cardiac catheteri|coronary angiograph|echocardiograph|perfusion imaging|cardiac imaging"),
+  "uroonco": _nf("urologia", r"ONCOLOGIA|TUMOR VESICAL|LESAO VESICAL|CANCER DE (PROSTATA|BEXIGA|RIM)", ["ressectoscópio", "alça de ressecção bipolar"], r"RESSECTOSC|ALCA DE RESSEC", r"VESICAL|BEXIGA|TUMOR|UROLOG",
+      ["bladder cancer", "renal cell carcinoma surgery", "radical cystectomy", "transurethral resection of bladder tumor", "testicular cancer"], r"bladder cancer|urothelial|renal cell|kidney cancer|cystectomy|testicular|nephrectomy"),
+  "incontinencia": _nf("urologia", r"INCONTINENCIA|BEXIGA NEUROGENICA|CISTOCELE|OPERACAO DE BURCH", ["sling uretral", "esfíncter urinário artificial", "tela para incontinência urinária"], r"SLING|ESFINCTER|TELA", r"URETR|URINAR|INCONTIN|PELVIC",
+      ["stress urinary incontinence surgery", "midurethral sling", "artificial urinary sphincter", "neurogenic bladder"], r"incontinence|sling|sphincter|neurogenic bladder|overactive bladder"),
+  "andrologia": _nf("urologia", r"VASECTOMIA|VARICOCELE|PRIAPRISMO|PROTESE PENIANA|PENIS|DEFERENTE", ["prótese peniana"], r"PROTESE PENIANA|PROTESE DE PENIS", r"PENIAN|PENIS|INFLAV",
+      ["penile prosthesis", "erectile dysfunction surgery", "varicocele repair", "vasectomy", "male infertility surgery"], r"penile|erectile|varicocele|vasectomy|male infertility|andrology"),
+  "reconstrucao": _nf("urologia", r"URETROPLASTIA|URETROTOMIA|URETEROPLASTIA|PIELOPLASTIA|MEATOTOMIA|ESTENOSE DE URETRA", [], oa=["urethral stricture", "urethroplasty", "pyeloplasty"], oa_title=r"urethr|pyeloplasty|stricture"),
+  "ombro": _nf("ortopedia", r"ESCAPULO.?UMERAL|MANGUITO|OMBRO", ["prótese de ombro", "âncora de sutura"], r"PROTESE DE OMBRO|UMERAL|ANCORA", r"OMBRO|UMER|MANGUITO|SUTURA",
+      ["shoulder arthroplasty", "rotator cuff repair", "shoulder instability surgery"], r"shoulder|rotator cuff|humeral"),
+  "esporte": _nf("ortopedia", r"LIGAMENT|MENISC|ARTROSCOP|CRUZADO", ["parafuso de interferência", "âncora de sutura", "sistema de fixação de ligamento"], r"INTERFERENCIA|ANCORA|FIXACAO LIGAMENTAR|ENDOBUTTON", r"LIGAMENT|CRUZADO|MENISC|ARTROSC",
+      ["anterior cruciate ligament reconstruction", "meniscus repair", "knee arthroscopy", "ankle ligament reconstruction"], r"cruciate|ligament|menisc|arthroscop"),
+  "trauma_orto": _nf("ortopedia", r"FRATURA|LUXACAO|PSEUDARTROSE|POLITRAUMA", ["placa bloqueada", "haste intramedular", "parafuso canulado", "fixador externo"], r"PLACA|HASTE|PARAFUSO|FIXADOR", r"BLOQUEAD|INTRAMEDULAR|CANULAD|EXTERNO|FEMUR|TIBIA|UMERO|RADIO|OSTEOSSINTESE", xitem=r"PEDICULAR|INTERSOMAT|COLUNA|CERVICAL|DENT|BUCOMAXILO|MANDIBUL|CRANI|ORTODONT",
+      oa=["fracture fixation", "hip fracture surgery", "intramedullary nailing", "orthopedic trauma"], oa_title=r"fractur|intramedullary|fixation|orthop\w* trauma"),
+  "pe": _nf("ortopedia", r"HALUX|PE CAVO|PE PLANO|PE TORTO|TALO VERTICAL", [], oa=["hallux valgus surgery", "clubfoot treatment", "flatfoot reconstruction"], oa_title=r"hallux|clubfoot|flatfoot|foot deformit"),
+})
+for _fid, _codes in _CODES.items(): FAMILIES[_fid]["codes"] = _codes
+FAMILIES["lipedema"]["codes"] = {}
 for _f in FAMILIES.values():
     _f.setdefault("xitem", r"(?!)")
     for _k in ("pull", "core", "out", "opm", "item", "ctx", "xitem"): _f[_k + "_re"] = re.compile(_f[_k])
@@ -210,6 +260,7 @@ def classify_proc(code, n):
     """Devolve (família, incluir, regra) ou None. Um código pertence a uma família só (a primeira que o confirma)."""
     hits = []
     for fid, f in FAMILIES.items():
+        if code in f.get("codes", ()): return (fid, True, f["codes"][code])
         if not f["pull_re"].search(n): continue
         if code.startswith("0702"):
             if f["opm_re"].search(n) and not f["out_re"].search(n): return (fid, True, "material (OPM)")
@@ -494,6 +545,8 @@ def m05_pncp():
                 pub = (it.get("data_publicacao_pncp") or "")[:19]
                 if pub and pub[:10] < since.isoformat()[:10]: continue
                 if SERVICE_BID.search(norm(it.get("description") or it.get("title") or "")): continue
+                # credenciamento sem material no objeto = contratação de serviço (cirurgia, exame, consulta)
+                if "CREDENCIAMENTO" in norm(it.get("modalidade_licitacao_nome")) and not re.search(r"AQUISI|OPME|MATERIA|PROTESE|ORTESE|INSUMO|FORNECIMENTO|ENDOPR|STENT|CATETER", norm(it.get("description") or it.get("title") or "")): continue
                 cnpj, ano, seq = it.get("orgao_cnpj"), it.get("ano"), it.get("numero_sequencial")
                 if not (cnpj and ano and seq):
                     mm = re.match(r"(\d{14})-\d-(\d+)/(\d{4})", str(cid))

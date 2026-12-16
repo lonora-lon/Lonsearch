@@ -8,7 +8,9 @@ const ACERVO = "lo-acervo";
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
-const FAM_AREA: Record<string, string> = { aorta: "vascular", dap: "vascular", varizes: "vascular", coronaria: "cardiologia", valvas: "cardiologia", ritmo: "cardiologia", litiase: "urologia", prostata: "urologia", quadril: "ortopedia", joelho: "ortopedia", coluna: "ortopedia" };
+const FAM_AREA: Record<string, string> = { aorta: "vascular", dap: "vascular", varizes: "vascular", coronaria: "cardiologia", valvas: "cardiologia", ritmo: "cardiologia", litiase: "urologia", prostata: "urologia", quadril: "ortopedia", joelho: "ortopedia", coluna: "ortopedia",
+  acesso: "vascular", trombose: "vascular", venoso: "vascular", carotidas: "vascular", malformacoes: "vascular", embolizacao: "vascular", visceral: "vascular", trauma_vasc: "vascular", linfedema: "vascular", lipedema: "vascular", feridas: "vascular", diag_vasc: "vascular",
+  congenitas: "cardiologia", ic: "cardiologia", diag_cardio: "cardiologia", uroonco: "urologia", incontinencia: "urologia", andrologia: "urologia", reconstrucao: "urologia", ombro: "ortopedia", esporte: "ortopedia", trauma_orto: "ortopedia", pe: "ortopedia" };
 const SHARE_CACHE = new Map<string, { t: number; v: unknown }>();
 const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
@@ -255,6 +257,51 @@ Deno.serve(async (req) => {
       return json({ result: data });
     }
     await db.from("lo_accounts").delete().eq("id", String(body.id || "")).eq("org_id", orgId);
+    return json({ ok: true });
+  }
+  if (action === "lines_list" || action === "lines_save" || action === "lines_remove" || action === "line_decide") {
+    // M20/M21: linhas de produto da empresa e as decisões dela sobre cada aula. Empresa = token (cliente) ou org_id (dono).
+    const orgId = orgOf();
+    if (!orgId) return json({ lines: [], decisions: [] });
+    if (action === "lines_list") {
+      const [{ data: lines }, { data: dec }] = await Promise.all([
+        db.from("lo_lines").select("id,area,family,name,terms,apps,excl,mode,version,updated_at").eq("org_id", orgId).order("name"),
+        db.from("lo_line_decisions").select("line_id,talk_key,decision,version,decided_at").eq("org_id", orgId).limit(20000),
+      ]);
+      return json({ lines: lines ?? [], decisions: dec ?? [] });
+    }
+    if (action === "lines_save") {
+      const l = body.line || {};
+      const clean = (a: unknown, n = 40) => [...new Set((Array.isArray(a) ? a : []).map((x) => String(x).trim().toLowerCase().slice(0, 60)).filter((x) => x.length >= 2))].slice(0, n);
+      const row: any = { org_id: orgId, area: AREAS.has(l.area) ? l.area : null, family: l.family && FAM_AREA[l.family] ? l.family : null, name: String(l.name || "").trim().slice(0, 120),
+        terms: clean(l.terms), apps: clean(l.apps), excl: clean(l.excl), mode: l.mode === "ampliada" ? "ampliada" : "direta", updated_at: new Date().toISOString() };
+      if (!row.area || !row.name || !row.terms.length) return json({ error: "Informe área, nome da linha e pelo menos um termo." }, 400);
+      if (l.id) {
+        const { data: cur } = await db.from("lo_lines").select("version,terms,apps,excl").eq("id", l.id).eq("org_id", orgId).maybeSingle();
+        if (!cur) return json({ error: "linha não encontrada" }, 404);
+        // mudou o dicionário → nova versão (permite repetir um relatório anterior com o critério daquela época)
+        row.version = (cur.version || 1) + (JSON.stringify([cur.terms, cur.apps, cur.excl]) !== JSON.stringify([row.terms, row.apps, row.excl]) ? 1 : 0);
+        const { data, error } = await db.from("lo_lines").update(row).eq("id", l.id).eq("org_id", orgId).select().single();
+        if (error) return json({ error: error.message }, 400);
+        return json({ result: data });
+      }
+      const { count } = await db.from("lo_lines").select("id", { count: "exact", head: true }).eq("org_id", orgId);
+      if ((count ?? 0) >= 40) return json({ error: "Limite de 40 linhas por empresa." }, 400);
+      const { data, error } = await db.from("lo_lines").insert(row).select().single();
+      if (error) return json({ error: error.message }, 400);
+      return json({ result: data });
+    }
+    if (action === "lines_remove") {
+      await db.from("lo_lines").delete().eq("id", String(body.id || "")).eq("org_id", orgId);
+      return json({ ok: true });
+    }
+    const lineId = String(body.line_id || ""), key = String(body.talk_key || "").slice(0, 400), dec = String(body.decision || "");
+    const { data: ln } = await db.from("lo_lines").select("id,version").eq("id", lineId).eq("org_id", orgId).maybeSingle();
+    if (!ln || !key) return json({ error: "linha ou aula inválida" }, 400);
+    if (!dec) { await db.from("lo_line_decisions").delete().eq("line_id", lineId).eq("talk_key", key).eq("org_id", orgId); return json({ ok: true }); }
+    if (dec !== "aprovado" && dec !== "recusado") return json({ error: "decisão inválida" }, 400);
+    const { error } = await db.from("lo_line_decisions").upsert({ org_id: orgId, line_id: lineId, talk_key: key, decision: dec, version: ln.version, decided_at: new Date().toISOString() }, { onConflict: "line_id,talk_key" });
+    if (error) return json({ error: error.message }, 400);
     return json({ ok: true });
   }
   // itens salvos: SEMPRE da empresa do token (nunca do corpo do pedido) — uma empresa não enxerga a outra

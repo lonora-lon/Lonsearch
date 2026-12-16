@@ -1,10 +1,13 @@
 import { NextResponse } from "next/server";
 import { gwSession } from "@/lib/session";
+import { gwPublic } from "@/lib/gateway";
+import { PREVIEW, localHost } from "@/lib/preview";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 // Administração de clientes: só o dono (o gateway recusa qualquer outro papel).
 export async function GET() {
-  const r = await gwSession({ action: "admin_list" });
+  const r = PREVIEW && process.env.LS_SECRET && localHost((await headers()).get("host")) ? await gwPublic({ secret: process.env.LS_SECRET, action: "admin_list" }) : await gwSession({ action: "admin_list" });
   return NextResponse.json(r, { status: r.error ? 403 : 200, headers: { "cache-control": "no-store, private" } });
 }
 export async function POST(req: Request) {

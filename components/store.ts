@@ -69,7 +69,7 @@ export function useLS(area: Area = "vascular") {
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
     // fichas unificadas (merged_into) são só ponte para a ficha principal
     const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
-    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id))); setPeopleReady(true);
+    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, role: (x.role || "palestrante").toLowerCase() }))); setPeopleReady(true);
   };
 
   useEffect(() => {

@@ -16,17 +16,18 @@ import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSav
 import Clients from "./pages/Clients";
 import SystemRoom from "./pages/System";
 import { LoRegulation, LoPortfolio, LoAcervo } from "./pages/Lonora2";
+import { LoLines } from "./pages/Lines";
 import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
-import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen } from "./lonora";
+import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen, combineFams } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas"];
 const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é o Briefing executivo (área sem família cai na agenda de congressos)
@@ -86,12 +87,19 @@ function LivePill({ ls, lo }: { ls: ReturnType<typeof useLS>; lo: ReturnType<typ
 }
 
 function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: string }) {
-  const { isOwner, me, areas } = useMe();
-  const fams = FAMILIES[area] || [];
-  const famKey = `lonora.familia.${area}`;
-  const [famId, setFamId] = useState<string>(() => { try { return localStorage.getItem(famKey) || ""; } catch { return ""; } });
-  const pickFam = (id: string) => { setFamId(id); try { localStorage.setItem(famKey, id); } catch {} };
-  const fam = fams.find((f) => f.id === famId) || fams[0];
+  const { isOwner, me, areas, lines } = useMe();
+  // M21: a empresa com linhas cadastradas vê só as famílias das linhas dela (a tela é montada pelo que ela vende)
+  const lineFams = lines.filter((l) => l.area === area && l.family).map((l) => l.family as string);
+  const fams = (FAMILIES[area] || []).filter((f) => me?.role !== "cliente" || !lineFams.length || lineFams.includes(f.id));
+  // seleção de linhas (arquivo mãe, pp. 48–50): várias de uma vez, "Todas da área", contagem distinta
+  const famKey = `lonora.linhas.${area}`;
+  const readSel = () => { try { const j = JSON.parse(localStorage.getItem(famKey) || "null"); if (Array.isArray(j)) return j as string[]; const old = localStorage.getItem(`lonora.familia.${area}`); return old ? [old] : []; } catch { return [] as string[]; } };
+  const [selRaw, setSelRaw] = useState<string[]>(readSel);
+  const selOk = selRaw.filter((id) => fams.some((f) => f.id === id));
+  const selIds = selOk.length ? selOk : fams.map((f) => f.id);
+  const setSel = (ids: string[]) => { const v = ids.filter((id) => fams.some((f) => f.id === id)); setSelRaw(v); try { localStorage.setItem(famKey, JSON.stringify(v)); } catch {} };
+  const pickFam = (id: string) => setSel([id]);
+  const fam = combineFams(area, fams.filter((f) => selIds.includes(f.id)));
   // telas de Inteligência só existem nas áreas com dicionário de temas; telas Lonora só com família configurada;
   // telas do robô e de clientes só para o dono
   let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
@@ -105,7 +113,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   // a ficha antiga tem outra nota para o mesmo congresso: o cliente vai sempre para a inteligência do congresso
   if (page === "ficha" && me?.role === "cliente" && fam) page = "eventos";
   const ls = useLS(area);
-  const lo = useLonora(area, fam?.id);
+  const lo = useLonora(area, selIds);
   const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
   const go = useCallback((p: string, s?: string) => {
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
@@ -128,7 +136,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
     ...(fam ? [
       { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: M },
       { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: M },
-      { p: "visao" as Page, l: `Radar ${fam.short}`, i: Icon.radar, group: M },
+      { p: "visao" as Page, l: fam.members ? "Radar" : `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
       { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
       { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
@@ -140,6 +148,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
     // com família: um só lugar para congressos (fatos, agenda e programações em abas no topo da tela)
+    ...(me?.role === "cliente" ? [{ p: "linhas" as Page, l: "Minhas linhas", i: Icon.folder, n: lines.filter((l) => l.area === area).length || undefined, group: C }] : []),
     ...(fam ? [{ p: "eventos" as Page, l: "Congressos", i: Icon.chart, n: nextN || undefined, group: C }] : [
       { p: "congressos" as Page, l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
       { p: "programacoes" as Page, l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
@@ -159,6 +168,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "acervo" as Page, l: "Central de acervo", i: Icon.folder, group: "Robô" },
       { p: "fontes" as Page, l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
       { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
+      { p: "linhas" as Page, l: "Linhas dos clientes", i: Icon.folder, group: "Administração" },
     ] : []),
   ];
   const GROUPS = [M, C, "Base", "Robô", "Administração"];
@@ -172,7 +182,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const last = ls.runs.find((r) => r.status !== "running");
 
   return (
-    <LoCtx.Provider value={lo}><FamCtx.Provider value={{ fams, fam, pick: pickFam }}>
+    <LoCtx.Provider value={lo}><FamCtx.Provider value={{ fams, fam, pick: pickFam, sel: selIds, setSel }}>
     <div className="stage">
       <div className="frame" data-sel={sel ? "1" : "0"}>
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
@@ -247,6 +257,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "regulacao" ? <LoRegulation ls={ls} lo={lo} nav={nav} />
             : page === "portfolio" ? <LoPortfolio ls={ls} lo={lo} nav={nav} />
             : page === "acervo" ? <LoAcervo ls={ls} lo={lo} nav={nav} />
+            : page === "linhas" ? <LoLines ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "sistema" ? <SystemRoom />

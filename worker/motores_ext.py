@@ -470,6 +470,7 @@ def _conitec(m):
                     if rx.search(t): fam = k_; break
                 if not fam:
                     for k_, f_ in M.FAMILIES.items():
+                        if "codes" in f_: continue  # linhas por lista de códigos: o termo genérico (ex.: RENAL) não basta para ligar uma decisão
                         if re.search(f_["core"], t): fam = k_; break
                 if not fam: continue
                 rec = next((v for k, v in d.items() if "RECOMENDA" in k and v), "")

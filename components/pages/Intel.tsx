@@ -339,7 +339,6 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
   const yearsAll = [...new Set(live.map((c) => c.start_date!.slice(0, 4)))].sort();
   const [year, setYear] = useState(String(new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0)));
   const [uf, setUf] = useState("");
-  const color = AREA_META[ls.area].color;
   const list = live.filter((c) => c.start_date!.startsWith(year) && (!uf || c.state === uf)).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
   const doy = (d: string) => (Date.parse(d) - Date.parse(`${year}-01-01`)) / 864e5;
   const days = (Date.parse(`${+year + 1}-01-01`) - Date.parse(`${year}-01-01`)) / 864e5; // 365 ou 366
@@ -365,14 +364,14 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
               return (
                 <div key={c.id} className="ix-g-row">
                   <a className="ix-g-name" onClick={() => nav.go("ficha", c.id)} title={c.name}>{c.name}<small>{dateLabel(c.start_date, c.end_date)} · {c.state || "—"}</small></a>
-                  <div className="ix-g-track"><span className={`ix-g-bar ${past ? "past" : ""} ${conflicts.includes(c) ? "clash" : ""}`} style={{ left: `${(s / days) * 100}%`, width: `max(6px, ${((e - s) / days) * 100}%)`, background: color }} /></div>
+                  <div className="ix-g-track"><span className={`ix-g-bar ${past ? "past" : ""} ${conflicts.includes(c) ? "clash" : ""}`} style={{ left: `${(s / days) * 100}%`, width: `max(6px, ${((e - s) / days) * 100}%)` }} /></div>
                 </div>
               );
             })}
             {predicted.map((s) => (
               <div key={s.id} className="ix-g-row pred">
                 <span className="ix-g-name">{s.label}<small>previsto · {s.basis}</small></span>
-                <div className="ix-g-track"><span className="ix-g-bar pred" style={{ left: `${(doy(s.predicted!) / days) * 100}%`, borderColor: color }} /></div>
+                <div className="ix-g-track"><span className="ix-g-bar pred" style={{ left: `${(doy(s.predicted!) / days) * 100}%` }} /></div>
               </div>
             ))}
             {!list.length && !predicted.length ? <div className="lx-empty">Nenhum congresso em {year}.</div> : null}
@@ -381,7 +380,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="ix-box">
           <div className="ix-box-h">Congressos por estado em {year}</div>
           <BrazilTiles values={ufVals} sel={uf} onPick={(u) => setUf(u === uf ? "" : u)} />
-          <p className="ix-note">Clique num estado para filtrar. Barras com contorno vermelho caem na mesma data de outro congresso.</p>
+          <p className="ix-note">Clique num estado para filtrar. Barra azul = data anunciada · tracejado lilás = edição prevista · contorno laranja = mesma data de outro congresso.</p>
         </div>
       </div>
     </div>

@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, type Hospital, compLabel, brl } from "../lonora";
+import { type LO, type Hospital, compLabel, brl, famIds } from "../lonora";
 import { useMe } from "../me";
 import { readAll } from "@/lib/supa";
 import { safeHref } from "../ui";
@@ -119,7 +119,7 @@ type Conitec = { id: string; family: string; title: string; recommendation: stri
 type MyDev = { reg: string; family: string; tech_name: string; risk: string; trade_name: string; maker: string | null; country: string | null; published: string | null; valid: string | null };
 
 export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
-  const fid = lo.fam?.id || "";
+  const fid = lo.fam?.id || "", fids = famIds(lo.fam);
   const { me } = useMe();
   const [cnt, setCnt] = useState<DevCount[]>([]);
   const [tv, setTv] = useState<TV[]>([]);
@@ -129,10 +129,10 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const [flow, setFlow] = useState<"import" | "export">("import");
   useEffect(() => {
     let alive = true;
-    readAll<DevCount>("lo_device_counts", "family,risk,n_reg,n_valid,n_holders,n_countries", (q: any) => q.eq("family", fid)).then((r) => alive && setCnt(r)).catch(() => {});
-    readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.eq("family", fid)).then((r) => alive && setTv(r)).catch(() => {});
-    readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.contains("families", [fid])).then((r) => alive && setCx(r)).catch(() => {});
-    readAll<Conitec>("lo_conitec", "id,family,title,recommendation,decided_at,url", (q: any) => q.eq("family", fid)).then((r) => alive && setCt(r)).catch(() => {});
+    readAll<DevCount>("lo_device_counts", "family,risk,n_reg,n_valid,n_holders,n_countries", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setCnt(r)).catch(() => {});
+    readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setTv(r)).catch(() => {});
+    readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.overlaps("families", fids)).then((r) => alive && setCx([...new Map(r.map((x) => [`${x.ncm}|${x.ym}|${x.flow}`, x])).values()])).catch(() => {});
+    readAll<Conitec>("lo_conitec", "id,family,title,recommendation,decided_at,url", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setCt(r)).catch(() => {});
     if (me?.role === "cliente") priv("my_devices").then((j) => alive && setMine(j)); else setMine(null);
     return () => { alive = false; };
   }, [fid, me?.role]);
@@ -146,7 +146,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const ncms = [...new Map(cxF.map((x) => [x.ncm, x])).values()];
   const shared = ncms.some((x) => (x.families || []).length > 1);
   const y12 = cxSeries.slice(-12).reduce((a, b) => a + b, 0), y12p = cxSeries.slice(-24, -12).reduce((a, b) => a + b, 0);
-  const myF = (mine?.devices || []).filter((d) => d.family === fid);
+  const myF = (mine?.devices || []).filter((d) => fids.includes(d.family));
   return (
     <div className="page lo-page">
       <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da família"} — por categoria, sem nome de empresa.`} />
@@ -229,7 +229,8 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const total = [...byUf.values()].reduce((a, x) => a + x.q, 0);
   const gaps = [...byUf.entries()].filter(([, x]) => !x.mine).sort((a, b) => b[1].q - a[1].q).slice(0, 8);
   const covered = lo.hospitals.filter((h) => inAcc.has(h.cnes)).reduce((a, h) => a + h.q12, 0);
-  const famPort = (port || []).filter((p) => p.family === fid);
+  const fids = famIds(lo.fam), single = fids.length === 1;
+  const famPort = (port || []).filter((p) => fids.includes(p.family));
   return (
     <div className="page lo-page">
       <Head ls={ls} lo={lo} title="Portfólio e carteira" sub="Privado da sua empresa: produtos que você vende, hospitais que você acompanha e onde o mercado acontece sem a sua presença." />
@@ -243,11 +244,11 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="ix-box">
           <div className="ix-box-h">Portfólio · {lo.fam?.short}</div>
           {famPort.map((p) => <div key={p.id} className="ix-row"><span><b>{p.product}</b>{p.reg ? <small className="lo-dim"> · registro {p.reg}</small> : null}</span><button className="lo-more" onClick={async () => { await priv("portfolio_remove", { id: p.id }); setPort((l) => (l || []).filter((x) => x.id !== p.id)); }}>remover</button></div>)}
-          <form className="lo-port-add" onSubmit={async (e) => { e.preventDefault(); if (!prod.trim()) return; const j = await priv("portfolio_add", { family: fid, product: prod, reg }); if (j.result) { setPort((l) => [...(l || []), j.result]); setProd(""); setReg(""); } else alert(j.error || "Não consegui salvar."); }}>
+          {single ? <form className="lo-port-add" onSubmit={async (e) => { e.preventDefault(); if (!prod.trim()) return; const j = await priv("portfolio_add", { family: fid, product: prod, reg }); if (j.result) { setPort((l) => [...(l || []), j.result]); setProd(""); setReg(""); } else alert(j.error || "Não consegui salvar."); }}>
             <input placeholder="Produto (ex.: endoprótese bifurcada)" value={prod} onChange={(e) => setProd(e.target.value)} />
             <input placeholder="Registro Anvisa (opcional)" value={reg} onChange={(e) => setReg(e.target.value)} />
             <button className="lo-btn" type="submit">Adicionar</button>
-          </form>
+          </form> : <p className="ix-note">Para adicionar um produto, escolha uma linha só no seletor de linhas.</p>}
           <p className="ix-note">Só a sua empresa vê. Serve para cruzar o seu portfólio com o mercado de cada família.</p>
         </div>
         <div className="ix-box">
