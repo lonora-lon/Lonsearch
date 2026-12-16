@@ -122,7 +122,9 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <small>Como dono, você configura e valida as linhas de cada cliente. Cada empresa só vê as próprias.</small>
         </div>
       ) : null}
-      {isOwner && !org ? null : (
+      {isOwner && !org ? (
+        <div className="lo-empty ln-pick"><b>Escolha uma empresa cliente</b><span>As linhas, o critério de cada uma e as decisões sobre aulas duvidosas aparecem aqui, separados por empresa.</span></div>
+      ) : (
         <>
           <div className="ln-tabs">
             <button className={sel === "todas" ? "on" : ""} onClick={() => setSel("todas")}>Todas as linhas<em>{mine.length}</em></button>

@@ -64,7 +64,7 @@ export function priceGroups(lo: LO, since?: string) {
     if (since && (p.at || "") < since) continue;
     if (NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
     const g = (lo.fam?.prices || []).find(([, re]) => re.test(p.descricao || ""));
-    if (!g) continue; // item que não é do grupo de dispositivo da família não entra no preço
+    if (!g) continue; // item que não é do grupo de dispositivo da linha não entra no preço
     const label = g[0];
     const v = groups.get(label) || { label, rows: [], out: 0 };
     v.rows.push({ unit: Number(p.unit), at: p.at || b.result_at || b.published_at || "", b, d: p.descricao || "" });
@@ -105,7 +105,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 - (x.daysTo || 0) / 2,
       k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()}${x.prevBase ? ` · programação de ${y}` : " · programação desta edição"}`,
       title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}`,
-      body: `${x.prevBase ? `Fatos da programação da edição de ${y} (realizada); passam a ser desta edição quando ela publicar a programação. ` : "Fatos da programação desta edição. "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${Math.round(x.famShare * 1000) / 10}% da programação). Os palestrantes atuam em ${x.reachHosp.length} hospitais com ${Math.round(x.reachShare * 1000) / 10}% do volume SUS da família. A Lonora não avalia nem recomenda congressos.`,
+      body: `${x.prevBase ? `Fatos da programação da edição de ${y} (realizada); passam a ser desta edição quando ela publicar a programação. ` : "Fatos da programação desta edição. "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${Math.round(x.famShare * 1000) / 10}% da programação). Os palestrantes atuam em ${x.reachHosp.length} hospitais com ${Math.round(x.reachShare * 1000) / 10}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
       chips: [{ s: "Congressos", t: `${x.famTalks} palestras do tema` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 1000) / 10}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
@@ -153,7 +153,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
-      k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da família, estimado" : "edital aberto",
+      k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da linha, estimado" : "edital aberto",
       title: `${h.name}: edital aberto de ${fam.device}`,
       body: `Edital aberto${d != null && d >= 0 ? `, encerra em ${d} dia${d === 1 ? "" : "s"}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${Math.round(h.q12 / total * 1000) / 10}% do Brasil).`,
       chips: [{ s: "PNCP", t: `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"}${itemsValue(b) ? ` · itens ${brl(itemsValue(b))}` : ""}` }, ...hospChips(h)] });
@@ -199,12 +199,12 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       k: `${n}`, kl: "equipamentos-chave instalados",
       title: `${h.name}: capacidade acima da produção`,
       body: `Tem habilitação (${hb.map((x) => x.d.toLowerCase()).slice(0, 2).join("; ")}) e ${eq.map((e) => `${e.n} ${e.d.toLowerCase()}`).join(", ")}, mas registrou ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses. Capacidade instalada acima da produção registrada no SUS.`,
-      chips: [{ s: "CNES", t: `${hb.length} habilitaç${hb.length === 1 ? "ão" : "ões"} da família` }, { s: "CNES", t: eq.map((e) => e.d).slice(0, 2).join(" · ") }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
+      chips: [{ s: "CNES", t: `${hb.length} habilitaç${hb.length === 1 ? "ão" : "ões"} da linha` }, { s: "CNES", t: eq.map((e) => e.d).slice(0, 2).join(" · ") }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
   }
   // 5 · Palco: hospital cujos especialistas palestram sobre a família
   for (const h of H) {
     const sp = famSpkAt(h);
-    if (sp.length < 2 || h.q12 < Math.max(med, 20)) continue; // só hospital com volume relevante (acima da mediana da família)
+    if (sp.length < 2 || h.q12 < Math.max(med, 20)) continue; // só hospital com volume relevante (acima da mediana da linha)
     const congs = new Set<string>(); for (const l of sp) for (const c of famSpeakers.get(l.person_id) || []) congs.add(c);
     out.push({ id: `palco:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 600 + sp.length * 20 + h.q12 / total * 500,
       k: `${sp.length}`, kl: "especialistas que palestram no tema",

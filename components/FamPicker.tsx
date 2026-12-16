@@ -60,8 +60,8 @@ export function FamPicker() {
     <div className="fp" ref={ref}>
       <button type="button" className="fp-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog">
         <span className="fp-k">Linhas</span>
-        <b>{all ? "Todas da área" : fam?.short}</b>
-        {!all && n > 1 ? <span className="fp-n">{n}</span> : null}
+        <b>{all ? "Todas da área" : n === 1 ? fam?.short : n === 2 ? fams.filter((f) => sel.includes(f.id)).map((f) => f.short).join(" + ") : `${fams.find((f) => f.id === sel[0])?.short} e mais ${n - 1}`}</b>
+        {!all && n > 2 ? <span className="fp-n">{n}</span> : null}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
       </button>
       {open ? (

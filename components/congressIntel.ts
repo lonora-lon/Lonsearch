@@ -9,12 +9,49 @@ import type { Congress } from "./store";
 import { type LO, talkOf } from "./lonora";
 import { sameBrand, buildSeries } from "./ui";
 
-type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; c: Congress };
+type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; start_time?: string | null; end_time?: string | null; c: Congress };
+/** Aula distinta: a mesma aula com 3 palestrantes conta 1 (congresso + título + dia + hora). Mesa/moderação não é aula. */
+const LEAD = /moderador|coordenador|presidente|debatedor|secret/;
+const nrmT = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export const talkId = (t: Talk) => `${t.congress_id}|${nrmT(t.talk)}|${t.day || ""}|${t.start_time || ""}`;
+type Lesson = { key: string; talk: string; session: string | null; day: string | null; start: string | null; end: string | null; people: string[] };
+function lessons(l: Talk[]): Lesson[] {
+  const m = new Map<string, Lesson>();
+  for (const t of l) {
+    if (!t.talk || LEAD.test(t.role || "")) continue;
+    const k = talkId(t), o = m.get(k);
+    if (o) { if (!o.people.includes(t.person_id)) o.people.push(t.person_id); continue; }
+    m.set(k, { key: k, talk: t.talk, session: t.session || null, day: t.day || null, start: t.start_time || null, end: t.end_time || null, people: [t.person_id] });
+  }
+  return [...m.values()];
+}
+const mins = (h?: string | null) => { const m = (h || "").match(/^(\d{1,2})[:h](\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+/** Choque de sala: aulas do tema no mesmo dia e horário que se sobrepõem. Só conta aula com dia, início e fim. */
+export function roomClash(ls: Lesson[]) {
+  const ok = ls.map((x) => ({ d: x.day, a: mins(x.start), b: mins(x.end) })).filter((x) => x.d && x.a != null && x.b != null && x.b! > x.a!) as { d: string; a: number; b: number }[];
+  let peak = 0, attend = 0;
+  const byDay = new Map<string, { a: number; b: number }[]>();
+  for (const x of ok) byDay.set(x.d, [...(byDay.get(x.d) || []), x]);
+  for (const l of byDay.values()) {
+    // maior número de aulas ao mesmo tempo
+    const ev = l.flatMap((x) => [[x.a, 1], [x.b, -1]] as [number, number][]).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    let cur = 0; for (const [, d] of ev) { cur += d; peak = Math.max(peak, cur); }
+    // máximo que UMA pessoa assiste inteiras (escolhe sempre a que termina primeiro)
+    let endAt = -1; for (const x of [...l].sort((p, q) => p.b - q.b)) if (x.a >= endAt) { attend++; endAt = x.b; }
+  }
+  return { timed: ok.length, total: ls.length, peak, attend };
+}
 export type Pillar = { k: string; pts: number; max: number; fact: string };
 export type CI = {
   c: Congress; base: Congress | null; prevBase: boolean; daysTo: number | null; future: boolean;
   talks: number; speakers: number; days: number; famTalks: number; famShare: number; themeIdx: number | null;
   reachVol: number; reachShare: number; reachHosp: string[]; inCnes: number;
+  /** aulas do tema: citação no título × só pelo tema da sessão; palestrantes (ids) da grade usada */
+  famDirect: number; famRelated: number; people: string[]; famPeople: string[];
+  /** choque de sala nas aulas do tema; fatia do tema na edição anterior e na média do mesmo ano */
+  clash: ReturnType<typeof roomClash>; prevShare: number | null; yearShare: number | null;
+  /** outras linhas da área que dividem sessão com as aulas do tema: [rótulo, sessões, fatia] */
+  cooc: [string, number, number][]; famSessions: number;
   ufShare: number; ufVol: number; editions: Congress[]; prevTalks: number | null;
   overlap: Congress[]; score: number; pillars: Pillar[]; partial: boolean;
   /** edição prevista pelo padrão da marca (anual/bienal), ainda sem data oficial */
@@ -41,15 +78,21 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   const byCong = new Map<string, Talk[]>();
   for (const t of talks) byCong.set(t.congress_id, [...(byCong.get(t.congress_id) || []), t]);
   const famRe = fam?.talk;
-  const isFam = (t: Talk) => talkOf(fam || undefined, t.talk, t.session);
-  const allTalks = talks.length || 1;
-  const natShare = famRe ? talks.filter(isFam).length / allTalks : 0;
+  const isFam = (t: { talk: string; session?: string | null }) => talkOf(fam || undefined, t.talk, t.session);
+  const lesBy = new Map<string, Lesson[]>();
+  for (const [id, l] of byCong) lesBy.set(id, lessons(l));
+  const allL = [...lesBy.values()].flat();
+  const natShare = famRe && allL.length ? allL.filter(isFam).length / allL.length : 0;
+  // média do tema nas programações de cada ano (para o múltiplo contra a média do mesmo ano)
+  const yearAgg = new Map<string, { n: number; f: number }>();
+  for (const [id, l] of lesBy) { const y = (byCong.get(id)?.[0]?.c.start_date || "").slice(0, 4); if (!y || l.length < 20) continue; const o = yearAgg.get(y) || { n: 0, f: 0 }; o.n += l.length; o.f += l.filter(isFam).length; yearAgg.set(y, o); }
+  const sibs = (lo.fams || []).filter((f) => !(fam?.members || [fam?.id]).includes(f.id));
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));
   const total = lo.hospitals.reduce((a, h) => a + h.q12, 0) || 1;
   const ufVol = new Map<string, number>();
   for (const h of lo.hospitals) if (h.uf) ufVol.set(h.uf, (ufVol.get(h.uf) || 0) + h.q12);
   // porte relativo à área (percentil 90 para não deixar um gigante achatar todos)
-  const sizes = [...byCong.values()].map((l) => l.length).sort((a, b) => a - b);
+  const sizes = [...lesBy.values()].map((l) => l.length).sort((a, b) => a - b);
   const p90 = sizes[Math.floor(sizes.length * 0.9)] || 1;
   const spkSizes = [...byCong.values()].map((l) => new Set(l.map((t) => t.person_id)).size).sort((a, b) => a - b);
   const sp90 = spkSizes[Math.floor(spkSizes.length * 0.9)] || 1;
@@ -73,16 +116,23 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const editions = ((c as any)._eds as Congress[] | undefined || live.filter((e) => e.id === c.id || sameBrand(e, c))).slice().sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
     const st0 = c.start_date!, en0 = c.end_date || st0;
     // programação que vale como base: 20+ palestras (grade mínima lida não mede nada)
-    const okG = (id: string) => (byCong.get(id)?.length || 0) >= 20;
+    const okG = (id: string) => (lesBy.get(id)?.length || 0) >= 20;
     let base: Congress | null = okG(c.id) ? c : null;
     // edição já realizada só é medida pela própria programação; futura/prevista pode usar a última da mesma marca, de até 3 anos antes
     if (!base && en0 >= today) base = [...editions].reverse().find((e) => e.start_date! < st0 && e.start_date! >= addD(st0, -3 * 365 - 30) && okG(e.id)) || null;
     const newer = base && base.id !== c.id ? editions.filter((e) => e.start_date! > base!.start_date! && e.start_date! < st0 && e.id !== c.id) : [];
     const ys = [...new Set(newer.map((e) => e.start_date!.slice(0, 4)))];
     const baseGap = ys.length ? (ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]) : undefined;
-    const bt = base ? byCong.get(base.id) || [] : [];
-    const people = new Set(bt.map((t) => t.person_id));
+    const bt = base ? lesBy.get(base.id) || [] : [];
+    const people = new Set((base ? byCong.get(base.id) || [] : []).map((t) => t.person_id));
     const famT = bt.filter(isFam);
+    const famDirect = famRe ? famT.filter((t) => famRe.test(t.talk)).length : 0;
+    const famPeople = [...new Set(famT.flatMap((t) => t.people))];
+    // co-ocorrência: em quantas sessões com aula do tema há aula de outra linha da área
+    const sess = new Map<string, Lesson[]>();
+    for (const t of bt) if (t.session) { const k = `${t.day || ""}|${nrmT(t.session)}`; sess.set(k, [...(sess.get(k) || []), t]); }
+    const famSess = [...sess.values()].filter((l) => l.some(isFam));
+    const cooc = sibs.map((f) => { const n = famSess.filter((l) => l.some((t) => !isFam(t) && f.talk.test(t.talk))).length; return [f.short, n, famSess.length ? n / famSess.length : 0] as [string, number, number]; }).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
     const days = base ? Math.max(1, Math.round((Date.parse(base.end_date || base.start_date!) - Date.parse(base.start_date!)) / DAY) + 1) : 0;
     const hs = new Set<string>(); let inCnes = 0;
     for (const p of people) { const cs = lo.linksBy.byPerson.get(p); if (cs?.size) { inCnes++; for (const x of cs) if (hBy.get(x)?.q12) hs.add(x); } }
@@ -90,7 +140,11 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const uv = c.state ? ufVol.get(c.state) || 0 : 0;
     const famShare = bt.length ? famT.length / bt.length : 0;
     const prevEd = [...editions].reverse().find((e) => e.start_date! < (base?.start_date || c.start_date!) && okG(e.id));
-    const prevTalks = prevEd ? (byCong.get(prevEd.id) || []).length : null;
+    const prevL = prevEd ? lesBy.get(prevEd.id) || [] : [];
+    const prevTalks = prevEd ? prevL.length : null;
+    const prevShare = prevL.length >= 20 ? prevL.filter(isFam).length / prevL.length : null;
+    const ya = base ? yearAgg.get((base.start_date || "").slice(0, 4)) : undefined;
+    const yearShare = ya && ya.n ? ya.f / ya.n : null;
     const st = c.start_date!, en = c.end_date || st;
     const overlap = live.filter((o) => o.id !== c.id && !editions.includes(o) && o.start_date! <= addD(en, 3) && (o.end_date || o.start_date!) >= addD(st, -3));
     const daysTo = Math.round((Date.parse(st) - Date.parse(today)) / DAY);
@@ -104,11 +158,12 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const ader = bt.length && natShare ? Math.min(1, famShare / (natShare * 2)) : 0;
     pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${lead}${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da programação; média nacional ${pctTxt(natShare)})` : `${lead}nenhuma palestra sobre ${fam?.short.toLowerCase()} na programação`) : "Sem programação para medir" });
     const reachShare = reachVol / total;
-    pillars.push({ k: "Alcance no mercado", max: 30, pts: Math.round(Math.min(1, reachShare / 0.25) * 30), fact: reachVol ? `${lead}palestrantes atuam em ${hs.size} hospitais que somam ${pctTxt(reachShare)} do volume SUS de ${fam?.short.toLowerCase()}` : inCnes ? `${lead}${inCnes} palestrantes no CNES, sem volume da família` : "Palestrantes ainda não ligados ao CNES" });
+    pillars.push({ k: "Alcance no mercado", max: 30, pts: Math.round(Math.min(1, reachShare / 0.25) * 30), fact: reachVol ? `${lead}palestrantes atuam em ${hs.size} hospitais que somam ${pctTxt(reachShare)} do volume SUS de ${fam?.short.toLowerCase()}` : inCnes ? `${lead}${inCnes} palestrantes no CNES, sem volume da linha` : "Palestrantes ainda não ligados ao CNES" });
     const ufShare = uv / total;
     pillars.push({ k: "Território", max: 15, pts: Math.round(Math.min(1, ufShare / 0.2) * 15), fact: c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "Estado não informado" });
     out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: en >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
-      themeIdx: natShare && bt.length ? famShare / natShare : null, reachVol, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
+      themeIdx: yearShare && bt.length ? famShare / yearShare : natShare && bt.length ? famShare / natShare : null, reachVol,
+      famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
       status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
       basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `programação da edição de ${by} (realizada)`, basisLead: lead });

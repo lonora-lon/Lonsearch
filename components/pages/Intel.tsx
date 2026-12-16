@@ -8,6 +8,7 @@ import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
 import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
 import { PersonHospitals, PersonWorks, LineChart } from "./Lonora";
+import { PersonFocus } from "../PersonFocus";
 import { buildSeries, sameSeries, safeHref } from "../ui";
 
 type LS = ReturnType<typeof useLS>;
@@ -207,6 +208,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
               <div className="lx-kpis ix-kpis">
                 <span><b>{d.congs.size}</b>congressos</span><span><b>{d.talks}</b>palestras</span><span><b>{d.lead}</b>mesas</span><span><b>{d.last ? d.last.slice(0, 4) : "–"}</b>último registro</span>
               </div>
+              <PersonFocus talks={I.talks.filter((t) => t.person_id === d.id)} />
               <PersonHospitals id={d.id} />
               <PersonWorks name={d.name} />
               <div className="ix-grid2">

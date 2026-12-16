@@ -19,6 +19,9 @@ import { UF_NAMES } from "@/lib/intel/themes";
 import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";
 
+/** nomes técnicos da Anvisa chegam sem acento: recoloca os acentos das palavras comuns do setor */
+const ACC_PT: Record<string, string> = { arterias: "artérias", arteria: "artéria", perifericas: "periféricas", periferica: "periférica", periferico: "periférico", perifericos: "periféricos", protese: "prótese", proteses: "próteses", endoprotese: "endoprótese", balao: "balão", baloes: "balões", farmacologico: "farmacológico", farmacologica: "farmacológica", bioabsorvivel: "bioabsorvível", valvula: "válvula", valvulas: "válvulas", cardiaco: "cardíaco", cardiaca: "cardíaca", aortica: "aórtica", aortico: "aórtico", coronaria: "coronária", coronario: "coronário", urologico: "urológico", ortopedico: "ortopédico", implantavel: "implantável", nao: "não", dialise: "diálise", hemodialise: "hemodiálise", embolizacao: "embolização", ablacao: "ablação", oclusao: "oclusão", protecao: "proteção", cranio: "crânio" };
+const accPT = (t: string) => t.replace(/[a-zà-ú]+/gi, (w) => { const r = ACC_PT[w.toLowerCase()]; return r ? (w[0] === w[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r) : w; });
 const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
 const usd = (v: number) => v >= 1e6 ? `US$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi` : `US$ ${fmtN(v / 1e3)} mil`;
 async function priv(action: string, body: Record<string, unknown> = {}) {
@@ -44,8 +47,8 @@ export function HospitalPayers({ lo, h }: { lo: LO; h: Hospital }) {
     let alive = true; setF(null); setAmb([]); setCiha([]);
     readAll<Flags>("lo_payer_flags", "cnes,comp,int_sus,int_part,int_plano,amb_sus,amb_part,amb_plano,surg_center,hosp", (q: any) => q.eq("cnes", h.cnes)).then((r) => alive && setF(r[0] || null)).catch(() => {});
     if (codes.length) {
-      readAll<any>("lo_amb_production", "comp,proc,qty,value", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setAmb(r)).catch(() => {}); /* AUDIT-OK: códigos da família */
-      readAll<any>("lo_ciha_production", "comp,proc,payer,qty", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setCiha(r)).catch(() => {}); /* AUDIT-OK: códigos da família */
+      readAll<any>("lo_amb_production", "comp,proc,qty,value", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setAmb(r)).catch(() => {}); /* AUDIT-OK: códigos da linha */
+      readAll<any>("lo_ciha_production", "comp,proc,payer,qty", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setCiha(r)).catch(() => {}); /* AUDIT-OK: códigos da linha */
     }
     return () => { alive = false; };
   }, [h.cnes, codes.join(",")]);
@@ -137,6 +140,8 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
     return () => { alive = false; };
   }, [fid, me?.role]);
   const valid = cnt.reduce((a, x) => a + x.n_valid, 0), holders = Math.max(0, ...cnt.map((x) => x.n_holders));
+  // várias linhas: soma os registros por classe; empresas e países não se somam (a mesma empresa está em várias linhas)
+  const cntR = [...cnt.reduce((m, x) => { const o = m.get(x.risk); if (o) { o.n_valid += x.n_valid; o.one = false; } else m.set(x.risk, { ...x, one: true }); return m; }, new Map<string, DevCount & { one: boolean }>()).values()].sort((a, b) => a.risk.localeCompare(b.risk));
   const years = [...new Set(tv.map((x) => x.year))].sort().filter((y) => y < new Date().getFullYear());
   const tvY = years.map((y) => tv.filter((x) => x.year === y).reduce((a, x) => a + x.n, 0));
   const tvTop = Object.entries(tv.reduce((m: Record<string, number>, x) => ((m[x.tech_name] = (m[x.tech_name] || 0) + x.n), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -149,10 +154,10 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const myF = (mine?.devices || []).filter((d) => fids.includes(d.family));
   return (
     <div className="page lo-page">
-      <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da família"} — por categoria, sem nome de empresa.`} />
+      <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da linha"} — por categoria, sem nome de empresa.`} />
       <div className="lo-bf-kpis">
         <div className="k"><span>Registros vigentes na Anvisa</span><b>{valid ? fmtN(valid) : "—"}</b><small><Nature k="fato" /></small></div>
-        <div className="k"><span>Empresas detentoras</span><b>{holders ? fmtN(holders) : "—"}</b><small>na maior classe de risco · <Nature k="fato" /></small></div>
+        <div className="k"><span>Empresas detentoras</span><b>{holders && fids.length === 1 ? fmtN(holders) : "—"}</b><small>{fids.length === 1 ? <>na maior classe de risco · <Nature k="fato" /></> : "com uma linha só (a mesma empresa está em várias)"}</small></div>
         <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{y12 ? usd(y12) : "—"}</b><small>{y12p ? `${y12 >= y12p ? "+" : ""}${Math.round(((y12 - y12p) / y12p) * 100)}% vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div>
         <div className="k"><span>Notificações de tecnovigilância</span><b>{tvY.length ? fmtN(tvY[tvY.length - 1]) : "—"}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div>
       </div>
@@ -162,7 +167,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="ix-box-h">Seus registros na Anvisa · {lo.fam?.short} <Nature k="fato" /></div>
           {!mine ? <p className="ix-empty">Carregando…</p> : !mine.configured ? <p className="ix-empty">O CNPJ da sua empresa ainda não foi cadastrado. Fale com a equipe Lonora para ligar seus registros.</p>
             : myF.length ? myF.map((d) => <div key={d.reg} className="ix-li"><b>{d.trade_name}</b><small>{[d.tech_name, `classe ${d.risk}`, d.maker, d.country, `registro ${d.reg}`, d.valid && (d.valid.toUpperCase() === "VIGENTE" ? "vigente" : `validade ${d.valid}`)].filter(Boolean).join(" · ")}</small></div>)
-            : <p className="ix-empty">Nenhum registro da sua empresa nesta família.</p>}
+            : <p className="ix-empty">Nenhum registro da sua empresa nestas linhas.</p>}
           <p className="ix-note">Só a sua empresa vê esta lista (pelo CNPJ cadastrado). Registros de outras empresas nunca aparecem.</p>
         </div>
       ) : null}
@@ -170,13 +175,13 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Registros vigentes por classe de risco <Nature k="fato" /></div>
-          {cnt.length ? [...cnt].sort((a, b) => a.risk.localeCompare(b.risk)).map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.n_holders} empresas · {x.n_countries} países de fabricação</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">Sem registros mapeados para esta família.</p>}
+          {cntR.length ? cntR.map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.one ? `${x.n_holders} empresas · ${x.n_countries} países de fabricação` : ""}</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">Sem registros mapeados para {fids.length > 1 ? "estas linhas" : "esta linha"}.</p>}
           <p className="ix-note">Anvisa · produtos para saúde regularizados (dados abertos). Família pelo nome técnico oficial; nomes ambíguos ficam de fora.</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Tecnovigilância por ano <Nature k="fato" /></div>
           {tvY.length > 1 ? <LineChart values={tvY} labels={years.map(String)} height={110} /> : <p className="ix-empty">Sem notificações mapeadas.</p>}
-          {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{t.charAt(0) + t.slice(1).toLowerCase()}</span><b>{fmtN(n)}</b></div>)}
+          {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{accPT(t.charAt(0) + t.slice(1).toLowerCase())}</span><b>{fmtN(n)}</b></div>)}
           <p className="ix-note">Notificações à Anvisa (queixas técnicas e eventos adversos) por categoria. Notificação não confirma defeito; o arquivo aberto não traz empresa, modelo nem lote.</p>
         </div>
       </div>
@@ -184,9 +189,9 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="ix-box">
         <div className="ix-box-h">Comércio exterior · US$ FOB por mês <Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature>
           <span className="lo-seg" style={{ marginLeft: "auto" }}><button className={flow === "import" ? "on" : ""} onClick={() => setFlow("import")}>Importação</button><button className={flow === "export" ? "on" : ""} onClick={() => setFlow("export")}>Exportação</button></span></div>
-        {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={150} fmt={usd} /> : <p className="ix-empty">Sem série de comércio exterior para esta família.</p>}
-        {ncms.map((x) => <div key={x.ncm} className="ix-row"><span>NCM {x.ncm.replace(/(\d{4})(\d{2})(\d{2})/, "$1.$2.$3")} · {x.label}</span><span className="lo-dim">{(x.families || []).length > 1 ? "inclui outra família" : ""}</span></div>)}
-        <p className="ix-note">Comex Stat (MDIC), por classificação fiscal. Quando a NCM reúne mais de uma família (ex.: stents coronários e periféricos), o número é a categoria inteira — por isso o selo de estimativa.</p>
+        {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={150} fmt={usd} /> : <p className="ix-empty">Sem série de comércio exterior para esta linha.</p>}
+        {ncms.map((x) => <div key={x.ncm} className="ix-row"><span>NCM {x.ncm.replace(/(\d{4})(\d{2})(\d{2})/, "$1.$2.$3")} · {x.label}</span><span className="lo-dim">{(x.families || []).length > 1 ? "inclui outra linha" : ""}</span></div>)}
+        <p className="ix-note">Comex Stat (MDIC), por classificação fiscal. Quando a NCM reúne mais de uma linha (ex.: stents coronários e periféricos), o número é a categoria inteira — por isso o selo de estimativa.</p>
       </div>
 
       {ct.length ? (
@@ -238,7 +243,7 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="k"><span>Produtos no portfólio</span><b>{famPort.length}</b><small>{lo.fam?.short}</small></div>
         <div className="k"><span>Contas na carteira</span><b>{inAcc.size}</b><small>alvo, negociação ou ativa</small></div>
         <div className="k"><span>Volume SUS coberto</span><b>{total ? `${Math.round((covered / total) * 100)}%` : "—"}</b><small>dos procedimentos em 12 meses · <Nature k="fato" /></small></div>
-        <div className="k"><span>Estados sem conta</span><b>{[...byUf.values()].filter((x) => !x.mine).length}</b><small>com produção SUS da família</small></div>
+        <div className="k"><span>Estados sem conta</span><b>{[...byUf.values()].filter((x) => !x.mine).length}</b><small>com produção SUS da linha</small></div>
       </div>
       <div className="ix-grid2">
         <div className="ix-box">
@@ -249,12 +254,12 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <input placeholder="Registro Anvisa (opcional)" value={reg} onChange={(e) => setReg(e.target.value)} />
             <button className="lo-btn" type="submit">Adicionar</button>
           </form> : <p className="ix-note">Para adicionar um produto, escolha uma linha só no seletor de linhas.</p>}
-          <p className="ix-note">Só a sua empresa vê. Serve para cruzar o seu portfólio com o mercado de cada família.</p>
+          <p className="ix-note">Só a sua empresa vê. Serve para cruzar o seu portfólio com o mercado de cada linha.</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Onde há mercado sem a sua carteira <Nature k="fato" /></div>
           {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : "—"}</b></div>) : <p className="ix-empty">Sua carteira já tem conta em todos os estados com produção.</p>}
-          <p className="ix-note">Participação de cada estado nos procedimentos SUS da família (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
+          <p className="ix-note">Participação de cada estado nos procedimentos SUS da linha (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
         </div>
       </div>
       <div className="ix-box">
@@ -262,7 +267,7 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!; return <div key={a.id} className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim"> · {h.city}/{h.uf}</small></span><span className="lo-pill">{ACC_ST.find(([k]) => k === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>; })
           : <p className="ix-empty">Abra um hospital em Contas-chave e escolha o status em “Carteira”.</p>}
       </div>
-      <Src>Fonte do volume: SIH/SUS (procedimentos da família, 12 meses). Portfólio e carteira são dados privados da sua empresa.</Src>
+      <Src>Fonte do volume: SIH/SUS (procedimentos da linha, 12 meses). Portfólio e carteira são dados privados da sua empresa.</Src>
     </div>
   );
 }
