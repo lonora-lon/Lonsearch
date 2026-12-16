@@ -990,7 +990,7 @@ function PricePanel({ lo }: { lo: LO }) {
       <div className="ix-box">
         <div className="ix-box-h">Vigência de atas de registro de preços</div>
         {atas.length ? atas.map((b) => { const d = Math.round((Date.parse(b.valid_until!) - Date.parse(t)) / 864e5); return (
-          <a key={b.id} className="ix-li" href={safeHref(b.url) || undefined} target="_blank" rel="noreferrer"><b>{b.orgao_name}</b><small>{b.city ? `${b.city}/${b.uf} · ` : ""}vigência até ~{new Date(b.valid_until!).toLocaleDateString("pt-BR")} ({d} dias)</small></a>
+          <a key={b.id} className="ix-li" href={safeHref(b.url) || undefined} target="_blank" rel="noreferrer"><b>{b.orgao_name}</b><small>{b.city ? `${b.city}/${b.uf} · ` : ""}vigência até ~{new Date(b.valid_until!).toLocaleDateString("pt-BR")} ({d} dia{d === 1 ? "" : "s"})</small></a>
         ); }) : <p className="ix-empty">Nenhuma ata de registro de preços com vencimento à frente.</p>}
         <p className="ix-note">Ata de registro de preços vale até 1 ano (Lei 14.133, art. 84). Data estimada a partir da homologação.</p>
       </div>
@@ -1609,7 +1609,7 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
     <div className="lo-gf">
       <div className="lo-gf-c">
         <span className="lo-gf-k">Densidade da grade</span>
-        <b>{x.famTalks}<small> de {x.talks} aulas · {pc(x.famShare)}</small></b>
+        <b>{x.famTalks}<small> de {x.talks} palestras · {pc(x.famShare)}</small></b>
         <small>{x.famDirect} com o tema no título · {x.famRelated} pelo tema da sessão</small>
       </div>
       {x.yearShare || x.prevShare != null ? (
@@ -1622,15 +1622,15 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
       <div className="lo-gf-c">
         <span className="lo-gf-k">Equipe no evento</span>
         {c.timed >= 2 ? <>
-          <b>{c.attend}<small> de {c.timed} aulas para 1 pessoa</small></b>
-          <small>{c.peak > 1 ? `até ${c.peak} aulas do tema ao mesmo tempo: cobertura integral pede ${c.peak} pessoas` : "nenhuma aula do tema ao mesmo tempo que outra"}{c.timed < c.total ? ` · ${c.total - c.timed} sem horário completo` : ""}</small>
-        </> : <><b className="na">—</b><small>a programação não traz início e fim das aulas do tema</small></>}
+          <b>{c.attend}<small> de {c.timed} palestras para 1 pessoa</small></b>
+          <small>{c.peak > 1 ? `até ${c.peak} palestras do tema ao mesmo tempo: cobertura integral pede ${c.peak} pessoas` : "nenhuma palestra do tema ao mesmo tempo que outra"}{c.timed < c.total ? ` · ${c.total - c.timed} sem horário completo` : ""}</small>
+        </> : <><b className="na">—</b><small>a programação não traz início e fim das palestras do tema</small></>}
       </div>
       {x.cooc.length ? (
         <div className="lo-gf-c">
           <span className="lo-gf-k">Na mesma sessão</span>
-          <b>{pc(x.cooc[0][2])}<small> com {x.cooc[0][0].toLowerCase()}</small></b>
-          <small>das {x.famSessions} sessões com o tema têm aula de {x.cooc.map((k) => k[0].toLowerCase()).join(", ")}</small>
+          <b>{x.cooc[0][1]}<small> de {x.famSessions} sessões · {pc(x.cooc[0][2])}</small></b>
+          <small>com palestra do tema dividem a mesa com {x.cooc[0][0].toLowerCase()}{x.cooc.length > 1 ? `; também aparecem ${x.cooc.slice(1).map((k) => k[0].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}</small>
         </div>
       ) : null}
       {me?.role === "cliente" && acc ? (
@@ -1756,10 +1756,10 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">—</b>}</span>;
               });
             })()}
-            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>aulas do tema que uma pessoa assiste inteiras</> : <b className="na">—</b>}</span>)}
+            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>palestras do tema que uma pessoa assiste inteiras</> : <b className="na">—</b>}</span>)}
             <span className="lo-cmp-k">Território</span>{comp.map((x) => <span key={x.c.id + "u"} className="lo-cmp-v"><b>{Math.round(x.ufShare * 1000) / 10}%<small> do volume</small></b>{x.c.state ? ufName(x.c.state) : "—"}</span>)}
           </div>
-          <p className="ix-note">A ordem das colunas é a ordem em que você marcou; "hospitais novos" e "palestrantes novos" somam só o que cada congresso acrescenta aos anteriores. Aula com vários palestrantes conta uma vez.</p>
+          <p className="ix-note">A ordem das colunas é a ordem em que você marcou; "hospitais novos" e "palestrantes novos" somam só o que cada congresso acrescenta aos anteriores. Palestra com vários palestrantes conta uma vez.</p>
         </div>
       ) : null}
       <div className="lx-md ix-md">
@@ -2116,7 +2116,7 @@ function Onboarding({ initial, hospUFs, onDone, onClose }: { initial: Prefs | nu
           <h2>Quais linhas e estados você acompanha?</h2>
           <p className="lo-ob-p">Deixe em branco para ver o Brasil todo. Dá para mudar quando quiser.</p>
           <div className="lo-ob-ufs">{hospUFs.map((u) => <button key={u} className={ufs.includes(u) ? "on" : ""} onClick={() => toggle(u)} title={ufName(u)}>{u}</button>)}</div>
-          {famCtx.fams.length > 1 ? <><h3 className="lo-ob-h3">Linhas de produto</h3><p className="lo-ob-p">Marque todas as que interessam. A Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou aula.</p><LineChecklist fams={famCtx.fams} draft={lines} setDraft={setLines} /></> : null}
+          {famCtx.fams.length > 1 ? <><h3 className="lo-ob-h3">Linhas de produto</h3><p className="lo-ob-p">Marque todas as que interessam. A Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</p><LineChecklist fams={famCtx.fams} draft={lines} setDraft={setLines} /></> : null}
           <ObLines />
           <div className="lo-ob-nav"><button className="lo-btn-ghost" onClick={() => setStep(0)}>Voltar</button><button className="lo-btn" disabled={famCtx.fams.length > 1 && !lines.length} onClick={() => { if (lines.length) famCtx.setSel(lines); setStep(2); }}>Continuar</button></div>
         </>) : (<>

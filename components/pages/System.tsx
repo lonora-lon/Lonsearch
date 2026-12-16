@@ -30,7 +30,7 @@ const ago = (iso?: string | null, now = Date.now()) => {
   const m = Math.round((now - Date.parse(iso)) / 60000);
   if (m < 1) return "agora"; if (m < 60) return `há ${m} min`;
   const h = Math.round(m / 60); if (h < 48) return `há ${h} h`;
-  return `há ${Math.round(h / 24)} dias`;
+  { const d = Math.round(h / 24); return `há ${d} dia${d === 1 ? "" : "s"}`; }
 };
 const n = (x?: number | null) => (x == null ? "—" : Math.round(x).toLocaleString("pt-BR"));
 const brt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

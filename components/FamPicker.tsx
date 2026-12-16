@@ -66,7 +66,7 @@ export function FamPicker() {
       </button>
       {open ? (
         <div className="fp-pop" role="dialog" aria-label="Linhas de produto">
-          <div className="fp-h"><b>Linhas de produto</b><span>Marque uma ou várias. A Lonora junta tudo sem contar duas vezes o mesmo hospital, edital ou aula.</span></div>
+          <div className="fp-h"><b>Linhas de produto</b><span>Marque uma ou várias. A Lonora junta tudo sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
           {saved.length ? (
             <div className="fp-saved">
               <span className="fp-k">Recortes salvos</span>

@@ -47,14 +47,14 @@ export function PersonFocus({ talks }: { talks: T[] }) {
     <div className="ix-box pf">
       <div className="ix-box-h">Trajetória em {fam.short.toLowerCase()} · programações públicas</div>
       <div className="pf-g">
-        <div><span>Foco no tema</span><b>{famA.length}<small> de {aulas.length} aulas · {pc(famA.length, aulas.length)}</small></b><small>{direct} com o tema no título · {famA.length - direct} pelo tema da sessão</small></div>
+        <div><span>Foco no tema</span><b>{famA.length}<small> de {aulas.length} palestras distintas · {pc(famA.length, aulas.length)}</small></b><small>{direct} com o tema no título · {famA.length - direct} pelo tema da sessão</small></div>
         <div><span>Últimos 3 anos</span><b>{eds.length}<small> edições · {brands.length} congresso{brands.length === 1 ? "" : "s"}</small></b><small>{last ? `última participação em ${fmtM(last)}` : "nenhuma participação já realizada"}{next ? ` · próxima anunciada em ${fmtM(next)}` : ""}</small></div>
       </div>
       <div className="pf-role" aria-label="Papel na grade">
         <div className="pf-bar">{bar(spk, "a")}{bar(deb, "b")}{bar(lead, "c")}</div>
         <div className="pf-leg"><span><i className="a" />Palestrante {spk} ({pc(spk, famAll.length)})</span>{deb ? <span><i className="b" />Debatedor {deb} ({pc(deb, famAll.length)})</span> : null}{lead ? <span><i className="c" />Mesa e moderação {lead} ({pc(lead, famAll.length)})</span> : null}{sat ? <span><i className="d" />Em simpósio satélite {sat}</span> : null}</div>
       </div>
-      <p className="ix-note">Contagem das programações publicadas que a Lonora leu; não mede qualidade nem influência. Aula com o mesmo título e horário conta uma vez.</p>
+      <p className="ix-note">Contagem das programações publicadas que a Lonora leu; não mede qualidade nem influência. Palestra com o mesmo título e horário conta uma vez; debate e mesa ficam fora do foco.</p>
     </div>
   );
 }

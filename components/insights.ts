@@ -124,7 +124,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
       k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na programação`, title: `${x.c.name}: programação disponível`,
-      body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dias antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
+      body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dia${x.daysTo === 1 ? "" : "s"} antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
       chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume SUS onde os palestrantes atuam` }] : [])] });
   }
   const H = lo.hospitals.filter((h) => h.q12 > 0);
