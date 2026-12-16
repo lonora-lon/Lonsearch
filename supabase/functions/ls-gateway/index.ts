@@ -3,7 +3,8 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 // Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_signals", "lo_pulse", "lo_digests", "lo_motor_runs", "lo_quarantine", "lo_ans_production", "lo_ans_files", "lo_purchase_results"]);
+const ALLOWED = new Set(["ls_sources", "ls_runs", "ls_logs", "ls_congresses", "ls_programs", "ls_signals", "ls_people", "ls_appearances", "ls_sponsors", "ls_sponsorships", "ls_program_files", "ls_investigations", "ls_bench", "ls_people_pairs", "lo_procedures", "lo_sus_production", "lo_establishments", "lo_purchases", "lo_works", "lo_capacity", "lo_staff", "lo_trials", "lo_signals", "lo_pulse", "lo_digests", "lo_motor_runs", "lo_quarantine", "lo_ans_production", "lo_ans_files", "lo_purchase_results", "lo_amb_production", "lo_payer_flags", "lo_ciha_production", "lo_devices", "lo_device_counts", "lo_techvig", "lo_comex", "lo_ans_benef", "lo_purchase_docs", "lo_mantenedoras", "lo_conitec"]);
+const ACERVO = "lo-acervo";
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
@@ -209,6 +210,53 @@ Deno.serve(async (req) => {
     SHARE_CACHE.set(ck, { t: Date.now(), v });
     return json(v);
   }
+  // ---------- área privada da empresa (Fase B). Empresa = SEMPRE a do token (cliente) ou org_id informado pelo dono ----------
+  const orgOf = () => role === "cliente" ? claims.o || "" : role === "dono" ? String(body.org_id || "") : "";
+  if (action === "my_devices") {
+    // registros Anvisa da PRÓPRIA empresa (raiz do CNPJ cadastrado pelo dono). Nunca devolve registro de outra empresa.
+    const orgId = orgOf();
+    const counts = (await db.from("lo_device_counts").select("family,risk,n_reg,n_valid,n_holders,n_countries").order("family")).data ?? [];
+    if (!orgId) return json({ configured: false, counts });
+    const { data: org } = await db.from("lo_orgs").select("cnpjs").eq("id", orgId).maybeSingle();
+    const roots = [...new Set(((org?.cnpjs as string[]) || []).map((x) => String(x).replace(/\D/g, "").slice(0, 8)).filter((x) => x.length === 8))];
+    if (!roots.length) return json({ configured: false, counts });
+    const rows: any[] = [];
+    for (const r of roots) {
+      const { data } = await db.from("lo_devices").select("reg,family,tech_name,risk,trade_name,holder_cnpj,maker,country,published,valid").like("holder_cnpj", `${r}%`).order("reg").limit(5000);
+      rows.push(...(data ?? []));
+    }
+    return json({ configured: true, devices: rows.map(({ holder_cnpj, ...x }) => x), counts });
+  }
+  if (action === "portfolio_list" || action === "portfolio_add" || action === "portfolio_remove") {
+    const orgId = orgOf();
+    if (!orgId) return json({ results: [] });
+    if (action === "portfolio_list") return json({ results: (await db.from("lo_portfolio").select("id,family,product,reg,note,created_at").eq("org_id", orgId).order("family").order("product")).data ?? [] });
+    if (action === "portfolio_add") {
+      const fam = String(body.family || ""), product = String(body.product || "").trim().slice(0, 200);
+      if (!FAM_AREA[fam] || !product) return json({ error: "Informe família e produto." }, 400);
+      const { data, error } = await db.from("lo_portfolio").insert({ org_id: orgId, family: fam, product, reg: String(body.reg || "").replace(/\D/g, "").slice(0, 20) || null, note: String(body.note || "").slice(0, 1000) || null }).select("id,family,product,reg,note,created_at").single();
+      if (error) return json({ error: error.message }, 400);
+      return json({ result: data });
+    }
+    await db.from("lo_portfolio").delete().eq("id", String(body.id || "")).eq("org_id", orgId);
+    return json({ ok: true });
+  }
+  if (action === "accounts_list" || action === "accounts_set" || action === "accounts_remove") {
+    // carteira da empresa: hospitais que ela acompanha (status e nota). Nunca entra na base comum.
+    const orgId = orgOf();
+    if (!orgId) return json({ results: [] });
+    if (action === "accounts_list") return json({ results: (await db.from("lo_accounts").select("id,cnes,status,label,note,updated_at").eq("org_id", orgId).order("updated_at", { ascending: false }).limit(5000)).data ?? [] });
+    if (action === "accounts_set") {
+      const cnes = String(body.cnes || "").replace(/\D/g, "").padStart(7, "0");
+      const status = ["alvo", "ativa", "negociacao", "perdida", "inativa"].includes(String(body.status)) ? String(body.status) : "alvo";
+      if (cnes.length !== 7) return json({ error: "CNES inválido" }, 400);
+      const { data, error } = await db.from("lo_accounts").upsert({ org_id: orgId, cnes, status, label: String(body.label || "").slice(0, 200) || null, note: String(body.note || "").slice(0, 2000) || null, updated_at: new Date().toISOString() }, { onConflict: "org_id,cnes" }).select("id,cnes,status,label,note,updated_at").single();
+      if (error) return json({ error: error.message }, 400);
+      return json({ result: data });
+    }
+    await db.from("lo_accounts").delete().eq("id", String(body.id || "")).eq("org_id", orgId);
+    return json({ ok: true });
+  }
   // itens salvos: SEMPRE da empresa do token (nunca do corpo do pedido) — uma empresa não enxerga a outra
   if (action === "saved_list" || action === "saved_add" || action === "saved_remove") {
     if (role !== "cliente" || !claims.o) return json({ results: [] });
@@ -288,6 +336,50 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message.includes("duplicate") ? "Esse e-mail já tem acesso." : error.message }, 400);
     activeCache.clear();
     return json({ result: data, temp_password: tempPass });
+  }
+  // ---------- Central de acervo (só o dono): envio → prévia privada → revisão humana → publicação, sem duplicar ----------
+  if (String(action || "").startsWith("acervo_")) {
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    if (action === "acervo_list") return json({ results: (await db.from("lo_acervo").select("id,kind,title,file_path,area,status,method,parsed,ai,note,published_ref,reviewed_at,created_at").order("created_at", { ascending: false }).limit(1000)).data ?? [] });
+    if (action === "acervo_upload") {
+      const hash = String(body.hash || "").toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(hash)) return json({ error: "hash inválido" }, 400);
+      const { data: dup } = await db.from("lo_acervo").select("id,title,status").eq("parsed->>hash", hash).limit(1);
+      if (dup && dup.length) return json({ duplicate: dup[0] });
+      const ext = String(body.ext || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "bin";
+      const path = `${new Date().toISOString().slice(0, 7)}/${hash.slice(0, 24)}.${ext}`;
+      const kind = ["programacao", "foto", "pdf", "planilha", "outro"].includes(String(body.kind)) ? String(body.kind) : "outro";
+      const { data: row, error } = await db.from("lo_acervo").insert({ kind, title: String(body.title || "Sem título").slice(0, 300), file_path: path, area: AREAS.has(body.area) ? body.area : null, status: "previa", method: "manual", parsed: { hash, size: Number(body.size) || null, mime: String(body.mime || "").slice(0, 100) } }).select().single();
+      if (error) return json({ error: error.message }, 400);
+      const { data: up, error: e2 } = await db.storage.from(ACERVO).createSignedUploadUrl(path, { upsert: true });
+      if (e2) return json({ error: e2.message }, 400);
+      return json({ result: row, signedUrl: up.signedUrl });
+    }
+    const id = String(body.id || "");
+    if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: "id inválido" }, 400);
+    if (action === "acervo_preview") {
+      const { data: r } = await db.from("lo_acervo").select("file_path").eq("id", id).maybeSingle();
+      if (!r?.file_path) return json({ error: "sem arquivo" }, 404);
+      const { data, error } = await db.storage.from(ACERVO).createSignedUrl(r.file_path, 600);
+      if (error) return json({ error: error.message }, 400);
+      return json({ url: data.signedUrl });
+    }
+    if (action === "acervo_update") {
+      const st = String(body.status || "");
+      const row: any = {};
+      if (["previa", "revisar", "publicado", "descartado"].includes(st)) { row.status = st; row.reviewed_at = new Date().toISOString(); }
+      if (body.note !== undefined) row.note = String(body.note || "").slice(0, 2000) || null;
+      if (body.title) row.title = String(body.title).slice(0, 300);
+      if (body.published_ref !== undefined) row.published_ref = String(body.published_ref || "").slice(0, 300) || null;
+      if (st === "publicado" && !row.published_ref) {
+        const { data: cur } = await db.from("lo_acervo").select("published_ref").eq("id", id).maybeSingle();
+        if (!cur?.published_ref) return json({ error: "Informe onde o item foi publicado (congresso ou ficha) antes de publicar." }, 400);
+      }
+      const { data, error } = await db.from("lo_acervo").update(row).eq("id", id).select().single();
+      if (error) return json({ error: error.message }, 400);
+      return json({ result: data });
+    }
+    return json({ error: "ação desconhecida" }, 400);
   }
   // configuração do robô (chaves de serviços externos), só para dono e robô
   if (action === "conf") return json({ brave_key: c.brave || null });

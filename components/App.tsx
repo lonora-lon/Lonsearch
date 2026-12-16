@@ -15,6 +15,7 @@ import Radar from "./pages/Radar";
 import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
 import Clients from "./pages/Clients";
 import SystemRoom from "./pages/System";
+import { LoRegulation, LoPortfolio, LoAcervo } from "./pages/Lonora2";
 import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
 import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen } from "./lonora";
@@ -24,10 +25,10 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas"];
-const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio"];
+const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é o Briefing executivo (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "briefing");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
@@ -134,6 +135,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, group: M },
       { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: M },
       { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
+      { p: "regulacao" as Page, l: "Regulação e comércio", i: Icon.src, group: M },
+      ...(me?.role === "cliente" ? [{ p: "portfolio" as Page, l: "Portfólio e carteira", i: Icon.home, group: M }] : []),
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
     // com família: um só lugar para congressos (fatos, agenda e programações em abas no topo da tela)
@@ -153,6 +156,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
       { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
       { p: "nomes" as Page, l: "Nomes a revisar", i: Icon.people, group: "Robô" },
+      { p: "acervo" as Page, l: "Central de acervo", i: Icon.folder, group: "Robô" },
       { p: "fontes" as Page, l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
       { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
     ] : []),
@@ -240,6 +244,9 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />
             : page === "visita" ? <LoVisit ls={ls} lo={lo} nav={nav} />
             : page === "alertas" ? <LoAlerts ls={ls} lo={lo} nav={nav} />
+            : page === "regulacao" ? <LoRegulation ls={ls} lo={lo} nav={nav} />
+            : page === "portfolio" ? <LoPortfolio ls={ls} lo={lo} nav={nav} />
+            : page === "acervo" ? <LoAcervo ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "sistema" ? <SystemRoom />

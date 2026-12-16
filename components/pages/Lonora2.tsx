@@ -1,0 +1,322 @@
+"use client";
+/**
+ * Telas e peças dos motores da Sala de controle v03:
+ *  · HospitalPayers  — quem o hospital atende (CNES ST), ambulatório SUS (SIA) e cirurgia particular/plano (CIHA, piso)
+ *  · AccountTag      — status do hospital na CARTEIRA da empresa (privado)
+ *  · LoRegulation    — Regulação e comércio: Anvisa (agregado + registros da própria empresa), tecnovigilância, Conitec, Comex
+ *  · LoPortfolio     — Portfólio e carteira da empresa + lacunas de cobertura (fatos, sem nota)
+ *  · LoAcervo        — Central de acervo (só o dono): envio → prévia privada → revisão humana → publicação
+ * Regra: todo número com selo de natureza (Fato · Projeção · Estimativa). Nada de nome de concorrente.
+ */
+import { useEffect, useMemo, useState } from "react";
+import type { LS } from "../store";
+import type { Nav } from "../App";
+import { type LO, type Hospital, compLabel, brl } from "../lonora";
+import { useMe } from "../me";
+import { readAll } from "@/lib/supa";
+import { safeHref } from "../ui";
+import { UF_NAMES } from "@/lib/intel/themes";
+import { Head, Src, LineChart } from "./Lonora";
+import { Nature } from "../Nature";
+
+const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const usd = (v: number) => v >= 1e6 ? `US$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi` : `US$ ${fmtN(v / 1e3)} mil`;
+async function priv(action: string, body: Record<string, unknown> = {}) {
+  const r = await fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
+  return r.json().catch(() => ({ error: "falha" }));
+}
+const last12 = <T extends { comp: string }>(rows: T[]) => {
+  const comps = [...new Set(rows.map((r) => r.comp))].sort();
+  const keep = new Set(comps.slice(-12));
+  return { rows: rows.filter((r) => keep.has(r.comp)), from: comps.slice(-12)[0], to: comps[comps.length - 1], n: Math.min(12, comps.length) };
+};
+
+/* ───────────── hospital: quem atende, ambulatório e cirurgia fora do SUS ───────────── */
+type Flags = { cnes: string; comp: string; int_sus: boolean; int_part: boolean; int_plano: boolean; amb_sus: boolean; amb_part: boolean; amb_plano: boolean; surg_center: boolean; hosp: boolean };
+const PAYER_L: Record<string, string> = { plano: "Plano de saúde", particular: "Particular", gratuito: "Gratuito", sus: "SUS", consorcio: "Consórcio público" };
+
+export function HospitalPayers({ lo, h }: { lo: LO; h: Hospital }) {
+  const [f, setF] = useState<Flags | null>(null);
+  const [amb, setAmb] = useState<{ comp: string; proc: string; qty: number; value: number }[]>([]);
+  const [ciha, setCiha] = useState<{ comp: string; proc: string; payer: string | null; qty: number }[]>([]);
+  const codes = useMemo(() => lo.procs.filter((p) => p.include && !p.code.startsWith("0702")).map((p) => p.code), [lo.procs]);
+  useEffect(() => {
+    let alive = true; setF(null); setAmb([]); setCiha([]);
+    readAll<Flags>("lo_payer_flags", "cnes,comp,int_sus,int_part,int_plano,amb_sus,amb_part,amb_plano,surg_center,hosp", (q: any) => q.eq("cnes", h.cnes)).then((r) => alive && setF(r[0] || null)).catch(() => {});
+    if (codes.length) {
+      readAll<any>("lo_amb_production", "comp,proc,qty,value", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setAmb(r)).catch(() => {}); /* AUDIT-OK: códigos da família */
+      readAll<any>("lo_ciha_production", "comp,proc,payer,qty", (q: any) => q.eq("cnes", h.cnes).in("proc", codes)).then((r) => alive && setCiha(r)).catch(() => {}); /* AUDIT-OK: códigos da família */
+    }
+    return () => { alive = false; };
+  }, [h.cnes, codes.join(",")]);
+  if (!f && !amb.length && !ciha.length) return null;
+  const A = last12(amb), C = last12(ciha.filter((x) => x.payer && x.payer !== "sus"));
+  const byPayer = new Map<string, number>(); for (const x of C.rows) byPayer.set(x.payer!, (byPayer.get(x.payer!) || 0) + x.qty);
+  const chip = (on: boolean, l: string) => <span className={`lo-pay ${on ? "on" : ""}`}><i />{l}</span>;
+  const both = !!f && !!(A.rows.length || C.rows.length);
+  return (
+    <div className={both ? "ix-grid2" : "lo-pay-one"}>
+      {f ? (
+        <div className="ix-box">
+          <div className="ix-box-h">Quem atende · cadastro CNES {compLabel(f.comp)} <Nature k="fato" /></div>
+          <div className="lo-pay-row"><span className="lo-dim">Internação</span>{chip(f.int_sus, "SUS")}{chip(f.int_plano, "Plano")}{chip(f.int_part, "Particular")}</div>
+          <div className="lo-pay-row"><span className="lo-dim">Ambulatório</span>{chip(f.amb_sus, "SUS")}{chip(f.amb_plano, "Plano")}{chip(f.amb_part, "Particular")}</div>
+          <div className="lo-pay-row"><span className="lo-dim">Estrutura</span>{chip(f.surg_center, "Centro cirúrgico")}{chip(f.hosp, "Internação hospitalar")}</div>
+          <p className="ix-note">Declarado pelo próprio estabelecimento no CNES (tipos de atendimento × convênio). Mostra quem atende, não quanto produz.</p>
+        </div>
+      ) : null}
+      {A.rows.length || C.rows.length ? (
+        <div className="ix-box">
+          {A.rows.length ? <>
+            <div className="ix-box-h">Ambulatório SUS · {lo.fam?.short} <Nature k="fato" /></div>
+            <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(A.rows.reduce((a, x) => a + x.qty, 0))}</b>procedimentos em {A.n} meses</span><span><b>{brl(A.rows.reduce((a, x) => a + Number(x.value || 0), 0))}</b>valor aprovado</span></div>
+            <p className="ix-note">SIA/SUS, produção ambulatorial aprovada de {compLabel(A.from)} a {compLabel(A.to)} (mês de processamento). Separado das internações: não somar.</p>
+          </> : null}
+          {C.rows.length ? <>
+            <div className="ix-box-h" style={{ marginTop: A.rows.length ? 12 : 0 }}>Fora do SUS · informado à CIHA <Nature k="estimativa">piso</Nature></div>
+            {[...byPayer.entries()].sort((a, b) => b[1] - a[1]).map(([p, n]) => <div key={p} className="ix-row"><span>{PAYER_L[p] || p}</span><span className="lo-dim">{A.n ? `${C.n} meses` : ""}</span><b>{fmtN(n)}</b></div>)}
+            <p className="ix-note">Comunicação obrigatória de internações e atendimentos por fonte de remuneração (CIHA/DATASUS). É o mínimo observado: só entra o que o hospital informou. Não somar com a ANS.</p>
+          </> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/* ───────────── carteira: status do hospital para a empresa (privado) ───────────── */
+const ACC_ST: [string, string][] = [["alvo", "Alvo"], ["negociacao", "Em negociação"], ["ativa", "Conta ativa"], ["inativa", "Inativa"], ["perdida", "Perdida"]];
+export function AccountTag({ cnes, label }: { cnes: string; label: string }) {
+  const { me } = useMe();
+  const [cur, setCur] = useState<{ id: string; status: string } | null | undefined>(undefined);
+  useEffect(() => {
+    if (me?.role !== "cliente") return;
+    let alive = true;
+    priv("accounts_list").then((j) => alive && setCur((j.results || []).find((x: any) => x.cnes === cnes) || null));
+    return () => { alive = false; };
+  }, [cnes, me?.role]);
+  if (me?.role !== "cliente" || cur === undefined) return null;
+  return (
+    <label className="lo-acc" title="Sua carteira é privada: só a sua empresa vê.">
+      <span>Carteira</span>
+      <select value={cur?.status || ""} onChange={async (e) => {
+        const v = e.target.value;
+        if (!v) { if (cur) { await priv("accounts_remove", { id: cur.id }); setCur(null); } return; }
+        const j = await priv("accounts_set", { cnes, status: v, label });
+        if (j.result) setCur(j.result); else alert(j.error || "Não consegui salvar.");
+      }}>
+        <option value="">Fora da carteira</option>
+        {ACC_ST.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/* ───────────── Regulação e comércio ───────────── */
+type DevCount = { family: string; risk: string; n_reg: number; n_valid: number; n_holders: number; n_countries: number };
+type TV = { family: string; year: number; kind: string; tech_name: string; n: number };
+type Comex = { ncm: string; ym: string; flow: string; label: string; families: string[]; fob: number; qty: number };
+type Conitec = { id: string; family: string; title: string; recommendation: string | null; decided_at: string | null; url: string | null };
+type MyDev = { reg: string; family: string; tech_name: string; risk: string; trade_name: string; maker: string | null; country: string | null; published: string | null; valid: string | null };
+
+export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
+  const fid = lo.fam?.id || "";
+  const { me } = useMe();
+  const [cnt, setCnt] = useState<DevCount[]>([]);
+  const [tv, setTv] = useState<TV[]>([]);
+  const [cx, setCx] = useState<Comex[]>([]);
+  const [ct, setCt] = useState<Conitec[]>([]);
+  const [mine, setMine] = useState<{ configured: boolean; devices?: MyDev[] } | null>(null);
+  const [flow, setFlow] = useState<"import" | "export">("import");
+  useEffect(() => {
+    let alive = true;
+    readAll<DevCount>("lo_device_counts", "family,risk,n_reg,n_valid,n_holders,n_countries", (q: any) => q.eq("family", fid)).then((r) => alive && setCnt(r)).catch(() => {});
+    readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.eq("family", fid)).then((r) => alive && setTv(r)).catch(() => {});
+    readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.contains("families", [fid])).then((r) => alive && setCx(r)).catch(() => {});
+    readAll<Conitec>("lo_conitec", "id,family,title,recommendation,decided_at,url", (q: any) => q.eq("family", fid)).then((r) => alive && setCt(r)).catch(() => {});
+    if (me?.role === "cliente") priv("my_devices").then((j) => alive && setMine(j)); else setMine(null);
+    return () => { alive = false; };
+  }, [fid, me?.role]);
+  const valid = cnt.reduce((a, x) => a + x.n_valid, 0), holders = Math.max(0, ...cnt.map((x) => x.n_holders));
+  const years = [...new Set(tv.map((x) => x.year))].sort().filter((y) => y < new Date().getFullYear());
+  const tvY = years.map((y) => tv.filter((x) => x.year === y).reduce((a, x) => a + x.n, 0));
+  const tvTop = Object.entries(tv.reduce((m: Record<string, number>, x) => ((m[x.tech_name] = (m[x.tech_name] || 0) + x.n), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const cxF = cx.filter((x) => x.flow === flow);
+  const yms = [...new Set(cxF.map((x) => x.ym))].sort();
+  const cxSeries = yms.map((m) => cxF.filter((x) => x.ym === m).reduce((a, x) => a + x.fob, 0));
+  const ncms = [...new Map(cxF.map((x) => [x.ncm, x])).values()];
+  const shared = ncms.some((x) => (x.families || []).length > 1);
+  const y12 = cxSeries.slice(-12).reduce((a, b) => a + b, 0), y12p = cxSeries.slice(-24, -12).reduce((a, b) => a + b, 0);
+  const myF = (mine?.devices || []).filter((d) => d.family === fid);
+  return (
+    <div className="page lo-page">
+      <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da família"} — por categoria, sem nome de empresa.`} />
+      <div className="lo-bf-kpis">
+        <div className="k"><span>Registros vigentes na Anvisa</span><b>{valid ? fmtN(valid) : "—"}</b><small><Nature k="fato" /></small></div>
+        <div className="k"><span>Empresas detentoras</span><b>{holders ? fmtN(holders) : "—"}</b><small>na maior classe de risco · <Nature k="fato" /></small></div>
+        <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{y12 ? usd(y12) : "—"}</b><small>{y12p ? `${y12 >= y12p ? "+" : ""}${Math.round(((y12 - y12p) / y12p) * 100)}% vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div>
+        <div className="k"><span>Notificações de tecnovigilância</span><b>{tvY.length ? fmtN(tvY[tvY.length - 1]) : "—"}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div>
+      </div>
+
+      {me?.role === "cliente" ? (
+        <div className="ix-box">
+          <div className="ix-box-h">Seus registros na Anvisa · {lo.fam?.short} <Nature k="fato" /></div>
+          {!mine ? <p className="ix-empty">Carregando…</p> : !mine.configured ? <p className="ix-empty">O CNPJ da sua empresa ainda não foi cadastrado. Fale com a equipe Lonora para ligar seus registros.</p>
+            : myF.length ? myF.map((d) => <div key={d.reg} className="ix-li"><b>{d.trade_name}</b><small>{[d.tech_name, `classe ${d.risk}`, d.maker, d.country, `registro ${d.reg}`, d.valid && (d.valid.toUpperCase() === "VIGENTE" ? "vigente" : `validade ${d.valid}`)].filter(Boolean).join(" · ")}</small></div>)
+            : <p className="ix-empty">Nenhum registro da sua empresa nesta família.</p>}
+          <p className="ix-note">Só a sua empresa vê esta lista (pelo CNPJ cadastrado). Registros de outras empresas nunca aparecem.</p>
+        </div>
+      ) : null}
+
+      <div className="ix-grid2">
+        <div className="ix-box">
+          <div className="ix-box-h">Registros vigentes por classe de risco <Nature k="fato" /></div>
+          {cnt.length ? [...cnt].sort((a, b) => a.risk.localeCompare(b.risk)).map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.n_holders} empresas · {x.n_countries} países de fabricação</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">Sem registros mapeados para esta família.</p>}
+          <p className="ix-note">Anvisa · produtos para saúde regularizados (dados abertos). Família pelo nome técnico oficial; nomes ambíguos ficam de fora.</p>
+        </div>
+        <div className="ix-box">
+          <div className="ix-box-h">Tecnovigilância por ano <Nature k="fato" /></div>
+          {tvY.length > 1 ? <LineChart values={tvY} labels={years.map(String)} height={110} /> : <p className="ix-empty">Sem notificações mapeadas.</p>}
+          {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{t.charAt(0) + t.slice(1).toLowerCase()}</span><b>{fmtN(n)}</b></div>)}
+          <p className="ix-note">Notificações à Anvisa (queixas técnicas e eventos adversos) por categoria. Notificação não confirma defeito; o arquivo aberto não traz empresa, modelo nem lote.</p>
+        </div>
+      </div>
+
+      <div className="ix-box">
+        <div className="ix-box-h">Comércio exterior · US$ FOB por mês <Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature>
+          <span className="lo-seg" style={{ marginLeft: "auto" }}><button className={flow === "import" ? "on" : ""} onClick={() => setFlow("import")}>Importação</button><button className={flow === "export" ? "on" : ""} onClick={() => setFlow("export")}>Exportação</button></span></div>
+        {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={150} fmt={usd} /> : <p className="ix-empty">Sem série de comércio exterior para esta família.</p>}
+        {ncms.map((x) => <div key={x.ncm} className="ix-row"><span>NCM {x.ncm.replace(/(\d{4})(\d{2})(\d{2})/, "$1.$2.$3")} · {x.label}</span><span className="lo-dim">{(x.families || []).length > 1 ? "inclui outra família" : ""}</span></div>)}
+        <p className="ix-note">Comex Stat (MDIC), por classificação fiscal. Quando a NCM reúne mais de uma família (ex.: stents coronários e periféricos), o número é a categoria inteira — por isso o selo de estimativa.</p>
+      </div>
+
+      {ct.length ? (
+        <div className="ix-box">
+          <div className="ix-box-h">Decisões da Conitec <Nature k="fato" /></div>
+          {[...ct].sort((a, b) => (b.decided_at || "").localeCompare(a.decided_at || "")).map((x) => <div key={x.id} className="ix-li"><b>{x.title}</b><small>{[x.recommendation, x.decided_at && new Date(x.decided_at.replace(" ", "T")).toLocaleDateString("pt-BR")].filter(Boolean).join(" · ")}</small></div>)}
+          <p className="ix-note">Planilha oficial de recomendações da Conitec (incorporação ao SUS).</p>
+        </div>
+      ) : null}
+      <Src>Fontes: Anvisa (dados abertos de produtos para saúde e tecnovigilância), Conitec, Comex Stat/MDIC.</Src>
+    </div>
+  );
+}
+
+/* ───────────── Portfólio e carteira (privado da empresa) ───────────── */
+type Port = { id: string; family: string; product: string; reg: string | null; note: string | null };
+type Acc = { id: string; cnes: string; status: string; label: string | null; note: string | null; updated_at: string };
+
+export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
+  const { me } = useMe();
+  const [port, setPort] = useState<Port[] | null>(null);
+  const [acc, setAcc] = useState<Acc[] | null>(null);
+  const [prod, setProd] = useState(""); const [reg, setReg] = useState("");
+  useEffect(() => {
+    if (me?.role !== "cliente") return;
+    priv("portfolio_list").then((j) => setPort(j.results || []));
+    priv("accounts_list").then((j) => setAcc(j.results || []));
+  }, [me?.role]);
+  if (me?.role !== "cliente") return (
+    <div className="page lo-page"><Head ls={ls} lo={lo} title="Portfólio e carteira" sub="Área privada de cada empresa cliente." />
+      <div className="ix-box"><p className="ix-empty">Esta tela é da empresa cliente: cada uma vê só o próprio portfólio e a própria carteira. A equipe Lonora não mistura esses dados na base comum.</p></div></div>
+  );
+  const fid = lo.fam?.id || "";
+  const est = new Map(lo.hospitals.map((h) => [h.cnes, h]));
+  const myAcc = (acc || []).filter((a) => est.has(a.cnes));
+  const inAcc = new Set(myAcc.filter((a) => a.status !== "perdida" && a.status !== "inativa").map((a) => a.cnes));
+  // lacunas = fatos: estados com volume SUS da família e nenhuma conta ativa/alvo da carteira (contagem única por CNES)
+  const byUf = new Map<string, { q: number; n: number; mine: number }>();
+  for (const h of lo.hospitals) { if (!h.uf || !h.q12) continue; const x = byUf.get(h.uf) || { q: 0, n: 0, mine: 0 }; x.q += h.q12; x.n += 1; if (inAcc.has(h.cnes)) x.mine += 1; byUf.set(h.uf, x); }
+  const total = [...byUf.values()].reduce((a, x) => a + x.q, 0);
+  const gaps = [...byUf.entries()].filter(([, x]) => !x.mine).sort((a, b) => b[1].q - a[1].q).slice(0, 8);
+  const covered = lo.hospitals.filter((h) => inAcc.has(h.cnes)).reduce((a, h) => a + h.q12, 0);
+  const famPort = (port || []).filter((p) => p.family === fid);
+  return (
+    <div className="page lo-page">
+      <Head ls={ls} lo={lo} title="Portfólio e carteira" sub="Privado da sua empresa: produtos que você vende, hospitais que você acompanha e onde o mercado acontece sem a sua presença." />
+      <div className="lo-bf-kpis">
+        <div className="k"><span>Produtos no portfólio</span><b>{famPort.length}</b><small>{lo.fam?.short}</small></div>
+        <div className="k"><span>Contas na carteira</span><b>{inAcc.size}</b><small>alvo, negociação ou ativa</small></div>
+        <div className="k"><span>Volume SUS coberto</span><b>{total ? `${Math.round((covered / total) * 100)}%` : "—"}</b><small>dos procedimentos em 12 meses · <Nature k="fato" /></small></div>
+        <div className="k"><span>Estados sem conta</span><b>{[...byUf.values()].filter((x) => !x.mine).length}</b><small>com produção SUS da família</small></div>
+      </div>
+      <div className="ix-grid2">
+        <div className="ix-box">
+          <div className="ix-box-h">Portfólio · {lo.fam?.short}</div>
+          {famPort.map((p) => <div key={p.id} className="ix-row"><span><b>{p.product}</b>{p.reg ? <small className="lo-dim"> · registro {p.reg}</small> : null}</span><button className="lo-more" onClick={async () => { await priv("portfolio_remove", { id: p.id }); setPort((l) => (l || []).filter((x) => x.id !== p.id)); }}>remover</button></div>)}
+          <form className="lo-port-add" onSubmit={async (e) => { e.preventDefault(); if (!prod.trim()) return; const j = await priv("portfolio_add", { family: fid, product: prod, reg }); if (j.result) { setPort((l) => [...(l || []), j.result]); setProd(""); setReg(""); } else alert(j.error || "Não consegui salvar."); }}>
+            <input placeholder="Produto (ex.: endoprótese bifurcada)" value={prod} onChange={(e) => setProd(e.target.value)} />
+            <input placeholder="Registro Anvisa (opcional)" value={reg} onChange={(e) => setReg(e.target.value)} />
+            <button className="lo-btn" type="submit">Adicionar</button>
+          </form>
+          <p className="ix-note">Só a sua empresa vê. Serve para cruzar o seu portfólio com o mercado de cada família.</p>
+        </div>
+        <div className="ix-box">
+          <div className="ix-box-h">Onde há mercado sem a sua carteira <Nature k="fato" /></div>
+          {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : "—"}</b></div>) : <p className="ix-empty">Sua carteira já tem conta em todos os estados com produção.</p>}
+          <p className="ix-note">Participação de cada estado nos procedimentos SUS da família (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
+        </div>
+      </div>
+      <div className="ix-box">
+        <div className="ix-box-h">Carteira · {myAcc.length} hospitais</div>
+        {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!; return <div key={a.id} className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim"> · {h.city}/{h.uf}</small></span><span className="lo-pill">{ACC_ST.find(([k]) => k === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>; })
+          : <p className="ix-empty">Abra um hospital em Contas-chave e escolha o status em “Carteira”.</p>}
+      </div>
+      <Src>Fonte do volume: SIH/SUS (procedimentos da família, 12 meses). Portfólio e carteira são dados privados da sua empresa.</Src>
+    </div>
+  );
+}
+
+/* ───────────── Central de acervo (só o dono) ───────────── */
+type AcRow = { id: string; kind: string; title: string; area: string | null; status: string; method: string | null; parsed: any; note: string | null; published_ref: string | null; created_at: string };
+const AC_ST: Record<string, string> = { previa: "Prévia privada", revisar: "Em revisão", publicado: "Publicado", descartado: "Descartado" };
+export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
+  const { isOwner } = useMe();
+  const [rows, setRows] = useState<AcRow[] | null>(null);
+  const [busy, setBusy] = useState(""); const [kind, setKind] = useState("programacao");
+  const load = () => priv("acervo_list").then((j) => setRows(j.results || []));
+  useEffect(() => { if (isOwner) load(); }, [isOwner]);
+  if (!isOwner) return null;
+  const send = async (file: File) => {
+    setBusy(`Enviando ${file.name}…`);
+    try {
+      const buf = await file.arrayBuffer();
+      const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const j = await priv("acervo_upload", { hash, ext: file.name.split(".").pop(), kind, title: file.name.replace(/\.[^.]+$/, ""), area: ls.area, size: file.size, mime: file.type });
+      if (j.duplicate) { alert(`Este arquivo já está no acervo: “${j.duplicate.title}” (${AC_ST[j.duplicate.status] || j.duplicate.status}).`); return; }
+      if (!j.signedUrl) { alert(j.error || "Não consegui enviar."); return; }
+      const up = await fetch(j.signedUrl, { method: "PUT", headers: { "content-type": file.type || "application/octet-stream", "x-upsert": "true" }, body: buf });
+      if (!up.ok) alert("O arquivo não subiu. Tente de novo.");
+      await load();
+    } finally { setBusy(""); }
+  };
+  const upd = async (id: string, b: Record<string, unknown>) => { const j = await priv("acervo_update", { id, ...b }); if (j.error) alert(j.error); await load(); };
+  return (
+    <div className="page lo-page">
+      <Head ls={ls} lo={lo} title="Central de acervo" sub="Programações e documentos enviados pela equipe: entram como prévia privada, passam por revisão humana e só então são publicados. Arquivo repetido é barrado." />
+      <div className="ix-box">
+        <div className="ix-box-h">Enviar arquivo</div>
+        <div className="lo-acv-up">
+          <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="programacao">Programação</option><option value="pdf">PDF</option><option value="foto">Foto</option><option value="planilha">Planilha</option><option value="outro">Outro</option></select>
+          <label className="lo-btn">{busy || "Escolher arquivo"}<input type="file" hidden disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ""; }} /></label>
+        </div>
+        <p className="ix-note">Leitura por IA só para foto ou PDF difícil, e sempre com revisão humana antes de publicar (o robô diário continua sem IA). Leitura por IA ainda não ligada: falta a chave do serviço.</p>
+      </div>
+      <div className="ix-box">
+        <div className="ix-box-h">Acervo · {rows?.length ?? 0} itens</div>
+        {!rows ? <p className="ix-empty">Carregando…</p> : rows.length ? rows.map((r) => (
+          <div key={r.id} className="ix-li lo-acv">
+            <b>{r.title}</b>
+            <small>{[r.kind, r.area, AC_ST[r.status], r.parsed?.size ? `${fmtN(r.parsed.size / 1024)} KB` : null, new Date(r.created_at).toLocaleDateString("pt-BR"), r.published_ref && `publicado em: ${r.published_ref}`].filter(Boolean).join(" · ")}</small>
+            <div className="lo-acv-act">
+              <button className="lo-more" onClick={async () => { const j = await priv("acervo_preview", { id: r.id }); if (safeHref(j.url)) window.open(j.url, "_blank", "noopener"); else alert(j.error || "Sem prévia."); }}>Ver prévia</button>
+              {r.status === "previa" ? <button className="lo-more" onClick={() => upd(r.id, { status: "revisar" })}>Mandar para revisão</button> : null}
+              {r.status !== "publicado" && r.status !== "descartado" ? <button className="lo-more" onClick={() => { const ref = prompt("Onde foi publicado? (congresso, ficha ou link)", r.published_ref || ""); if (ref) upd(r.id, { status: "publicado", published_ref: ref }); }}>Publicar</button> : null}
+              {r.status !== "descartado" ? <button className="lo-more" onClick={() => upd(r.id, { status: "descartado" })}>Descartar</button> : null}
+            </div>
+          </div>
+        )) : <p className="ix-empty">Nenhum arquivo ainda.</p>}
+      </div>
+      <Src>Acervo privado (armazenamento sem acesso público; prévia por link temporário de 10 minutos).</Src>
+    </div>
+  );
+}

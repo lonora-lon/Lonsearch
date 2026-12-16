@@ -989,6 +989,11 @@ def m06_ans():
 
 ALL = {"sigtap": m01_sigtap, "sih": m02_sih, "cnes": m03_cnes, "capacidade": m04_capacidade, "pncp": m05_pncp, "fornecedores": m05b_fornecedores, "ans": m06_ans, "ciencia": m09_ciencia, "estudos": m10_estudos}
 if __name__ == "__main__":
+    # motores novos (Sala de controle v03) em motores_ext.py; o módulo vê ESTE como "motores" (mesmo DEADLINE)
+    sys.modules["motores"] = sys.modules["__main__"]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import motores_ext
+    ALL.update(motores_ext.EXT); BUDGET.update(motores_ext.EXT_BUDGET)
     # sem argumento: o ciclo semanal (ANS e fornecedores rodam à parte, com prazo próprio)
     want = [a for a in sys.argv[1:] if a in ALL] or ["sigtap", "sih", "cnes", "capacidade", "pncp", "ciencia", "estudos"]
     for k in want:

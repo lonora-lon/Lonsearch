@@ -2,6 +2,7 @@ name: Motores de dados Lonora
 
 # + motor de sinais (scripts/sinais.ts) ao fim. M01 SIGTAP · M02 SIH/SUS · M03 CNES · M04 Capacidade e especialistas · M05 PNCP (com preço homologado) · M09 OpenAlex · M10 ClinicalTrials (sem IA).
 # Toda semana (segunda 03:00 de Brasília) roda tudo; todo dia 08:30 de Brasília atualiza só as compras públicas; todo dia 6 (04:00) o mercado privado da ANS.
+# Terça: M16 Ambulatório · M22 Cirurgia particular · M15 Anvisa · M17 Comex. Quarta: M22b CIHA · M05c contratos/atas/PCA · M09b PubMed · M06b beneficiários · M03b mantenedoras.
 # Commit com [motores] roda tudo na hora. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
 
 on:
@@ -11,6 +12,8 @@ on:
     - cron: "0 6 * * 1"
     - cron: "30 11 * * *"
     - cron: "0 7 6 * *"
+    - cron: "0 6 * * 2"
+    - cron: "0 6 * * 3"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +36,7 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: pip install --no-cache-dir "pyreaddbc==2.0.4" "dbfread==2.0.7" "requests==2.32.3" "pandas==2.2.3"
+      - run: pip install --no-cache-dir "pyreaddbc==2.0.4" "dbfread==2.0.7" "requests==2.32.3" "pandas==2.2.3" "openpyxl==3.1.5"
 
       - name: Credencial temporária (OIDC → gateway)
         run: |
@@ -51,13 +54,21 @@ jobs:
         if: env.SCHED == '0 7 6 * *'
         run: python worker/motores.py ans
 
+      # Motores da Sala de controle v03 (motores_ext.py), divididos em 2 dias para caber na credencial de 3 h
+      - name: Ambulatório, cirurgia particular, Anvisa e Comex (terça)
+        if: env.SCHED == '0 6 * * 2'
+        run: MIN_AMBULATORIO=100 python worker/motores.py ambulatorio particular regulacao comex
+      - name: CIHA, compras ampliadas, PubMed, beneficiários e mantenedoras (quarta)
+        if: env.SCHED == '0 6 * * 3'
+        run: python worker/motores.py ciha compras2 pubmed beneficiarios mantenedoras
+
       - name: Todos os motores
-        if: env.SCHED != '30 11 * * *' && env.SCHED != '0 7 6 * *'
+        if: env.SCHED != '30 11 * * *' && env.SCHED != '0 7 6 * *' && env.SCHED != '0 6 * * 2' && env.SCHED != '0 6 * * 3'
         env:
           MSG: ${{ github.event.head_commit.message }}
         # "[motores: pncp estudos]" no commit roda só os motores listados; "[motores]" roda todos
         run: |
-          SEL=$(printf '%s' "$MSG" | grep -oP '\[motores:\s*\K[a-z ]+(?=\])' | head -1 || true)
+          SEL=$(printf '%s' "$MSG" | grep -oP '\[motores:\s*\K[a-z0-9 ]+(?=\])' | head -1 || true)
           python worker/motores.py ${SEL:-sigtap sih cnes capacidade pncp ciencia estudos}
 
       # Sinais com memória + pulso diário + Boletim semanal (mesmas regras das telas, sem IA)

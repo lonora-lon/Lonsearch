@@ -160,7 +160,7 @@ export default function Landing() {
         <div className="lp-head"><div className="lp-eyebrow"><i className="lp-dot a" />Confiança</div><h2>Feita para passar pelo jurídico e pelo compliance.</h2></div>
         <div className="lp-trust4">
           <div><Ico p={I.doc} c="p" /><b>Só fontes públicas e oficiais</b><span>DATASUS (SIH, CNES, SIGTAP), PNCP, ANS, ClinicalTrials.gov, OpenAlex e as programações publicadas pelos congressos.</span></div>
-          <div><Ico p={I.pulse} c="a" /><b>Fonte e data em cada número</b><span>Regras fixas e auditáveis. Projeções sempre identificadas, com o método à vista.</span></div>
+          <div><Ico p={I.pulse} c="a" /><b>Fato, projeção ou estimativa: sempre dito</b><span>Fatos com fonte e data. Projeções com faixa provável de 95% e método à vista. Estimativas marcadas como piso ou categoria aproximada.</span></div>
           <div><Ico p={I.shield} c="r" /><b>LGPD e CFM</b><span>Nenhuma nota ou ranking de médicos. Só fatos públicos, com exclusão a qualquer pedido.</span></div>
           <div><Ico p={I.lock} c="l" /><b>Ambiente exclusivo</b><span>Cada empresa vê só os próprios dados. Nenhum cliente sabe quem mais usa a Lonora.</span></div>
         </div>

@@ -2558,3 +2558,50 @@ body {
 .lp-tile .lo-brain { color: #fff; }
 @media (max-width: 640px) { .lp-nav-r .lp-link { display: inline; font-size: 13px; } .lp-nav-r { gap: 12px; } .lp-btn.sm { padding: 0 14px; font-size: 12.5px; height: 36px; } .lp-nav { gap: 12px; } .lp-brand { font-size: 17px; } }
 @media (max-width: 380px) { .lp-nav-r .lp-link { display: none; } }
+
+/* ───── Natureza do número (Fato · Projeção · Estimativa) — regra da plataforma, 16/12/2026 ───── */
+.nat { display: inline-flex; align-items: center; gap: 5px; height: 19px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; vertical-align: middle; white-space: nowrap; }
+.nat i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.nat small { text-transform: none; font-weight: 500; letter-spacing: 0; opacity: .85; }
+.nat-fato { color: var(--p-agua-d, #0E9E8A); background: rgba(31,200,176,.10); }
+.nat-projecao { color: var(--p-roxo-d, #6E4FE0); background: rgba(139,108,240,.10); }
+.nat-projecao i { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.nat-estimativa { color: var(--p-lar-d, #D9782A); background: rgba(245,154,74,.12); }
+.nat-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 4px; font-size: 11.5px; color: var(--ink-3, #6b7280); }
+.nat-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.ix-box-h .nat { margin-left: 6px; }
+/* quem o hospital atende · carteira · portfólio · acervo */
+.lo-pay-row { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 1px solid rgba(14,17,22,.05); flex-wrap: wrap; }
+.lo-pay-row:first-of-type { border-top: 0; }
+.lo-pay-row > .lo-dim { width: 92px; font-size: 12.5px; }
+.lo-pay { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 999px; font-size: 12.5px; color: #9aa3ad; background: rgba(14,17,22,.035); }
+.lo-pay i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #c3cad2; }
+.lo-pay.on { color: var(--ink); background: rgba(30,168,224,.08); }
+.lo-pay.on i { background: #1EA8E0; box-shadow: 0 0 0 3px rgba(30,168,224,.18); }
+.lo-acc { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 6px 0 16px; border-radius: 999px; background: rgba(255,255,255,.7); box-shadow: 0 0 0 1px rgba(14,17,22,.08); font-size: 12px; color: var(--ink-3, #6b7280); }
+.lo-acc select { border: 0; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); padding: 0 6px; cursor: pointer; outline: none; }
+.lo-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(14,17,22,.05); }
+.lo-seg button { border: 0; background: transparent; height: 26px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 12px; color: var(--ink-3, #6b7280); cursor: pointer; }
+.lo-seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(14,17,22,.08); }
+.ix-box-h:has(.lo-seg) { display: flex; align-items: center; gap: 6px; }
+.lo-click { cursor: pointer; }
+.lo-click:hover b { color: #1288BE; }
+.lo-port-add { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.lo-port-add input { flex: 1 1 180px; height: 40px; border-radius: 12px; border: 0; padding: 0 14px; background: rgba(255,255,255,.8); box-shadow: 0 0 0 1px rgba(14,17,22,.08); font: inherit; font-size: 13.5px; }
+.lo-acv-up { display: flex; gap: 10px; align-items: center; }
+.lo-acv-up select { height: 40px; border-radius: 999px; border: 0; padding: 0 14px; background: rgba(255,255,255,.8); box-shadow: 0 0 0 1px rgba(14,17,22,.08); font: inherit; font-size: 13.5px; }
+.lo-acv-up label { display: inline-flex; align-items: center; cursor: pointer; }
+.lo-acv-act { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.lo-bf-kpis .k > small { font-size: 11.5px; color: var(--calm-mute); line-height: 1.4; }
+.lo-bf-kpis .k span.nat { display: inline-flex; overflow: visible; font-size: 10px; line-height: 1; -webkit-line-clamp: unset; }
+.lo-bf-kpis .k span.nat-fato { color: var(--p-agua-d); } .lo-bf-kpis .k span.nat-projecao { color: var(--p-roxo-d); } .lo-bf-kpis .k span.nat-estimativa { color: var(--p-lar-d); }
+.lo-legal { display: block; }
+/* Sala de controle v03: propostas sem coleta em lilás ("planejado") */
+.sys { --plan: #B9A6F7; }
+.sys .plan { --c: var(--plan); }
+.sys-n.plan { background: rgba(139,108,240,.06); box-shadow: 0 0 0 1px rgba(139,108,240,.28) inset; }
+.sys-n.plan b { color: #6E4FE0; }
+.sys-wires .w.plan { stroke: var(--plan); stroke-dasharray: 2 5; opacity: .6; }
+.lo-bf-kpis .k span.nat { height: 18px !important; min-height: 0 !important; padding: 0 7px !important; margin: 0 !important; display: inline-flex !important; align-items: center; vertical-align: middle; box-shadow: none !important; }
+.lo-pay-one > .ix-box { max-width: none; }
+.lo-pay-one .lo-pay-row { flex-wrap: nowrap; }
