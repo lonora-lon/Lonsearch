@@ -76,7 +76,7 @@ export function combineFams(area: Area, list: Family[]): Family | undefined {
   const isAll = list.length === all.length;
   const names = list.map((f) => f.short);
   // "short" entra no meio das frases ("palestras sobre …", "têm … na programação"): nome genérico, sem sugerir "todas ao mesmo tempo"
-  const short = isAll ? "Linhas da área" : "Linhas selecionadas";
+  const short = isAll ? "Linhas da área" : "Linhas do recorte";
   const label = isAll ? "Todas as linhas da área" : list.length <= 3 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} e mais ${list.length - 2}`;
   return {
     id: list.map((f) => f.id).sort().join("+"), members: list.map((f) => f.id), short, label,
@@ -122,7 +122,7 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean };
 export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
@@ -165,7 +165,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
-  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est, month: monthM, procs });
+  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, hosp: hospM, est, month: monthM, procs });
   const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked, ans, ansFiles] = await Promise.all([
     soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
     soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
@@ -189,7 +189,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked], month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
     works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
-    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi };
+    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true };
 }
 const uniqBy = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T>(); for (const x of l) if (!m.has(k(x))) m.set(k(x), x); return [...m.values()]; };
 /** hospital em várias linhas = uma conta só (soma dos procedimentos; códigos não se repetem entre linhas) */

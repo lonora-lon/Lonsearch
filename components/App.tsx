@@ -130,12 +130,13 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const { saved } = useMe();
   const insN = useInsights(ls, lo).length;
   // Dois pilares lado a lado: inteligência de mercado e inteligência de congressos (nenhum abaixo do outro).
-  const M = "Inteligência de mercado", C = "Inteligência de congressos";
+  // O coração da Lonora são os congressos e as relações (palestrantes, temas, hospitais, edições): vêm logo depois do início.
+  const H = "Início", M = "Inteligência de mercado", C = "Congressos e relações";
   const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
-      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: M },
-      { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: M },
+      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: H },
+      { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: H },
       { p: "visao" as Page, l: fam.members ? "Radar" : `Radar ${fam.short}`, i: Icon.radar, group: M },
       { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
       { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
@@ -148,7 +149,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
     ] : []),
     // com família: um só lugar para congressos (fatos, agenda e programações em abas no topo da tela)
-    ...(me?.role === "cliente" ? [{ p: "linhas" as Page, l: "Minhas linhas", i: Icon.folder, n: lines.filter((l) => l.area === area).length || undefined, group: C }] : []),
     ...(fam ? [{ p: "eventos" as Page, l: "Congressos", i: Icon.chart, n: nextN || undefined, group: C }] : [
       { p: "congressos" as Page, l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
       { p: "programacoes" as Page, l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
@@ -159,8 +159,10 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: C },
       { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: C },
     ] : []),
-    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base" },
-    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Base" },
+    ...(me?.role === "cliente" ? [{ p: "linhas" as Page, l: "Minhas linhas", i: Icon.folder, n: lines.filter((l) => l.area === area).length || undefined, group: C }] : []),
+
+    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base de congressos" },
+    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Base de congressos" },
     ...(isOwner ? [
       { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
       { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
@@ -171,7 +173,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
       { p: "linhas" as Page, l: "Linhas dos clientes", i: Icon.folder, group: "Administração" },
     ] : []),
   ];
-  const GROUPS = [M, C, "Base", "Robô", "Administração"];
+  const GROUPS = [H, C, "Base de congressos", M, "Robô", "Administração"];
   const CG_TABS: [Page, string][] = [["eventos", "Fatos por congresso"], ["congressos", "Agenda"], ["programacoes", "Programações"]];
   const navP: Page = fam && (page === "congressos" || page === "programacoes") ? "eventos" : page;
   // cliente vê o essencial (menos é mais): telas de apoio continuam acessíveis por link, fora do menu
