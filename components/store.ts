@@ -161,14 +161,24 @@ export function useLS(area: Area = "vascular") {
   const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
   const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
   const progById = useMemo(() => new Map(programsA.map((p) => [p.congress_id, p])), [programsA]);
-  const filesBy = useMemo(() => {
+  // Programação LIDA = 20+ palestras na base. Arquivo encontrado sem palestras lidas nunca vira "programação publicada"
+  // (página de apresentação, pré-congresso, caderno comercial e curso já foram confundidos com programação).
+  const gradeIds = useMemo(() => { const n = new Map<string, number>(); for (const a of appsA) n.set(a.congress_id, (n.get(a.congress_id) || 0) + 1); return new Set([...n].filter(([, k]) => k >= 20).map(([id]) => id)); }, [appsA]);
+  const groupFiles = (list: ProgramFile[]) => {
     const m = new Map<string, ProgramFile[]>();
-    for (const f of files) { if (!m.has(f.congress_id)) m.set(f.congress_id, []); m.get(f.congress_id)!.push(f); }
+    const seen = new Set<string>();
+    for (const f of list) {
+      const k = `${f.congress_id}|${f.source_url}`; if (seen.has(k)) continue; seen.add(k); // o mesmo arquivo gravado duas vezes aparece uma
+      if (!m.has(f.congress_id)) m.set(f.congress_id, []); m.get(f.congress_id)!.push(f);
+    }
     for (const l of m.values()) l.sort((a, b) => b.captured_at.localeCompare(a.captured_at));
     return m;
-  }, [files]);
+  };
+  /** só arquivos aprovados (o que a tela chama de programação); filesAllBy inclui os "a conferir" (controle interno) */
+  const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado")), [files]);
+  const filesAllBy = useMemo(() => groupFiles(files), [files]);
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
-  return { area, files, filesBy, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
+  return { area, files, filesBy, filesAllBy, gradeIds, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;

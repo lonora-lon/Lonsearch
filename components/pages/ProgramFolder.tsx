@@ -45,11 +45,12 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
   const all = ls.congresses.filter((c) => c.status !== "descartado");
   const nTalks = new Map<string, number>();
   for (const a of ls.apps) nTalks.set(a.congress_id, (nTalks.get(a.congress_id) || 0) + 1);
-  const has = (id: string) => (ls.filesBy.get(id) || []).length > 0 || (nTalks.get(id) || 0) > 0;
+  const fb = client ? ls.filesBy : ls.filesAllBy; // cliente: só programação aprovada; dono vê também o que está a conferir
+  const has = (id: string) => (fb.get(id) || []).length > 0 || ls.gradeIds.has(id);
   const withFiles = all.filter((c) => has(c.id));
   const without = all.filter((c) => !has(c.id));
   const f = useListFilter(tab === "com" ? withFiles : without);
-  const fileCount = withFiles.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
+  const fileCount = withFiles.reduce((n, c) => n + (fb.get(c.id) || []).length, 0);
 
   return (
     <div className="page fade-in">
@@ -70,7 +71,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="lx-folder">
         {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? "Nenhuma programação com esses filtros." : "Todos os congressos destes filtros têm programação."}</div> : null}
         {f.list.map((c) => {
-          const files = ls.filesBy.get(c.id) || [];
+          const files = fb.get(c.id) || [];
           return (
             <div key={c.id} className="lx-frow" style={tab === "sem" ? { gridTemplateColumns: "1fr" } : undefined}>
               <div className="lx-fcong">
@@ -78,6 +79,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div>
                   <b>{c.name}</b>
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
+                  {!ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "inline-block" }}>Arquivo localizado · palestras ainda não lidas</span> : null}
                   {nTalks.get(c.id) ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
                 </div>
               </div>

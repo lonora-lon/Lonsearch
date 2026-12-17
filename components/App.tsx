@@ -125,7 +125,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
 
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
-  const withFiles = live.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
+  const withFiles = live.filter((c) => ls.gradeIds.has(c.id)).length;
   const openBuys = lo.buys.filter(isOpen).length;
   const { saved } = useMe();
   const insN = useInsights(ls, lo).length;

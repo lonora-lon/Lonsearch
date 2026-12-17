@@ -472,7 +472,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   const futIds = new Set(ls.congresses.filter((c) => (c.end_date || c.start_date || "") >= tday).map((c) => c.id));
   const countFrom = (from: string) => ({
     newC: ls.congresses.filter((c) => c.status !== "descartado" && (c.first_seen_at || "") > from && (c.first_seen_at || "") > bootEnd && (c.start_date || "") >= tday),
-    newP: new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id)).size,
+    newP: new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && ls.gradeIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id)).size,
     newB: lo.buys.filter((b) => (b.published_at || "") > from).length,
     newS: ins.filter((x) => (x.first_seen || "") > from).length,
   });
@@ -2274,7 +2274,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const born = ins.filter((x) => (x.first_seen || "") > from);
   const newC = ls.congresses.filter((c) => c.status !== "descartado" && (c.first_seen_at || "") > from && (c.first_seen_at || "") > bootEnd && (c.start_date || "") >= t).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
   const futIds = new Map(ls.congresses.filter((c) => (c.end_date || c.start_date || "") >= t).map((c) => [c.id, c]));
-  const progIds = [...new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id as string))].map((id) => futIds.get(id as string)!).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
+  const progIds = [...new Set(((ls as any).files || []).filter((f: any) => futIds.has(f.congress_id) && ls.gradeIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd).map((f: any) => f.congress_id as string))].map((id) => futIds.get(id as string)!).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
   const newB = lo.buys.filter((b) => (b.published_at || "") > from).sort((a, b) => (b.published_at || "").localeCompare(a.published_at || ""));
   const atas = lo.buys.filter((b) => b.valid_until && b.valid_until >= t && b.valid_until <= in60).sort((a, b) => (a.valid_until || "").localeCompare(b.valid_until || ""));
   // na lista do cliente: o que mudou em cada item salvo
@@ -2287,7 +2287,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   ];
   // linha do tempo: tudo o que aconteceu na janela, por data (cada fato com a sua fonte)
   type Ev = { id: string; at: string; c: string; tag: string; t: string; s: string; go: () => void };
-  const progAt = new Map<string, string>(); for (const f of ((ls as any).files || []) as any[]) if (futIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd) progAt.set(f.congress_id, f.captured_at > (progAt.get(f.congress_id) || "") ? f.captured_at : progAt.get(f.congress_id)!);
+  const progAt = new Map<string, string>(); for (const f of ((ls as any).files || []) as any[]) if (futIds.has(f.congress_id) && ls.gradeIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd) progAt.set(f.congress_id, f.captured_at > (progAt.get(f.congress_id) || "") ? f.captured_at : progAt.get(f.congress_id)!);
   const evs: Ev[] = [
     ...born.map((x) => ({ id: "s" + x.id, at: x.first_seen || "", c: "aqua", tag: `Sinal novo · ${TONE[x.tone]?.l}`, t: x.title, s: `${x.k} ${x.kl}`, go: () => nav.go(x.go[0], x.go[1]) })),
     ...ended.map((x) => ({ id: "e" + x.id, at: x.ended_at || x.last_seen, c: "slate", tag: "Sinal encerrado", t: x.title, s: "deixou de valer com os dados novos", go: () => (x.go ? nav.go(x.go[0], x.go[1]) : undefined) as any })),

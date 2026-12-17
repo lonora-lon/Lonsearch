@@ -119,7 +119,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.pillars[3].fact }] : [])] });
   }
   const filesNew = new Map<string, string>();
-  for (const f of (ls as any).files || []) if ((f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
+  for (const f of (ls as any).files || []) if (ls.gradeIds.has(f.congress_id) && (f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
   // grade nova só de congresso que AINDA VAI acontecer (programação de evento passado não é notícia)
   for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,

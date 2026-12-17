@@ -17,7 +17,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
   const client = me?.role === "cliente";
   const f = useListFilter(rows, client ? "futuros" : "todos");
   const [busy, setBusy] = useState(false);
-  const withProg = rows.filter((c) => (ls.filesBy.get(c.id) || []).length).length;
+  const withProg = rows.filter((c) => ls.gradeIds.has(c.id)).length;
   const run = async () => { setBusy(true); try { await triggerRun(ls.area); } finally { setTimeout(() => setBusy(false), 4000); } };
 
   return (
@@ -26,7 +26,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Agenda de congressos</h1>
-          <p>{rows.length} edições no Brasil desde 2021 · {withProg} com programação para baixar</p>
+          <p>{rows.length} edições no Brasil desde 2021 · {withProg} com programação lida</p>
         </div>
         {isOwner ? <button className="btn btn-black lx-run" onClick={run} disabled={busy || !!ls.running}>{ls.running ? "Buscando…" : busy ? "Iniciando…" : "Buscar agora"}</button> : null}
       </div>

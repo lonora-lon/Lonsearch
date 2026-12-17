@@ -33,7 +33,7 @@ export function identityOf(name: string, start?: string | null): Identity {
 export const PROG_TERMS = /programa(c|ç)(a|ã)o (cientifica|completa|preliminar|final|oficial|geral)|programa (cientifico|preliminar|final|oficial|completo)|grade (cientifica|de programacao|do evento)|scientific (program|programme)|programme at a glance|agenda cientifica|program ?book|cronograma (cientifico|do evento)/;
 export const PROG_WORD = /programac|programa (cientific|preliminar|final|oficial|complet|do evento|do congresso)|grade (cientific|de programac|do evento|do congresso)|cronograma|scientific.?program|programme|program.?book|schedule|agenda/;
 // documentos que usam "programa" mas não são programação de congresso
-export const NOT_PROG = /residenc|credenciad|reconhecid|matriz|curricul|edital|regulament|estatuto|\bata\b|resoluc|norma|titulo de especialista|prova|bolsa|estagio|fellow|ementa|pos.?gradua|especializac|mba|instrucoes|template|modelo de|ficha de inscric|termo de|declaracao|certificado|politica de privacidade/;
+export const NOT_PROG = /comercial|patrocin|opciones|sponsor|exhibitor|expositor|media.?kit|\bcourse\b|\bcurso\b|workshop|hands.?on|visao.?geral|overview|sympla|residenc|credenciad|reconhecid|matriz|curricul|edital|regulament|estatuto|\bata\b|resoluc|norma|titulo de especialista|prova|bolsa|estagio|fellow|ementa|pos.?gradua|especializac|mba|instrucoes|template|modelo de|ficha de inscric|termo de|declaracao|certificado|politica de privacidade/;
 
 const RE_TIME = /\b([01]?\d|2[0-3])\s*(?:[:h]\s*([0-5]\d)|h)\b/g;
 const RE_SESSION = /mesa.?redonda|conferencia|palestra|sessao|aula|simposio|tema livre|temas livres|debate|abertura|coffee|intervalo|hands.?on|workshop|apresentacao oral|e.?poster|case|caso clinico/g;
@@ -78,6 +78,10 @@ export function judge(text: string, ctx: string, id: Identity, o: { official?: b
   if (reg >= 2 && times < 6) { s -= 40; ev.push("regulamento"); }
   if (cert >= 1 && times < 3) { s -= 50; ev.push("certificado"); }
   s = Math.max(0, Math.min(100, s));
+  // Programação de verdade tem grade: horários E sessões ou papéis. Sem isso, nunca passa de "a conferir" (60):
+  // página de apresentação, pré-congresso, curso ou caderno comercial com nome e ano do evento não é programação.
+  const grid = times >= 6 && (sess >= 3 || count(t, RE_ROLE) >= 3);
+  if (!grid && !(o.kind === "imagem" && !t)) s = Math.min(s, 60);
   let type: Verdict["type"] = "programacao";
   if (/anais|abstract book|livro de resumos|resumos aprovados/.test(all) && times < 10) type = "anais";
   else if (/preliminar|sujeita a alterac|provisori|draft/.test(all)) type = "preliminar";
@@ -85,7 +89,8 @@ export function judge(text: string, ctx: string, id: Identity, o: { official?: b
   else if (/pre.?congresso|hands.?on|curso pre/.test(c) && sess < 6) type = "pre_congresso";
   const dayLabels = new Set([...t.matchAll(/\b(\d{1,2})\s*(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\b|\b(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira)?\b|\bdia\s+[1-5]\b/g)].map((m) => m[0])).size;
   const completeness: Verdict["completeness"] = !o.days || !dayLabels ? "desconhecida" : dayLabels >= o.days ? "completa" : "parcial";
-  const reject = o.isStale ? "programação de outra edição" : NOT_PROG.test(c) ? "documento que não é programação (regulamento, residência, certificado…)" : undefined;
+  if (type === "pre_congresso") s = Math.min(s, 60); // pré-congresso não é a programação do congresso
+  const reject = o.isStale ? "programação de outra edição" : NOT_PROG.test(c) ? "documento que não é programação do congresso (comercial, curso, apresentação, regulamento, certificado…)" : undefined;
   return { score: reject ? 0 : s, type, completeness, evidence: ev, identity: hasTok || edHit, yearOk, reject };
 }
 
