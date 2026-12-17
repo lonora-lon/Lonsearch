@@ -72,6 +72,7 @@ export function FamPicker() {
   const saveAs = () => { const nm = name.trim().slice(0, 40); if (!nm || !draft.length) return; store([...saved.filter((s) => s.name.toLowerCase() !== nm.toLowerCase()), { name: nm, ids: draft, ufs, canal, perfil }]); setName(""); };
   const load = (s: Saved) => { setDraft(s.ids.filter((id) => fams.some((f) => f.id === id))); setUfs(s.ufs || []); if (s.canal) setCanal(s.canal); if (s.perfil) setPerfil(s.perfil); };
   const noSus = fams.filter((f) => draft.includes(f.id) && f.id === "lipedema");
+  const ambu = fams.filter((f) => draft.includes(f.id) && (f.id === "diag_vasc" || f.id === "diag_cardio"));
   return (
     <div className="fp" ref={ref}>
       <button type="button" className="fp-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog">
@@ -108,6 +109,7 @@ export function FamPicker() {
           <div className="fp-notes">
             {draft.length > 1 ? <p>Com mais de uma linha, planos de saúde (ANS) ficam fora da soma: uma internação pode ter procedimentos de duas linhas e contaria duas vezes.</p> : null}
             {noSus.length ? <p>Lipedema não tem procedimento próprio na tabela do SUS: entra em congressos, ciência e estudos, não em volume SUS.</p> : null}
+            {ambu.length ? <p>{ambu.map((f) => f.short).join(" e ")}: exames são ambulatoriais; o volume aparece na produção ambulatorial de cada hospital, não nas internações.</p> : null}
           </div>
           <div className="fp-f">
             <div className="fp-save"><input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveAs()} placeholder="Salvar como… (ex.: Vendas)" maxLength={40} /><button type="button" className="lo-btn-ghost" disabled={!name.trim() || !draft.length} onClick={saveAs}>Salvar</button></div>

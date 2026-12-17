@@ -397,7 +397,7 @@ def _process_rd(args):
 def m02_sih():
     m = Motor("M02 Produção SUS · SIH")
     try:
-        codes = {r["code"] for r in read("lo_procedures", "code,include", {"include": "eq.true"}) if r["code"].startswith("04")}
+        codes = {r["code"] for r in read("lo_procedures", "code,include", {"include": "eq.true"}) if r["code"].startswith(("04", "0303"))}  # 04 cirúrgicos + 0303 tratamentos clínicos (IC, trombose, pé diabético); exames ficam no SIA (M16)
         if not codes: raise RuntimeError("sem procedimentos na taxonomia (rode o M01 antes)")
         import hashlib
         chash = hashlib.sha1(",".join(sorted(codes)).encode()).hexdigest()[:12]
