@@ -66,7 +66,7 @@
 .lx-hero { position: relative; min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); align-items: center; gap: 40px; padding: 120px max(28px, calc((100vw - 1220px) / 2)) 80px; isolation: isolate; }
 .lx-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 42%; z-index: -1; background: radial-gradient(ellipse 60% 70% at 70% 100%, rgba(255,255,255,.9), transparent 70%), linear-gradient(180deg, transparent, rgba(255,255,255,.45)); }
 .lx-hero-t { position: relative; z-index: 2; }
-.lx-hero h1 { font-size: clamp(44px, 5.9vw, 84px); line-height: .98; font-weight: 600; margin: 22px 0 26px; }
+.lx-hero h1 { font-size: clamp(40px, 4.6vw, 68px); line-height: 1.03; font-weight: 600; margin: 22px 0 26px; }
 .lx-hero h1 em { font-style: normal; font-weight: 250; color: var(--ink2); background: linear-gradient(100deg, var(--ink2) 10%, var(--roxoD) 45%, var(--pisD) 75%, var(--aguaD)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .lx-lead { font-size: clamp(17px, 1.35vw, 19.5px); line-height: 1.55; color: var(--ink2); max-width: 590px; }
 .lx-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 34px; }
@@ -310,7 +310,7 @@
   .lx-nav { top: 10px; padding: 0 8px 0 14px; height: 54px; }
   .lx-nav-r .lx-btn.sm { padding: 0 14px; font-size: 12.5px; height: 38px; }
   .lx-l { display: none; } .lx-s { display: inline; }
-  .lx-hero h1 { font-size: 44px; }
+  .lx-hero h1 { font-size: 40px; }
   .lx-stage { height: 470px; }
   .lx-stage { height: 540px; }
   .lx-card.dark { width: 66%; height: 300px; left: 2%; top: 16%; }
@@ -333,3 +333,4 @@
   .lx .rv { opacity: 1; transform: none; }
   .lx-tilt .lx-win { transform: none; }
 }
+@media (min-width: 641px) { .lx-hero h1 em { white-space: nowrap; } }

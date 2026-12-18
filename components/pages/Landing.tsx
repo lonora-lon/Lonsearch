@@ -174,9 +174,9 @@ export default function Landing() {
         <div className="lx-aurora" aria-hidden />
         <div className="lx-floor" aria-hidden />
         <div className="lx-hero-t">
-          <div className="lx-eyebrow rv"><i className="lx-dot live" />Inteligência de congressos ligada ao mercado</div>
-          <h1 className="rv d1">Por trás de cada palco,<br /><em>um mercado inteiro.</em></h1>
-          <p className="lx-lead rv d2">A Lonora lê as programações dos congressos médicos do Brasil e liga cada palestrante ao hospital onde atua, ao que esse hospital opera no SUS, ao que ele compra e ao que ele pesquisa. Por linha de produto. Por estado. Todos os dias.</p>
+          <div className="lx-eyebrow rv"><i className="lx-dot live" />Inteligência de mercado para a indústria de dispositivos médicos</div>
+          <h1 className="rv d1">Saiba onde o seu mercado acontece.<br /><em>Antes de todo mundo.</em></h1>
+          <p className="lx-lead rv d2">A Lonora cruza quem sobe aos palcos dos congressos médicos do Brasil com o que os hospitais operam no SUS, o que compram e o que pesquisam. Por linha de produto. Por estado. Todos os dias.</p>
           <div className="lx-ctas rv d3">
             <a className="lx-btn" href={safeHref(DEMO)} target="_blank" rel="noopener noreferrer">Agendar demonstração {I.arrow}</a>
             <a className="lx-btn ghost" href="#raio-x">Receber o Raio-X da minha linha</a>
