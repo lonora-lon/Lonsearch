@@ -86,6 +86,7 @@ const FAQ: [string, string][] = [
   ["Vocês indicam em qual congresso patrocinar?", "Não. Mostramos os fatos de cada programação lado a lado, sem nota e sem ranking de congresso. A decisão é da sua equipe, com base em dados."],
   ["De onde vêm os dados? É permitido usar?", "De bases públicas e oficiais do governo e das próprias programações publicadas pelos congressos. Nada de CPF, CRM ou dado sensível. Bloqueio de site nunca é contornado."],
   ["E se um número estiver errado ou desatualizado?", "Todo número mostra a fonte e até quando a base vai. Falta de dado aparece como lacuna, nunca como zero, e o que não fecha fica retido para conferência antes de entrar."],
+  ["Serve para farmacêutica, ou só para dispositivos?", "Serve para as duas. Congressos, palestrantes, hospitais, estudos clínicos e publicações valem para qualquer empresa que investe em congressos. O volume de procedimentos no SUS e as licitações são medidos por linha de dispositivo médico."],
   ["A minha linha está coberta?", "Congressos em 7 especialidades. Mercado em 34 linhas de vascular, cardiologia, urologia e ortopedia. Se a sua linha ainda não estiver lá, o Raio-X mostra o que já existe e o que entra na sequência."],
   ["Preciso integrar com o meu CRM?", "Não. A Lonora funciona no navegador e no celular. Quando quiser, exporta as contas para planilha, Salesforce ou Veeva, usando o código oficial do hospital."],
   ["Como começo, e em quanto tempo?", "Com um piloto de 90 dias: uma linha, um território e a sua equipe com acesso. Em poucos dias o ambiente está no ar, e você amplia quando a equipe estiver usando."],
@@ -181,9 +182,10 @@ export default function Landing() {
         <div className="lx-aurora" aria-hidden />
         <div className="lx-floor" aria-hidden />
         <div className="lx-hero-t">
-          <div className="lx-eyebrow rv"><i className="lx-dot live" />Inteligência de mercado para a indústria de dispositivos médicos</div>
+          <div className="lx-eyebrow rv"><i className="lx-dot live" />Inteligência de congressos e mercado para a indústria da saúde</div>
           <h1 className="rv d1">Saiba onde o seu mercado acontece.<br /><em>Antes de todo mundo.</em></h1>
-          <p className="lx-lead rv d2">A Lonora é uma plataforma de dados para quem vende dispositivos médicos. Você escolhe a <b>linha de produto</b> e o <b>estado</b>; ela mostra quais <b>hospitais</b> mais operam, quais <b>congressos</b> vão falar do tema, <b>quem palestra</b> neles e o que esses hospitais <b>licitam</b>. Todos os dias.</p>
+          <p className="lx-lead rv d2">A Lonora acompanha todos os dias os <b>congressos médicos do Brasil</b>, lê cada programação e liga <b>quem palestra</b> ao <b>hospital onde atua</b>. Junto, mostra o que esse hospital opera no <b>SUS</b> e nos <b>planos de saúde</b>, as <b>licitações</b> e os <b>estudos clínicos</b>. Assim, a sua empresa decide com dados onde investir em congressos, quais hospitais priorizar e quando agir.</p>
+          <div className="lx-for rv d2"><span>Para</span><b>Dispositivos médicos</b><b>Farmacêuticas</b><b>Distribuidores</b></div>
           <div className="lx-ctas rv d3">
             <a className="lx-btn" href={safeHref(DEMO)} target="_blank" rel="noopener noreferrer">Agendar demonstração {I.arrow}</a>
             <a className="lx-btn ghost" href="#raio-x">Receber o Raio-X da minha linha</a>
