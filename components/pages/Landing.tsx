@@ -29,25 +29,32 @@ const PROOF: [number, string, string, (n: number) => string][] = [
 ];
 
 const PAIN = [
-  ["O congresso é escolhido pelo histórico.", "A cota é renovada porque sempre foi. Ninguém mede quanto mercado está, de fato, no palco."],
-  ["O dado existe, mas não conversa.", "Está espalhado em mais de 12 bases públicas, cada uma com um código, um formato e um atraso diferente."],
-  ["A resposta chega depois da decisão.", "Quando a planilha fica pronta, o edital fechou, a ata venceu e a programação já mudou."],
+  ["Congresso escolhido por costume.", "A cota é renovada porque sempre foi, sem medir quanto do mercado da sua linha está naquele palco."],
+  ["Dados espalhados.", "SUS, hospitais, licitações, planos e ciência ficam em mais de 12 bases públicas, cada uma com um código e um formato."],
+  ["Informação atrasada.", "Quando a planilha fica pronta, o edital já fechou e a programação do congresso já mudou."],
 ];
 
-const BRIDGE: { k: string; t: string; d: string; n: string; u: string; c: string }[] = [
-  { k: "Palco", t: "Lemos cada programação.", d: "Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.", n: "11,6 mil", u: "participações lidas", c: "roxo" },
-  { k: "Palestrante", t: "Reconhecemos cada pessoa.", d: "Grafias diferentes do mesmo médico viram uma ficha só. Sem nota, sem ranking: só fatos em ordem alfabética.", n: "A–Z", u: "fatos públicos, nunca nota", c: "roxo" },
-  { k: "Hospital", t: "Ligamos ao hospital onde atua.", d: "Pelo cadastro nacional de estabelecimentos, com especialidade, capacidade e equipamento.", n: "4.241", u: "hospitais com produção", c: "pisc" },
-  { k: "Mercado", t: "Medimos o que esse hospital opera.", d: "Volume e valor da sua linha no SUS, nos planos de saúde e no particular, mês a mês.", n: "R$ 6,8 bi", u: "pagos pelo SUS em 12 meses", c: "pisc" },
-  { k: "Compra", t: "Cruzamos com o que ele compra.", d: "Editais abertos, atas perto de vencer e preço homologado, sem nome de fornecedor.", n: "2.913", u: "editais acompanhados", c: "agua" },
-  { k: "Ciência", t: "Somamos o que ele pesquisa.", d: "Publicações com autoria brasileira e estudos clínicos ativos em cada hospital.", n: "7,6 mil", u: "publicações · 537 estudos", c: "agua" },
-  { k: "Sua carteira", t: "E mostramos onde estão as suas contas.", d: "Quantas contas da sua carteira terão especialistas naquele palco. Só você vê.", n: "1 palco", u: "o mercado inteiro por trás", c: "lara" },
+/** O que a pessoa entende nos primeiros segundos: o que é, o que recebe, como ajuda. */
+const GET = [
+  { img: "cirurgia", k: "Mercado", t: "Onde está o volume", d: "Os hospitais que mais fazem os procedimentos da sua linha, no SUS e nos planos de saúde, e quem está crescendo.", c: "pisc" },
+  { img: "plateia", k: "Congressos", t: "Quem sobe ao palco", d: "Os congressos que vão falar do seu tema, quem palestra e em qual hospital cada palestrante atua.", c: "roxo" },
+  { img: "sala", k: "Licitações e ciência", t: "O que está acontecendo agora", d: "Editais públicos da sua linha, preço homologado e estudos clínicos em andamento, hospital por hospital.", c: "agua" },
+];
+
+const BRIDGE: { k: string; t: string; d: string; n: string; u: string; c: string; img: string }[] = [
+  { k: "Palco", t: "Lemos cada programação.", d: "Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.", n: "11,6 mil", u: "participações lidas", c: "roxo", img: "palco" },
+  { k: "Palestrante", t: "Reconhecemos cada pessoa.", d: "Grafias diferentes do mesmo médico viram uma ficha só. Sem nota, sem ranking: só fatos em ordem alfabética.", n: "A–Z", u: "fatos públicos, nunca nota", c: "roxo", img: "palestrante" },
+  { k: "Hospital", t: "Ligamos ao hospital onde atua.", d: "Pelo cadastro nacional de estabelecimentos, com especialidade, capacidade e equipamento.", n: "4.241", u: "hospitais com produção", c: "pisc", img: "hospital" },
+  { k: "Mercado", t: "Medimos o que esse hospital opera.", d: "Volume e valor da sua linha no SUS, nos planos de saúde e no particular, mês a mês.", n: "R$ 6,8 bi", u: "pagos pelo SUS em 12 meses", c: "pisc", img: "cirurgia" },
+  { k: "Licitação", t: "Cruzamos com as licitações dele.", d: "Editais públicos da sua linha, atas de registro de preço e preço homologado, sem nome de fornecedor.", n: "2.913", u: "editais acompanhados", c: "agua", img: "sala" },
+  { k: "Ciência", t: "Somamos o que ele pesquisa.", d: "Publicações com autoria brasileira e estudos clínicos ativos em cada hospital.", n: "7,6 mil", u: "publicações · 537 estudos", c: "agua", img: "ciencia" },
+  { k: "Sua carteira", t: "E mostramos onde estão as suas contas.", d: "Quantas contas da sua carteira terão especialistas naquele palco. Só você vê.", n: "1 palco", u: "o mercado inteiro por trás", c: "lara", img: "plateia" },
 ];
 
 const STEPS = [
-  { n: "01", t: "Recorte", d: "Escolha as linhas de produto, os estados, o seu perfil e o seu canal de venda. Um painel só, salvo para a equipe inteira." },
-  { n: "02", t: "Cruzamento", d: "Robôs leem as fontes oficiais todos os dias. Regras fixas e auditáveis, sem inteligência artificial inventando número." },
-  { n: "03", t: "Decisão", d: "Briefing executivo, sinais do que mudou, ficha de visita e exportação para o seu CRM. Pronto para segunda-feira." },
+  { n: "01", t: "Escolha", d: "A linha de produto e os estados que interessam. Leva menos de um minuto e fica salvo para a equipe inteira." },
+  { n: "02", t: "Veja", d: "Hospitais, congressos, licitações e estudos da sua linha numa tela só, atualizados todos os dias, com fonte e data." },
+  { n: "03", t: "Aja", d: "Ficha de visita do hospital, resumo do que mudou na semana e exportação para planilha, Salesforce ou Veeva." },
 ];
 
 const WHO = [
@@ -60,7 +67,7 @@ const WHO = [
 const VS: [string, string, string][] = [
   ["Congressos", "Lista de datas e a cota do ano anterior", "Programação lida e ligada ao mercado de cada palestrante"],
   ["Hospitais", "Visita guiada pela intuição do território", "Volume, crescimento, capacidade e compras em uma ficha"],
-  ["Compras públicas", "Edital descoberto quando já está fechando", "Edital aberto, ata vencendo e preço homologado no mesmo lugar"],
+  ["Licitações", "Edital descoberto quando já está fechando", "Edital aberto, ata vencendo e preço homologado no mesmo lugar"],
   ["Atualização", "Relatório anual, já velho na entrega", "Robôs todos os dias, com data em cada número"],
   ["Compliance", "Lista de médicos com nota e sem origem", "Só fatos públicos, sem ranking de médico, com fonte"],
   ["Sigilo", "Planilha circulando por e-mail", "Ambiente exclusivo: ninguém sabe quem mais é cliente"],
@@ -164,7 +171,7 @@ export default function Landing() {
       <header className={`lx-nav ${scrolled ? "on" : ""}`}>
         <a className="lx-brand" href="#topo" aria-label="Lonora, início"><span className="lx-tile"><Brain size={16} stroke={1.6} /></span>Lonora</a>
         <nav aria-label="Seções">
-          <a href="#ponto-cego">O ponto cego</a><a href="#ponte">A ponte</a><a href="#para-quem">Para quem</a><a href="#confianca">Confiança</a><a href="#perguntas">Perguntas</a>
+          <a href="#o-que-e">O que é</a><a href="#ponte">Como liga</a><a href="#para-quem">Para quem</a><a href="#confianca">Confiança</a><a href="#perguntas">Perguntas</a>
         </nav>
         <div className="lx-nav-r"><a className="lx-link" href="/login">Entrar</a><a className="lx-btn sm" href={safeHref(DEMO)} target="_blank" rel="noopener noreferrer"><span className="lx-l">Agendar demonstração</span><span className="lx-s">Demonstração</span></a></div>
       </header>
@@ -176,7 +183,7 @@ export default function Landing() {
         <div className="lx-hero-t">
           <div className="lx-eyebrow rv"><i className="lx-dot live" />Inteligência de mercado para a indústria de dispositivos médicos</div>
           <h1 className="rv d1">Saiba onde o seu mercado acontece.<br /><em>Antes de todo mundo.</em></h1>
-          <p className="lx-lead rv d2">A Lonora cruza quem sobe aos palcos dos congressos médicos do Brasil com o que os hospitais operam no SUS, o que compram e o que pesquisam. Por linha de produto. Por estado. Todos os dias.</p>
+          <p className="lx-lead rv d2">A Lonora é uma plataforma de dados para quem vende dispositivos médicos. Você escolhe a <b>linha de produto</b> e o <b>estado</b>; ela mostra quais <b>hospitais</b> mais operam, quais <b>congressos</b> vão falar do tema, <b>quem palestra</b> neles e o que esses hospitais <b>licitam</b>. Todos os dias.</p>
           <div className="lx-ctas rv d3">
             <a className="lx-btn" href={safeHref(DEMO)} target="_blank" rel="noopener noreferrer">Agendar demonstração {I.arrow}</a>
             <a className="lx-btn ghost" href="#raio-x">Receber o Raio-X da minha linha</a>
@@ -185,8 +192,8 @@ export default function Landing() {
         </div>
 
         <div className="lx-stage" aria-label="Exemplo real: aorta em São Paulo, dezembro de 2026">
+          <figure className="lx-photo" data-depth="0.22"><img src="/conheca/fotos/palco.jpg" alt="Plateia de um congresso médico" fetchPriority="high" /><figcaption><i className="lx-dot r live" />Exemplo · aorta em São Paulo</figcaption></figure>
           <div className="lx-orb" data-depth="0.35" aria-hidden><svg viewBox="0 0 400 400"><defs><linearGradient id="lxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8B6CF0" /><stop offset=".55" stopColor="#1EA8E0" /><stop offset="1" stopColor="#1FC8B0" /></linearGradient></defs>{[170, 130, 90].map((r, i) => <g key={r} className={`o o${i}`}><circle cx="200" cy="200" r={r} fill="none" stroke="rgba(16,24,40,.07)" /><circle cx="200" cy="200" r={r} fill="none" stroke={i === 2 ? "#F59A4A" : "url(#lxg)"} strokeWidth="1.4" strokeLinecap="round" strokeDasharray={`${[260, 190, 80][i]} 2000`} /></g>)}</svg></div>
-          <div className="lx-time" data-depth="0.18">dez <b>2026</b><span>aorta · São Paulo</span></div>
           <div className="lx-card dark" data-depth="0.6">
             <div className="lx-card-h"><span><b>Aorta</b><small>São Paulo</small></span><i className="lx-x" aria-hidden /></div>
             <div className="lx-big">+11<sup>%</sup></div>
@@ -198,9 +205,17 @@ export default function Landing() {
             <div className="lx-mini"><span><b>Palco</b>4 especialistas</span><span><b>Hospital</b>líder do estado</span><span><b>Tema</b>aorta</span></div>
           </div>
           <div className="lx-chip" data-depth="1.35"><i className="lx-dot r" />4 especialistas do hospital líder palestram sobre aorta</div>
-          <div className="lx-keys" data-depth="0.8" aria-hidden><span /><span /></div>
         </div>
         <a className="lx-scroll" href="#prova" aria-label="Rolar para baixo"><i /></a>
+      </section>
+
+      {/* 1b · O QUE É, EM SEGUNDOS */}
+      <section className="lx-sec lx-get" id="o-que-e">
+        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot a" />O que você recebe</div><h2 className="rv d1">Três respostas sobre a sua linha.<br /><span>Numa tela só.</span></h2></div>
+        <div className="lx-get-g">
+          {GET.map((g, i) => <article key={g.k} className={`rv d${i + 1} c-${g.c}`}><div className="lx-get-ph"><img src={`/conheca/fotos/${g.img}.jpg`} alt="" loading="lazy" /><span>{g.k}</span></div><h3>{g.t}</h3><p>{g.d}</p></article>)}
+        </div>
+        <p className="lx-get-n rv"><b>Como isso ajuda:</b> a sua equipe sabe em quais hospitais focar, em quais congressos estar presente e quando agir, com fonte e data em cada número.</p>
       </section>
 
       {/* 2 · PROVA */}
@@ -210,21 +225,22 @@ export default function Landing() {
       </section>
 
       {/* 3 · PONTO CEGO */}
-      <section className="lx-sec" id="ponto-cego">
-        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot l" />O ponto cego</div><h2 className="rv d1">Hoje, a sua empresa decide<br />com o mapa pela metade.</h2></div>
+      <section className="lx-sec" id="problema">
+        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot l" />O problema</div><h2 className="rv d1">Sem a Lonora, essas respostas<br />levam semanas.</h2></div>
         <div className="lx-pain">
           {PAIN.map(([t, d], i) => <article key={t} className={`rv d${i + 1}`}><span className="lx-n">0{i + 1}</span><h3>{t}</h3><p>{d}</p></article>)}
         </div>
-        <p className="lx-punch rv">Não falta dado. <span>Falta a ponte.</span></p>
+        <p className="lx-punch rv">A Lonora junta tudo. <span>Todos os dias.</span></p>
       </section>
 
       {/* 4 · A PONTE (o coração) */}
       <section className="lx-bridge" id="ponte" ref={bridge}>
         <div className="lx-pin">
+          <div className="lx-bphoto" aria-hidden>{BRIDGE.map((b, i) => <img key={b.k} src={`/conheca/fotos/${b.img}.jpg`} alt="" loading="lazy" className={i === step ? "on" : ""} />)}</div>
           <div className="lx-aurora dark" aria-hidden />
           <div className="lx-bridge-top">
-            <div className="lx-eyebrow d"><i className="lx-dot r live" />A ponte que faltava</div>
-            <h2>O congresso no centro.<br /><span>O mercado em volta.</span></h2>
+            <div className="lx-eyebrow d"><i className="lx-dot r live" />Como a Lonora liga as informações</div>
+            <h2>Do palco do congresso<br /><span>até a sua carteira.</span></h2>
           </div>
           <div className="lx-bridge-main">
             <div className="lx-bcount"><b>{String(step + 1).padStart(2, "0")}</b><span>/ {String(BRIDGE.length).padStart(2, "0")}</span></div>
@@ -241,14 +257,14 @@ export default function Landing() {
           </div>
           {/* versão empilhada (celular) */}
           <ol className="lx-blist">
-            {BRIDGE.map((b) => <li key={b.k} className="rv"><div className={`lx-bk c-${b.c}`}>{b.k}</div><h3>{b.t}</h3><p>{b.d}</p><div className="lx-bstat sm"><b>{b.n}</b><span>{b.u}</span></div></li>)}
+            {BRIDGE.map((b) => <li key={b.k} className="rv"><img className="lx-bli" src={`/conheca/fotos/${b.img}.jpg`} alt="" loading="lazy" /><div className={`lx-bk c-${b.c}`}>{b.k}</div><h3>{b.t}</h3><p>{b.d}</p><div className="lx-bstat sm"><b>{b.n}</b><span>{b.u}</span></div></li>)}
           </ol>
         </div>
       </section>
 
       {/* 5 · COMO FUNCIONA */}
       <section className="lx-sec" id="como">
-        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot p" />Como funciona</div><h2 className="rv d1">Três movimentos.<br />Nenhuma planilha.</h2></div>
+        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot p" />Como funciona</div><h2 className="rv d1">Como funciona,<br /><span>em 3 passos.</span></h2></div>
         <div className="lx-steps">
           {STEPS.map((s, i) => <div key={s.n} className={`rv d${i + 1}`}><span className="lx-n">{s.n}</span><h3>{s.t}</h3><p>{s.d}</p></div>)}
         </div>
@@ -269,7 +285,7 @@ export default function Landing() {
 
       {/* 7 · ANTES × DEPOIS */}
       <section className="lx-sec" id="antes-depois">
-        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot r" />Antes e depois</div><h2 className="rv d1">O mesmo trabalho.<br /><span>Outra altura.</span></h2></div>
+        <div className="lx-head"><div className="lx-eyebrow rv"><i className="lx-dot r" />Antes e depois</div><h2 className="rv d1">Antes e depois<br /><span>da Lonora.</span></h2></div>
         <div className="lx-vs rv">
           <div className="lx-vs-h"><span /><span>Do jeito de sempre</span><span>Com a Lonora</span></div>
           {VS.map(([k, a, b]) => <div key={k} className="lx-vs-r"><b>{k}</b><span>{a}</span><span>{b}</span></div>)}
@@ -328,8 +344,8 @@ export default function Landing() {
       <section className="lx-final">
         <div className="lx-aurora dark" aria-hidden />
         <div className="lx-final-t">
-          <div className="lx-eyebrow d rv"><i className="lx-dot r live" />O próximo palco já tem data</div>
-          <h2 className="rv d1">Chegue sabendo quem sobe ao palco.<br /><span>E o mercado que vem com eles.</span></h2>
+          <div className="lx-eyebrow d rv"><i className="lx-dot r live" />Próximo passo</div>
+          <h2 className="rv d1">Veja a sua linha de produto na Lonora.<br /><span>Com os dados do seu território.</span></h2>
           <div className="lx-ctas c rv d2"><a className="lx-btn light" href={safeHref(DEMO)} target="_blank" rel="noopener noreferrer">Agendar demonstração {I.arrow}</a><a className="lx-btn ghost d" href="/login">Já sou cliente · Entrar</a></div>
           <p className="lx-final-n rv d3">Piloto de 90 dias com uma linha e um território.</p>
         </div>
@@ -338,7 +354,7 @@ export default function Landing() {
       <footer className="lx-foot">
         <div className="lx-brand"><span className="lx-tile"><Brain size={15} stroke={1.6} /></span>Lonora<small>uma empresa Longecta · Curitiba/PR</small></div>
         <div className="lx-foot-l"><a href="/privacidade">Privacidade e termos</a><a href={`mailto:${MAIL}`}>{MAIL}</a><a href="/login">Entrar</a></div>
-        <p>Conteúdo informativo, não é recomendação comercial.</p>
+        <p>Conteúdo informativo, não é recomendação comercial. Fotos ilustrativas.</p>
       </footer>
     </div>
   );
