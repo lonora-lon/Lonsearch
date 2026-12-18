@@ -1,4 +1,5 @@
 "use client";
+import { logout } from "../logout";
 import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useState } from "react";
 import { supa, readAll } from "@/lib/supa";
@@ -79,7 +80,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
         </div>
         <div className="hz-foot">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6Z" /><path d="m9 12 2 2 4-4" /></svg>
-          Dados públicos e oficiais, cruzados por regras auditáveis, sem IA. Acesso exclusivo por conta. <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a>
+          Dados públicos e oficiais, cruzados por regras auditáveis, sem IA. Acesso exclusivo por conta. <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a> · <a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a>
         </div>
       </section>
       <Showcase slide={slide} setSlide={setSlide} stats={kpi ? [[kpi.total, "congressos"], [kpi.talks, "palestras"], [kpi.doctors, "palestrantes"]] : null} />

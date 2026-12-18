@@ -1,4 +1,5 @@
 "use client";
+import { logout } from "./logout";
 import { todayBR } from "@/lib/crawler/dates";
 import type React from "react";
 import { useEffect, useState, useCallback } from "react";
@@ -208,7 +209,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
               ))}
               <div className="m-foot">
                 <a href="#/">Tela inicial</a>
-                <a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }}>Sair</a>
+                <a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a>
               </div>
             </div>
           </div>
@@ -233,11 +234,11 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
               {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
             </span>
             {isOwner ? <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00", endocrinologia: "07:20", ortopedia: "07:40", hematologia: "08:00" } as const)[area]}</small> : null}
-            <small><a href="#" onClick={async (e) => { e.preventDefault(); await fetch("/api/logout", { method: "POST" }); location.href = "/login"; }} style={{ textDecoration: "none" }}>Sair</a> · Lonora · <a href="/privacidade" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Privacidade</a></small>
+            <small><a href="#" onClick={(e) => { e.preventDefault(); logout(); }} style={{ textDecoration: "none" }}>Sair</a> · Lonora · <a href="/privacidade" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Privacidade</a></small>
           </div>
         </aside>
         <main className="main">
-          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}</nav>
+          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
           {fam && CG_TABS.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label="Congressos">{CG_TABS.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} onClick={() => go(p)}>{l}</button>)}</nav> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
