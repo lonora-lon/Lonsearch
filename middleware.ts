@@ -11,6 +11,9 @@ export async function middleware(req: NextRequest) {
     try { host = origin ? new URL(origin).host : ""; } catch {}
     if (origin && origin !== req.nextUrl.origin && host !== req.headers.get("host")) return NextResponse.json({ error: "origem não permitida" }, { status: 403 });
   }
+  // landing de captura (estática em public/raio-x): pública, sem sessão
+  if (pathname === "/raio-x" || pathname === "/raio-x/") { const u = req.nextUrl.clone(); u.pathname = "/raio-x/index.html"; return NextResponse.rewrite(u); }
+  if (pathname.startsWith("/raio-x/")) return NextResponse.next();
   if (pathname.startsWith("/login") || pathname.startsWith("/conheca") || pathname.startsWith("/privacidade") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
   if ((PREVIEW && localHost(req.headers.get("host"))) || (await validSession(req.cookies.get(COOKIE)?.value))) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });

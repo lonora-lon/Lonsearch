@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lonora · Raio-X grátis da sua linha de produto</title>
+<meta name="description" content="Receba grátis o Raio-X da sua linha: hospitais que mais operam, quanto o SUS pagou em 12 meses, quem está crescendo e os próximos congressos do tema, no estado que você escolher.">
+<meta name="theme-color" content="#ECF0F4">
+<link rel="canonical" href="https://lonora-dun.vercel.app/raio-x/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Raio-X grátis da sua linha de produto · Lonora">
+<meta property="og:description" content="Hospitais, SUS, licitações e congressos médicos do Brasil cruzados para a sua linha e o seu estado.">
+<meta property="og:image" content="https://lonora-dun.vercel.app/raio-x/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230E1116'/%3E%3Cg fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M16 8v16M15 9c-1-1.6-3-2.2-4.8-1.4-1.3.6-2 1.9-2 3.3-1.8.5-3 2-3 3.9 0 .9.3 1.8.8 2.4-.9.7-1.5 1.9-1.5 3.1 0 2 1.5 3.6 3.4 3.9.3 1.9 1.9 3.3 3.9 3.3 1.5 0 2.7-.8 3.2-2M17 9c1-1.6 3-2.2 4.8-1.4 1.3.6 2 1.9 2 3.3 1.8.5 3 2 3 3.9 0 .9-.3 1.8-.8 2.4.9.7 1.5 1.9 1.5 3.1 0 2-1.5 3.6-3.4 3.9-.3 1.9-1.9 3.3-3.9 3.3-1.5 0-2.7-.8-3.2-2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="/raio-x/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/raio-x/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+
+<style>@font-face{font-family:"Inter";src:url(/raio-x/fonts/inter.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Outfit";src:url(/raio-x/fonts/outfit.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+:root{
+  --bg:#ECF0F4;--bg2:#F5F7FA;--ink:#0E1116;--ink2:#46505E;--mute:#7A8594;--edge:rgba(16,24,40,.08);--edge2:rgba(16,24,40,.06);
+  --agua:#1FC8B0;--aguaD:#0E9E8A;--pis:#1EA8E0;--pisD:#1478B0;--roxo:#8B6CF0;--roxoD:#6E4FE0;--lar:#F59A4A;--larD:#C9731F;
+  --H:"Outfit",system-ui,sans-serif;--B:"Inter",system-ui,sans-serif;--r:26px;--max:1220px;
+  --sh:0 30px 60px -40px rgba(16,24,40,.45);--glass:rgba(255,255,255,.72);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--B);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{display:block;max-width:100%}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--H);letter-spacing:-.035em;margin:0}
+p{margin:0}
+.wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- aurora ---------- */
+.aur{position:absolute;inset:-20% -10% auto -10%;height:900px;pointer-events:none;z-index:0;filter:blur(60px);opacity:.75;
+  background:radial-gradient(40% 50% at 78% 18%,rgba(139,108,240,.38),transparent 70%),radial-gradient(35% 45% at 92% 52%,rgba(30,168,224,.32),transparent 70%),radial-gradient(30% 40% at 60% 8%,rgba(31,200,176,.28),transparent 70%),radial-gradient(22% 30% at 98% 4%,rgba(245,154,74,.25),transparent 70%);
+  animation:aur 18s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translate3d(-4%,3%,0) scale(1.08);opacity:.95}}
+.aur.dk{inset:-30% -20%;height:auto;opacity:.55}
+
+/* ---------- topo ---------- */
+.nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;width:min(calc(100% - 24px),1180px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 12px 40px -24px rgba(16,24,40,.45),inset 0 0 0 1px rgba(255,255,255,.7);transition:background .3s}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--H);font-weight:600;font-size:19px;letter-spacing:-.02em;text-decoration:none}
+.tile{width:32px;height:32px;border-radius:10px;background:#101318;color:#fff;display:grid;place-items:center;box-shadow:0 6px 14px -6px rgba(0,0,0,.6)}
+.nav-r{display:flex;align-items:center;gap:6px}
+.lnk{font-size:14px;font-weight:550;text-decoration:none;padding:10px 12px;border-radius:999px;color:var(--ink2)}
+.lnk:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 26px;border-radius:999px;border:0;background:#0E1116;color:#fff;font-weight:600;font-size:15.5px;text-decoration:none;cursor:pointer;box-shadow:0 18px 34px -18px rgba(14,17,22,.75);transition:transform .25s,box-shadow .25s,background .25s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 22px 40px -18px rgba(14,17,22,.85)}
+.btn:active{transform:translateY(0)}
+.btn.sm{height:42px;padding:0 18px;font-size:14px}
+.btn.ghost{background:rgba(255,255,255,.8);color:var(--ink);box-shadow:inset 0 0 0 1px var(--edge),0 10px 24px -18px rgba(16,24,40,.4)}
+.btn.light{background:#fff;color:var(--ink)}
+.btn svg{flex:none}
+.btn[disabled]{opacity:.55;cursor:default;transform:none}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:112px 0 70px;overflow:hidden}
+.hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:44px;align-items:start}
+.hero-t{padding-top:34px}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--agua);flex:none}
+.dot.live{box-shadow:0 0 0 0 rgba(31,200,176,.6);animation:pulse 2s infinite}
+.dot.r{background:var(--roxo)} .dot.p{background:var(--pis)} .dot.l{background:var(--lar)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,200,176,.55)}70%{box-shadow:0 0 0 10px rgba(31,200,176,0)}100%{box-shadow:0 0 0 0 rgba(31,200,176,0)}}
+.hero h1{font-size:clamp(36px,3.7vw,54px);line-height:1.04;font-weight:600;margin:20px 0 22px}
+.hero h1 em{font-style:normal;font-weight:250;background:linear-gradient(100deg,var(--ink2) 5%,var(--roxoD) 40%,var(--pisD) 72%,var(--aguaD));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.lead{font-size:clamp(17px,1.3vw,18.5px);color:var(--ink2);max-width:540px;margin-bottom:26px}
+.lead b{color:var(--ink);font-weight:600}
+.gets{list-style:none;padding:0;margin:30px 0 0;display:grid;gap:11px}
+.gets li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;color:var(--ink2)}
+.gets li b{color:var(--ink);font-weight:600}
+.ck{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(31,200,176,.14);color:var(--aguaD);margin-top:1px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.free{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;font-size:13px;color:var(--mute)}
+.free span{display:inline-flex;align-items:center;gap:7px}
+
+/* ---------- demo (Raio-X ao vivo) ---------- */
+.demo{position:relative;min-width:0;border-radius:30px;background:rgba(255,255,255,.66);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);box-shadow:0 60px 110px -60px rgba(16,24,40,.6),inset 0 0 0 1px rgba(255,255,255,.75);padding:22px;isolation:isolate}
+.demo::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(139,108,240,.55),rgba(30,168,224,.35) 40%,rgba(31,200,176,.45) 70%,rgba(245,154,74,.4));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.d-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#0E1116;color:#fff;font-size:12px;font-weight:600;letter-spacing:.02em}
+.d-src{font-size:11.5px;color:var(--mute);text-align:right}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0 4px;scroll-snap-type:x proximity;-webkit-mask:linear-gradient(90deg,#000 88%,transparent);mask:linear-gradient(90deg,#000 88%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;height:36px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px var(--edge);font-size:13.5px;font-weight:600;color:var(--ink2);cursor:pointer;transition:all .25s}
+.chip:hover{color:var(--ink)}
+.chip.on{background:#0E1116;color:#fff;box-shadow:none}
+.sels{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px;margin:12px 0 16px}
+.sel{position:relative}
+.sel label{position:absolute;left:14px;top:7px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);pointer-events:none}
+.sel select{width:100%;height:56px;padding:20px 36px 4px 14px;border-radius:16px;border:0;background:#fff;box-shadow:inset 0 0 0 1px var(--edge);font-size:16px;font-weight:600;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis}
+.sel::after{content:"";position:absolute;right:15px;top:25px;width:7px;height:7px;border-right:1.6px solid var(--ink2);border-bottom:1.6px solid var(--ink2);transform:rotate(45deg);pointer-events:none}
+.sel select:focus-visible,.chip:focus-visible,.btn:focus-visible,.tl:focus-visible{outline:2px solid var(--pis);outline-offset:2px}
+.d-body{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+.map{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(9,1fr);gap:4px;aspect-ratio:6/9;max-height:340px;width:100%;align-self:start}
+.tl{border:0;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:.02em;cursor:pointer;display:grid;place-items:center;background:rgba(16,24,40,.05);color:var(--ink2);transition:background .5s,color .5s,transform .2s,box-shadow .2s;padding:0}
+.tl:hover{transform:scale(1.08)}
+.tl.on{box-shadow:0 0 0 2px #0E1116;transform:scale(1.06)}
+.map-l{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;font-size:11px;color:var(--mute);margin-top:10px}
+.map-l span{white-space:nowrap}
+.map-l i{display:inline-block;width:44px;height:6px;border-radius:4px;background:linear-gradient(90deg,rgba(30,168,224,.12),#1478B0);margin:0 6px;vertical-align:middle}
+.br{border:0;background:none;font-size:12px;font-weight:600;color:var(--pisD);cursor:pointer;padding:0}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:#fff;border-radius:18px;padding:13px 14px 12px;box-shadow:inset 0 0 0 1px var(--edge2);min-width:0}
+.kpi small{display:block;font-size:11px;font-weight:600;color:var(--mute);line-height:1.3}
+.kpi b{display:block;font-family:var(--H);font-size:clamp(22px,2.1vw,29px);font-weight:500;letter-spacing:-.04em;line-height:1.1;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b.up{color:var(--aguaD)} .kpi b.dn{color:var(--larD)} .kpi b.na{font-size:15px;color:var(--mute);font-family:var(--B);letter-spacing:0;font-weight:500;white-space:normal}
+.kpi.dark{background:#101318;color:#fff;box-shadow:none}
+.kpi.dark small{color:rgba(255,255,255,.5)}
+.conc{margin-top:10px;background:#fff;border-radius:18px;padding:13px 14px;box-shadow:inset 0 0 0 1px var(--edge2)}
+.conc-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11.5px;font-weight:600;color:var(--mute);margin-bottom:8px}
+.conc-h span:last-child{display:inline-flex;align-items:center;gap:5px;color:var(--roxoD)}
+.bar{display:grid;grid-template-columns:74px 1fr 40px;align-items:center;gap:8px;font-size:12px;margin-top:6px}
+.bar em{font-style:normal;color:var(--ink2);filter:blur(3.2px);user-select:none}
+.bar i{height:7px;border-radius:5px;background:rgba(16,24,40,.06);overflow:hidden;position:relative}
+.bar i::after{content:"";position:absolute;inset:0;width:var(--w,0%);border-radius:inherit;background:linear-gradient(90deg,var(--roxo),var(--pis));transition:width .9s cubic-bezier(.16,.84,.28,1)}
+.bar span{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.d-cong{margin-top:14px;border-top:1px solid var(--edge);padding-top:12px}
+.d-cong h4{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.d-cong h4 span:last-child{letter-spacing:0;text-transform:none;font-weight:600;color:var(--roxoD);font-size:12px;white-space:nowrap}
+.cg{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;padding:6px 0}
+.cg time{font-family:var(--H);font-weight:500;font-size:13px;line-height:1.1;color:var(--roxoD);background:rgba(139,108,240,.1);border-radius:10px;padding:6px 4px;text-align:center}
+.cg time small{display:block;white-space:nowrap;font-family:var(--B);font-size:10px;color:var(--mute);font-weight:600;margin-top:2px}
+.cg div{min-width:0}
+.cg b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cg span{font-size:12px;color:var(--mute)}
+.d-cta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;background:linear-gradient(120deg,#101318,#1B2130);color:#fff;border-radius:20px;padding:14px 14px 14px 18px}
+.d-cta p{font-size:13.5px;line-height:1.35;color:rgba(255,255,255,.8)}
+.d-cta p b{color:#fff}
+.d-cta .btn{height:44px;padding:0 18px;font-size:14px;background:#fff;color:var(--ink)}
+.d-only{display:none}
+.nomkt .d-body{grid-template-columns:minmax(0,1fr)}
+.nomkt .mkt{display:none}
+.nomkt .d-only{display:block}
+.tip{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.45}
+
+/* ---------- faixa de congressos ---------- */
+.marq{position:relative;padding:22px 0;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);background:rgba(255,255,255,.4);overflow:hidden}
+.marq-h{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2);margin-bottom:14px}
+.track{display:flex;gap:12px;width:max-content;animation:mq 90s linear infinite}
+.marq:hover .track{animation-play-state:paused}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mi{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px var(--edge2)}
+.mi time{font-family:var(--H);font-weight:500;font-size:13px;color:#fff;background:#101318;border-radius:10px;padding:6px 9px;text-align:center;line-height:1.1}
+.mi b{display:block;font-size:13.5px;font-weight:600;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi span{font-size:12px;color:var(--mute)}
+.marq::before,.marq::after{content:"";position:absolute;top:0;bottom:0;width:80px;z-index:2;pointer-events:none}
+.marq::before{left:0;background:linear-gradient(90deg,var(--bg),transparent)}
+.marq::after{right:0;background:linear-gradient(270deg,var(--bg),transparent)}
+
+/* ---------- seções ---------- */
+.sec{position:relative;padding:110px 0}
+.head{max-width:780px;margin:0 auto 54px;text-align:center}
+.head h2{font-size:clamp(32px,4vw,54px);line-height:1.04;font-weight:600;margin-top:16px}
+.head h2 span{font-weight:250;color:var(--ink2)}
+.head p{font-size:18px;color:var(--ink2);margin-top:16px}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.16,.84,.28,1),transform .9s cubic-bezier(.16,.84,.28,1)}
+.rv.in{opacity:1;transform:none}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}.d4{transition-delay:.32s}
+
+/* o que vem no Raio-X */
+.rx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:60px;align-items:center}
+.paper{position:relative;perspective:1400px}
+.pg{background:#fff;border-radius:22px;box-shadow:0 60px 100px -50px rgba(16,24,40,.55),inset 0 0 0 1px var(--edge2);padding:26px 26px 28px;transform:rotateY(-12deg) rotateX(6deg) rotate(-1deg);transform-origin:left center;transition:transform 1.2s cubic-bezier(.16,.84,.28,1)}
+.paper.in .pg{transform:rotateY(-4deg) rotateX(2deg)}
+.pg2{position:absolute;inset:18px -18px -18px 18px;z-index:-1;background:#F7F9FB;border-radius:22px;box-shadow:0 40px 80px -50px rgba(16,24,40,.45)}
+.pg-h{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--edge)}
+.pg-h b{font-family:var(--H);font-size:19px;font-weight:600;letter-spacing:-.02em}
+.pg-h small{font-size:11px;color:var(--mute);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.pg-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.pg-k div{background:var(--bg2);border-radius:14px;padding:10px 12px}
+.pg-k small{display:block;font-size:10.5px;color:var(--mute);font-weight:600}
+.pg-k b{font-family:var(--H);font-weight:500;font-size:20px;letter-spacing:-.03em}
+.pg svg{width:100%;height:auto}
+.pg-l{margin-top:12px;display:grid;gap:7px}
+.pg-l div{display:grid;grid-template-columns:18px 1fr 50px;gap:8px;align-items:center;font-size:12.5px}
+.pg-l i{font-style:normal;color:var(--mute);font-weight:700}
+.pg-l em{font-style:normal;filter:blur(3.5px);color:var(--ink2);user-select:none}
+.pg-l span{text-align:right;font-weight:600}
+.lock{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:#0E1116;color:#fff;font-size:13px;font-weight:600;box-shadow:0 20px 40px -18px rgba(0,0,0,.6);white-space:nowrap}
+.rx-l{list-style:none;padding:0;margin:28px 0 32px;display:grid;gap:4px}
+.rx-l li{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--edge)}
+.rx-l li:last-child{border-bottom:0}
+.rx-l .n{font-family:var(--H);font-weight:300;font-size:26px;color:var(--roxoD);line-height:1}
+.rx-l b{display:block;font-size:17px;font-weight:600;margin-bottom:3px}
+.rx-l span{font-size:15px;color:var(--ink2)}
+.rx h2{font-size:clamp(30px,3.4vw,46px);line-height:1.06;font-weight:600;margin-top:16px}
+
+/* números */
+.band{position:relative;background:#0B0E12;color:#fff;overflow:hidden;padding:100px 0}
+.nums{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.08);border-radius:28px;overflow:hidden}
+.nums div{background:#0F1318;padding:34px 30px}
+.nums b{display:block;font-family:var(--H);font-weight:200;font-size:clamp(44px,5vw,72px);letter-spacing:-.05em;line-height:1}
+.nums em{display:block;font-style:normal;font-weight:600;font-size:15px;margin-top:12px}
+.nums span{display:block;font-size:13.5px;color:rgba(255,255,255,.55);margin-top:4px}
+.band .head h2{color:#fff}.band .head h2 span{color:rgba(255,255,255,.55)}.band .head p{color:rgba(255,255,255,.65)}
+.band .eyebrow{color:rgba(255,255,255,.7)}
+.src{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:34px}
+.src span{padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+
+/* para quem */
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.who article{background:#fff;border-radius:26px;overflow:hidden;box-shadow:var(--sh),inset 0 0 0 1px var(--edge2);transition:transform .5s cubic-bezier(.16,.84,.28,1)}
+.who article:hover{transform:translateY(-6px)}
+.who .ph{aspect-ratio:4/3;overflow:hidden;position:relative}
+.who .ph img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.16,.84,.28,1)}
+.who article:hover .ph img{transform:scale(1.06)}
+.who .ph span{position:absolute;left:14px;bottom:12px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.92);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.who h3{font-size:21px;line-height:1.15;font-weight:600;margin:20px 22px 8px}
+.who p{font-size:14.5px;color:var(--ink2);margin:0 22px 24px}
+
+/* passos */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;counter-reset:s}
+.steps div{background:#fff;border-radius:26px;padding:30px 28px 32px;box-shadow:var(--sh),inset 0 0 0 1px var(--edge2)}
+.steps .n{font-family:var(--H);font-weight:200;font-size:54px;letter-spacing:-.05em;line-height:1;background:linear-gradient(140deg,var(--roxoD),var(--pisD) 60%,var(--aguaD));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.steps h3{font-size:22px;font-weight:600;margin:20px 0 8px}
+.steps p{font-size:15px;color:var(--ink2)}
+
+/* formulário */
+.cap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:start}
+.cap-t h2{font-size:clamp(32px,3.8vw,52px);line-height:1.04;font-weight:600;margin-top:16px}
+.cap-t h2 span{font-weight:250;color:var(--ink2)}
+.cap-t>p{font-size:17px;color:var(--ink2);margin-top:16px}
+.guar{display:grid;gap:12px;margin-top:28px}
+.guar>div{display:flex;gap:14px;align-items:flex-start;background:rgba(255,255,255,.6);border-radius:18px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--edge2)}
+.guar b{display:block;font-size:15px;font-weight:600}
+.guar span{font-size:13.5px;color:var(--ink2)}
+.form{position:relative;background:#fff;border-radius:30px;padding:30px;box-shadow:0 60px 110px -60px rgba(16,24,40,.6),inset 0 0 0 1px var(--edge2);scroll-margin-top:100px}
+.prog{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:20px}
+.prog i{flex:1;height:4px;border-radius:4px;background:rgba(16,24,40,.07);overflow:hidden;position:relative}
+.prog i::after{content:"";position:absolute;inset:0;width:var(--p,50%);background:linear-gradient(90deg,var(--roxo),var(--pis),var(--agua));border-radius:inherit;transition:width .6s cubic-bezier(.16,.84,.28,1)}
+.form h3{font-size:24px;font-weight:600;margin-bottom:16px}
+.opts{display:grid;gap:10px}
+.opt{position:relative;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;padding:16px 18px;border-radius:18px;background:var(--bg2);cursor:pointer;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .25s,background .25s}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .rd{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.6px rgba(16,24,40,.25);display:grid;place-items:center;transition:all .25s}
+.opt .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .25s}
+.opt b{display:block;font-size:16px;font-weight:600}
+.opt span{font-size:13.5px;color:var(--ink2)}
+.opt:has(input:checked){background:#fff;box-shadow:inset 0 0 0 1.6px #0E1116}
+.opt:has(input:checked) .rd{background:#0E1116;box-shadow:none}
+.opt:has(input:checked) .rd::after{transform:scale(1)}
+.opt:has(input:focus-visible){outline:2px solid var(--pis);outline-offset:2px}
+.tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:rgba(31,200,176,.14);color:var(--aguaD);font-size:11px;font-weight:700;vertical-align:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.fl{position:relative;display:block}
+.fl span{position:absolute;left:16px;top:9px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);pointer-events:none}
+.fl input,.fl select{width:100%;height:60px;padding:24px 16px 6px;border-radius:16px;border:0;background:var(--bg2);box-shadow:inset 0 0 0 1px transparent;font-size:16px;font-weight:550;appearance:none;-webkit-appearance:none;transition:box-shadow .2s,background .2s}
+.fl select{padding-right:34px;cursor:pointer}
+.fl.s::after{content:"";position:absolute;right:16px;top:27px;width:7px;height:7px;border-right:1.6px solid var(--ink2);border-bottom:1.6px solid var(--ink2);transform:rotate(45deg);pointer-events:none}
+.fl input:focus,.fl select:focus{outline:0;background:#fff;box-shadow:inset 0 0 0 1.6px var(--pis)}
+.fl input::placeholder{color:#A9B1BC;font-weight:450}
+.fl.err input{box-shadow:inset 0 0 0 1.6px var(--lar);background:#FFF8F2}
+.full{grid-column:1/-1}
+.hint{font-size:12.5px;color:var(--larD);margin-top:6px;min-height:0}
+.cons{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;margin-top:16px;font-size:13px;color:var(--ink2);line-height:1.45;cursor:pointer}
+.cons input{width:22px;height:22px;margin:0;accent-color:#0E1116;cursor:pointer}
+.cons a{color:var(--pisD)}
+.fbtns{display:flex;gap:10px;margin-top:20px}
+.fbtns .btn{flex:1;height:56px}
+.fbtns .back{flex:none;width:56px;padding:0;background:var(--bg2);color:var(--ink);box-shadow:none}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.fsmall{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--mute);margin-top:14px;text-align:center}
+.ok{text-align:center;padding:16px 4px 6px}
+.ok .big{width:76px;height:76px;border-radius:50%;margin:0 auto 18px;display:grid;place-items:center;background:linear-gradient(140deg,var(--roxo),var(--pis) 55%,var(--agua));color:#fff;box-shadow:0 24px 50px -20px rgba(30,168,224,.7)}
+.ok h3{font-size:28px;margin-bottom:10px}
+.ok p{color:var(--ink2);font-size:15.5px;max-width:420px;margin:0 auto}
+.ok .ctas{justify-content:center;margin-top:24px}
+.err-box{margin-top:12px;padding:12px 14px;border-radius:14px;background:#FFF4EA;color:var(--larD);font-size:13.5px}
+.step{animation:fin .5s cubic-bezier(.16,.84,.28,1)}
+@keyframes fin{from{opacity:0;transform:translateX(14px)}}
+
+/* faq */
+.faq{max-width:860px;margin:0 auto;display:grid;gap:10px}
+.q{background:#fff;border-radius:20px;box-shadow:inset 0 0 0 1px var(--edge2);overflow:hidden}
+.q button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;text-align:left;padding:20px 22px;border:0;background:none;font-size:16.5px;font-weight:600;cursor:pointer}
+.q button svg{flex:none;transition:transform .35s}
+.q.on button svg{transform:rotate(45deg)}
+.q .a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.16,.84,.28,1)}
+.q.on .a{grid-template-rows:1fr}
+.q .a>div{overflow:hidden}
+.q .a p{padding:0 22px 20px;color:var(--ink2);font-size:15px}
+
+/* final */
+.final{position:relative;background:#0B0E12;color:#fff;padding:110px 0 120px;overflow:hidden;text-align:center}
+.final h2{position:relative;z-index:1;font-size:clamp(34px,5vw,68px);line-height:1.03;font-weight:600;max-width:980px;margin:18px auto 0}
+.final h2 span{font-weight:250;color:rgba(255,255,255,.6)}
+.final .ctas{position:relative;z-index:1;justify-content:center;margin-top:34px}
+.final .eyebrow{position:relative;z-index:1;color:rgba(255,255,255,.75)}
+.final p{position:relative;z-index:1;color:rgba(255,255,255,.55);font-size:14px;margin-top:18px}
+.foot{padding:34px 0 120px;font-size:13px;color:var(--mute)}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;align-items:center}
+.foot a{color:var(--ink2);text-decoration:none;margin-left:16px}
+.foot a:first-child{margin-left:0}
+
+/* barra fixa no celular */
+.mbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:none;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:22px;background:rgba(14,17,22,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;box-shadow:0 20px 40px -16px rgba(0,0,0,.6);transform:translateY(140%);transition:transform .5s cubic-bezier(.16,.84,.28,1);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.mbar.on{transform:none}
+.mbar p{flex:1;font-size:13px;line-height:1.3;color:rgba(255,255,255,.8)}
+.mbar p b{color:#fff;display:block;font-size:14px}
+.mbar .btn{height:46px;padding:0 18px;font-size:14px;background:#fff;color:var(--ink)}
+
+/* ---------- responsivo ---------- */
+@media (max-width:1100px){
+  .hero .wrap{grid-template-columns:minmax(0,1fr);gap:34px}
+  .hero-t{max-width:680px;padding-top:0}
+  .who{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rx,.cap{grid-template-columns:minmax(0,1fr);gap:44px}
+  .paper{max-width:520px;margin:0 auto;width:100%}
+}
+@media (max-width:820px){
+  .lnk.hide{display:none}
+  .nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{grid-template-columns:minmax(0,1fr)}
+  .sec{padding:80px 0}
+  .mbar{display:flex}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  .nav{top:10px;padding:8px 8px 8px 14px}
+  .brand{font-size:17px}
+  .nav .btn.sm{height:40px;padding:0 14px;font-size:13px}
+  .hero{padding:96px 0 50px}
+  .hero h1{font-size:clamp(34px,9.6vw,42px);margin:16px 0 16px}
+  .lead{font-size:16.5px}
+  .gets{margin:20px 0 24px}
+  .gets li{font-size:15px}
+  .ctas .btn{flex:1 1 100%}
+  .demo{padding:16px;border-radius:26px}
+  .sels{grid-template-columns:minmax(0,1fr)}
+  .d-body{grid-template-columns:minmax(0,1fr)}
+  .map{max-width:250px;margin:0 auto;max-height:none}
+  .tl{font-size:9.5px;border-radius:7px}
+  .kpi b{font-size:24px}
+  .d-cta{flex-direction:column;align-items:stretch;text-align:left}
+  .d-cta .btn{width:100%}
+  .d-src{display:none}
+  .head{margin-bottom:38px}
+  .head p{font-size:16.5px}
+  .who{grid-template-columns:minmax(0,1fr)}
+  .nums{grid-template-columns:1fr 1fr}
+  .nums div{padding:24px 18px}
+  .nums b{font-size:40px}
+  .nums span{font-size:12.5px}
+  .form{padding:22px 18px;border-radius:26px}
+  .grid2{grid-template-columns:minmax(0,1fr)}
+  .pg{padding:18px;transform:none}
+  .paper.in .pg{transform:none}
+  .pg2{display:none}
+  .pg-k b{font-size:16px}
+  .lock{font-size:12px;padding:9px 14px}
+  .mi b{max-width:230px}
+  .final{padding:84px 0 96px}
+  .foot a{margin-left:12px}
+}
+@media (max-width:370px){
+  .kpis{grid-template-columns:1fr}
+  .nav .lnk{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .rv{opacity:1;transform:none}
+  html{scroll-behavior:auto}
+}
+@media (max-width:640px){
+  .d-body>div:first-child{order:2}
+  .rx .paper{order:2}
+  .cap .guar{display:none}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="brain" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><g id="bh"><path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2"/><path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7"/><path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9"/><path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8"/><path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7"/></g><use href="#bh" transform="translate(32 0) scale(-1 1)"/><path d="M16 7.6v17.6"/></g></symbol>
+  <symbol id="arr" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="chk" viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="lck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g></symbol>
+  <symbol id="pls" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="shd" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.4-3 7.8-7 9.5-4-1.7-7-5.1-7-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></g></symbol>
+  <symbol id="clk" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+  <symbol id="gft" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M3 9h18M12 9v11M12 9c-1.5-3-6-3.5-6-1s3 1 6 1c3 0 6 1.5 6-1s-4.5-2-6 1"/></g></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#topo" aria-label="Lonora, início"><span class="tile"><svg width="17" height="17"><use href="#brain"/></svg></span>Lonora</a>
+  <div class="nav-r">
+    <a class="lnk hide" href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Conheça a plataforma</a>
+    <a class="lnk" href="https://lonora-dun.vercel.app/login" rel="noopener">Entrar</a>
+    <a class="btn sm" href="#raio-x" data-cta="topo">Raio-X grátis</a>
+  </div>
+</header>
+
+<main id="topo">
+<!-- 1 · OFERTA + DEMONSTRAÇÃO AO VIVO -->
+<section class="hero">
+  <div class="aur" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-t">
+      <div class="eyebrow rv"><i class="dot live"></i>Raio-X gratuito · para a indústria da saúde</div>
+      <h1 class="rv d1">Saiba onde o mercado da sua linha acontece. <em>Antes do próximo congresso.</em></h1>
+      <p class="lead rv d2">Escolha a <b>linha de produto</b> e o <b>estado</b>: ao lado, com dados reais, você vê quais <b>hospitais</b> mais operam, quanto o <b>SUS</b> pagou e quais <b>congressos</b> vão falar do tema. O Raio-X completo chega no seu e-mail.</p>
+
+      <div class="ctas rv d3">
+        <a class="btn" href="#raio-x" data-cta="hero">Quero o Raio-X grátis <svg width="16" height="16"><use href="#arr"/></svg></a>
+        <a class="btn ghost" href="#demo" data-cta="hero-demo">Testar agora</a>
+      </div>
+      <div class="free rv d4"><span><i class="dot"></i>Grátis e sem compromisso</span><span><i class="dot p"></i>Só dados públicos e oficiais</span><span><i class="dot r"></i>Nenhum concorrente sabe que você pediu</span></div>
+      <ul class="gets rv d4">
+        <li><i class="ck"><svg width="13" height="13"><use href="#chk"/></svg></i><span><b>Os hospitais que lideram</b> a sua linha no estado, com volume e crescimento</span></li>
+        <li><i class="ck"><svg width="13" height="13"><use href="#chk"/></svg></i><span><b>Os próximos congressos</b> do tema e onde atuam os palestrantes</span></li>
+        <li><i class="ck"><svg width="13" height="13"><use href="#chk"/></svg></i><span><b>Licitações e estudos clínicos</b> da linha, hospital por hospital</span></li>
+      </ul>
+    </div>
+
+    <div class="demo rv d2" id="demo" aria-label="Raio-X ao vivo">
+      <div class="d-top"><span class="pill"><i class="dot live"></i>Raio-X ao vivo</span><span class="d-src" id="dsrc">Dados oficiais · DATASUS</span></div>
+      <div class="chips" id="areas" role="tablist" aria-label="Especialidade"></div>
+      <div class="sels">
+        <div class="sel mkt"><label for="sLinha">Linha de produto</label><select id="sLinha"></select></div>
+        <div class="sel"><label for="sUf">Estado</label><select id="sUf"></select></div>
+      </div>
+      <div class="d-body">
+        <div class="mkt">
+          <div class="map" id="map" role="group" aria-label="Mapa do Brasil por estado"></div>
+          <div class="map-l"><span>menos<i></i>mais volume</span><button class="br" id="brAll" type="button">Brasil inteiro</button></div>
+        </div>
+        <div>
+          <div class="kpis mkt">
+            <div class="kpi dark"><small id="kQl">Procedimentos no SUS · 12 meses</small><b id="kQ">—</b></div>
+            <div class="kpi"><small>Pagos pelo SUS</small><b id="kV">—</b></div>
+            <div class="kpi"><small>Em relação aos 12 meses anteriores</small><b id="kG">—</b></div>
+            <div class="kpi"><small>Hospitais com produção</small><b id="kN">—</b></div>
+          </div>
+          <div class="conc mkt">
+            <div class="conc-h"><span>Peso dos 5 hospitais que mais operam</span><span><svg width="12" height="12"><use href="#lck"/></svg>nomes no Raio-X</span></div>
+            <div id="bars"></div>
+          </div>
+          <div class="kpis d-only">
+            <div class="kpi dark"><small>Congressos da área mapeados desde 2021</small><b id="kC">—</b></div>
+            <div class="kpi"><small>Palestrantes com participação lida</small><b id="kP">—</b></div>
+          </div>
+          <p class="tip d-only" id="tipNo">Nesta especialidade, a Lonora acompanha congressos, palestrantes, hospitais e estudos clínicos. O volume de procedimentos no SUS é medido por linha de dispositivo médico (vascular, cardiologia, urologia e ortopedia).</p>
+        </div>
+      </div>
+      <div class="d-cong">
+        <h4><span>Próximos congressos</span><span id="cgN"></span></h4>
+        <div id="cgs"></div>
+      </div>
+      <div class="d-cta">
+        <p id="ctaTxt"><b>Quer os nomes dos hospitais e a lista completa?</b> Receba o Raio-X desta linha, grátis.</p>
+        <a class="btn" href="#raio-x" id="ctaDemo" data-cta="demo">Receber <svg width="15" height="15"><use href="#arr"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · PRÓXIMOS PALCOS (fatos, sem indicação) -->
+<section class="marq" aria-label="Próximos congressos já mapeados">
+  <div class="wrap"><div class="marq-h"><i class="dot r live"></i><span id="mqH">Próximos congressos já mapeados pela Lonora</span></div></div>
+  <div class="track" id="track"></div>
+</section>
+
+<!-- 3 · O QUE VEM NO RAIO-X -->
+<section class="sec" id="o-que-vem">
+  <div class="wrap rx">
+    <div class="paper rv" id="paper">
+      <div class="pg2" aria-hidden="true"></div>
+      <div class="pg" aria-label="Exemplo de página do Raio-X">
+        <div class="pg-h"><b id="pgT">Raio-X · Aorta · São Paulo</b><small>Lonora</small></div>
+        <div class="pg-k"><div><small>Procedimentos</small><b id="pgQ">788</b></div><div><small>Pagos pelo SUS</small><b id="pgV">R$ 18,7 mi</b></div><div><small>Hospitais</small><b id="pgN">41</b></div></div>
+        <svg viewBox="0 0 320 90" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#8B6CF0"/><stop offset=".6" stop-color="#1EA8E0"/><stop offset="1" stop-color="#1FC8B0"/></linearGradient><linearGradient id="fg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#1EA8E0" stop-opacity=".18"/><stop offset="1" stop-color="#1EA8E0" stop-opacity="0"/></linearGradient></defs><path d="M0 70 C30 62 45 66 70 55 S110 40 140 46 190 30 220 34 270 18 320 14 L320 90 L0 90Z" fill="url(#fg)"/><path id="pgLine" d="M0 70 C30 62 45 66 70 55 S110 40 140 46 190 30 220 34 270 18 320 14" fill="none" stroke="url(#lg)" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="520" stroke-dashoffset="520"/></svg>
+        <div class="pg-l"><div><i>1</i><em>Nome do hospital</em><span>18,3%</span></div><div><i>2</i><em>Nome do hospital</em><span>8,0%</span></div><div><i>3</i><em>Nome do hospital</em><span>7,1%</span></div><div><i>4</i><em>Nome do hospital</em><span>7,1%</span></div><div><i>5</i><em>Nome do hospital</em><span>6,9%</span></div></div>
+      </div>
+      <div class="lock"><svg width="14" height="14"><use href="#lck"/></svg>Nomes liberados no Raio-X</div>
+    </div>
+    <div>
+      <div class="eyebrow rv"><i class="dot p"></i>O que vem no seu Raio-X</div>
+      <h2 class="rv d1">Um documento curto, com o que a sua equipe precisa para decidir.</h2>
+      <ul class="rx-l">
+        <li class="rv d1"><span class="n">01</span><div><b>Volume e valor no SUS</b><span>Procedimentos e valor pago em 12 meses, no estado e no Brasil, com a variação em relação ao ano anterior.</span></div></li>
+        <li class="rv d2"><span class="n">02</span><div><b>Hospitais que lideram</b><span>Quem mais opera a sua linha, quem está crescendo e quanto do mercado está concentrado.</span></div></li>
+        <li class="rv d3"><span class="n">03</span><div><b>Congressos do tema</b><span>Os próximos congressos com a sua linha na programação e em quais hospitais atuam os palestrantes.</span></div></li>
+        <li class="rv d4"><span class="n">04</span><div><b>Licitações e ciência</b><span>Editais públicos da linha e estudos clínicos em andamento nos hospitais do estado.</span></div></li>
+      </ul>
+      <a class="btn rv" href="#raio-x" data-cta="o-que-vem">Quero receber o meu <svg width="16" height="16"><use href="#arr"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · PROVA -->
+<section class="band">
+  <div class="aur dk" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="head"><div class="eyebrow rv"><i class="dot live"></i>A base por trás do Raio-X</div><h2 class="rv d1">Dados oficiais, lidos todos os dias. <span>Cada número com fonte e data.</span></h2></div>
+    <div class="nums rv d1" id="nums"></div>
+    <div class="src rv d2"><span>DATASUS · SIH, SIA, CNES, SIGTAP</span><span>PNCP · licitações</span><span>ANS · planos de saúde</span><span>Anvisa</span><span>ClinicalTrials.gov</span><span>OpenAlex</span><span>Programações oficiais dos congressos</span></div>
+  </div>
+</section>
+
+<!-- 5 · PARA QUEM -->
+<section class="sec" id="para-quem">
+  <div class="wrap">
+    <div class="head"><div class="eyebrow rv"><i class="dot r"></i>Para quem é</div><h2 class="rv d1">Para quem investe em congressos <span>e precisa provar o retorno.</span></h2></div>
+    <div class="who">
+      <article class="rv d1"><div class="ph"><img src="/raio-x/img/cirurgia.jpg" alt="Equipe em centro cirúrgico" loading="lazy"><span>Dispositivos médicos</span></div><h3>Onde está o volume da sua linha</h3><p>Hospitais que mais operam, crescimento e licitações, por estado, para guiar vendas e contas-chave.</p></article>
+      <article class="rv d2"><div class="ph"><img src="/raio-x/img/plateia.jpg" alt="Plateia de congresso médico" loading="lazy"><span>Farmacêuticas</span></div><h3>Quem sobe ao palco do seu tema</h3><p>Congressos, temas da programação, palestrantes e os hospitais onde atuam, sem nota nem ranking de médico.</p></article>
+      <article class="rv d3"><div class="ph"><img src="/raio-x/img/hospital.jpg" alt="Hospital" loading="lazy"><span>Distribuidores</span></div><h3>Quais contas priorizar no território</h3><p>Produção no SUS e nos planos, compras públicas e capacidade de cada hospital em uma ficha.</p></article>
+      <article class="rv d4"><div class="ph"><img src="/raio-x/img/ciencia.jpg" alt="Pesquisa científica em laboratório" loading="lazy"><span>Marketing e acesso</span></div><h3>Decidir a verba com fatos</h3><p>Programação lida edição a edição e o mercado por trás de cada palco, para defender o investimento.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · COMO FUNCIONA -->
+<section class="sec" style="padding-top:20px">
+  <div class="wrap">
+    <div class="head"><div class="eyebrow rv"><i class="dot p"></i>Como funciona</div><h2 class="rv d1">Três passos. <span>Nenhuma planilha.</span></h2></div>
+    <div class="steps">
+      <div class="rv d1"><span class="n">01</span><h3>Você escolhe</h3><p>A linha de produto, o estado e o que quer receber. Leva menos de um minuto.</p></div>
+      <div class="rv d2"><span class="n">02</span><h3>A equipe monta</h3><p>O Raio-X sai da base oficial da Lonora, conferido por uma pessoa antes do envio.</p></div>
+      <div class="rv d3"><span class="n">03</span><h3>Você recebe</h3><p>Por e-mail, em até 2 dias úteis. Se quiser, mostramos tudo ao vivo numa demonstração de 30 minutos.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · CAPTURA -->
+<section class="sec" id="raio-x" style="padding-top:30px">
+  <div class="wrap cap">
+    <div class="cap-t">
+      <div class="eyebrow rv"><i class="dot live"></i>Grátis · sem compromisso</div>
+      <h2 class="rv d1">Receba o Raio-X <span>da sua linha.</span></h2>
+      <p class="rv d2">Dois passos curtos. Usamos os seus dados só para enviar o que você pediu e falar com você sobre isso.</p>
+      <div class="guar">
+        <div class="rv d2"><svg width="22" height="22" style="color:var(--aguaD);flex:none"><use href="#gft"/></svg><div><b>Sem custo</b><span>Não pedimos cartão nem contrato.</span></div></div>
+        <div class="rv d3"><svg width="22" height="22" style="color:var(--pisD);flex:none"><use href="#clk"/></svg><div><b>Em até 2 dias úteis</b><span>No e-mail que você informar, revisado por uma pessoa.</span></div></div>
+        <div class="rv d4"><svg width="22" height="22" style="color:var(--roxoD);flex:none"><use href="#shd"/></svg><div><b>Sigilo total</b><span>Nenhuma outra empresa sabe que você pediu. Exclusão a qualquer momento.</span></div></div>
+      </div>
+    </div>
+
+    <form class="form rv d1" id="form" novalidate>
+      <div class="prog"><span id="pgS">Passo 1 de 2</span><i id="pgB" style="--p:50%"></i></div>
+      <input class="hp" type="text" name="site" id="fSite" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <div class="step" id="st1">
+        <h3>O que você quer receber?</h3>
+        <div class="opts" role="radiogroup">
+          <label class="opt"><input type="radio" name="interesse" value="Raio-X da linha" checked><i class="rd"></i><div><b>Raio-X da minha linha <span class="tag">mais pedido</span></b><span>Hospitais, SUS, crescimento, licitações e congressos do tema.</span></div></label>
+          <label class="opt"><input type="radio" name="interesse" value="Calendário de congressos 2027"><i class="rd"></i><div><b>Calendário de congressos 2027</b><span>Os congressos da sua especialidade, com datas e cidades.</span></div></label>
+          <label class="opt"><input type="radio" name="interesse" value="Demonstração"><i class="rd"></i><div><b>Demonstração ao vivo</b><span>30 minutos com os seus dados na tela.</span></div></label>
+        </div>
+        <div class="grid2">
+          <label class="fl s full"><span>Especialidade</span><select id="fArea"></select></label>
+          <label class="fl s" id="wLinha"><span>Linha de produto</span><select id="fLinha"></select></label>
+          <label class="fl s"><span>Estado</span><select id="fUf"></select></label>
+        </div>
+        <div class="fbtns"><button class="btn" type="button" id="next">Continuar <svg width="16" height="16"><use href="#arr"/></svg></button></div>
+        <p class="fsmall"><svg width="13" height="13"><use href="#lck"/></svg>Seus dados não são compartilhados.</p>
+      </div>
+
+      <div class="step" id="st2" hidden>
+        <h3>Para onde enviamos?</h3>
+        <div class="grid2">
+          <label class="fl" id="wNome"><span>Seu nome</span><input id="fNome" autocomplete="name" placeholder="Nome e sobrenome" required maxlength="120"></label>
+          <label class="fl" id="wEmail"><span>E-mail corporativo</span><input id="fEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@empresa.com.br" required maxlength="160"></label>
+          <label class="fl" id="wEmp"><span>Empresa</span><input id="fEmp" autocomplete="organization" placeholder="Nome da empresa" required maxlength="160"></label>
+          <label class="fl"><span>Cargo</span><input id="fCargo" autocomplete="organization-title" placeholder="Ex.: gerente de marketing" maxlength="120"></label>
+          <label class="fl s"><span>Segmento</span><select id="fSeg"><option>Dispositivos médicos</option><option>Farmacêutica</option><option>Distribuidor</option><option>Diagnóstico</option><option>Outro</option></select></label>
+          <label class="fl"><span>WhatsApp (opcional)</span><input id="fTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" maxlength="30"></label>
+        </div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+        <label class="cons"><input type="checkbox" id="fOk"><span id="consTxt">Quero receber o material pedido e aceito que a Lonora (Longecta) entre em contato sobre ele. Posso cancelar quando quiser. Li a <a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+        <div class="fbtns"><button class="btn back" type="button" id="back" aria-label="Voltar"><svg width="16" height="16" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="btn" type="submit" id="send">Receber grátis <svg width="16" height="16"><use href="#arr"/></svg></button></div>
+        <div class="err-box" id="ferr" hidden></div>
+      </div>
+
+      <div class="ok step" id="st3" hidden>
+        <div class="big"><svg width="34" height="34"><use href="#chk"/></svg></div>
+        <h3>Pedido recebido.</h3>
+        <p id="okTxt">Seu Raio-X chega no seu e-mail em até 2 dias úteis. Se preferir adiantar a conversa, chame a equipe no WhatsApp.</p>
+        <div class="ctas"><a class="btn" id="okWa" href="#" target="_blank" rel="noopener">Falar no WhatsApp <svg width="16" height="16"><use href="#arr"/></svg></a><a class="btn ghost" href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Conhecer a plataforma</a></div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- 8 · PERGUNTAS -->
+<section class="sec" style="padding-top:20px">
+  <div class="wrap">
+    <div class="head"><div class="eyebrow rv"><i class="dot l"></i>Perguntas diretas</div><h2 class="rv d1">Antes de pedir.</h2></div>
+    <div class="faq" id="faq"></div>
+  </div>
+</section>
+
+<!-- 9 · FINAL -->
+<section class="final">
+  <div class="aur dk" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="eyebrow rv"><i class="dot live"></i>O próximo congresso já tem data</div>
+    <h2 class="rv d1">Chegue com o mapa do mercado na mão. <span>Peça o seu Raio-X agora.</span></h2>
+    <div class="ctas rv d2"><a class="btn light" href="#raio-x" data-cta="final">Quero o meu Raio-X grátis <svg width="16" height="16"><use href="#arr"/></svg></a></div>
+    <p class="rv d3">Grátis · em até 2 dias úteis · sem compromisso</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Lonora · uma empresa Longecta · Curitiba/PR · conteúdo informativo, não é recomendação comercial · fotos ilustrativas</span>
+    <span><a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">Privacidade</a><a href="mailto:projetos@longecta.com">projetos@longecta.com</a><a href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Plataforma</a></span>
+  </div>
+</footer>
+
+<div class="mbar" id="mbar"><p><b>Raio-X grátis da sua linha</b>Em até 2 dias úteis, no seu e-mail</p><a class="btn" href="#raio-x" data-cta="barra">Quero</a></div>
+
+<script>window.__D={"mercado":{"ref":"202610","rows":29375,"fams":[{"id":"aorta","area":"vascular","short":"Aorta","label":"Aorta · aneurisma e dissecção","trade":"EVAR · TEVAR · cirurgia aberta","ufs":{"PE":[5,35,31,495788,48.6,34.3,11.4,2.9,2.9],"BR":[201,2649,2634,59686169,5.4,3.2,3,2.6,2.5],"SE":[1,11,7,205041,100],"BA":[4,59,56,1370982,42.4,30.5,25.4,1.7],"SP":[41,788,743,18709878,18.3,8,7.1,7.1,6.9],"MS":[2,55,56,1342544,98.2,1.8],"DF":[3,75,77,1903722,92,4,4],"ES":[5,70,68,1306564,37.1,30,18.6,11.4,2.9],"RJ":[19,239,198,4537736,35.6,33.1,6.3,6.3,4.6],"PR":[19,187,213,4233513,14.4,12.8,12.3,12.3,11.8],"SC":[13,207,164,5391101,30.9,27.1,8.2,7.2,6.8],"MG":[32,308,375,7853678,21.8,9.1,8.4,7.5,6.8],"MT":[3,10,2,305243,70,20,10],"AC":[1,13,1,275027,100],"AL":[2,8,4,177256,87.5,12.5],"AM":[2,21,16,300803,95.2,4.8],"RS":[18,290,318,5842328,18.6,14.5,11.7,9.7,8.6],"RR":[1,1,0,3836,100],"PA":[3,35,29,844554,68.6,28.6,2.9],"GO":[7,37,59,789481,37.8,18.9,18.9,13.5,5.4],"PB":[4,12,19,215926,58.3,25,8.3,8.3],"RN":[2,15,16,310083,93.3,6.7],"MA":[2,34,39,793227,55.9,44.1],"CE":[6,89,84,1669035,52.8,36,4.5,3.4,2.2],"TO":[3,22,36,320958,77.3,18.2,4.5],"PI":[2,18,17,315790,55.6,44.4],"RO":[1,10,6,172075,100]}},{"id":"dap","area":"vascular","short":"Arterial periférica","label":"Doença arterial periférica","trade":"angioplastia periférica · stent · balão","ufs":{"PE":[7,748,581,2508755,36.8,20.7,13.4,12.3,9.6],"BR":[232,20019,17662,91918044,2.5,2.2,2.1,2,1.9],"SE":[1,255,288,1318192,100],"BA":[6,1205,1277,5490735,37,35,13.2,10.2,4.4],"MS":[2,255,261,1246592,79.2,20.8],"DF":[2,481,463,2580826,82.3,17.7],"ES":[7,986,726,3183541,37.4,23,17.8,12.1,6.5],"RJ":[28,1525,1278,7232389,23,20.5,16.5,8.5,5.5],"PR":[24,2107,1984,10576420,18,14.9,12.6,11.5,9.8],"MG":[40,2336,2195,12179466,6.3,6,6,6,5.9],"PA":[5,371,143,2262781,46.6,20.2,16.7,15.4,1.1],"PB":[7,411,241,2400641,49.4,18.2,14.4,8.8,8.3],"MT":[4,118,99,564257,37.3,33.1,20.3,9.3],"AC":[0,0,1,0],"AL":[2,63,47,252432,54,46],"AM":[2,193,260,969263,99,1],"SP":[38,3490,3272,15974401,14.2,11,9,7.9,6.6],"RS":[19,2220,2074,9299782,13.3,11,9.9,9.4,8.5],"SC":[14,1535,1137,6843395,19.2,17.1,13.7,11.7,10.9],"RR":[1,1,0,1458,100],"GO":[4,225,217,1189718,48.9,28,17.8,5.3],"CE":[9,665,437,2737907,31.1,30.5,17.4,12.8,3],"MA":[3,245,251,946418,62.9,36.7,0.4],"TO":[3,105,91,370677,65.7,31.4,2.9],"RN":[1,151,106,592777,100],"PI":[2,275,201,1060474,73.1,26.9],"RO":[1,53,32,134747,100]}},{"id":"varizes","area":"vascular","short":"Varizes","label":"Varizes e doença venosa","trade":"termoablação · laser · espuma","ufs":{"PE":[20,1762,1667,2710232,46.7,17.8,4.6,4.4,3.7],"BR":[958,99751,91981,165753775,2.6,2.1,1.5,1.2,1.2],"SE":[6,281,218,443264,34.5,30.6,15.7,15.3,3.6],"BA":[26,921,6519,1356649,16,13.2,10.3,9.6,6.5],"SP":[231,32792,29502,38846898,7.9,4.7,3,2.7,2.7],"MS":[19,792,919,599845,25.9,14.4,10.9,8.1,8.1],"DF":[9,1873,717,5349784,28.4,21.5,21.4,17.5,7.8],"ES":[19,3843,4701,5982298,31.8,12.6,10.5,8.2,5.5],"PR":[76,13847,11233,19610324,15.5,7.1,6.8,5.8,5.8],"SC":[60,6752,6143,19429154,17.3,10,9.1,7.9,4.3],"RJ":[43,2768,2377,6749859,35.9,12.3,11.5,4.4,3.8],"MG":[197,15059,11842,37207525,4.6,4.2,3.6,3.4,2.8],"AL":[9,1570,1123,2281351,51.6,13.8,12.5,8.8,3.5],"PB":[8,627,590,1299918,34.8,26,12.9,9.6,8.3],"GO":[33,2867,2680,3809804,13.3,8.8,7.6,7.6,7.5],"MT":[28,1652,1734,1803641,24.3,12.7,8.4,8.2,6.7],"AC":[2,268,203,249484,78.4,21.6],"AM":[6,1309,495,3928345,81,8.9,7.6,2.3,0.2],"AP":[2,4,0,12827,75,25],"RS":[77,5982,4950,7045587,9.2,6.2,6.1,4.8,4.8],"MA":[19,1164,769,1308041,38.2,30.1,7.8,7.7,4.3],"PA":[26,1171,1083,1932174,17.2,11.4,8.4,6.7,6.7],"RR":[1,12,0,9437,100],"PI":[6,609,333,517788,42.9,31,15.4,5.1,3.9],"RO":[5,152,530,216137,40.1,19.7,18.4,11.2,10.5],"CE":[22,1030,1052,2212594,25.5,11.5,10.8,8.8,8.3],"RN":[5,581,565,755212,70.7,13.9,7.2,6.2,1.9],"TO":[3,63,36,85606,96.8,1.6,1.6]}},{"id":"trombose","area":"vascular","short":"Trombose","label":"Trombose venosa e embolia","trade":"trombectomia · filtro de veia cava · fibrinólise","ufs":{"PE":[86,1606,1677,2781986,19,7.2,6.4,6.2,4.3],"BR":[3083,62399,59574,84860736,13.3,1.5,0.5,0.5,0.5],"SE":[16,309,274,491286,21.4,18.4,12.6,9.7,8.1],"BA":[290,3970,3753,4940530,7.5,5.6,4.6,3,2.8],"PA":[115,712,667,803283,9.3,4.8,3.4,3.4,3.1],"SP":[447,12276,11830,17650395,2.1,2,1.3,1.2,1.2],"MS":[58,542,559,718419,26.2,8.9,7,4.1,3.7],"DF":[20,598,735,1075461,19.2,15.6,14.7,9.7,7],"ES":[53,1068,1078,1477406,9.2,8.2,6,5.4,5.3],"RJ":[167,4654,4530,6223329,6.8,4.6,4.5,2.8,2.6],"PR":[214,5316,4825,6676329,17.5,2.7,2.4,2.2,2.1],"SC":[136,2392,2066,3716372,6.9,6.1,4.3,3.7,3.1],"GO":[155,1708,1444,1875739,4.3,4.2,4.2,3.6,3.5],"MG":[407,8878,8816,10548708,2.9,2.3,2.1,1.8,1.7],"CE":[142,1216,1069,1753845,7.7,4.9,4.8,4.2,3.4],"AL":[32,287,254,449972,17.1,15.7,10.8,7.7,4.2],"MA":[120,763,683,698146,7.5,6,5.5,4.8,3.5],"RS":[237,3773,3828,4288316,4.6,3.9,3.4,2.3,1.7],"PB":[52,475,370,643337,12.2,11.2,7.8,7.8,6.1],"RN":[56,344,344,461317,22.7,10.5,9.6,7.3,5.8],"MT":[92,1270,1235,1450801,6.9,6,4.6,4.1,4.1],"AC":[10,135,214,107053,63,20.7,5.9,3.7,3],"AM":[43,464,366,479842,34.7,31.3,5.2,4.5,4.3],"AP":[7,8360,7664,13867854,99.6,0.3,0,0,0],"RR":[4,44,69,84464,54.5,27.3,13.6,4.5],"PI":[52,400,410,689242,11,7.8,6.8,6.5,4.8],"RO":[50,448,469,459573,25.4,8.9,6.9,5.4,5.1],"TO":[22,391,345,447731,27.9,19.7,10,9.5,7.4]}},{"id":"venoso","area":"vascular","short":"Venoso profundo","label":"Doença venosa profunda","trade":"stent venoso · reconstrução venosa","ufs":{"PE":[1,2,2,3690,100],"BR":[20,467,192,843837,65.3,9,7.9,5.8,5.4],"BA":[0,0,1,0],"MS":[1,2,3,3428,100],"PR":[2,330,71,526397,92.4,7.6],"RJ":[4,67,74,126063,55.2,40.3,3,1.5],"SP":[5,16,10,83285,75,6.3,6.3,6.3,6.3],"MG":[1,3,6,16549,100],"RS":[2,2,6,3309,50,50],"SC":[2,2,0,5831,50,50],"MT":[1,42,15,68905,100],"ES":[1,1,2,6381,100],"CE":[0,0,1,0],"PA":[0,0,1,0]}},{"id":"carotidas","area":"vascular","short":"Carótidas","label":"Carótidas e troncos supra-aórticos","trade":"endarterectomia · stent carotídeo","ufs":{"PE":[9,120,108,946432,40.8,19.2,12.5,8.3,8.3],"BR":[213,4939,4550,34297687,4.8,3.2,2.9,2.4,2.3],"SE":[1,29,19,267043,100],"BA":[7,111,107,914276,46.8,23.4,21.6,2.7,2.7],"SP":[40,1040,893,6469831,15.1,11,9.7,8.4,6],"MS":[2,69,82,633670,69.6,30.4],"DF":[2,87,62,542083,63.2,36.8],"ES":[6,209,232,873220,43.1,23.9,12,11,5.7],"RJ":[18,329,262,2182918,23.7,16.1,14.6,12.2,9.7],"PR":[17,772,672,5526266,30.8,14.8,13.1,7.8,6.5],"MG":[39,627,643,5291969,11.8,7.8,6.9,6.9,6.4],"MT":[5,74,59,683250,47.3,28.4,12.2,9.5,2.7],"AL":[4,22,23,50526,68.2,13.6,13.6,4.5],"AM":[2,14,18,75830,92.9,7.1],"RS":[18,330,373,2116379,27.3,16.4,11.2,9.1,8.8],"SC":[16,689,645,5433039,21,17.3,16.7,11.2,5.7],"RR":[1,2,0,7295,100],"PA":[3,43,20,255537,74.4,20.9,4.7],"GO":[5,79,89,296516,27.8,25.3,22.8,21.5,2.5],"PB":[3,12,54,106834,75,16.7,8.3],"MA":[2,29,29,193233,72.4,27.6],"CE":[6,120,77,569134,56.7,14.2,12.5,7.5,6.7],"TO":[3,46,10,210757,78.3,19.6,2.2],"RN":[1,22,20,124355,100],"PI":[2,61,43,521069,85.2,14.8],"RO":[1,3,10,6226,100]}},{"id":"embolizacao","area":"vascular","short":"Embolização","label":"Embolização","trade":"embolização · micromolas · partículas","ufs":{"PE":[6,89,107,329099,40.4,31.5,14.6,6.7,4.5],"BR":[223,2070,1910,9532917,4.6,3.7,3.5,3.2,2.9],"SE":[2,28,31,135920,85.7,14.3],"BA":[12,253,176,1085411,37.5,21.3,13.4,10.7,9.5],"SP":[43,489,436,2539307,15.5,14.9,11.9,7,6.3],"MS":[3,27,14,233062,92.6,3.7,3.7],"DF":[2,82,75,285279,80.5,19.5],"ES":[4,14,16,56413,50,28.6,14.3,7.1],"RJ":[25,137,97,524025,15.3,12.4,10.9,10.2,7.3],"PR":[16,140,160,818175,21.4,18.6,15,10,8.6],"MG":[24,105,145,531663,22.9,11.4,9.5,6.7,5.7],"CE":[10,62,33,242331,45.2,29,8.1,4.8,4.8],"PA":[6,17,11,96284,23.5,23.5,23.5,17.6,5.9],"PB":[10,53,49,234657,24.5,20.8,17,13.2,9.4],"GO":[3,16,30,66066,81.3,12.5,6.3],"AC":[1,18,6,25279,100],"AL":[2,8,0,33137,75,25],"AM":[1,13,16,53952,100],"AP":[0,0,3,0],"RS":[21,248,220,1054980,24.2,21.8,10.5,8.1,7.3],"SC":[14,96,105,483476,15.6,13.5,12.5,11.5,11.5],"RR":[1,1,0,1065,100],"MT":[2,4,1,19670,75,25],"MA":[6,96,111,369375,58.3,26,12.5,1,1],"TO":[3,10,14,29780,70,20,10],"RN":[3,18,31,72949,61.1,27.8,11.1],"PI":[2,45,18,202871,84.4,15.6],"RO":[1,1,5,8693,100]}},{"id":"malformacoes","area":"vascular","short":"Malformações","label":"Malformações vasculares","trade":"escleroterapia · embolização","ufs":{"PE":[6,81,67,268791,38.3,35.8,12.3,11.1,1.2],"BR":[153,2031,1770,8731964,13.2,6.4,5.6,4,3.3],"SE":[2,26,38,81968,96.2,3.8],"BA":[7,121,76,351411,32.2,27.3,25.6,11.6,1.7],"MS":[1,4,0,15585,100],"DF":[3,48,63,269638,58.3,29.2,12.5],"ES":[6,46,46,140472,60.9,21.7,6.5,4.3,4.3],"RJ":[8,53,28,310874,28.3,24.5,17,11.3,7.5],"PR":[15,180,167,816825,24.4,23.9,11.7,11.7,6.1],"MG":[18,349,303,1065102,76.8,6,3.2,2.6,2.3],"PA":[5,51,28,242111,45.1,37.3,13.7,2,2],"GO":[3,8,8,16821,62.5,25,12.5],"AC":[1,2,3,2147,100],"AM":[2,23,20,35088,69.6,30.4],"AP":[1,2,0,8790,100],"SP":[28,559,541,3191615,23.3,20.4,14.5,8.1,7.5],"RS":[12,143,112,592040,32.2,25.2,10.5,10.5,6.3],"SC":[15,113,70,566548,31,16.8,9.7,6.2,6.2],"PB":[4,15,12,82014,46.7,33.3,13.3,6.7],"MA":[3,52,47,243382,92.3,3.8,3.8],"CE":[6,88,72,151706,77.3,12.5,4.5,3.4,1.1],"RN":[1,15,24,79577,100],"PI":[3,47,38,167939,53.2,44.7,2.1],"TO":[1,2,3,18449,100],"RO":[2,3,4,13071,66.7,33.3]}},{"id":"visceral","area":"vascular","short":"Visceral e renal","label":"Vasos viscerais e renais","trade":"stent renal · TIPS · revascularização visceral","ufs":{"PE":[6,37,33,191547,37.8,24.3,21.6,8.1,5.4],"BR":[136,672,747,3827096,5.5,5.4,5.2,4.2,3.6],"SE":[1,7,9,29834,100],"BA":[4,13,18,125765,61.5,23.1,7.7,7.7],"SP":[24,207,226,1135068,17.9,17.4,16.9,9.7,7.7],"MS":[1,2,4,21949,100],"DF":[2,15,21,74012,80,20],"ES":[3,11,17,43153,81.8,9.1,9.1],"RJ":[11,26,28,140003,19.2,19.2,15.4,15.4,7.7],"PR":[15,66,67,386916,13.6,13.6,12.1,10.6,10.6],"MG":[23,66,86,369461,15.2,10.6,10.6,9.1,7.6],"AM":[1,2,4,5884,100],"AP":[1,2,0,9118,100],"RS":[11,115,114,769830,24.3,20.9,14.8,13,7.8],"SC":[10,49,52,237269,20.4,12.2,12.2,12.2,10.2],"GO":[2,3,4,12653,66.7,33.3],"PB":[3,9,18,50316,66.7,22.2,11.1],"MA":[3,7,13,38562,71.4,14.3,14.3],"CE":[5,16,22,76938,43.8,18.8,18.8,12.5,6.3],"TO":[3,5,6,15295,60,20,20],"RN":[1,7,3,37833,100],"MT":[1,1,1,5673,100],"PI":[2,2,1,13343,50,50],"AL":[1,1,0,19809,100],"RO":[1,1,0,1294,100],"PA":[1,2,0,15571,100]}},{"id":"trauma_vasc","area":"vascular","short":"Trauma vascular","label":"Trauma vascular","trade":"cirurgia do trauma vascular","ufs":{"PE":[20,303,282,623288,33.3,28.1,8.9,8.6,5.3],"BR":[687,4183,3987,9120898,3.3,2.4,2,1.6,1.5],"SE":[4,36,35,104790,61.1,25,8.3,5.6],"BA":[42,272,247,622792,22.4,8.8,8.8,7.7,5.5],"SP":[152,770,745,1754888,3.6,3.2,3,2.7,2.5],"MS":[10,42,47,104831,35.7,14.3,14.3,11.9,7.1],"DF":[9,60,70,129530,36.7,18.3,18.3,11.7,5],"ES":[19,68,68,106330,16.2,16.2,13.2,11.8,7.4],"RJ":[42,232,234,531099,12.5,12.1,12.1,6,6],"PR":[46,424,319,1363343,15.8,13.7,13.2,7.1,5.9],"SC":[38,230,192,474249,24.3,5.7,5.7,5.2,5.2],"MG":[79,363,338,776744,12.1,5.8,5.8,5.5,4.7],"PA":[30,120,149,200536,18.3,15.8,7.5,5.8,5],"CE":[21,187,153,486227,32.1,11.8,8,7.5,7.5],"AL":[9,98,76,124275,49,42.9,2,1,1],"GO":[21,136,177,307137,29.4,24.3,10.3,8.1,5.1],"PB":[12,48,60,116664,39.6,33.3,6.3,4.2,2.1],"MT":[21,68,67,85821,22.1,14.7,10.3,5.9,5.9],"AC":[2,8,13,7563,87.5,12.5],"AM":[16,158,138,175122,35.4,21.5,20.9,7,3.2],"AP":[4,10,9,11463,50,30,10,10],"RS":[48,301,293,547474,46.5,6.3,6,4.7,3],"MA":[14,68,86,105669,29.4,17.6,11.8,11.8,8.8],"RR":[2,7,15,24775,85.7,14.3],"PI":[6,61,75,63898,85.2,3.3,3.3,3.3,3.3],"RN":[7,49,49,116717,61.2,18.4,6.1,4.1,4.1],"TO":[8,31,30,36695,48.4,12.9,12.9,12.9,3.2],"RO":[5,33,20,118978,63.6,18.2,6.1,6.1,6.1]}},{"id":"feridas","area":"vascular","short":"Feridas e pé diabético","label":"Feridas, pé diabético e amputações","trade":"pé diabético · úlceras · amputações","ufs":{"PE":[160,8828,8403,11779319,17.3,11.3,7.9,5.9,5.5],"BR":[3391,218764,208808,306851676,1,0.9,0.8,0.7,0.7],"SE":[17,2293,2244,3666832,53.6,15.9,13.9,9.6,2.6],"BA":[281,18877,16447,24551506,8.4,7.9,7.4,4.3,4.2],"PA":[160,10023,9905,10706451,12.3,9.5,5.9,4.2,4],"SP":[455,36065,33534,56723673,2.7,2.2,2.2,2.1,2.1],"MS":[66,2203,2234,3593943,32.9,9.3,9.1,4.9,3.9],"DF":[17,1968,1890,2891123,38.5,9.1,8.3,8,7.6],"ES":[57,5970,5781,8537500,19.1,9.4,8.9,7.9,6.7],"RJ":[173,14875,13425,22575390,8.2,5.7,4.6,4.2,4.2],"PR":[207,16751,15708,29383810,13.1,10.8,7.2,5.5,5.3],"SC":[130,9880,9404,15105486,9.9,5.8,5.1,4.8,4.6],"GO":[157,6338,6296,8080705,24.6,19.2,6.7,4.5,3.8],"MG":[406,26265,24624,39868106,5.8,4.9,4.5,4.4,3.8],"CE":[178,11268,11339,14288069,16.7,7.2,6,5.1,4.4],"AL":[36,3938,4032,4757912,21.5,13.6,13.5,12.9,9.5],"MA":[194,9240,9121,10251291,13.1,11.3,6.3,4.9,4.8],"RS":[212,11665,11443,15215387,7.7,4.5,4.2,3.7,3.5],"PB":[73,4069,4001,4539369,10.6,9.6,9.2,8,7.9],"RN":[93,4345,4649,4400607,19.4,18.8,15.5,9.3,3.9],"MT":[83,3430,3515,4228545,17.6,10.1,8,7.8,5],"RO":[54,1454,1709,1716290,18.8,15.9,13.9,12.4,10.2],"AC":[13,676,722,926176,59.5,25,10.4,1.6,1.3],"AM":[70,3439,3008,3538391,42,20.3,7.9,3.6,3.3],"AP":[10,482,412,598800,65.6,14.1,7.9,4.8,1.9],"RR":[7,231,652,335749,75.8,16,4.3,2.2,0.9],"PI":[56,2092,2143,2298133,19.2,17.8,12.7,10.4,6.1],"TO":[26,2099,2167,2293113,45.2,13.2,12,9.7,6]}},{"id":"linfedema","area":"vascular","short":"Linfedema","label":"Linfedema e sistema linfático","trade":"cirurgia linfática","ufs":{"BA":[0,0,2,0],"BR":[8,8,18,9009,12.5,12.5,12.5,12.5,12.5],"DF":[1,1,0,1766,100],"AM":[0,0,1,0],"SP":[4,4,7,3207,25,25,25,25],"MG":[1,1,2,2345,100],"RS":[1,1,1,540,100],"SC":[1,1,0,1151,100],"PB":[0,0,1,0],"CE":[0,0,1,0],"PR":[0,0,1,0],"GO":[0,0,2,0]}},{"id":"coronaria","area":"cardiologia","short":"Coronária","label":"Angioplastia coronária e stents","trade":"angioplastia coronária · stent farmacológico","ufs":{"PE":[10,5431,4875,47637357,35.4,22.8,16.1,8.5,5.8],"BR":[288,167913,157707,1877726725,1.9,1.9,1.6,1.6,1.6],"SE":[2,1299,1419,16837864,95.8,4.2],"BA":[11,2650,2400,29366311,25.1,22.1,9.1,8.4,7.4],"PA":[7,2369,2293,42184667,56.7,21.5,18,2.8,0.5],"SP":[54,38919,36721,396730537,7,6.8,6.8,4.4,3.6],"MS":[5,1470,1795,17870845,52.4,23.2,22.7,1,0.7],"DF":[3,2464,2364,26316964,54.3,35.3,10.4],"ES":[6,3847,3926,42057556,26.1,21.5,20.1,17.7,10.7],"RJ":[20,12841,12521,130835129,18.7,12.3,9.7,7.1,6.9],"PR":[23,18416,17165,250630455,14.8,12,9.1,7.3,6.4],"SC":[15,11645,10359,117219865,16.1,11.5,9.2,8.2,7.9],"MG":[49,21147,20272,265751474,12.8,6.1,4.4,4.2,4],"GO":[11,6691,6391,71862814,48.2,11.1,11.1,7.3,6.9],"PB":[9,3426,3408,50443399,28.5,20.3,14.2,12.2,9.5],"MT":[6,2515,1809,25315458,48.2,34.5,15.5,1.5,0.2],"RS":[23,15588,14238,153816339,20.3,7,6.6,5.9,5.9],"AC":[1,748,589,6797209,100],"AL":[4,1343,1001,17565251,50.5,25.8,20.8,3],"AM":[3,1124,898,15737398,83.1,13.9,3],"AP":[1,625,756,4763292,100],"RR":[1,19,0,355222,100],"RN":[4,2005,1967,26631362,47.3,24,17.8,10.9],"CE":[9,6527,6711,62384863,38.9,18.4,18.1,17.6,2.9],"MA":[3,1808,1439,21902978,60,39.7,0.3],"PI":[5,1487,1056,22504490,34.2,31.7,22.7,10.7,0.7],"TO":[2,1163,965,11597371,65.7,34.3],"RO":[1,346,369,2610258,100]}},{"id":"valvas","area":"cardiologia","short":"Valvas","label":"Valvas cardíacas e TAVI","trade":"TAVI · troca valvar cirúrgica","ufs":{"PE":[6,174,176,3413821,36.2,33.9,20.1,8.6,0.6],"BR":[235,12613,12559,340082796,5.9,5.4,2.6,2.4,2.3],"SE":[2,298,254,7720357,87.6,12.4],"BA":[9,509,464,11366405,44.4,16.7,11.8,7.9,6.1],"SP":[47,2761,2889,75583375,26.8,24.5,4.3,4,3.1],"MS":[4,105,102,2735515,37.1,24.8,20,18.1],"DF":[3,212,177,5167108,66,33.5,0.5],"ES":[7,433,490,11491458,31.9,20.8,15,13.4,9.7],"RJ":[15,753,659,21734622,37.6,21.2,11.8,6.5,4.9],"PR":[22,1329,1277,36031920,24.4,23,7.1,5.5,5],"SC":[14,669,598,20510895,16.4,14.5,14.1,9,6.4],"MG":[39,1748,1916,49390265,14.4,8.2,7,5.1,4.4],"PB":[4,244,279,6009073,43.4,32.8,12.7,11.1],"MT":[4,120,98,3825596,59.2,20,20,0.8],"AC":[1,60,51,1348800,100],"AL":[3,158,156,3742083,63.9,26.6,9.5],"AM":[1,133,128,2828215,100],"AP":[1,39,53,1008500,100],"RS":[21,1053,990,27057656,16,10.7,10.4,8.5,8.3],"RR":[1,6,0,124864,100],"PA":[3,382,358,10661837,52.4,46.9,0.8],"GO":[6,261,302,6743537,36.8,31.8,11.9,11.1,6.9],"RN":[4,169,225,3982291,46.7,24.3,17.8,11.2],"CE":[8,500,506,15139894,58,21.2,7.8,6.2,5.8],"MA":[2,170,134,4718852,73.5,26.5],"PI":[5,262,209,6330799,45.8,29.4,14.1,10.3,0.4],"TO":[3,65,67,1415058,49.2,46.2,4.6],"RO":[0,0,1,0]}},{"id":"ritmo","area":"cardiologia","short":"Ritmo","label":"Marcapasso, CDI e ablação","trade":"marcapasso · CDI · ablação","ufs":{"PE":[10,2452,2383,19361734,38.7,21.8,12.7,12.1,3.9],"BR":[402,51113,48583,589742176,3.6,3,2.4,2,1.9],"SE":[2,348,524,6387061,98.6,1.4],"BA":[20,2318,2383,26676032,41.2,22.2,11.4,8.3,5.7],"SP":[113,10726,10099,113634755,17.3,8.7,6,3.3,3.1],"MS":[6,558,586,5920761,31.2,27.8,20.1,18.3,2.5],"DF":[3,1227,1140,13834464,67.7,27.1,5.1],"ES":[7,1297,1224,16332836,27.5,23.6,13.6,13.6,11.8],"RJ":[27,2709,2741,29794770,24.9,18.1,7.9,5.5,5.3],"PR":[26,5014,4632,62348951,24.4,12.3,10.2,5.3,4.8],"SC":[25,3316,2807,35172046,20.8,17.1,11.6,9.4,5.7],"MG":[70,7013,6798,91968947,11.7,6.3,5.5,5.1,5.1],"PB":[6,819,778,11230867,63.9,18.4,14.5,2.6,0.5],"MT":[5,508,409,6498391,60.8,25.8,12.4,0.8,0.2],"AC":[2,133,87,1082874,95.5,4.5],"AL":[3,683,512,14468861,60.8,27.1,12.2],"AM":[1,370,378,3471324,100],"AP":[2,158,129,1182210,99.4,0.6],"RS":[39,5419,4853,63251430,28.6,10,8.5,7,5.8],"PA":[4,1148,997,9915169,86.5,11.3,2.1,0.1],"GO":[9,1277,1373,16178516,30.1,23.3,15,14,7.5],"RN":[4,771,791,9002151,35.1,30.2,19.1,15.6],"CE":[6,1584,1834,17645252,63.9,15.5,14,6.2,0.3],"MA":[2,418,407,5102588,63.6,36.4],"RO":[2,108,75,716260,95.4,4.6],"PI":[5,457,346,4836949,31.5,29.5,25.2,10.9,2.8],"TO":[3,282,297,3726974,80.1,19.5,0.4]}},{"id":"ic","area":"cardiologia","short":"Insuficiência cardíaca","label":"Insuficiência cardíaca e suporte circulatório","trade":"suporte circulatório · balão intra-aórtico","ufs":{"PE":[160,9643,10023,25340989,17.6,10.6,7.3,5.7,5.4],"BR":[3763,216816,222974,485138381,0.9,0.8,0.7,0.7,0.6],"SE":[21,1249,1446,2055618,14,13.3,10.6,8.9,7.6],"BA":[363,15086,15971,26855280,6.7,2.9,2.8,2.8,2.8],"PA":[164,6432,6536,11707174,15.9,5.7,5.5,4.2,3.8],"SP":[474,44263,45403,107837642,3.4,2.4,2.3,1.6,1.5],"MS":[75,2977,3206,6786271,12.8,7.3,5.7,5.1,4.8],"DF":[24,2710,2646,9903388,16.8,14.7,10.8,6.5,6.1],"ES":[54,4312,4382,10727086,14.1,8.6,7.1,6.1,5.9],"RJ":[170,14562,14161,35929483,5,4.1,3.6,2.7,2.6],"PR":[247,20303,20167,46446523,7.6,4.5,4.2,2.7,2.6],"SC":[164,9478,9026,19428658,9,5.4,4.9,4.4,4.1],"GO":[191,5830,5931,11739562,7.7,5,4.9,4.4,3.2],"MG":[442,31258,32988,70727638,4.4,2.4,2.3,2.2,2.1],"CE":[181,7974,7887,18316602,25.1,10.1,8.5,5.1,3.1],"AL":[40,1738,1852,4949228,12.6,10.9,10.1,8.7,7.4],"MA":[199,4408,4823,8405276,6.1,4.3,4.1,3.7,3.6],"PB":[76,3082,3489,7077283,10.6,8.1,8,5.5,5],"RS":[257,14879,15236,26465626,5.9,5.5,4.5,4,2.4],"RN":[83,1777,1967,4177308,22.2,13,8.8,7.5,6],"MT":[96,3723,3820,9202829,7.5,6,6,5.4,5.3],"AC":[19,466,459,865503,42.3,13.5,12.9,8.8,7.7],"AM":[68,3832,4417,8537928,20.2,18.5,15.5,6.9,4.6],"AP":[12,436,440,495192,33.7,13.8,13.1,12.6,8.7],"RR":[7,400,429,1289373,46,43.3,4.5,3.5,1.5],"PI":[80,2486,2648,3285430,22.7,5.5,5.4,4.5,3.6],"RO":[61,2040,2165,4353842,14.1,11.2,8.4,5.8,5],"TO":[35,1472,1456,2231649,19.7,16,13.3,10,6.9]}},{"id":"congenitas","area":"cardiologia","short":"Congênitas","label":"Cardiopatias congênitas","trade":"cirurgia congênita · oclusores","ufs":{"PE":[6,141,160,1983153,70.2,19.1,7.8,1.4,0.7],"BR":[212,5525,5575,122387698,6.1,5.4,3.7,3.5,3.5],"SE":[2,106,119,2252681,82.1,17.9],"BA":[9,251,190,2851935,57.4,22.3,8.8,4.4,2.4],"SP":[36,1243,1318,25439405,27.1,24,11,6.9,6.7],"MS":[3,27,71,494035,85.2,11.1,3.7],"DF":[3,108,94,1327556,90.7,8.3,0.9],"ES":[7,234,194,4255013,52.6,27.4,6.4,5.6,3],"RJ":[11,296,261,4277468,68.2,19.3,4.4,2.4,1.7],"PR":[22,481,497,10556796,35.6,10.4,9.1,7.3,7.3],"SC":[15,231,228,3541459,48.1,22.5,12.6,3.5,3.5],"MG":[34,582,650,17794575,33,18,14.6,7.2,6.4],"PB":[4,96,110,4037873,92.7,3.1,2.1,2.1],"MT":[4,35,31,691741,54.3,22.9,17.1,5.7],"AC":[1,2,6,29254,100],"AL":[3,38,24,784472,71.1,15.8,13.2],"AM":[1,112,121,2803318,100],"AP":[1,2,4,30563,100],"RS":[16,441,430,10384432,43.5,31.5,8.4,2.5,2.3],"PI":[5,59,55,1144040,42.4,35.6,18.6,1.7,1.7],"PA":[3,219,188,7057612,87.2,12.3,0.5],"GO":[8,176,200,4562289,70.5,11.9,7.4,5.7,1.7],"RN":[4,98,75,3111047,62.2,34.7,2,1],"CE":[8,334,352,7868767,44.9,26.3,16.5,9.3,1.2],"MA":[2,162,142,4138026,61.7,38.3],"TO":[3,50,50,965483,82,12,6],"RO":[1,1,5,4703,100]}},{"id":"litiase","area":"urologia","short":"Litíase","label":"Cálculo urinário e endourologia","trade":"ureteroscopia · nefrolitotripsia · LECO","ufs":{"PE":[9,272,779,384296,57.4,9.9,9.9,8.5,7.7],"BR":[818,53733,44959,92704646,3.4,2.6,2.5,2.1,2.1],"SE":[7,486,721,1410132,66.5,19.8,7.8,4.5,1],"BA":[42,1563,1641,2032134,25.1,13.5,7.9,5.8,5.4],"SP":[168,15241,13943,21325367,11.8,8.9,7.5,6.4,3.9],"MS":[17,428,645,477938,25.5,23.1,12.1,10.3,6.3],"DF":[9,729,563,1668435,61.5,13.9,13,5.6,3],"ES":[10,826,758,1135375,50.4,24.8,12.3,5,4.2],"RJ":[50,3826,2451,8400346,23.2,9.1,5.3,5.1,5.1],"PR":[50,6064,3791,7173604,18.5,15.7,13.5,9.1,9],"MG":[142,7226,6286,14823317,19,5.8,5,4.9,4.7],"CE":[26,597,335,837628,26.1,19.8,10.2,8,7.5],"AL":[8,94,152,85898,56.4,19.1,10.6,4.3,4.3],"PA":[27,1172,1034,1894650,17.2,14,12.9,9.9,9.8],"MA":[15,492,416,700205,30.9,20.9,10.8,10,8.1],"PB":[17,1024,1000,5119199,40.9,12.7,11.8,10.2,7.2],"GO":[28,1996,1722,3147576,20.4,18.9,16.1,12.3,10.6],"MT":[27,2203,1714,2364052,28.4,20.6,8.4,7.8,7.1],"RO":[9,84,100,70505,52.4,16.7,15.5,6,3.6],"AC":[2,329,418,287069,97.6,2.4],"AM":[6,237,287,419920,36.3,21.9,18.1,12.7,10.5],"AP":[5,311,169,739485,90.4,8,0.6,0.6,0.3],"RS":[60,2792,1817,2884810,13.2,10,8.3,7.3,6.6],"SC":[62,4637,3452,13555726,13.4,8.7,8,7.3,7.2],"RR":[2,41,31,29086,82.9,17.1],"PI":[8,497,223,896054,82.1,10.1,4.2,1.2,1],"RN":[8,388,274,526205,47.4,18,13.9,9.3,9.3],"TO":[4,178,237,315633,82,16.3,1.1,0.6]}},{"id":"prostata","area":"urologia","short":"Próstata","label":"Próstata (HPB e câncer)","trade":"RTU · enucleação a laser","ufs":{"PE":[19,948,870,1189700,33,17.9,12.4,10.5,7.7],"BR":[948,33086,29721,65909641,2.1,1.8,1.6,1.2,1],"SE":[5,504,434,1053760,38.1,27.6,27.2,6.9,0.2],"BA":[62,3861,3168,8554002,18,15.2,8.3,7,5.6],"SP":[176,7186,6614,11326311,7.2,5.7,4.4,4.4,3.7],"MS":[19,292,336,328179,23.3,15.1,13.7,11,8.9],"DF":[9,333,205,956644,40.8,15.6,14.1,8.1,6.9],"ES":[11,490,477,733781,22.2,21,16.3,12,11.2],"RJ":[63,2459,2334,5756776,9.9,8.3,6.3,6.3,4.5],"PR":[56,2281,1670,3215835,12.1,9.5,8.8,7.5,7.4],"SC":[67,1632,1529,5829611,9.6,7.7,5.3,4.2,4.1],"MG":[145,3838,3742,9858331,6.6,5,4,3.5,3],"CE":[40,1004,786,1987612,9,8.6,8.1,7.8,6.8],"AL":[12,403,345,434931,25.8,16.4,14.6,12.9,7.7],"PB":[18,666,567,2723826,27.8,19.2,14.9,10.7,5.7],"PA":[31,935,856,1538299,15.4,9.6,8.6,8.3,6],"MA":[25,1129,1152,1760763,17.5,14,10.8,10,5.5],"GO":[29,672,751,1628572,24,15.3,14.3,9.4,4.5],"MT":[27,493,328,547262,18.1,12.6,12.4,8.9,7.7],"AC":[3,212,240,362963,92.5,7.1,0.5],"AM":[11,576,530,1376767,37.5,17.4,16.7,11.5,6.9],"AP":[6,215,181,532097,65.1,21.4,6.5,5.6,0.9],"RS":[77,2111,1861,2937301,7.6,7,5.6,5.2,5.1],"RR":[1,24,32,28855,100],"PI":[12,370,256,442924,65.4,10.5,7.8,7.6,2.4],"RN":[9,252,205,399443,36.1,32.9,14.3,7.1,7.1],"TO":[8,111,149,267612,29.7,25.2,14.4,13.5,6.3],"RO":[7,89,103,137487,41.6,27,19.1,6.7,3.4]}},{"id":"uroonco","area":"urologia","short":"Uro-oncologia","label":"Uro-oncologia (bexiga, rim, testículo)","trade":"uro-oncologia cirúrgica","ufs":{"PE":[15,1211,1060,4018132,26.1,15.4,12,9.9,9.4],"BR":[708,41227,38735,168602494,2.8,1.9,1.7,1.6,1.3],"SE":[5,318,260,1484418,72.6,15.4,6.3,2.8,2.8],"BA":[42,2025,1816,8050792,21,10.9,8.2,8,7.7],"SP":[152,12638,12545,38087294,9.1,6.1,5.5,5.2,4],"MS":[11,365,359,876037,22.2,20.8,17.3,15.9,11],"DF":[9,335,346,1167039,51,18.5,9,8.7,4.8],"ES":[11,848,942,2727678,24.2,21.1,21,10.3,9.8],"RJ":[56,3813,2993,15351080,11.7,9.5,8.3,7.1,5],"PR":[44,2707,2595,11134630,14.1,8.4,7.2,5.2,4.6],"SC":[43,2184,1956,5599235,10.3,10,9.1,8.9,8.3],"MG":[104,5038,5138,35504709,8.7,7.7,4.4,4.4,3.4],"CE":[24,1149,947,4993630,19.9,19.1,15.8,12.4,7.3],"AL":[11,338,195,1438242,46.2,22.2,21.3,5.3,1.8],"PA":[18,409,413,1945576,45.2,18.8,13.9,10.3,2.9],"MA":[15,569,592,2011135,38.7,27.8,14.4,8.4,5.6],"PB":[13,791,642,10201354,25.8,21.9,14,12.8,7.5],"GO":[18,830,753,3158363,43.1,13.7,11.3,7.5,6.6],"MT":[15,359,314,1437769,50.4,35.7,5.8,1.9,1.1],"AC":[2,106,73,261913,78.3,21.7],"AM":[6,293,265,854390,73.4,11.6,10.2,2.7,1],"AP":[2,31,11,154654,96.8,3.2],"RS":[70,3755,3431,13440044,14.3,9.3,7.4,7,6.4],"RR":[1,14,19,44747,100],"RN":[8,590,584,2535200,60.2,24.6,9.2,2.7,2],"TO":[3,121,150,590695,74.4,23.1,2.5],"PI":[5,207,178,1047713,53.1,19.3,14.5,12.6,0.5],"RO":[5,183,158,486028,46.4,27.3,24.6,1.1,0.5]}},{"id":"incontinencia","area":"urologia","short":"Incontinência","label":"Incontinência e assoalho pélvico","trade":"sling · esfíncter artificial","ufs":{"PE":[25,270,168,202488,23,8.9,7.8,7.4,7],"BR":[1034,13260,12499,8628926,3.2,2,1.7,1.5,1.4],"SE":[5,41,54,40228,29.3,22,19.5,14.6,14.6],"BA":[54,459,551,241358,35.5,8.9,5.9,2.8,2.8],"PA":[38,163,120,121531,12.9,8,6.7,6.1,6.1],"SP":[184,3583,3458,2379156,7.3,6.3,5.7,3.8,3.5],"MS":[19,223,257,92725,22.4,20.2,11.7,7.2,6.7],"DF":[11,512,410,249348,83.6,4.7,3.1,2.9,1.8],"ES":[15,365,254,146213,47.7,18.9,10.7,8.2,4.1],"RJ":[43,436,403,280073,13.1,9.4,8.5,6.4,5.3],"PR":[62,1469,1448,707574,9.4,5.4,5.4,4.8,4.8],"SC":[85,1484,1421,1309720,12.8,8,7.5,6.1,5.3],"GO":[50,660,648,398700,16.8,14.5,11.2,7.3,6.7],"MG":[152,1172,951,1117689,3.7,3.7,3.4,3.3,2.6],"AL":[9,27,37,12232,33.3,18.5,14.8,11.1,7.4],"CE":[48,330,262,273453,9.1,8.2,7,7,6.7],"MA":[35,324,325,159473,14.8,14.5,13.9,7.7,7.4],"PB":[17,79,69,81534,30.4,16.5,12.7,8.9,7.6],"MT":[19,118,214,47483,30.5,20.3,6.8,6.8,5.9],"AC":[2,34,7,13103,94.1,5.9],"AM":[31,214,186,110947,18.2,14.5,8.9,5.6,5.1],"AP":[5,16,13,16419,31.3,25,18.8,12.5,12.5],"RS":[66,871,780,380952,11.4,8.2,6.8,5.9,5.3],"PI":[19,173,151,97513,36.4,20.2,6.9,5.8,4],"RN":[14,82,113,63392,17.1,12.2,12.2,12.2,12.2],"TO":[14,69,103,45117,17.4,13,13,8.7,8.7],"RO":[11,69,96,33892,43.5,23.2,10.1,8.7,4.3],"RR":[1,17,0,6611,100]}},{"id":"andrologia","area":"urologia","short":"Andrologia","label":"Andrologia e saúde masculina","trade":"prótese peniana · microcirurgia","ufs":{"PE":[68,3851,4071,2876151,18.4,12.7,12.5,8.5,3.8],"BR":[1798,92150,88477,64644127,2.5,1.8,1.7,1.4,1.4],"SE":[14,915,760,611694,25.9,14.6,14.5,11.5,10.8],"BA":[145,7489,7602,4446128,22.1,6.4,3.6,3.2,2.8],"PA":[75,838,732,701122,12.5,6.7,6.1,4.8,4.1],"SP":[268,20985,21918,12439842,6.2,3.1,2.7,2.6,2.5],"MS":[37,570,458,283192,13.5,8.6,7.7,7,6],"DF":[14,1416,925,1210912,41.5,16.7,15.3,9,4.8],"ES":[35,1833,2296,976900,17.5,9.7,9.4,8.3,7],"RJ":[82,8534,8214,8316826,27.1,11.6,4.4,4.2,4.1],"PR":[96,10910,9721,6204043,14,11.8,7.4,7.1,3.9],"MG":[262,9773,9576,7421054,6.7,4.2,3.2,3.1,2.4],"AL":[26,680,238,519114,49,6.9,6.3,5.1,4.9],"PB":[38,863,1050,800248,25.1,12.1,10.9,4.4,4.4],"CE":[88,1722,1609,1182313,17.9,5.8,3.9,3.7,3.1],"MA":[52,488,411,258532,10.7,8,6.8,5.3,5.1],"GO":[90,2461,2269,1647297,12.5,12.1,8.2,6.9,4.7],"MT":[46,1331,1429,618304,22.8,10.9,9.2,6.2,5.3],"AC":[4,29,31,11723,82.8,10.3,3.4,3.4],"AM":[36,1473,911,1182861,21.5,16.9,15.3,13.6,7],"AP":[5,110,49,85354,89.1,3.6,3.6,2.7,0.9],"RS":[87,5605,4199,3158898,8.8,8.5,6.9,5.3,4.3],"SC":[124,8189,7981,8236826,7.6,6.8,6.4,6.3,3.8],"RR":[2,18,21,7516,50,50],"PI":[25,268,260,198194,48.5,12.3,6.3,4.5,4.5],"RN":[27,535,534,343619,20.4,16.8,9.5,8.4,6.4],"TO":[28,265,318,203563,12.5,11.3,9.1,6.8,6.4],"RO":[24,999,894,701902,42.8,12.5,6,6,4.7]}},{"id":"reconstrucao","area":"urologia","short":"Reconstrução","label":"Uretra e reconstrução urológica","trade":"uretroplastia · pieloplastia","ufs":{"PE":[28,301,260,153587,17.6,13.6,11.6,10.3,9.3],"BR":[1030,11699,10678,9067238,1.3,1.1,1,0.9,0.9],"SE":[6,116,106,83488,54.3,29.3,8.6,6,0.9],"BA":[67,1067,791,757264,11.8,10.5,10.2,7,6.6],"SP":[197,2503,2316,1671573,5.9,3.6,3.6,3.4,2.4],"MS":[16,103,108,50594,23.3,14.6,13.6,12.6,9.7],"DF":[11,117,117,103272,38.5,20.5,7.7,6,5.1],"ES":[14,253,269,133233,30,17.8,10.3,8.7,6.3],"RJ":[70,735,746,611617,9.8,4.6,4.6,4.5,4.4],"PR":[70,817,799,600668,6.7,5.9,5.5,5.3,4.4],"SC":[75,782,625,898871,10.5,8.1,7,4.9,4.7],"MG":[144,1419,1293,1335514,7.2,5.5,5.5,4.1,4],"PA":[36,312,254,294598,10.9,9.3,7.7,7.7,6.4],"CE":[41,272,255,201300,17.3,10.3,10.3,6.6,5.5],"AL":[15,116,106,73429,28.4,13.8,12.1,10.3,10.3],"MA":[28,366,423,265152,22.1,13.4,9.8,6.8,6.3],"PB":[19,253,183,512523,26.1,22.1,18.6,7.1,4.7],"GO":[27,308,318,218406,14,12.3,12,10.1,10.1],"MT":[26,199,190,115439,24.1,12.1,10.6,9,7],"RO":[6,34,41,18529,52.9,17.6,14.7,5.9,5.9],"AC":[3,72,73,35036,70.8,27.8,1.4],"AM":[12,109,112,72522,25.7,15.6,13.8,12.8,11.9],"AP":[5,57,37,60739,84.2,10.5,1.8,1.8,1.8],"RS":[76,1041,952,581227,7.2,7.1,6.9,6.8,6.3],"RR":[2,8,9,3464,87.5,12.5],"PI":[14,133,111,71032,59.4,10.5,8.3,5.3,4.5],"RN":[13,144,140,104701,49.3,15.3,7.6,7.6,6.9],"TO":[9,62,44,39462,35.5,19.4,16.1,11.3,8.1]}},{"id":"quadril","area":"ortopedia","short":"Quadril","label":"Prótese de quadril","trade":"artroplastia de quadril","ufs":{"PE":[14,556,454,6466253,17.8,16.5,14.4,13.5,9.5],"BR":[773,47394,40532,595249908,1.9,1.9,1.8,1.6,1.2],"SE":[2,392,343,4367952,99.5,0.5],"BA":[27,1896,1214,23085426,44.8,7.1,5,4.7,4.1],"SP":[192,10536,9726,132891101,3.9,3.6,3.5,2.8,2.7],"MS":[12,246,272,2477012,47.6,13.8,11,7.7,5.3],"DF":[7,461,413,5664017,38.2,31.5,13,7.6,4.3],"ES":[14,961,1033,10264434,26.4,20.8,15.1,11,9.8],"RJ":[57,3089,2701,35945139,29.6,14.2,8.1,3.8,3.5],"PR":[69,6219,4430,76153331,9.1,7,6.5,6.3,5.1],"SC":[49,4063,3426,52499930,9.6,7.5,7.1,5.9,5.9],"MG":[122,7035,6259,96137047,12.6,6.5,5.2,4.4,3.7],"PA":[14,678,358,8929898,58.6,8,7.4,5.9,5.6],"CE":[20,1263,647,16068864,21.4,18,11.8,9.1,9],"RS":[80,5211,4237,71221931,8.1,7.5,6.2,5.4,4.5],"MA":[12,404,364,4566283,41.3,24,11.9,10.4,5.7],"PB":[14,399,504,5667886,36.1,18,8.3,6.3,6.3],"GO":[21,1556,1616,16862107,47.9,9.3,7.1,5.9,5.3],"MT":[14,543,476,7815575,43.6,20.6,20.1,11.8,1.3],"AC":[2,23,17,201237,65.2,34.8],"AL":[3,565,922,3919771,90.1,5.1,4.8],"AM":[5,193,139,1815005,58,31.6,8.3,1.6,0.5],"AP":[1,23,2,154413,100],"RR":[1,46,47,474257,100],"PI":[3,469,294,5314874,92.8,4.7,2.6],"RN":[6,435,364,4995474,88.5,6,3.7,0.9,0.7],"RO":[8,32,119,307644,40.6,34.4,6.3,6.3,3.1],"TO":[4,100,155,983048,63,20,15,2]}},{"id":"joelho","area":"ortopedia","short":"Joelho","label":"Prótese de joelho","trade":"artroplastia de joelho","ufs":{"PE":[6,203,164,2229976,35,28.1,16.3,13.8,4.9],"BR":[402,31040,18968,375267761,3.9,3.4,2.9,2.8,2.5],"SE":[1,119,129,1385283,100],"BA":[9,731,439,8497259,42,33.8,6.8,5.3,3.3],"PA":[7,695,156,9196455,92.7,2.7,2.3,1,0.6],"SP":[96,3993,3808,50514427,6.2,4.5,4.1,3.7,3.6],"MS":[2,11,51,71871,72.7,27.3],"DF":[3,206,198,2347527,80.1,17.5,2.4],"ES":[6,585,644,6306069,42.4,38.8,9.9,8.4,0.3],"RJ":[21,2059,1432,23131185,44.2,23.9,5.6,4.5,3.6],"PR":[43,6566,2896,72733341,18.4,15.9,11,10.5,7.6],"SC":[29,4152,2629,48058054,16.9,15.5,9.2,8.2,6.1],"MG":[76,5043,3217,70856012,15.7,8.5,7,6.4,4.9],"CE":[9,449,92,6604650,63,12.9,11.4,4.9,2.9],"AL":[5,315,340,1971909,85.7,10.8,2.2,0.6,0.6],"RS":[42,4039,1663,45915550,21.3,13.1,7.8,6.2,4.7],"MA":[4,127,94,1570469,78.7,15.7,3.9,1.6],"PB":[10,454,124,9173351,27.5,27.5,15.9,12.8,9.7],"GO":[13,561,374,6575338,28.2,21.9,11.8,11.6,5.9],"MT":[3,91,116,1439426,70.3,28.6,1.1],"AC":[1,25,13,268397,100],"AM":[4,138,81,1380507,82.6,15.9,0.7,0.7],"AP":[2,14,0,137732,92.9,7.1],"RR":[1,25,33,154615,100],"PI":[3,213,91,2348213,93.4,5.6,0.9],"RN":[2,197,167,2117834,95.9,4.1],"TO":[2,10,4,71523,90,10],"RO":[2,19,13,210786,94.7,5.3]}},{"id":"coluna","area":"ortopedia","short":"Coluna","label":"Coluna (artrodese e descompressão)","trade":"artrodese · parafuso pedicular","ufs":{"PE":[10,253,277,1414308,63.6,19,7.5,2.8,2.4],"BR":[484,21285,19459,139414963,2.3,2,1.9,1.8,1.7],"SE":[3,191,167,865515,68.1,27.7,4.2],"BA":[22,964,650,6280272,41.7,21.5,10,4.7,3.1],"SP":[102,4329,4452,25633049,5,4,4,3.5,3],"MS":[4,221,281,1296706,80.1,10.9,8.6,0.5],"DF":[3,220,274,3215606,90.5,7.3,2.3],"ES":[12,635,602,3103649,31.7,23.9,14,10.2,6.1],"RJ":[41,1391,1260,8103901,15.8,14.4,6.5,5.8,4.7],"PR":[39,2368,2330,15543412,16.2,9.5,8.6,8,6.2],"SC":[29,1689,1416,14177484,11.5,9.9,8.8,8.5,8.4],"MG":[69,2842,2436,21972875,8.8,8,7.6,6.5,6.1],"PA":[15,269,186,2021455,24.2,19,14.1,13.8,9.3],"AL":[6,53,32,152273,35.8,28.3,22.6,9.4,1.9],"GO":[16,1116,1070,7172141,31.9,17.3,13.8,6.8,6.4],"PB":[9,276,209,1995278,45.3,29.3,6.9,5.8,5.4],"MT":[13,392,453,2233034,40.6,32.9,7.9,6.4,4.3],"AC":[1,73,79,320798,100],"AM":[3,137,143,592702,51.8,47.4,0.7],"AP":[3,50,12,275687,72,24,4],"RS":[38,1739,1613,12726549,24.9,10.8,7.6,5.4,4.9],"RR":[1,16,27,42059,100],"PI":[6,220,191,1323792,50,39.5,4.5,4.5,0.9],"RN":[4,18,32,54935,50,22.2,22.2,5.6],"CE":[14,680,530,3984076,24.1,20.1,17.1,12.4,8.4],"MA":[14,820,460,3163107,59.6,16.1,6.6,6.5,3.2],"TO":[4,142,87,520202,47.2,32.4,19,1.4],"RO":[3,181,190,1230096,97.2,1.7,1.1]}},{"id":"trauma_orto","area":"ortopedia","short":"Trauma","label":"Trauma ortopédico e fraturas","trade":"osteossíntese · placa · haste","ufs":{"PE":[28,20728,21592,34081059,13.2,12.6,10.6,9.4,8.6],"BR":[1460,604386,596054,855564793,1.1,1.1,0.9,0.8,0.7],"SE":[11,5728,5450,6524456,43.3,19.5,11.3,6.4,5.6],"BA":[87,45882,44798,47377142,6.4,6.4,5.2,5,4.8],"PA":[67,23518,23616,27151411,15.7,8.9,8.6,5.3,4.2],"SP":[264,114737,114077,174851825,2.8,2.2,1.9,1.6,1.5],"MS":[31,11846,13675,22285453,40.2,8.4,7.3,6.6,6.1],"DF":[10,5976,6637,7899091,23.7,17,16.5,13.1,11.6],"ES":[30,14304,14187,14758268,12.2,11.5,9.6,9,8.2],"RJ":[81,42065,37221,76364498,15.4,7.9,5.6,5.4,4.7],"PR":[104,44692,41664,76539514,12.6,6,5,4.3,4.1],"SC":[71,28736,28710,47989600,10.3,6.1,5.5,5.3,5],"MG":[215,65416,65234,106128876,6.2,4,3.8,3.7,3.5],"CE":[52,24817,24019,34696805,17.5,8.6,5.9,5.8,5.2],"AL":[18,4316,3997,4936241,39.1,9.9,9.5,6.7,6.7],"RS":[96,29724,29959,34759202,8.1,5.7,3.2,2.9,2.9],"MA":[56,17744,17156,17099251,11.9,11.5,7.6,6.2,6],"PB":[17,13313,13348,17732938,26.7,26.2,21.1,7.1,5.8],"GO":[62,26028,26009,27734946,14.8,14,7.2,7.1,6.3],"MT":[44,16161,15783,15272395,19.7,13.3,7.1,6.6,5.5],"RO":[24,3543,4248,3455966,30.8,18,14.2,11.6,7.9],"AC":[4,2364,2363,1944079,77.5,21.8,0.6,0],"AM":[33,9546,8012,19660743,38.9,28.8,9.8,9.3,2.7],"AP":[8,2279,1969,1775976,44.4,25.8,9.6,8.4,7.9],"RR":[3,1629,1440,1821705,90.3,5.1,4.6],"PI":[19,14199,14815,13277037,46.9,9,7.2,6.9,5.3],"RN":[12,8606,8821,12823980,43,17.8,11.9,8.9,8.4],"TO":[13,6489,7254,6622334,25.2,19,18.2,11.3,8.1]}},{"id":"ombro","area":"ortopedia","short":"Ombro","label":"Ombro (artroplastia e manguito)","trade":"artroplastia de ombro · manguito","ufs":{"PE":[10,72,100,56457,38.9,23.6,9.7,8.3,8.3],"BR":[784,16862,15627,19848708,2.9,2.9,2.9,2,1.7],"SE":[6,170,170,261516,67.6,14.7,13.5,1.8,1.8],"BA":[32,873,817,968564,56.6,10.7,5.5,5,3.1],"PA":[20,62,33,96388,29,12.9,12.9,6.5,4.8],"SP":[167,3908,3744,4302309,12.4,5.7,5.1,4.4,3.4],"MS":[13,231,331,213557,27.7,26.4,24.7,6.1,4.8],"DF":[6,170,222,235895,67.1,18.8,11.2,1.8,0.6],"ES":[16,739,468,725993,18.3,15.4,14.5,8.7,8],"RJ":[38,863,725,1187837,32.8,21.2,18,4.5,2.5],"PR":[70,2291,2118,2424171,21.4,10.7,6.9,6.5,5.3],"SC":[74,820,1171,1440882,9.5,7.8,6,6,4.5],"MG":[116,1705,1545,2442211,7.3,6.9,6.7,5.7,5.7],"CE":[26,833,289,954478,40.7,10.6,8.4,8,5.6],"RS":[83,2082,2074,1849784,7.6,4.9,4.4,3.3,3.2],"MA":[14,409,310,431024,47.4,28.4,11,6.6,1.5],"PB":[14,171,163,576261,60.8,12.3,5.8,4.7,2.3],"GO":[28,775,590,968791,20.5,20.4,10.7,8.9,8.3],"MT":[16,243,299,225929,30.5,15.6,12.8,12.8,7],"AC":[3,63,61,41161,76.2,15.9,7.9],"AL":[5,21,14,9270,76.2,9.5,4.8,4.8,4.8],"AM":[5,21,52,20923,76.2,9.5,4.8,4.8,4.8],"AP":[2,69,22,124841,68.1,31.9],"RR":[1,15,12,10734,100],"PI":[9,113,108,159376,76.1,6.2,4.4,3.5,3.5],"RN":[6,96,146,81057,49,41.7,5.2,2.1,1],"TO":[3,22,10,16505,68.2,22.7,9.1],"RO":[1,25,33,22796,100]}},{"id":"esporte","area":"ortopedia","short":"Esporte e artroscopia","label":"Ligamentos, menisco e artroscopia","trade":"ligamentos · menisco · artroscopia","ufs":{"PE":[23,725,908,2409387,32.6,23.9,17.9,6.5,4.4],"BR":[1030,42972,33966,200731655,4.6,3.4,3.2,2.3,1.6],"SE":[7,280,193,1554678,33.9,25.4,19.3,17.9,2.5],"BA":[43,1587,1635,8341936,31.8,15.2,10.3,9.1,4.5],"PA":[25,247,131,2156058,30,27.1,13,4.5,4],"SP":[214,6454,6087,41179249,11,7.4,3.1,3.1,2.6],"MS":[25,412,695,1461736,23.1,16.7,14.1,7.3,7.3],"DF":[8,175,249,559950,65.7,19.4,7.4,4.6,1.1],"ES":[21,1207,1264,6338968,42.1,11.7,5.6,5.1,4.5],"RJ":[53,1048,933,4829722,23.8,15,12.3,8.8,5.1],"PR":[92,5620,5455,20239891,26.3,9.9,6.9,4.4,4],"SC":[84,3469,2928,11300559,19,9.5,7.5,5.3,5.1],"MG":[156,3286,3637,17132687,7,6.2,4.7,3.5,2.9],"CE":[35,1116,681,7609397,22.1,19.3,7.3,5.6,5.5],"AL":[4,144,117,108685,89.6,4.9,4.9,0.7],"RS":[83,11919,4298,44753636,16.7,11.5,8.4,5.6,4.1],"MA":[27,831,1180,5250085,34.2,26.5,10,7.6,4.8],"PB":[17,1186,687,9224912,24.2,13.1,11.7,8.7,6.2],"GO":[31,1382,1034,6557025,27.8,18.2,12.5,8,6.9],"MT":[27,950,823,5480908,24.2,17.8,9.7,8.5,6.7],"AC":[3,175,308,1023185,66.9,18.9,14.3],"AM":[10,106,127,532648,68.9,13.2,10.4,1.9,0.9],"AP":[6,158,72,969808,53.8,34.8,5.1,3.8,1.3],"RR":[2,16,16,27080,93.8,6.3],"PI":[10,183,161,404618,82,5.5,4.4,3.3,1.6],"RN":[9,193,322,764309,51.8,13,10.9,8.8,7.3],"TO":[9,91,13,467592,37.4,18.7,17.6,11,8.8],"RO":[6,12,12,52947,50,16.7,8.3,8.3,8.3]}},{"id":"pe","area":"ortopedia","short":"Pé e tornozelo","label":"Pé e tornozelo (deformidades)","trade":"hálux · deformidades do pé","ufs":{"PE":[13,141,167,65597,43.3,9.9,9.9,8.5,7.1],"BR":[671,8344,7613,6505949,5.6,3.1,2.4,1.8,1.5],"SE":[4,36,28,18773,58.3,36.1,2.8,2.8],"BA":[20,173,181,115217,51.4,11.6,8.7,4.6,4],"PA":[14,314,399,151658,81.5,3.8,3.2,2.9,1.6],"SP":[151,2370,2215,1557664,19.6,6.5,5.3,5,3],"MS":[11,70,71,27697,25.7,21.4,15.7,14.3,7.1],"DF":[7,91,127,51643,72.5,17.6,3.3,3.3,1.1],"ES":[11,172,153,83286,27.3,24.4,20.3,15.7,3.5],"RJ":[34,361,339,228818,35.2,17.2,8.3,4.7,4.4],"PR":[58,1042,746,579463,12.3,9.1,7,6.7,6],"SC":[66,749,667,1105652,10.1,9.2,8.4,6.4,5.3],"MG":[91,793,634,857072,14,10.2,5.9,4.3,3.8],"CE":[19,343,339,343986,59.5,13.1,8.5,5.5,4.1],"MA":[11,87,98,60341,37.9,27.6,12.6,6.9,5.7],"PB":[13,141,132,293616,65.2,9.9,7.1,5,2.8],"GO":[20,290,293,341561,31.7,19,7.2,6.9,5.9],"AC":[3,35,52,13437,82.9,11.4,5.7],"AL":[3,16,23,7058,68.8,25,6.3],"AM":[10,43,59,17393,46.5,23.3,9.3,4.7,4.7],"AP":[4,40,25,43358,50,32.5,10,7.5],"RS":[70,653,599,362569,7.4,6.4,5.2,4.7,3.7],"RR":[2,20,18,5971,90,10],"PI":[6,117,70,46015,82.1,11.1,3.4,1.7,0.9],"MT":[16,120,49,48814,41.7,15,12.5,6.7,5.8],"RN":[5,57,40,36749,66.7,26.3,3.5,1.8,1.8],"TO":[5,40,49,30192,72.5,17.5,5,2.5,2.5],"RO":[4,30,40,12351,80,13.3,3.3,3.3]}}],"hosp":4241},"cong":{"foto":"2026-12-20","prox":[["oncologia","3º Simpósio de Desafios em Oncologia Molecular","2027-01-29","2027-01-29","São Paulo","SP"],["cardiologia","Congresso DCM de Cardiologia","2027-03-04","2027-03-06","Recife","PE"],["vascular","41º Encontro de Angiologia e de Cirurgia Vascular do Rio de Janeiro","2027-03-18","2027-03-20","Rio de Janeiro","RJ"],["oncologia","Simpósio Internacional Multidisciplinar de Ginecologia Oncológica","2027-04-02","2027-04-03","São Paulo","SP"],["cardiologia","29º Congresso Brasileiro de Cardiopatias Congênitas, Cardiologia Pediátrica, Intervenção e Cirurgia Cardíaca Pediátrica","2027-04-07","2027-04-10","Recife","PE"],["cardiologia","XX Congresso Catarinense de Cardiologia","2027-04-08","2027-04-10","Florianópolis","SC"],["endocrinologia","23º SINE – Simpósio de Neuroendocrinologia","2027-04-09","2027-04-11","São Paulo","SP"],["oncologia","XII Congresso Internacional Oncologia D'Or (Onco in Rio)","2027-04-09","2027-04-10","Rio de Janeiro","RJ"],["urologia","Congresso Internacional de Uro-Oncologia 2027","2027-04-14","2027-04-17","São Paulo","SP"],["hematologia","17º Brazilian Lymphoma Conference – BLC 2027","2027-04-14","2027-04-17","São Paulo","SP"],["urologia","Jornada Paulista de Urologia 2027","2027-04-21","2027-04-24","Santos","SP"],["cardiologia","XIX Congresso Maranhense de Cardiologia","2027-04-22","2027-04-23","São Luís","MA"],["cardiologia","50º Encontro Sul Mineiro de Cardiologia","2027-04-22","2027-04-24","Poços de Caldas","MG"],["cardiologia","23º Congresso Norte-Rio-Grandense de Cardiologia","2027-04-23","2027-04-24","Natal","RN"],["oncologia","I Simpósio de Nutrição em Oncologia","2027-04-28","2027-04-28","São Paulo","SP"],["endocrinologia","ENDOSUL 2027","2027-04-29","2027-05-01","Curitiba","PR"],["endocrinologia","XXII Encontro Brasileiro de Tireoide – XXII EBT","2027-04-30","2027-05-03","Salvador","BA"],["ortopedia","XXXII Congresso Brasileiro de Trauma Ortopédico","2027-05-05","2027-05-07","Salvador","BA"],["endocrinologia","XXII CBOSM – Congresso Brasileiro de Obesidade e Síndrome Metabólica","2027-05-06","2027-05-08","Florianópolis","SC"],["cardiologia","44º Congresso SOCERJ de Cardiologia","2027-05-06","2027-05-07","Rio de Janeiro","RJ"],["cardiologia","47º Congresso da Sociedade de Cardiologia do Estado de São Paulo (SOCESP 2027)","2027-05-06","2027-05-08","São Paulo","SP"],["hematologia","XXX Congresso Latino-Americano de Hemostasia e Trombose – CLAHT + VI Simpósio SBTH","2027-05-12","2027-05-15","São Paulo","SP"],["endocrinologia","Congresso Paulista de Diabetes e Metabolismo","2027-05-12","2027-05-14","São Paulo","SP"],["hematologia","10° Simpósio Internacional de Onco-Hematologia - SINTOMA 2027","2027-05-13","2027-05-15","São Paulo","SP"],["cardiologia","21° Congresso de Hipertensão Arterial do DHA/SBC together with 7th World Hypertension Congress","2027-05-13","2027-05-15","Goiana","GO"],["vascular","CISP - XXV Encontro São Paulo 2027","2027-05-20","2027-05-22","São Paulo","SP"],["cardiologia","3º Combined Meeting SBC","2027-05-27","2027-05-29","Belém","PA"],["vascular","CIVAT 2027 - Congresso Internacional de Cirurgia Vascular, Angiologia e Novas Tecnologias","2027-06-03","2027-06-04","Rio de Janeiro","RJ"],["cardiologia","24º Congresso de Cardiologia de Brasília","2027-06-17","2027-06-19","Brasília","DF"],["endocrinologia","9º Encontro Brasileiro de Endocrinologia Pediátrica","2027-06-20","2027-06-22","Brasília","DF"],["endocrinologia","EndoRecife 2027","2027-07-01","2027-07-03","Recife","PE"],["cardiologia","36º Congresso Mineiro de Cardiologia","2027-07-07","2027-07-09","Belo Horizonte","MG"],["cardiologia","Congresso Brasileiro de Insuficiência Cardíaca – DEIC","2027-07-15","2027-07-17","São Paulo","SP"],["endocrinologia","Congresso Brasileiro Multidisciplinar em Diabetes","2027-07-23","2027-07-26","São Paulo","SP"],["cardiologia","53º Congresso Paranaense de Cardiologia","2027-07-30","2027-07-31","Curitiba","PR"],["cardiologia","32º Congresso Cearense de Cardiologia","2027-08-04","2027-08-06","Fortaleza","CE"],["oncologia","II Congresso Brasileiro de Câncer de Pulmão – Políticas Públicas e Acesso","2027-08-05","2027-08-07","Brasília","DF"],["endocrinologia","2º Meeting São Paulo de Endocrinologia Pediátrica","2027-08-08","2027-08-09","São Paulo","SP"],["cardiologia","35º Congresso Pernambucano de Cardiologia – CardioPE 2027","2027-08-12","2027-08-14","Recife","PE"],["vascular","Inovasc 3º Simpósio de Inovações em Cirurgia Vascular de Brasília","2027-08-13","2027-08-14","Brasília","DF"],["cardiologia","46º Congresso Norte-Nordeste de Cardiologia e 13º Congresso Piauiense de Cardiologia","2027-08-19","2027-08-21","Teresina","PI"],["endocrinologia","SOASP 2027 – Simpósio de Osteometabolismo da ABRASSO","2027-08-20","2027-08-21","São Paulo","SP"],["oncologia","Simpósio Internacional de Tumores Gastrointestinais/4º Simpósio Multiprofissional de Tumores Gastrointestinais","2027-08-28","2027-08-30","São Paulo","SP"],["vascular","XII Congresso Brasileiro de Ecografia Vascular","2027-09-02","2027-09-04","Rio de Janeiro","RJ"],["endocrinologia","CBAEM · Congresso Brasileiro de Atualização em Endocrinologia e Metabologia","2027-09-03","2027-09-06","Brasília","DF"],["cardiologia","XXXIII Congresso Paraense de Cardiologia","2027-09-09","2027-09-11","Belém","PA"],["ortopedia","XXII Congresso Brasileiro do Quadril","2027-09-15","2027-09-18","Campos do Jordão","SP"],["oncologia","Congresso Todos Juntos Contra o Câncer","2027-09-16","2027-09-18","São Paulo","SP"],["vascular","ScIENCE XI: Simpósio Internacional de Cirurgia Endovascular","2027-09-16","2027-09-18","São Paulo","SP"],["cardiologia","XXVI Congresso de Cardiologia SBC/MT","2027-09-23","2027-09-24","Cuiabá","MT"],["cardiologia","XXV Congresso de Cardiologia de Mato Grosso do Sul","2027-09-24","2027-09-25","Campo Grande","MS"],["oncologia","XVIII Jornada Brasileira de Câncer Gástrico","2027-09-25","2027-09-26","Salvador","BA"],["vascular","Meeting SBACV 2027 · Ciência em movimento","2027-10-13","2027-10-15","São Paulo","SP"],["cardiologia","82º Congresso Brasileiro de Cardiologia Together With Best of ESC","2027-10-14","2027-10-16","Rio de Janeiro","RJ"],["oncologia","8º Simpósio Câncer de Ovário","2027-10-21","2027-10-23","Bento Gonçalves","RS"],["endocrinologia","XXVI Congresso da Sociedade Brasileira de Diabetes (Diabetes 2027)","2027-10-27","2027-10-29","Curitiba","PR"],["hematologia","HEMO 2027 – Congresso Brasileiro de Hematologia, Hemoterapia e Terapia Celular","2027-10-27","2027-10-30","São Paulo","SP"],["ortopedia","59º Congresso Brasileiro de Ortopedia e Traumatologia – SBOT 2027","2027-11-10","2027-11-12","São Paulo","SP"],["urologia","Congresso Brasileiro de Urologia 2027","2027-11-20","2027-11-23","Rio de Janeiro","RJ"]],"areas":{"cardiologia":[129,1829,3878],"endocrinologia":[66,367,486],"hematologia":[78,90,131],"oncologia":[183,328,420],"ortopedia":[42,827,1650],"urologia":[96,1075,2529],"vascular":[115,1080,2470]},"total":{"congressos":709,"palestrantes":5419,"participacoes":11564}}};</script>
+<script>(() => {
+  "use strict";
+  const D = window.__D, M = D.mercado, C = D.cong;
+  const API = "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/lonora-leads";
+  const WA = "5541995512128";
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const T0 = Date.now();
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const AREAS = [["vascular", "Vascular"], ["cardiologia", "Cardiologia"], ["urologia", "Urologia"], ["ortopedia", "Ortopedia"], ["oncologia", "Oncologia"], ["endocrinologia", "Endocrinologia"], ["hematologia", "Hematologia"]];
+  const UFN = { AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso", PA: "Pará", PB: "Paraíba", PE: "Pernambuco", PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul", SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins" };
+  // mapa em grade (coluna, linha)
+  const GRID = { RR: [1, 0], AP: [2, 0], AC: [0, 1], AM: [1, 1], PA: [2, 1], MA: [3, 1], CE: [4, 1], RN: [5, 1], RO: [1, 2], MT: [2, 2], TO: [3, 2], PI: [4, 2], PB: [5, 2], MS: [2, 3], GO: [3, 3], BA: [4, 3], PE: [5, 3], DF: [3, 4], AL: [5, 4], SP: [2, 5], MG: [3, 5], ES: [4, 5], SE: [5, 5], PR: [2, 6], RJ: [3, 6], SC: [2, 7], RS: [2, 8] };
+  const FAMS = M.fams.filter((f) => f.ufs.BR && f.ufs.BR[1] >= 100);
+  const famsOf = (a) => FAMS.filter((f) => f.area === a).sort((x, y) => y.ufs.BR[1] - x.ufs.BR[1]);
+  const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const refY = +M.ref.slice(0, 4), refM = +M.ref.slice(4);
+  const per = `${MES[refM % 12]}/${String(refM === 12 ? refY : refY - 1).slice(2)} a ${MES[refM - 1]}/${String(refY).slice(2)}`;
+
+  const nf = (n) => Math.round(n).toLocaleString("pt-BR");
+  const money = (v) => v >= 1e9 ? `R$ ${(v / 1e9).toFixed(2).replace(".", ",")} bi` : v >= 1e6 ? `R$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi` : v >= 1e3 ? `R$ ${Math.round(v / 1e3)} mil` : `R$ ${Math.round(v)}`;
+  const today = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })); today.setHours(0, 0, 0, 0);
+  const dOf = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const upcoming = C.prox.filter((c) => dOf(c[3] || c[2]) >= today);
+
+  // ---------- estado ----------
+  const st = { area: "vascular", fam: "", uf: "SP" };
+  try { const q = new URLSearchParams(location.search); const a = q.get("area"); if (a && AREAS.some((x) => x[0] === a)) st.area = a; const u = (q.get("uf") || "").toUpperCase(); if (UFN[u]) st.uf = u; } catch {}
+  const pickFam = () => { const l = famsOf(st.area); if (!l.some((f) => f.id === st.fam)) st.fam = (l.find((f) => f.id === "aorta") || l.find((f) => f.id === "coronaria") || l[0] || {}).id || ""; };
+  pickFam();
+
+  // ---------- contagem animada ----------
+  const anim = new WeakMap();
+  function count(el, to, fmt) {
+    const from = anim.get(el) ?? 0; anim.set(el, to);
+    if (reduce || !isFinite(to)) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 900;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
+  // ---------- construção ----------
+  const areasEl = $("#areas");
+  areasEl.innerHTML = AREAS.map(([id, n]) => `<button class="chip" role="tab" type="button" data-a="${id}">${n}</button>`).join("");
+  const sUf = $("#sUf"), sLinha = $("#sLinha");
+  const ufOpts = `<option value="BR">Brasil inteiro</option>` + Object.keys(UFN).sort((a, b) => UFN[a].localeCompare(UFN[b])).map((u) => `<option value="${u}">${UFN[u]}</option>`).join("");
+  sUf.innerHTML = ufOpts;
+  const map = $("#map");
+  map.innerHTML = Object.entries(GRID).map(([u, [c, r]]) => `<button class="tl" type="button" data-uf="${u}" style="grid-column:${c + 1};grid-row:${r + 1}" aria-label="${UFN[u]}">${u}</button>`).join("");
+
+  function fillLinhas(sel, area, val) {
+    const l = famsOf(area);
+    sel.innerHTML = l.map((f) => `<option value="${f.id}">${f.label}</option>`).join("");
+    if (val) sel.value = val;
+  }
+
+  function render() {
+    const demo = $("#demo"), fams = famsOf(st.area), has = fams.length > 0;
+    demo.classList.toggle("nomkt", !has);
+    $$(".chip", areasEl).forEach((b) => { const on = b.dataset.a === st.area; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    if (has) { fillLinhas(sLinha, st.area, st.fam); }
+    sUf.value = st.uf;
+    const ufLab = st.uf === "BR" ? "Brasil" : UFN[st.uf];
+    $("#dsrc").textContent = has ? `Fato · DATASUS/SIH · ${per}` : `Fato · programações oficiais · foto de ${D.cong.foto.split("-").reverse().join("/")}`;
+
+    if (has) {
+      const f = fams.find((x) => x.id === st.fam), row = f.ufs[st.uf] || [0, 0, 0, 0];
+      const [n, q, p, v, ...sh] = row;
+      $("#kQl").textContent = `Procedimentos no SUS · ${ufLab}`;
+      count($("#kQ"), q, nf);
+      count($("#kV"), v, money);
+      const g = $("#kG");
+      if (p >= 30) { const pct = ((q - p) / p) * 100; g.className = pct >= 0.05 ? "up" : pct <= -0.05 ? "dn" : ""; count(g, pct, (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1).replace(".", ",")}%`); }
+      else { anim.set(g, 0); g.className = "na"; g.textContent = q ? "base pequena para comparar" : "sem produção no período"; }
+      count($("#kN"), n, nf);
+      $("#bars").innerHTML = sh.length ? sh.map((x, i) => `<div class="bar"><em>Hospital ${i + 1}</em><i style="--w:0%"></i><span>${String(x).replace(".", ",")}%</span></div>`).join("") : `<p class="tip" style="margin:0">Sem procedimentos desta linha registrados no SUS em ${ufLab} no período.</p>`;
+      requestAnimationFrame(() => $$("#bars i").forEach((b, i) => b.style.setProperty("--w", Math.min(100, sh[i] * (100 / Math.max(sh[0], 1)) ) + "%")));
+      // mapa
+      const max = Math.max(...Object.keys(GRID).map((u) => (f.ufs[u] || [0, 0])[1]), 1);
+      $$(".tl", map).forEach((t) => {
+        const qq = (f.ufs[t.dataset.uf] || [0, 0])[1], k = Math.sqrt(qq / max);
+        t.style.background = qq ? `rgba(${Math.round(30 - 10 * k)},${Math.round(168 - 48 * k)},${Math.round(224 - 48 * k)},${(0.14 + 0.86 * k).toFixed(2)})` : "rgba(16,24,40,.04)";
+        t.style.color = k > 0.45 ? "#fff" : "var(--ink2)";
+        t.classList.toggle("on", t.dataset.uf === st.uf);
+        t.title = `${UFN[t.dataset.uf]}: ${nf(qq)} procedimentos`;
+      });
+      // página de exemplo do Raio-X
+      $("#pgT").textContent = `Raio-X · ${f.short} · ${ufLab}`;
+      $("#pgQ").textContent = nf(q); $("#pgV").textContent = money(v); $("#pgN").textContent = nf(n);
+      $$(".pg-l div").forEach((d, i) => { d.style.display = sh[i] != null ? "" : "none"; if (sh[i] != null) d.querySelector("span").textContent = String(sh[i]).replace(".", ",") + "%"; });
+      $("#ctaTxt").innerHTML = `<b>Quer os nomes dos hospitais e a lista completa?</b> Receba o Raio-X de ${f.short.toLowerCase()} · ${ufLab}, grátis.`;
+    } else {
+      const a = C.areas[st.area] || [0, 0, 0];
+      count($("#kC"), a[0], nf); count($("#kP"), a[1], nf);
+      $("#ctaTxt").innerHTML = `<b>Quer o calendário completo de ${AREAS.find((x) => x[0] === st.area)[1].toLowerCase()}?</b> Receba grátis, com datas e cidades.`;
+    }
+    // congressos da área
+    const list = upcoming.filter((c) => c[0] === st.area);
+    const local = st.uf !== "BR" ? list.filter((c) => c[5] === st.uf) : [];
+    const show = [...local, ...list.filter((c) => !local.includes(c))].slice(0, 3);
+    $("#cgN").textContent = list.length ? `${list.length} nos próximos 12 meses` : "";
+    $("#cgs").innerHTML = show.length ? show.map((c) => {
+      const d = dOf(c[2]), dias = Math.round((d - today) / 864e5);
+      return `<div class="cg"><time>${String(d.getDate()).padStart(2, "0")} ${MES[d.getMonth()]}<small>${dias <= 0 ? "acontecendo" : `em ${dias} dias`}</small></time><div><b title="${c[1].replace(/"/g, "")}">${c[1]}</b><span>${c[4]} · ${c[5]}${local.includes(c) ? " · no seu estado" : ""}</span></div></div>`;
+    }).join("") : `<p class="tip" style="margin:0">Nenhum congresso da área com data publicada nos próximos meses.</p>`;
+    syncForm();
+  }
+
+  areasEl.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; st.area = b.dataset.a; pickFam(); render(); b.scrollIntoView({ block: "nearest", inline: "center", behavior: reduce ? "auto" : "smooth" }); });
+  sLinha.addEventListener("change", () => { st.fam = sLinha.value; render(); });
+  sUf.addEventListener("change", () => { st.uf = sUf.value; render(); });
+  map.addEventListener("click", (e) => { const t = e.target.closest(".tl"); if (!t) return; st.uf = st.uf === t.dataset.uf ? "BR" : t.dataset.uf; render(); });
+  $("#brAll").addEventListener("click", () => { st.uf = "BR"; render(); });
+
+  // ---------- faixa de congressos ----------
+  const mq = upcoming.slice(0, 26);
+  const item = (c) => { const d = dOf(c[2]); return `<div class="mi"><time>${String(d.getDate()).padStart(2, "0")}<br>${MES[d.getMonth()]}</time><div><b>${c[1]}</b><span>${c[4]} · ${c[5]}</span></div></div>`; };
+  $("#track").innerHTML = mq.map(item).join("") + mq.map(item).join("");
+  $("#mqH").textContent = `${upcoming.length} próximos congressos já mapeados · fatos publicados, sem indicação`;
+
+  // ---------- números ----------
+  const tq = FAMS.reduce((s, f) => s + f.ufs.BR[1], 0), tv = M.fams.reduce((s, f) => s + (f.ufs.BR ? f.ufs.BR[3] : 0), 0);
+  const NUMS = [
+    [C.total.congressos, (n) => nf(n), "congressos mapeados", "desde 2021, em 7 especialidades"],
+    [C.total.palestrantes, (n) => nf(n), "palestrantes", "com participação lida nas programações"],
+    [C.total.participacoes / 1000, (n) => n.toFixed(1).replace(".", ",") + " mil", "participações", "palestra, mesa e debate, com fonte"],
+    [M.hosp || 4241, (n) => nf(n), "hospitais", "com produção no SUS, ligados ao CNES"],
+    [M.fams.reduce((s, f) => s + (f.ufs.BR ? f.ufs.BR[1] : 0), 0) / 1e6, (n) => n.toFixed(2).replace(".", ","), "milhão de procedimentos", `no SUS em 12 meses (${per})`],
+    [tv / 1e9, (n) => "R$ " + n.toFixed(1).replace(".", ",") + " bi", "pagos pelo SUS", "nas linhas acompanhadas, mesmo período"],
+  ];
+  $("#nums").innerHTML = NUMS.map(([, , e, s], i) => `<div><b data-i="${i}">0</b><em>${e}</em><span>${s}</span></div>`).join("");
+  void tq;
+
+  // ---------- perguntas ----------
+  const FAQ = [
+    ["É grátis mesmo?", "Sim. O Raio-X e o calendário são gratuitos e sem compromisso. Não pedimos cartão nem contrato."],
+    ["De onde vêm os números?", "De bases públicas e oficiais: DATASUS (internações, ambulatório, cadastro de hospitais e tabela de procedimentos), PNCP (licitações), ANS, Anvisa, ClinicalTrials.gov e as programações publicadas pelos próprios congressos. Cada número leva fonte e período."],
+    ["Serve para farmacêutica?", "Serve. Congressos, palestrantes, hospitais, estudos clínicos e publicações valem para qualquer empresa que investe em congressos. O volume de procedimentos no SUS é medido por linha de dispositivo médico."],
+    ["Vocês dão nota ou ranking de médicos?", "Não. Mostramos só fatos públicos, sem nota, posição ou rótulo de influência, como pedem a LGPD e o CFM. Nota existe apenas para instituições, com cada ponto explicado."],
+    ["Outra empresa vai saber que eu pedi?", "Não. Seu pedido fica só com a equipe da Lonora. Não vendemos nem compartilhamos contatos, e você pode pedir a exclusão a qualquer momento."],
+    ["E depois do Raio-X?", "Se fizer sentido, mostramos a plataforma ao vivo com a sua linha e o seu território. Sem pressão: você decide."],
+  ];
+  $("#faq").innerHTML = FAQ.map(([q, a], i) => `<div class="q rv${i ? "" : " on"}"><button type="button" aria-expanded="${!i}">${q}<svg width="18" height="18"><use href="#pls"/></svg></button><div class="a"><div><p>${a}</p></div></div></div>`).join("");
+  $("#faq").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const q = b.parentElement, on = !q.classList.contains("on"); q.classList.toggle("on", on); b.setAttribute("aria-expanded", on); });
+
+  // ---------- formulário ----------
+  const fArea = $("#fArea"), fLinha = $("#fLinha"), fUf = $("#fUf"), wLinha = $("#wLinha");
+  fArea.innerHTML = AREAS.map(([id, n]) => `<option value="${id}">${n}</option>`).join("");
+  fUf.innerHTML = ufOpts;
+  let touched = false;
+  function syncForm() { if (touched) return; fArea.value = st.area; fillLinhas(fLinha, st.area, st.fam); fUf.value = st.uf; linhaVis(); }
+  const interesse = () => ($("input[name=interesse]:checked") || {}).value || "Raio-X da linha";
+  function linhaVis() { const show = famsOf(fArea.value).length > 0 && interesse() !== "Calendário de congressos 2027"; wLinha.hidden = !show; }
+  fArea.addEventListener("change", () => { touched = true; fillLinhas(fLinha, fArea.value); linhaVis(); });
+  [fLinha, fUf].forEach((x) => x.addEventListener("change", () => (touched = true)));
+  $$("input[name=interesse]").forEach((r) => r.addEventListener("change", linhaVis));
+
+  const st1 = $("#st1"), st2 = $("#st2"), st3 = $("#st3");
+  const go = (n) => {
+    st1.hidden = n !== 1; st2.hidden = n !== 2; st3.hidden = n !== 3;
+    $("#pgS").textContent = n === 3 ? "Pronto" : `Passo ${n} de 2`; $("#pgB").style.setProperty("--p", n === 1 ? "50%" : "100%");
+    if (n === 2) setTimeout(() => $("#fNome").focus({ preventScroll: true }), 250);
+    const f = $("#form"), r = f.getBoundingClientRect(); if (r.top < 70 || r.top > innerHeight * 0.5) f.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  };
+  $("#next").addEventListener("click", () => go(2));
+  $("#back").addEventListener("click", () => go(1));
+
+  const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,120}\.[a-z]{2,24}$/i;
+  const FREE = /@(gmail|hotmail|outlook|live|yahoo|icloud|bol|uol|terra|ig)\./i;
+  const utm = {}; try { const q = new URLSearchParams(location.search); ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach((k) => q.get(k) && (utm[k.slice(4)] = q.get(k).slice(0, 80))); } catch {}
+
+  $("#fEmail").addEventListener("blur", (e) => { const v = e.target.value.trim(); $("#hint").textContent = v && FREE.test(v) ? "Se puder, use o e-mail da empresa: o Raio-X chega mais rápido para a equipe certa." : ""; });
+
+  $("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = $("#fNome").value.trim(), email = $("#fEmail").value.trim(), emp = $("#fEmp").value.trim();
+    let bad = false;
+    [["#wNome", nome.length >= 2], ["#wEmail", EMAIL.test(email)], ["#wEmp", emp.length >= 2]].forEach(([w, ok]) => { $(w).classList.toggle("err", !ok); if (!ok) bad = true; });
+    const err = $("#ferr");
+    if (bad) { err.hidden = false; err.textContent = "Confira nome, e-mail e empresa."; return; }
+    if (!$("#fOk").checked) { err.hidden = false; err.textContent = "Para enviar, marque que concorda em receber o material."; return; }
+    err.hidden = true;
+    const btn = $("#send"); btn.disabled = true; btn.firstChild.textContent = "Enviando… ";
+    const fam = famsOf(fArea.value).find((f) => f.id === fLinha.value);
+    const body = {
+      nome, email, empresa: emp, cargo: $("#fCargo").value.trim(), telefone: $("#fTel").value.trim(), segmento: $("#fSeg").value,
+      interesse: interesse(), area: fArea.value, linha: !wLinha.hidden && fam ? fam.label : "", uf: fUf.value === "BR" ? "Brasil" : fUf.value,
+      consent: true, consent_text: $("#consTxt").textContent.trim(), origem: location.href.split("#")[0].slice(0, 200), utm,
+      site: $("#fSite").value, t: Date.now() - T0,
+    };
+    try {
+      const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || "falha");
+      const what = body.interesse === "Demonstração" ? "Vamos combinar o melhor horário para a demonstração" : body.interesse.startsWith("Calendário") ? "Seu calendário de congressos chega no seu e-mail em até 2 dias úteis" : "Seu Raio-X chega no seu e-mail em até 2 dias úteis";
+      $("#okTxt").textContent = `${nome.split(" ")[0]}, ${what.charAt(0).toLowerCase() + what.slice(1)}. Se preferir adiantar, chame a equipe no WhatsApp.`;
+      $("#okWa").href = `https://wa.me/${WA}?text=${encodeURIComponent(`Olá! Sou ${nome}, da ${emp}. Acabei de pedir: ${body.interesse}${body.linha ? ` · ${body.linha}` : ""} · ${body.uf}.`)}`;
+      go(3);
+      try { window.dataLayer && window.dataLayer.push({ event: "lead", interesse: body.interesse }); } catch {}
+    } catch (x) {
+      err.hidden = false;
+      err.innerHTML = String(x.message) === "limite" ? "Muitos envios seguidos. Tente de novo daqui a pouco." : `Não conseguimos enviar agora. Tente de novo ou escreva para <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>.`;
+    } finally { btn.disabled = false; btn.firstChild.textContent = "Receber grátis "; }
+  });
+
+  // CTA da demonstração leva a escolha para o formulário
+  $("#ctaDemo").addEventListener("click", () => { touched = false; syncForm(); if (!famsOf(st.area).length) { const r = $("input[value='Calendário de congressos 2027']"); r.checked = true; linhaVis(); } });
+
+  // ---------- revelação, números, barra fixa ----------
+  const io = new IntersectionObserver((es) => es.forEach((en) => {
+    if (!en.isIntersecting) return; const t = en.target; t.classList.add("in"); io.unobserve(t);
+    if (t.id === "nums") $$("b", t).forEach((b) => { const [to, fmt] = NUMS[+b.dataset.i]; count(b, to, fmt); });
+    if (t.id === "paper") { const l = $("#pgLine"); if (l) { l.style.transition = "stroke-dashoffset 2.2s cubic-bezier(.16,.84,.28,1)"; l.style.strokeDashoffset = "0"; } }
+  }), { threshold: 0.15, rootMargin: "0px 0px -6% 0px" });
+  $$(".rv").forEach((n) => io.observe(n));
+  if (reduce) { const l = $("#pgLine"); if (l) l.style.strokeDashoffset = "0"; }
+
+  const mbar = $("#mbar"), formEl = $("#raio-x");
+  let fIn = false;
+  new IntersectionObserver(([e]) => { fIn = e.isIntersecting; tick(); }, { threshold: 0.05 }).observe(formEl);
+  function tick() { mbar.classList.toggle("on", scrollY > innerHeight * 0.9 && !fIn); }
+  addEventListener("scroll", tick, { passive: true });
+
+  render();
+})();
+</script>
+</body>
+</html>

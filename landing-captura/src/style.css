@@ -1,3 +1,5 @@
+@font-face{font-family:"Inter";src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Outfit";src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 :root{
   --bg:#ECF0F4;--bg2:#F5F7FA;--ink:#0E1116;--ink2:#46505E;--mute:#7A8594;--edge:rgba(16,24,40,.08);--edge2:rgba(16,24,40,.06);
   --agua:#1FC8B0;--aguaD:#0E9E8A;--pis:#1EA8E0;--pisD:#1478B0;--roxo:#8B6CF0;--roxoD:#6E4FE0;--lar:#F59A4A;--larD:#C9731F;
