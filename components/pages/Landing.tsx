@@ -198,15 +198,15 @@ export default function Landing() {
           <div className="lx-orb" data-depth="0.35" aria-hidden><svg viewBox="0 0 400 400"><defs><linearGradient id="lxg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8B6CF0" /><stop offset=".55" stopColor="#1EA8E0" /><stop offset="1" stopColor="#1FC8B0" /></linearGradient></defs>{[170, 130, 90].map((r, i) => <g key={r} className={`o o${i}`}><circle cx="200" cy="200" r={r} fill="none" stroke="rgba(16,24,40,.07)" /><circle cx="200" cy="200" r={r} fill="none" stroke={i === 2 ? "#F59A4A" : "url(#lxg)"} strokeWidth="1.4" strokeLinecap="round" strokeDasharray={`${[260, 190, 80][i]} 2000`} /></g>)}</svg></div>
           <div className="lx-card dark" data-depth="0.6">
             <div className="lx-card-h"><span><b>Aorta</b><small>São Paulo</small></span><i className="lx-x" aria-hidden /></div>
-            <div className="lx-big">+11<sup>%</sup></div>
+            <div className="lx-big">+6<sup>%</sup></div>
             <div className="lx-card-f"><span>procedimentos no SUS<br />últimos 12 meses</span><span className="lx-live"><i className="lx-dot a live" />ao vivo</span></div>
           </div>
           <div className="lx-card glass" data-depth="1">
             <div className="lx-card-h"><span><small>Pagos pelo SUS no estado</small></span><i className="lx-x" aria-hidden /></div>
-            <div className="lx-mid">R$ 19,5 <small>mi</small></div>
-            <div className="lx-mini"><span><b>Palco</b>4 especialistas</span><span><b>Hospital</b>líder do estado</span><span><b>Tema</b>aorta</span></div>
+            <div className="lx-mid">R$ 18,7 <small>mi</small></div>
+            <div className="lx-mini"><span><b>Hospitais</b>41 no estado</span><span><b>Maior</b>18% do volume</span><span><b>Período</b>nov/25–out/26</span></div>
           </div>
-          <div className="lx-chip" data-depth="1.35"><i className="lx-dot r" />4 especialistas do hospital líder palestram sobre aorta</div>
+          <div className="lx-chip" data-depth="1.35"><i className="lx-dot r" />788 procedimentos de aorta no SUS em São Paulo em 12 meses</div>
         </div>
         <a className="lx-scroll" href="#prova" aria-label="Rolar para baixo"><i /></a>
       </section>
