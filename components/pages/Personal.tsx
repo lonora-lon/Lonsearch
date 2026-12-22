@@ -223,7 +223,8 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   });
   // o mais urgente primeiro, no máximo 2 de cada tipo
   const seen = new Map<string, number>();
-  const curtoT = cel ? 4 : 6, top = att.filter((x) => !(cel && x.id.startsWith("g") && prox.some((y) => `g${y.c.id}` === x.id))).sort((a, b) => a.p - b.p).filter((x) => { const k = x.k === "Desacelerou" ? "Acelerou" : x.k; const n = seen.get(k) || 0; seen.set(k, n + 1); return n < 2; }).slice(0, curtoT);
+  const prazo = (x: { n: any; u?: any }) => (/hoje|agora/i.test(String(x.n)) ? 0 : /amanh/i.test(String(x.n)) ? 1 : /dia/.test(String(x.u || "")) ? Number(x.n) : 1e6);
+  const curtoT = cel ? 4 : 6, top = att.filter((x) => !(cel && x.id.startsWith("g") && prox.some((y) => `g${y.c.id}` === x.id))).sort((a, b) => a.p - b.p).filter((x) => { const k = x.k === "Desacelerou" ? "Acelerou" : x.k; const n = seen.get(k) || 0; seen.set(k, n + 1); return n < 2; }).slice(0, curtoT).sort((a, b) => prazo(a) - prazo(b)); // escolhidos os mais relevantes, o que tem prazo aparece primeiro, pela data
 
   /* ───── a leitura do dia ───── */
   const best = accs.filter((a) => a.h.growth != null && a.h.q12 > a.h.qprev).sort((a, b) => (b.h.q12 - b.h.qprev) - (a.h.q12 - a.h.qprev))[0];
