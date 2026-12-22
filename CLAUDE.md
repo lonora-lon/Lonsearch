@@ -300,3 +300,17 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Mês e crescimento**: janela pela competência da base; crescimento nacional só com estados de 24 meses completos (`gapShare`).
 - **Prova**: `npx tsx --env-file=.env.local scripts/prova.ts` refaz por outro caminho os números de todas as linhas (71 mil conferências) e sai com erro se um não bater. Rodar antes de publicar mudança de cálculo. Testes pesados derrubam o banco compartilhado: no máximo 2 pedidos por vez.
 - **Legal**: função `lonora-conformidade` + `/privacidade`, `/termos`, `/api/titular` (pedido do titular, 15 dias), aceite de termos do cliente, registro de acesso. Dados da empresa em `lib/legal.ts` (razão social, CNPJ, endereço e encarregado a preencher). SQL de retenção em `supabase/pendente/` só com o sim do Thiago. Cliente abre a programação no site de origem, sem baixar cópia. Não afirmar que os robôs seguem robots.txt.
+
+## Jornada, empresa, temas nas 7 áreas e limpeza (22/12/2026, 6ª rodada) — não quebrar
+- **Motores e robôs intactos.** O que é da empresa cliente mora na função separada `lonora-empresa` (tabelas `lo_feedback`, `lo_reports`, colunas novas de `lo_accounts` e `lo_orgs`), rota `/api/empresa`. A empresa vem sempre do token.
+- **Índice da conta**: critério sem dado (`na`) sai da conta e a tela diz "com 3 de 4 critérios". `REGRAS.versao` em `lib/intel/regras.ts` sobe quando uma regra muda (vai gravada no relatório guardado).
+- **Edital aberto = `isBid`** (prazo correndo, sem credenciamento) em toda contagem; credenciamento contínuo é dito à parte. `isOpen` só para listar.
+- **Preço por unidade**: `porEmbalagem` divide pela quantidade da embalagem escrita no item.
+- **Contrato**: linhas (`families`), estados, acessos e data final em Clientes. `lib/quem.ts` (`whoIs`, `linhasDe`) é a trava do servidor; `ends_at` avisa, não bloqueia sozinho.
+- **Fora dos palcos** (`/api/pesquisadores`, `lib/intel/foraDosPalcos.ts`): 2+ publicações com instituição brasileira e nome não localizado nas programações. A a Z, sem nota; dúvida de identidade fica fora. A consulta precisa trazer `institutions`.
+- **Particular e planos**: piso da CIHA, abaixo de 5 vira "menos de 5" e particular/planos não se separam (subtração revelaria). Nunca somar à ANS.
+- **Retirada de nome** (LGPD): com ficha → `admin_ocultar`; sem ficha (só autor ou CNES) → `admin_bloquear_nome` (chave `bloqueio:`). `/api/dados/lo_works` tira os nomes bloqueados dos autores; a lista nunca vai ao navegador.
+- **Leitor do acervo** (`lib/acervo.ts`): xlsx, PDF com texto, docx, pptx, html, csv. Sem IA. Propõe, você revisa, só preenche congresso sem grade e recusa dia fora da edição.
+- **Temas** nas 7 áreas (`THEMES`). Tema sem palestra lida nunca vira cartão com zero; menos de 300 palestras mostra "Base pequena".
+- **Carga por tela** (`T()` em App.tsx, `next/dynamic`): tela nova entra ali, nunca com import direto. O mapa (`BrazilMap.tsx`) só carrega no Território. `sideEffects` no package.json: módulo com efeito ao importar precisa entrar na lista.
+- **Código morto removido** (Calendar, Congresses, Insights, People, Sponsors, Overview, Orb, gráficos antigos, 144 classes de CSS). Para rever: commit e2a3ec5.

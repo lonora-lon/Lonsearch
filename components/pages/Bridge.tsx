@@ -4,7 +4,7 @@
  * Painel grafite da tela inicial (com os números da especialidade) e do login (sem números).
  * Só fatos somados: nenhum nome de médico, nenhuma nota, nenhuma indicação de congresso.
  */
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Num, br } from "../Live";
 
 export type BridgeStat = { n?: number | null; l: string; sub?: string | null };

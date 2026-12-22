@@ -19,6 +19,9 @@ import { safeHref } from "../ui";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";
+import { AcervoLeitor } from "./AcervoLeitor";
+import { EtapaConta, Trilha, relerContas, useEmpresa } from "../empresa";
+import { ETAPAS, CAMINHO, caminhoOf, etapaOf } from "../jornada";
 
 /** nomes técnicos da Anvisa chegam sem acento: recoloca os acentos das palavras comuns do setor */
 const ACC_PT: Record<string, string> = { arterias: "artérias", arteria: "artéria", perifericas: "periféricas", periferica: "periférica", periferico: "periférico", perifericos: "periféricos", protese: "prótese", proteses: "próteses", endoprotese: "endoprótese", balao: "balão", baloes: "balões", farmacologico: "farmacológico", farmacologica: "farmacológica", bioabsorvivel: "bioabsorvível", valvula: "válvula", valvulas: "válvulas", cardiaco: "cardíaco", cardiaca: "cardíaca", aortica: "aórtica", aortico: "aórtico", coronaria: "coronária", coronario: "coronário", urologico: "urológico", ortopedico: "ortopédico", implantavel: "implantável", nao: "não", dialise: "diálise", hemodialise: "hemodiálise", embolizacao: "embolização", ablacao: "ablação", oclusao: "oclusão", protecao: "proteção", cranio: "crânio" };
@@ -106,9 +109,9 @@ export function AccountTag({ cnes, label }: { cnes: string; label: string }) {
       <span>Carteira</span>
       <select value={cur?.status || ""} onChange={async (e) => {
         const v = e.target.value;
-        if (!v) { if (cur) { await priv("accounts_remove", { id: cur.id }); setCur(null); } return; }
+        if (!v) { if (cur) { await priv("accounts_remove", { id: cur.id }); setCur(null); relerContas(); } return; }
         const j = await priv("accounts_set", { cnes, status: v, label });
-        if (j.result) setCur(j.result); else alert(j.error || "Não consegui salvar.");
+        if (j.result) { setCur(j.result); relerContas(); } else alert(j.error || "Não consegui salvar.");
       }}>
         <option value="">Fora da carteira</option>
         {ACC_ST.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -225,6 +228,7 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [port, setPort] = useState<Port[] | null>(null);
   const [acc, setAcc] = useState<Acc[] | null>(null);
   const [prod, setProd] = useState(""); const [reg, setReg] = useState("");
+  const { contas } = useEmpresa();
   useEffect(() => {
     if (me?.role !== "cliente") return;
     priv("portfolio_list").then((j) => setPort(j.results || []));
@@ -244,6 +248,8 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const total = [...byUf.values()].reduce((a, x) => a + x.q, 0);
   const gaps = [...byUf.entries()].filter(([, x]) => !x.mine).sort((a, b) => b[1].q - a[1].q).slice(0, 8);
   const covered = lo.hospitals.filter((h) => inAcc.has(h.cnes)).reduce((a, h) => a + h.q12, 0);
+  const etp = new Map(contas.map((c) => [c.cnes, c])), cam = caminhoOf(lo), conf = myAcc.filter((a) => cam(est.get(a.cnes)!)).length;
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }), atras = contas.filter((c) => c.next_at && c.next_at < hoje && est.has(c.cnes)).length;
   const fids = famIds(lo.fam), single = fids.length === 1;
   const famPort = (port || []).filter((p) => fids.includes(p.family));
   return (
@@ -253,6 +259,8 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         { v: famPort.length, l: `produto${famPort.length === 1 ? "" : "s"} de ${lo.fam?.short.toLowerCase()} no portfólio`, tone: "roxo" },
         { v: inAcc.size, l: `conta${inAcc.size === 1 ? "" : "s"} na carteira`, tone: "agua" },
         covered && total ? { txt: covered / total < 0.01 ? "menos de 1%" : `${Math.round((covered / total) * 100)}%`, l: "do volume SUS está na sua carteira", tone: "piscina", gauge: (covered / total) * 100 } : null,
+        atras > 0 && { v: atras, l: atras === 1 ? "próxima ação atrasada" : "próximas ações atrasadas", tone: "laranja" as const },
+        conf > 0 && { txt: `${conf} de ${myAcc.length}`, l: "contas com o comprador confirmado em edital", tone: "roxo" as const, gauge: (conf / Math.max(1, myAcc.length)) * 100 },
         inAcc.size > 0 && { v: [...byUf.values()].filter((x) => !x.mine).length, l: "estados com produção e sem conta sua", tone: "laranja", gauge: ([...byUf.values()].filter((x) => !x.mine).length / Math.max(1, byUf.size)) * 100 },
         { v: byUf.size, l: "estados com produção SUS da linha", tone: "piscina" },
         { v: lo.hospitals.filter((h) => h.q12).length, l: "hospitais com produção para escolher", tone: "agua", go: () => nav.go("hospitais") },
@@ -274,12 +282,17 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <p className="ix-note">Participação de cada estado nos procedimentos SUS da linha (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
         </div>
       </div>
-      <div className="ix-box">
+      <div className="ix-box" style={{ marginTop: 16 }}>
         <div className="ix-box-h">Carteira{myAcc.length ? ` · ${myAcc.length} hospita${myAcc.length === 1 ? "l" : "is"}` : ""}</div>
-        {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!; return <div key={a.id} className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim"> · {facts(h.city, h.uf)}</small></span><span className="lo-pill">{ACC_ST.find(([k]) => k === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>; })
+        {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!, e = etapaOf(lo, h), c = etp.get(a.cnes), k = cam(h); return (
+          <div key={a.id} className="em-ct">
+            <div className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim">{facts(h.city, h.uf, k ? CAMINHO[k] : "comprador a confirmar")}</small></span><span className="lo-pill">{ACC_ST.find(([x]) => x === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>
+            {e ? <p className="em-pub"><Trilha n={e.n} /><span>{e.n} de 6 · {ETAPAS[e.n - 1]}. {e.fato}. <b>{e.acao}.</b></span></p> : c?.stage ? <p className="em-pub"><Trilha n={c.stage} /></p> : null}
+            <EtapaConta cnes={a.cnes} />
+          </div>); })
           : <p className="ix-empty">Abra um hospital em Contas-chave e escolha o status em “Carteira”.</p>}
       </div>
-      <Src>Fonte do volume: SIH/SUS (procedimentos da linha, 12 meses). Portfólio e carteira são dados privados da sua empresa.</Src>
+      <Src>Fonte do volume: SIH/SUS (procedimentos da linha, 12 meses). Etapa pública: último fato com data no PNCP ligado ao CNPJ do hospital; sem edital, vale o que a sua equipe informar. Portfólio e carteira são dados privados da sua empresa.</Src>
     </div>
   );
 }
@@ -290,7 +303,7 @@ const AC_ST: Record<string, string> = { previa: "Prévia privada", revisar: "Em 
 export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const { isOwner } = useMe();
   const [rows, setRows] = useState<AcRow[] | null>(null);
-  const [busy, setBusy] = useState(""); const [kind, setKind] = useState("programacao");
+  const [busy, setBusy] = useState(""); const [kind, setKind] = useState("programacao"); const [ler, setLer] = useState<AcRow | null>(null);
   const load = () => priv("acervo_list").then((j) => setRows(j.results || []));
   useEffect(() => { if (isOwner) load(); }, [isOwner]);
   if (!isOwner) return null;
@@ -317,7 +330,7 @@ export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="programacao">Programação</option><option value="pdf">PDF</option><option value="foto">Foto</option><option value="planilha">Planilha</option><option value="outro">Outro</option></select>
           <label className="lo-btn">{busy || "Escolher arquivo"}<input type="file" hidden disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ""; }} /></label>
         </div>
-        <p className="ix-note">Leitura por IA só para foto ou PDF difícil, e sempre com revisão humana antes de publicar (o robô diário continua sem IA). Leitura por IA ainda não ligada: falta a chave do serviço.</p>
+        <p className="ix-note">Melhor formato: planilha com as colunas Dia, Hora, Sessão, Tema, Nome, Papel e Clínica. PDF com texto, Word e PowerPoint também são lidos. Foto precisa ser transcrita antes. Use só material que a Longecta tem direito de usar.</p>
       </div>
       <div className="ix-box">
         <div className="ix-box-h">Acervo{rows?.length ? ` · ${rows.length} ite${rows.length === 1 ? "m" : "ns"}` : ""}</div>
@@ -327,13 +340,15 @@ export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
             <small>{[r.kind, r.area, AC_ST[r.status], r.parsed?.size ? (r.parsed.size > 1048576 ? `${(r.parsed.size / 1048576).toFixed(1).replace(".", ",")} MB` : `${fmtN(Math.max(1, r.parsed.size / 1024))} KB`) : null, new Date(r.created_at).toLocaleDateString("pt-BR"), r.published_ref && `publicado em: ${r.published_ref}`].filter(Boolean).join(" · ")}</small>
             <div className="lo-acv-act">
               <button className="lo-more" onClick={async () => { const j = await priv("acervo_preview", { id: r.id }); if (safeHref(j.url)) window.open(j.url, "_blank", "noopener"); else alert(j.error || "Sem prévia."); }}>Ver prévia</button>
-              {r.status === "previa" ? <button className="lo-more" onClick={() => upd(r.id, { status: "revisar" })}>Mandar para revisão</button> : null}
-              {r.status !== "publicado" && r.status !== "descartado" ? <button className="lo-more" onClick={() => { const ref = prompt("Onde foi publicado? (congresso, ficha ou link)", r.published_ref || ""); if (ref) upd(r.id, { status: "publicado", published_ref: ref }); }}>Publicar</button> : null}
+              {r.status !== "publicado" && r.status !== "descartado" ? <button className="lo-more" onClick={() => setLer(r)}>Ler e revisar</button> : null}
+              {r.status === "previa" ? <button className="lo-more" onClick={() => upd(r.id, { status: "revisar" })}>Deixar para revisão</button> : null}
+              {r.status !== "publicado" && r.status !== "descartado" ? <button className="lo-more" onClick={() => { const ref = prompt("Onde foi publicado? (congresso, ficha ou link)", r.published_ref || ""); if (ref) upd(r.id, { status: "publicado", published_ref: ref }); }}>Marcar como já publicado</button> : null}
               {r.status !== "descartado" ? <button className="lo-more" onClick={() => upd(r.id, { status: "descartado" })}>Descartar</button> : null}
             </div>
           </div>
         )) : <p className="ix-empty">O primeiro arquivo enviado aparece aqui, com prévia privada e revisão antes de publicar.</p>}
       </div>
+      {ler ? <AcervoLeitor ls={ls} id={ler.id} nome={ler.title} onClose={() => setLer(null)} onDone={() => { setLer(null); load(); }} /> : null}
       <Src>Acervo privado (armazenamento sem acesso público; prévia por link temporário de 10 minutos).</Src>
     </div>
   );

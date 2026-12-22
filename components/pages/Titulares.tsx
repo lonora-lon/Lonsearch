@@ -33,6 +33,7 @@ export default function Titulares() {
       <div style={{ marginTop: 14 }}>
         <input className="input" placeholder="Retirar um nome da Lonora: digite o nome" aria-label="Retirar um nome da Lonora" value={q} onChange={(e) => { setQ(e.target.value); setMsg(""); }} />
         {hits.map((h) => <div key={h.id} className="ix-row lo-user"><span>{h.name}</span><button className="btn" onClick={async () => { if (!confirm(`Retirar ${h.name} de todas as telas e exportações?\n\nO nome fica só na lista de bloqueio, para não voltar nas próximas leituras.`)) return; const j = await post({ person_id: h.id }); if (j) { setMsg(`${j.name} saiu das telas. Quem está com o sistema aberto deixa de ver ao recarregar.`); setQ(""); } }}>Retirar</button></div>)}
+        {q.trim().split(/\s+/).length >= 2 && q.trim().length >= 6 ? <div className="ix-row lo-user"><span>{q.trim()}<small className="lo-dim"> não está na lista? Bloqueie o nome completo: vale para publicações, cadastro CNES e próximas leituras.</small></span><button className="btn" onClick={async () => { const nome = q.trim(); if (!confirm(`Bloquear o nome ${nome}?\n\nQuem tem exatamente esse nome no cadastro CNES também deixa de aparecer.`)) return; const j = await post({ bloquear: nome }); if (j) { setMsg(`${j.name} está bloqueado. Quem está com o sistema aberto deixa de ver ao recarregar.`); setQ(""); } }}>Bloquear nome</button></div> : null}
         {msg ? <p className="ix-note" role="status">{msg}</p> : null}
       </div>
     </div>

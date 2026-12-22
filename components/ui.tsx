@@ -8,13 +8,6 @@ import { nameTokens, acronyms } from "@/lib/crawler/dedupe";
 export const safeHref = (u?: string | null): string | undefined => (u && /^https?:\/\//i.test(u.trim()) ? u.trim() : undefined);
 
 export const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-export const MONTHS_FULL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-export const REGIONS = ["Sudeste", "Sul", "Nordeste", "Norte", "Centro-Oeste", "Internacional"];
-export const REGION_COLOR: Record<string, string> = {
-  Sudeste: "var(--r-sudeste)", Sul: "var(--r-sul)", Nordeste: "var(--r-nordeste)", Norte: "var(--r-norte)", "Centro-Oeste": "var(--r-co)", Internacional: "var(--r-int)",
-};
-export const regionColor = (r?: string | null) => (r && REGION_COLOR[r]) || "#b9c1ca";
-export const regionTint = (r?: string | null) => `color-mix(in srgb, ${regionColor(r)} 32%, white)`;
 
 export const today = () => todayBR();
 export function d(s?: string | null) { return s ? new Date(s + (s.length === 10 ? "T12:00:00" : "")) : null; }
@@ -40,46 +33,6 @@ export function dt(iso?: string | null) { if (!iso) return "aguardando o próxim
 export const place = (c: Congress) => [c.city, c.state || (c.country !== "Brasil" ? c.country : null)].filter(Boolean).join(" · ") || "Local a definir";
 // diferença em dias de calendário (data de Brasília), sem depender da hora do dia
 export const daysUntil = (s?: string | null) => (s ? Math.round((Date.parse(s.slice(0, 10)) - Date.parse(today())) / 86400000) : null);
-export const isNew = (c: Congress) => Date.now() - Date.parse(c.first_seen_at) < 7 * 86400000;
-export const isActive = (c: Congress) => (c.end_date || c.start_date || "9999") >= today() && c.status !== "descartado";
-export const initials = (n: string) => n.split(" ").filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-
-export function DateChip({ date }: { date?: string | null }) {
-  const x = d(date);
-  return (
-    <div className="date-chip">
-      <b>{x ? x.getDate() : "…"}</b>
-      <span>{x ? MONTHS[x.getMonth()] : "s/d"}</span>
-    </div>
-  );
-}
-
-export function StatusPill({ c }: { c: Congress }) {
-  if (c.status === "descartado") return <span className="pill err">Descartado</span>;
-  if (isNew(c)) return <span className="pill new">Novo</span>;
-  if (c.status === "confirmado") return <span className="pill ok">Confirmado</span>;
-  return <span className="pill warn">A confirmar</span>;
-}
-
-export function ProgramPill({ status, count }: { status: string; count?: number }) {
-  if (status === "encontrada") return <span className="pill ok">Programação · {count ?? ""}</span>;
-  if (status === "link") return <span className="pill">Programação: link</span>;
-  if (status === "nao_publicada") return <span className="pill">Programação em breve</span>;
-  return <span className="pill">Programação pendente</span>;
-}
-
-export function Score({ v }: { v: number }) {
-  const r = 9, c = 2 * Math.PI * r;
-  return (
-    <span className="row" style={{ gap: 6 }} title="Confiança">
-      <svg width="22" height="22" viewBox="0 0 22 22">
-        <circle cx="11" cy="11" r={r} fill="none" stroke="rgba(15,23,42,.08)" strokeWidth="3" />
-        <circle cx="11" cy="11" r={r} fill="none" stroke="#0b0b14" strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 11 11)" />
-      </svg>
-      <b style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{v}</b>
-    </span>
-  );
-}
 
 export function Seg({ value, options, onChange }: { value: string; options: { v: string; l: string }[]; onChange: (v: any) => void }) {
   return (
@@ -89,16 +42,6 @@ export function Seg({ value, options, onChange }: { value: string; options: { v:
       ))}
     </div>
   );
-}
-
-export function Select({ value, onChange, options, label, width }: { value: string; onChange: (v: string) => void; options: (string | { v: string; l: string })[]; label?: string; width?: number }) {
-  const sel = (
-    <select className="select" value={value} onChange={(e) => onChange(e.target.value)} style={{ width }}>
-      {options.map((o) => (typeof o === "string" ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{o.l}</option>))}
-    </select>
-  );
-  if (!label) return sel;
-  return <label className="field"><span className="label">{label}</span>{sel}</label>;
 }
 
 export function Kpi({ label, value, hint }: { label: string; value: React.ReactNode; hint?: React.ReactNode }) {
@@ -148,15 +91,6 @@ export function phase(c: { start_date: string | null; end_date: string | null })
   if ((c.end_date || c.start_date) >= t) return "agora";
   return "passado";
 }
-export function whenLabel(c: { start_date: string | null; end_date: string | null }): string {
-  const p = phase(c);
-  if (p === "agora") return "Acontecendo agora";
-  if (!c.start_date) return "Data a definir";
-  const n = daysUntil(p === "futuro" ? c.start_date : c.end_date || c.start_date) ?? 0;
-  if (p === "futuro") return n <= 1 ? "Começa amanhã" : n < 60 ? `Em ${n} dias` : `Em ${Math.round(n / 30)} meses`;
-  const a = Math.abs(n);
-  return a <= 1 ? "Realizado ontem" : a < 60 ? `Realizado há ${a} dias` : a < 365 ? `Realizado há ${Math.round(a / 30)} meses` : `Realizado há ${(a / 365).toFixed(1).replace(".0", "").replace(".", ",")} ano${a >= 547 ? "s" : ""}`;
-}
 const GENERIC = new Set(["encontro", "congresso", "simposio", "jornada", "forum", "cirurgia", "vascular", "angiologia", "endovascular", "brasileiro", "internacional", "nacional", "evento", "hibrido", "edicao", "angiologia", "interativo"]);
 const kindOf = (n: string) => { const t = normTxt(n); return /simposio/.test(t) ? "s" : /jornada/.test(t) ? "j" : /encontro/.test(t) ? "e" : /congress/.test(t) ? "c" : "o"; };
 export function sameSeries(a: { name: string }, b: { name: string }): boolean {
@@ -197,19 +131,6 @@ export function sameBrand(a: { name: string }, b: { name: string }): boolean {
     return sm.every((x) => bg.includes(x) || A.includes(x));
   }
   return eq && da.length >= 1;
-}
-export const monthKey = (s?: string | null) => (s ? s.slice(0, 7) : "s-d");
-export const monthTitle = (k: string) => (k === "s-d" ? "Data a definir" : `${MONTHS_FULL[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}`);
-
-// ---------- Selos padronizados: QUANDO (situação) e CONFIANÇA (verificação) ----------
-export function WhenPill({ c }: { c: { start_date: string | null; end_date: string | null } }) {
-  const p = phase(c);
-  return <span className={`pill ${p === "agora" ? "ok" : p === "futuro" ? "dark" : ""}`}>{p === "passado" ? "Realizado" : whenLabel(c)}</span>;
-}
-export function TrustPill({ status }: { status: string }) {
-  if (status === "descartado") return <span className="pill err">Descartado</span>;
-  if (status === "confirmado") return <span className="pill ok">✓ Verificado</span>;
-  return <span className="pill warn">A verificar</span>;
 }
 
 // ---------- Marca (série) × edição, com previsão da próxima ----------

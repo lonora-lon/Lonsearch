@@ -92,5 +92,16 @@ Deno.serve(async (req) => {
     const { error: e2 } = await db.from("lo_staff").update({ opt_out: true }).eq("person_id", b.person_id);
     return json({ ok: true, name: data.name, cnes: !e2 });
   }
+  if (a === "admin_bloquear_nome") {
+    // quem só assina publicação ou só está no cadastro CNES não tem ficha: cria a linha de bloqueio, que toda leitura respeita
+    const nome = S(b.nome, 120), up = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/ +/g, " ").trim();
+    const t = up.split(" ").filter((w) => w && !["de", "da", "do", "das", "dos", "e"].includes(w));
+    if (t.length < 2 || nome.length < 6) return json({ error: "Escreva o nome completo." }, 400);
+    // chave própria: não atinge a ficha de um homônimo parcial. Se o robô ler o nome completo depois, a união de grafias leva o bloqueio junto
+    const { error } = await db.from("ls_people").upsert({ key: `bloqueio:${t.join("-")}`, name: nome, opt_out: true, opt_out_at: new Date().toISOString() }, { onConflict: "key" });
+    if (error) return json({ error: "não consegui gravar" }, 400);
+    const { error: e2 } = await db.from("lo_staff").update({ opt_out: true }).ilike("name", nome.replace(/[%_]/g, " "));
+    return json({ ok: true, name: nome, cnes: !e2 });
+  }
   return json({ error: "ação desconhecida" }, 400);
 });

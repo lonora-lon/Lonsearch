@@ -306,16 +306,17 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
         {YEARS.map((y) => <button key={y} className={`${yf === y ? "on" : ""} ${byYear.tot.get(y) ? "" : "ix-dim"}`} onClick={() => setYf(y)} title={byYear.tot.get(y) ? `${byYear.tot.get(y)} palestras lidas` : "Ainda sem programação lida"}>{y}</button>)}
       </div></div></div>
-      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}` : ""}.</>}</p>
+      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}` : ""}.{yTalks < 300 ? <b className="ix-warn"> Base pequena: {fmtN(yTalks)} palestras lidas nesta área até agora. Use como primeira leitura.</b> : null}</>}</p>
       <div className="ix-themes">
-        {ranked.map(({ t, n, now, delta }) => (
+        {ranked.filter((x) => x.n > 0).map(({ t, n, now, delta }) => (
           <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
             <span className="ix-th-dot" /><span className="ix-th-l">{t.label}</span>
-            <span className="ix-th-v"><b>{now >= 0.5 ? `${now.toFixed(0)}%` : now > 0 ? "<1%" : "fora da grade"}</b>{prevY && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {Math.abs(delta).toFixed(1).replace(".", ",")}</em> : null}</span>
-            <small>{n} palestra{n === 1 ? "" : "s"}{yf ? ` em ${yf}` : ""}{!yf && !(now > 0) ? ` nos anos anteriores a ${lastY}` : ""}</small>
+            <span className="ix-th-v"><b>{now >= 0.5 ? `${now.toFixed(0)}%` : now > 0 ? "<1%" : fmtN(n)}</b>{prevY && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {Math.abs(delta).toFixed(1).replace(".", ",")}</em> : null}</span>
+            <small>{now > 0 ? `${fmtN(n)} palestra${n === 1 ? "" : "s"}${yf ? ` em ${yf}` : ""}` : `palestra${n === 1 ? "" : "s"} em outros anos`}</small>
           </button>
         ))}
       </div>
+      {ranked.some((x) => !x.n) && ranked.some((x) => x.n) ? <p className="ix-note">Ainda sem palestra lida{yf ? ` em ${yf}` : ""}: {ranked.filter((x) => !x.n).map((x) => x.t.label).join(", ")}. Entram assim que a programação for lida.</p> : null}
       {curT ? <ThemeQA ls={ls} nav={nav} I={I} cur={cur} yf={yf} years={years} /> : null}
       {curT ? (
         <div className="ix-grid2">
@@ -480,6 +481,11 @@ function ufsIn(raw: string): { ufs: string[]; rest: string } {
 }
 const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
   vascular: { ph: "Ex.: quem fala de aorta em São Paulo em 2026?", list: ["Quem fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Palestras sobre pé diabético em São Paulo", "Palestras sobre inteligência artificial em 2026"] },
+  urologia: { ph: "Ex.: quem fala de câncer de próstata em São Paulo em 2026?", list: ["Quem fala de câncer de próstata?", "Quem palestrou sobre cálculo urinário em Minas Gerais?", "Congressos em 2027 no Sudeste", "Palestras sobre cirurgia robótica em 2026", "Quem modera sessões de incontinência?"] },
+  ortopedia: { ph: "Ex.: quem fala de prótese de joelho em São Paulo?", list: ["Quem fala de prótese de joelho?", "Palestras sobre ombro em 2026", "Congressos em 2027 no Sul", "Quem palestrou sobre menisco?", "Palestras sobre osteoporose em 2026"] },
+  oncologia: { ph: "Ex.: quem fala de câncer de mama em 2026?", list: ["Quem fala de câncer de mama?", "Congressos em 2027 no Sudeste", "Palestras sobre radioterapia em 2026", "Quem palestrou sobre cuidados paliativos?"] },
+  endocrinologia: { ph: "Ex.: quem fala de obesidade em 2026?", list: ["Quem fala de obesidade?", "Palestras sobre tireoide em 2026", "Congressos em 2027 no Sul", "Quem palestrou sobre osteoporose?"] },
+  hematologia: { ph: "Ex.: quem fala de linfoma?", list: ["Quem fala de linfoma?", "Palestras sobre trombose", "Congressos em 2027 no Sudeste", "Quem palestrou sobre mieloma?"] },
   cardiologia: { ph: "Ex.: quem fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
 };
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];

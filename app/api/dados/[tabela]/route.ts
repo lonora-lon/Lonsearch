@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { COOKIE } from "@/lib/auth";
-import { gwPublic, serverReadKey } from "@/lib/gateway";
+import { readKey, lerTudo } from "@/lib/leitura";
+import { normNome } from "@/lib/intel/foraDosPalcos";
+import { whoIs, linhas, linhasDe, type Quem } from "@/lib/quem";
 import { PREVIEW, PREVIEW_ME, localHost } from "@/lib/preview";
 import { SUPABASE_URL, SUPABASE_ANON } from "@/lib/supa";
-import { FAMILY_IDS, AREA_CBO } from "@/lib/intel/escopo";
+import { AREA_CBO } from "@/lib/intel/escopo";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -21,7 +23,7 @@ const M = 600, C = 60; // segundos: bases dos motores mudam no máximo uma vez p
 const T: Record<string, Regra> = {
   lo_r_hospital: { ttl: M, por: "family" }, lo_r_month: { ttl: M, por: "family" }, lo_procedures: { ttl: M, por: "family" }, lo_purchases: { ttl: M, por: "family" }, lo_works: { ttl: M, por: "family" },
   lo_trials: { ttl: M, por: "family" }, lo_r_ans_uf: { ttl: M, por: "family" }, lo_signals: { ttl: C, por: "family" }, lo_digests: { ttl: M, por: "family" }, lo_pulse: { ttl: M, por: "family" },
-  lo_techvig: { ttl: M, por: "family" }, lo_device_counts: { ttl: M, por: "family" }, lo_conitec: { ttl: M, por: "family" }, lo_comex: { ttl: M, por: "families" },
+  lo_techvig: { ttl: M, por: "family" }, lo_device_counts: { ttl: M, por: "family" }, lo_conitec: { ttl: M, por: "family" }, lo_comex: { ttl: M, por: "families" }, lo_purchase_docs: { ttl: M, por: "family" },
   lo_r_staff_count: { ttl: M, por: "cbo" }, lo_staff: { ttl: M, por: "cbo" }, lo_r_staff_people: { ttl: M, por: "area" }, lo_r_staff_hosp: { ttl: M, por: "area" }, lo_r_est_linked: { ttl: M, por: "area" },
   lo_r_est_prod: { ttl: M }, lo_r_capacity: { ttl: M }, lo_establishments: { ttl: M }, lo_sus_production: { ttl: M, por: "proc" }, lo_amb_production: { ttl: M, por: "proc" }, lo_ciha_production: { ttl: M, por: "proc" }, lo_payer_flags: { ttl: M }, lo_ans_benef: { ttl: M }, lo_ans_files: { ttl: M },
   lo_motor_runs: { ttl: 0 }, lo_quarantine: { ttl: 0, soColunas: "id,motor,at" },
@@ -30,25 +32,6 @@ const T: Record<string, Regra> = {
 };
 const no = (error: string, s: number) => NextResponse.json({ message: error }, { status: s, headers: { "cache-control": "no-store" } });
 
-// quem é e o que contratou (1 min em memória; pedidos simultâneos esperam a mesma resposta)
-type Quem = { role: string; areas: string[] };
-const quem = new Map<string, { t: number; p: Promise<Quem | null> }>();
-function whoIs(token: string) {
-  const h = quem.get(token); if (h && Date.now() - h.t < 60_000) return h.p;
-  const p = gwPublic({ action: "me", token }).then((r) => (r.role ? { role: r.role as string, areas: (r.org?.areas as string[]) || [] } : null)).catch(() => null);
-  if (quem.size > 2000) quem.clear();
-  quem.set(token, { t: Date.now(), p }); p.then((v) => { if (!v) quem.delete(token); });
-  return p;
-}
-// chave do dia: fica no servidor
-let key: { d: string; p: Promise<string | null> } | null = null;
-function readKey(token?: string) {
-  const d = new Date().toISOString().slice(0, 10); // AUDIT-OK: a chave do dia é em UTC no banco
-  if (key?.d === d) return key.p;
-  const p = (token ? gwPublic({ token, action: "read_key" }).then((r) => (r.key as string) || null) : serverReadKey()).catch(() => null);
-  key = { d, p }; p.then((v) => { if (!v) key = null; });
-  return p;
-}
 /** valores de um filtro simples do PostgREST (eq.x ou in.(a,b)); outro operador não serve como trava */
 const vals = (v: string | null) => { const m = v?.match(/^eq\.(.+)$/), i = v?.match(/^in\.\((.+)\)$/); return m ? [m[1]] : i ? i[1].split(",").map((x) => x.replace(/^"|"$/g, "")) : null; };
 
@@ -65,11 +48,14 @@ function escopo(tab: string, col: string, by: string, ok: string[], token?: stri
   })();
   esc.set(k, { t: Date.now(), p }); p.catch(() => esc.delete(k)); return p.catch(() => new Set<string>());
 }
+/** nomes retirados a pedido (LGPD): saem também da lista de autores. A lista fica só no servidor */
+let fora: { t: number; p: Promise<Set<string>> } | null = null;
+const retirados = (k: string) => { if (!fora || Date.now() - fora.t > M * 1000) { const p = lerTudo<{ name: string }>(k, "ls_people", "select=name&opt_out=is.true", "id.asc").then((l) => new Set(l.map((x) => normNome(x.name)))); fora = { t: Date.now(), p }; p.catch(() => { fora = null; }); } return fora.p; };
 async function handle(req: Request, tabela: string, head: boolean) {
   const r = T[tabela]; if (!r) return no("não disponível", 404);
   const local = PREVIEW && localHost((await headers()).get("host"));
   const token = (await cookies()).get(COOKIE)?.value;
-  const me: Quem | null = local ? { role: PREVIEW_ME.role, areas: PREVIEW_ME.org?.areas || [] } : token ? await whoIs(token) : null;
+  const me: Quem | null = local ? { role: PREVIEW_ME.role, areas: PREVIEW_ME.org?.areas || [], fams: null } : token ? await whoIs(token) : null;
   if (!me) return no("sessão encerrada", 401);
   const url = new URL(req.url), q = url.searchParams, all = q.get("_tudo") === "1"; q.delete("_tudo");
   if ([...q.keys()].some((k) => /select/i.test(k) && k !== "select")) return no("pedido inválido", 400);
@@ -80,25 +66,29 @@ async function handle(req: Request, tabela: string, head: boolean) {
     if (r.soColunas) q.set("select", r.soColunas);
     if (/\(/.test(q.get("select") || "")) return no("pedido inválido", 400); // sem tabela embutida
     // sem filtro, entra o do contrato; com filtro, ele tem de caber no contrato
-    if ((r.por === "area" || r.por === "family") && !q.has(r.por)) q.set(r.por, `in.(${(r.por === "area" ? me.areas : me.areas.flatMap((a) => FAMILY_IDS[a] || [])).join(",") || "-"})`);
+    if ((r.por === "area" || r.por === "family") && !q.has(r.por)) q.set(r.por, `in.(${(r.por === "area" ? me.areas : linhas(me)).join(",") || "-"})`);
     if (r.por === "proc") { // produção: só procedimentos das linhas contratadas (sem filtro, só a lista de meses)
-      const pedidos = vals(q.get("proc")), dele = await escopo("lo_procedures", "code", "family", me.areas.flatMap((a) => FAMILY_IDS[a] || []), token, local);
+      const pedidos = vals(q.get("proc")), dele = await escopo("lo_procedures", "code", "family", linhas(me), token, local);
       if (pedidos ? !pedidos.every((x) => dele.has(x)) : q.get("select") !== "comp") return no("fora do plano contratado", 403);
     } else if (r.por === "congress_id") { // grade: só de congresso das áreas contratadas
       const dele = await escopo("ls_congresses", "id", "area", me.areas, token, local), um = vals(q.get("congress_id"));
       if (um) { if (!um.every((x) => dele.has(x))) return no("fora do plano contratado", 403); }
       else { if (/\*|items|raw/.test(q.get("select") || "*")) return no("fora do plano contratado", 403); filtra = (l) => l.filter((x) => dele.has(x.congress_id)); }
     } else if (r.por === "families") { // coluna em lista (uma mercadoria serve a mais de uma linha)
-      const dele = me.areas.flatMap((a) => FAMILY_IDS[a] || []), v = q.get("families"), um = v?.match(/^ov\.\{(.+)\}$/)?.[1].split(",");
+      const dele = linhas(me), v = q.get("families"), um = v?.match(/^ov\.\{(.+)\}$/)?.[1].split(",");
       if (!v) q.set("families", `ov.{${dele.join(",") || "-"}}`); else if (!um || !um.every((f) => dele.includes(f))) return no("fora do plano contratado", 403);
     } else if (r.por) {
       const ok = r.por === "area" ? vals(q.get("area"))?.every((a) => me.areas.includes(a))
-        : r.por === "family" ? vals(q.get("family"))?.every((f) => me.areas.some((a) => FAMILY_IDS[a]?.includes(f)))
+        : r.por === "family" ? vals(q.get("family"))?.every((f) => me.areas.some((a) => linhasDe(me, a).includes(f)))
         : vals(q.get("cbo"))?.every((c) => me.areas.some((a) => !!AREA_CBO[a]?.[c])) || (tabela === "lo_staff" && vals(q.get("person_id"))?.length === 1);
       if (!ok) return no("fora do plano contratado", 403);
     }
   }
   const k = await readKey(local ? undefined : token); if (!k) return no("base indisponível agora", 503);
+  if (tabela === "lo_works" && !head) {
+    let sai: Set<string>; try { sai = await retirados(k); } catch { return no("o banco não respondeu", 503); }
+    filtra = (l) => l.map((w) => (Array.isArray(w.authors) ? { ...w, authors: w.authors.filter((a: any) => !sai.has(normNome(a?.name || ""))) } : w));
+  }
   const h: Record<string, string> = { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}`, "x-ls-read": k };
   for (const n of ["accept", "prefer"]) { const v = req.headers.get(n); if (v && (n !== "accept" || /pgrst/.test(v))) h[n] = v; }
   const get = async (qs: URLSearchParams): Promise<Response> => {

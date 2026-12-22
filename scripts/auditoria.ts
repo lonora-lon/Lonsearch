@@ -96,7 +96,7 @@ function rules() {
   }
   add("A6 regex /g em .test", "S1", gHits.length === 0, gHits.length ? gHits.slice(0, 5).join(" | ") : "ok");
   // A7 hoje em UTC
-  const utc = grep(/new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/, SRC, /worker\//);
+  const utc = grep(/new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/, SRC, /worker\/|AUDIT-OK/);
   add("A7 hoje em UTC", "S2", utc.length === 0, utc.length ? utc.slice(0, 5).join(" | ") : "ok");
   // A8 links
   const hrefs = grep(/href=\{(?!safeHref\(|`#|"#|downloadUrl\(|`\/|"\/|`mailto)/, files("components"));

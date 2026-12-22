@@ -8,8 +8,19 @@ const co = (f = "gi") => new RegExp(`(?<![\\p{L}\\d])(?:${CO})(?![\\p{L}\\d])`, 
 const SAT = /simp[óo]sio[\s-]+(sat[ée]lite|patrocinad[oa]|corporativo|almo[çc]o)|(aula|palestra|sess[ãa]o) patrocinada|lunch meeting|satellite symposium|caf[ée] com (o )?especialista/iu;
 const APOIO = /\s*[—–-]?\s*\(?\s*apoio( educacional)?( irrestrito)?( de)?\s*:?[^)]*\)?\s*$/iu;
 
+/** letra acentuada perdida na página de origem ("crian\uFFFDa"): a palavra volta só quando há uma única grafia possível nesta lista */
+const PAL = "continuação alterações básicos básico cardio-oncológicas criança crianças células câncer diagnóstica diagnóstico documentário elegível inelegível emergências emergência estratégia estratégias exibição infância inicial interpretação introdução módulo neurológicas oncológicas palpável país pediátrica pediátrico precisão prevenção regulatório sebastião sedação situações situação tênis urgências vômitos óssea ósseo avaliação ação atenção intervenção clínica clínico não são é à saúde médico médica sessão simpósio técnica técnicas evidências cirúrgico cirúrgica hipertensão insuficiência cardíaca arterial coronária válvula próstata lesão lesões função pós após também além até já há".split(" ");
+export function conserta(t: string): string {
+  if (!t.includes("\uFFFD")) return t;
+  return t.replace(/[\p{L}\uFFFD-]+/gu, (w) => {
+    if (!w.includes("\uFFFD")) return w; const core = w.replace(/^-+|-+$/g, "");
+    const re = new RegExp(`^${core.toLowerCase().replace(/\uFFFD/g, "[à-ý]")}$`, "u"), c = PAL.filter((x) => re.test(x));
+    if (c.length !== 1) return w.replace(/\uFFFD+$/, "") || w; const up = w.replace(/[\uFFFD-]/g, "");
+    return up.length > 1 && up === up.toUpperCase() ? c[0].toUpperCase() : /^[A-ZÀ-Ý]/.test(w) ? c[0][0].toUpperCase() + c[0].slice(1) : c[0];
+  }).replace(/\uFFFD/g, "");
+}
 export function semMarca(s?: string | null): string {
-  let t = (s || "").replace(/[\u3164\u200b®™]/g, " ").replace(/\s+/g, " ").trim();
+  let t = conserta(s || "").replace(/[\u3164\u200b®™]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^\W*\d{1,2}\s*[:h]\s*\d{2}(\s*\(\d+\s*min\))?\s*([—–-]\s*|$)/i, ""); // horário grudado no título
   if (!t) return "";
   if (/apoio( educacional| irrestrito|\s*:|\s*—|\s*\))/i.test(t)) t = t.replace(/\(\s*apoio\s*[:—–-]?[^)]*\)?:?/giu, " ").replace(APOIO, "");

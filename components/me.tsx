@@ -7,7 +7,7 @@ export type Role = "dono" | "cliente" | "robo";
 export type Me = {
   role: Role;
   user: { name: string | null; email: string | null };
-  org: { name: string; plan: string; areas: Area[]; family: string | null } | null;
+  org: { name: string; plan: string; areas: Area[]; family: string | null; families?: string[] | null } | null;
 };
 export type Saved = { id: string; kind: "hospital" | "compra" | "congresso" | "publicacao"; ref: string; label: string | null; note: string | null; created_at: string };
 

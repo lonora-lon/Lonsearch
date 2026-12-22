@@ -6,7 +6,7 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase, Trial } from "./lonora";
-import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1, moveu } from "./lonora";
+import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1, moveu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { lessons, edYear, edWait, edWhere, type CI } from "./congressIntel";
 import type { Pessoa } from "./Quem";
@@ -53,6 +53,19 @@ const q = (s: number[], p: number) => { if (!s.length) return 0; const i = (s.le
 const NOT_THIS = /^.{0,70}\b(cabos?|conector(es)?|adaptador(es)?|aparelhos?|equipamentos?|consoles?|acess[oó]rios?)\b/i;
 const NOT_UNIT = /contrata[çc][ãa]o|empresa especializada|presta[çc][ãa]o de servi|loca[çc][ãa]o|comodato|manuten[çc][ãa]o|procedimento cir[úu]rgico|\blote\b|\bkit\b|conjunto|pacote|desarticula|encaixe|canadense|restritor|evacuador|c[aâ]nula|monitor|\bdea\b|extern[oa]|tempor[aá]ri|^\W*(di[aá]ria|interna[çc][ãa]o|angioplastia|corre[çc][ãa]o|cirurgia|tratamento (cir[úu]rgico|endovascular))/i;
 /**
+ * Quantas peças vêm na embalagem que o edital precificou. 1 = preço já é por peça; null = embalagem sem quantidade clara (fora da comparação).
+ * "CAIXA COM 10 UNIDADES" → 10 · "EMBALAGEM 1.0 UNIDADE" → 1 · "PAR" → 2 · "CX" sem número → null
+ */
+export function porEmbalagem(un?: string | null): number | null {
+  const t = (un || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim();
+  if (!t) return 1;
+  if (/^PAR(ES)?\b/.test(t)) return 2;
+  if (!/\b(CX|CAIXA|PCT|PACOTE|EMB|EMBALAGEM|BLISTER|CARTELA|ENVELOPE|ESTOJO|FARDO|JOGO|JG|CENTO|DUZIA|MILHEIRO|MIL)\b/.test(t)) return 1;
+  if (/\bCENTO\b/.test(t)) return 100; if (/\bDUZIA\b/.test(t)) return 12;
+  const n = t.match(/(\d+(?:[.,]\d+)?)\s*(?:UN|UND|UNID|UNIDADES?|PCS?|PECAS?)\b/) || t.match(/\b(?:C\/|COM)\s*(\d+(?:[.,]\d+)?)\b/); if (!n) return null;
+  const v = Number(n[1].replace(/\.(?=\d{3}\b)/, "").replace(",", ".")); return v >= 1 && v <= 1000 && Number.isInteger(v) ? v : null;
+}
+/**
  * Preço homologado por grupo de dispositivo. Limpeza (sem IA, regra exposta):
  * 1) fora: serviço, locação, lote/kit/conjunto/pacote, item externo ou temporário (não é o dispositivo de 1 unidade);
  *    e item que não casa com nenhum grupo de dispositivo da família;
@@ -66,13 +79,14 @@ export function priceGroups(lo: LO, since?: string) {
     if (!p.unit || p.unit <= 0) continue;
     if (since && (p.at || "") < since) continue;
     if (NOT_THIS.test(p.descricao || "") || NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
+    const k = porEmbalagem(p.unidade); if (!k) continue; // caixa sem quantidade não se compara com peça
     // cada item usa os grupos da PRÓPRIA linha (com várias linhas juntas, "filtro" de veia cava já pegou equipo de soro com filtro)
     const own = lo.fams.find((f) => f.id === p.f) || lo.fam;
     const g = (own?.prices || []).find(([, re]) => re.test(p.descricao || ""));
     if (!g) continue; // item que não é do grupo de dispositivo da linha não entra no preço
     const label = g[0].length < 8 && own ? `${g[0]} · ${own.short}` : g[0];
     const v = groups.get(label) || { label, rows: [], out: 0 };
-    v.rows.push({ unit: Number(p.unit), at: p.at || b.result_at || b.published_at || "", b, d: p.descricao || "" });
+    v.rows.push({ unit: Number(p.unit) / k, at: p.at || b.result_at || b.published_at || "", b, d: p.descricao || "" });
     groups.set(label, v);
   }
   return [...groups.values()].map((g) => {
@@ -96,7 +110,7 @@ export function priceGroups(lo: LO, since?: string) {
 export function bidVsMarket(lo: LO, b: Purchase, groups: ReturnType<typeof priceGroups>): { label: string; est: number; med: number; n: number } | null {
   const fam = lo.fams.find((f) => b.id.startsWith(`${f.id}:`)) || lo.fam;
   for (const it of b.items || []) {
-    const unit = Number(it.valor_unit_est); if (!(unit > 0) || !it.descricao) continue;
+    const emb = porEmbalagem(it.unidade), unit = Number(it.valor_unit_est) / (emb || NaN); if (!(unit > 0) || !it.descricao) continue;
     if (NOT_THIS.test(it.descricao) || NOT_UNIT.test(it.descricao) || NOT_UNIT.test(it.unidade || "")) continue;
     const g0 = (fam?.prices || []).find(([, re]) => re.test(it.descricao)); if (!g0) continue;
     const label = g0[0].length < 8 && fam ? `${g0[0]} · ${fam.short}` : g0[0];
@@ -171,7 +185,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
 
   // 1 · Janela aberta: edital aberto em hospital que produz
   for (const h of H) {
-    const open = lo.buysOf(h).filter(isOpen);
+    const open = lo.buysOf(h).filter(isBid).sort((a, b) => a.closes_at!.localeCompare(b.closes_at!));
     if (!open.length) continue;
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;

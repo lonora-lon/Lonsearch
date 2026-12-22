@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { LS, LogRow } from "../store";
 import { loadRunLogs } from "../store";
 import type { Nav } from "../App";
-import { Console, RunButton } from "./Overview";
+import { Console, RunButton } from "./Console";
 import { Seg, dt, Kpi } from "../ui";
 import { Spark } from "../charts";
 

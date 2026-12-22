@@ -2,39 +2,70 @@
 import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
-import type React from "react";
+
 import { useEffect, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
-import CongressList from "./pages/CongressList";
-import ProgramFolder from "./pages/ProgramFolder";
-import { ProgramGrid, TalksBase, Doctors } from "./pages/Talks";
-import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk } from "./pages/Intel";
 import { THEMES } from "@/lib/intel/themes";
-import { NamesReview } from "./pages/Names";
-import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts } from "./pages/Lonora";
-import { LoPersonal } from "./pages/Personal";
 import { trackOpen } from "./usage";
-import Clients from "./pages/Clients";
-import SystemRoom from "./pages/System";
-import { LoRegulation, LoPortfolio, LoAcervo } from "./pages/Lonora2";
-import { LoLines } from "./pages/Lines";
 import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
-import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isOpen, combineFams } from "./lonora";
-import { LiveLoading, Waiting } from "./Live";
+import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isBid, combineFams } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import { lugares, APOIO } from "./menu";
 import { VivoMini } from "./Vivo";
-import Runs from "./pages/Runs";
-import Sources from "./pages/Sources";
+
+import dynamic from "next/dynamic";
+import { LiveLoading, Waiting } from "./Live";
+/** cada tela chega quando é aberta: a primeira carga fica leve e as telas do dono não vão junto para o cliente */
+const T = <P,>(f: () => Promise<React.ComponentType<P>>) => dynamic<P>(f as any, { ssr: false, loading: () => <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div> }) as React.ComponentType<P>;
+const lonora = () => import("./pages/Lonora"), lonora2 = () => import("./pages/Lonora2"), intel = () => import("./pages/Intel"), talks = () => import("./pages/Talks"), empresa = () => import("./pages/Empresa");
+const LoOverview = T(() => lonora().then((m) => m.LoOverview));
+const LoHospitals = T(() => lonora().then((m) => m.LoHospitals));
+const LoPurchases = T(() => lonora().then((m) => m.LoPurchases));
+const LoScience = T(() => lonora().then((m) => m.LoScience));
+const LoOpportunities = T(() => lonora().then((m) => m.LoOpportunities));
+const LoSaved = T(() => lonora().then((m) => m.LoSaved));
+const LoDiscoveries = T(() => lonora().then((m) => m.LoDiscoveries));
+const LoMap = T(() => lonora().then((m) => m.LoMap));
+const LoEvents = T(() => lonora().then((m) => m.LoEvents));
+const LoBulletin = T(() => lonora().then((m) => m.LoBulletin));
+const LoBriefing = T(() => lonora().then((m) => m.LoBriefing));
+const LoMethod = T(() => lonora().then((m) => m.LoMethod));
+const LoVisit = T(() => lonora().then((m) => m.LoVisit));
+const LoAlerts = T(() => lonora().then((m) => m.LoAlerts));
+const LoRegulation = T(() => lonora2().then((m) => m.LoRegulation));
+const LoPortfolio = T(() => lonora2().then((m) => m.LoPortfolio));
+const LoAcervo = T(() => lonora2().then((m) => m.LoAcervo));
+const IntelFeed = T(() => intel().then((m) => m.IntelFeed));
+const IntelKols = T(() => intel().then((m) => m.IntelKols));
+const IntelThemes = T(() => intel().then((m) => m.IntelThemes));
+const IntelCalendar = T(() => intel().then((m) => m.IntelCalendar));
+const IntelSheet = T(() => intel().then((m) => m.IntelSheet));
+const IntelAsk = T(() => intel().then((m) => m.IntelAsk));
+const ProgramGrid = T(() => talks().then((m) => m.ProgramGrid));
+const TalksBase = T(() => talks().then((m) => m.TalksBase));
+const Doctors = T(() => talks().then((m) => m.Doctors));
+const LoDecisions = T(() => empresa().then((m) => m.LoDecisions));
+const LoReports = T(() => empresa().then((m) => m.LoReports));
+const LoPersonal = T(() => import("./pages/Personal").then((m) => m.LoPersonal));
+const LoLines = T(() => import("./pages/Lines").then((m) => m.LoLines));
+const LoPrivate = T(() => import("./pages/Privados").then((m) => m.LoPrivate));
+const LoResearchers = T(() => import("./pages/Pesquisa").then((m) => m.LoResearchers));
+const NamesReview = T(() => import("./pages/Names").then((m) => m.NamesReview));
+const CongressList = T(() => import("./pages/CongressList").then((m) => m.default));
+const ProgramFolder = T(() => import("./pages/ProgramFolder").then((m) => m.default));
+const Radar = T(() => import("./pages/Radar").then((m) => m.default));
+const Clients = T(() => import("./pages/Clients").then((m) => m.default));
+const SystemRoom = T(() => import("./pages/System").then((m) => m.default));
+const Runs = T(() => import("./pages/Runs").then((m) => m.default));
+const Sources = T(() => import("./pages/Sources").then((m) => m.default));
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal" | "decisoes" | "relatorios" | "particular" | "pesquisadores";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
@@ -63,6 +94,8 @@ export default function App() {
     window.addEventListener("hashchange", read);
     return () => window.removeEventListener("hashchange", read);
   }, []);
+  // com a primeira tela de pé, as mais usadas chegam em segundo plano: abrir uma delas é instantâneo
+  useEffect(() => { const t = setTimeout(() => { import("./pages/Personal").then(lonora).then(intel).catch(() => {}); }, 2500); return () => clearTimeout(t); }, []);
   if (!booted) return null;
   return <MeProvider><Gate route={route} /></MeProvider>;
 }
@@ -96,7 +129,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const { isOwner, me, areas, lines } = useMe();
   // M21: a empresa com linhas cadastradas vê só as famílias das linhas dela (a tela é montada pelo que ela vende)
   const lineFams = lines.filter((l) => l.area === area && l.family).map((l) => l.family as string);
-  const fams = (FAMILIES[area] || []).filter((f) => me?.role !== "cliente" || !lineFams.length || lineFams.includes(f.id));
+  const contrato = me?.org?.families; // linhas do contrato (o servidor recusa as outras)
+  const fams = (FAMILIES[area] || []).filter((f) => me?.role !== "cliente" || ((!contrato?.length || contrato.includes(f.id)) && (!lineFams.length || lineFams.includes(f.id))));
   // seleção de linhas (arquivo mãe, pp. 48–50): várias de uma vez, "Todas da área", contagem distinta
   const famKey = `lonora.linhas.${area}`;
   const readSel = () => { try { const j = JSON.parse(localStorage.getItem(famKey) || "null"); if (Array.isArray(j)) return j as string[]; const old = localStorage.getItem(`lonora.familia.${area}`); return old ? [old] : []; } catch { return [] as string[]; } };
@@ -111,7 +145,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
   if (LONORA_PAGES.includes(page) && !fam) page = "congressos";
   if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
-  if (page === "salvos" && me?.role !== "cliente") page = fam ? "visao" : "congressos";
+  if ((page === "salvos" || page === "decisoes") && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
   if (page === "visao" && me?.role === "cliente") page = "briefing";
   // Motores de inteligência foi incorporado à Sala de controle (dono); cliente não vê motores
@@ -131,7 +165,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
 
   useEffect(() => { if (sel && (page === "hospitais" || page === "eventos") && !sel.startsWith("prev:")) trackOpen(area, page === "hospitais" ? "h" : "c", sel, todayBR()); }, [area, page, sel]);
   const live = ls.congresses.filter((c) => c.status !== "descartado");
-  const openBuys = lo.buys.filter(isOpen).length;
+  const openBuys = lo.buys.filter(isBid).length;
   const { saved } = useMe();
   // 10 lugares (components/menu.tsx): o que repetia assunto virou aba do mesmo lugar; nada saiu
   const L = lugares({ dono: isOwner, fam: !!fam, temas: !!THEMES[area] });
@@ -222,6 +256,10 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "portfolio" ? <LoPortfolio ls={ls} lo={lo} nav={nav} />
             : page === "acervo" ? <LoAcervo ls={ls} lo={lo} nav={nav} />
             : page === "linhas" ? <LoLines ls={ls} lo={lo} nav={nav} />
+            : page === "decisoes" ? <LoDecisions ls={ls} lo={lo} nav={nav} />
+            : page === "relatorios" ? <LoReports ls={ls} lo={lo} nav={nav} />
+            : page === "particular" ? <LoPrivate ls={ls} lo={lo} nav={nav} />
+            : page === "pesquisadores" ? <LoResearchers ls={ls} lo={lo} nav={nav} />
             : page === "salvos" ? <LoSaved ls={ls} lo={lo} nav={nav} />
             : page === "clientes" ? <Clients />
             : page === "sistema" ? <SystemRoom />

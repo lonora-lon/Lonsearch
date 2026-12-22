@@ -39,7 +39,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .lo-visit-btn { white-space: nowrap; flex: none; align-self: flex-start; }
 .ix-prof { align-items: flex-start !important; }
 .lx-kpis b { letter-spacing: -.035em; font-weight: 400; }
-.lo-bf-row small, .ix-li small, .lo-doc small { line-height: 1.45; }
+.lo-bf-row small, .ix-li small { line-height: 1.45; }
 .lo-sr-main { grid-template-columns: 172px minmax(0, 1fr) 150px; }
 
 /* 1081–1240: menu mais estreito, conteúdo respira */
@@ -91,7 +91,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 @media (max-width: 900px) { .frame[data-sel="1"] .lx-page-fill .lo-head { display: none; } .m-back { min-height: 44px; align-items: center; align-self: flex-start; } }
 .lx-md > *, .lx-md-list > *, .lx-md-detail > *, .ix-grid2 > * { min-width: 0; max-width: 100%; }
 .lo-vs-brand span { white-space: nowrap; overflow-wrap: normal !important; }
-@media (max-width: 400px) { .ix-qa *, .ix-nr * { white-space: normal; } }
+@media (max-width: 400px) { .ix-qa * { white-space: normal; } }
 
 /* ───── edição passada: selo e faixa (histórico nunca parece notícia) ───── */
 .tx-past { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(245, 154, 74, .14); color: #A8560F !important; font-weight: 600; white-space: nowrap; }

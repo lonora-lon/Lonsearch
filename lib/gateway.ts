@@ -6,7 +6,6 @@ export type Op = { action: "insert" | "upsert" | "update" | "remove" | "start_ru
 
 let authToken: string | undefined = process.env.LS_TOKEN || undefined;
 export function setAuth(token?: string) { if (token) authToken = token; }
-export function getAuth() { return authToken; }
 
 export async function gwPublic(body: Record<string, any>): Promise<any> {
   const r = await fetch(GATEWAY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });

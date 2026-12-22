@@ -17,8 +17,6 @@ export type LogRow = { id: number; run_id: string; source_id: string | null; at:
 export type SourceRow = { id: string; name: string; kind: string; layer: string; url: string | null; query: string | null; region: string; config: any; enabled: boolean; last_run_at: string | null; last_status: string | null; last_found: number; last_error: string | null; last_ms: number | null };
 export type SignalRow = { id: string; key: string; kind: string; title: string; url: string | null; publisher: string | null; published_at: string | null; detected_name: string | null; detected_date: string | null; congress_id: string | null; status: string; first_seen_at: string };
 export type Person = { id: string; key: string; name: string; title: string | null; congress_count: number; appearance_count: number; aliases?: string[] };
-export type Sponsor = { id: string; key: string; name: string; website: string | null; congress_count: number };
-export type Sponsorship = { id: string; sponsor_id: string; congress_id: string; tier: string | null; source_url: string | null; archived: boolean };
 export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null; source_url?: string | null; origin?: string | null };
 
 
@@ -38,10 +36,8 @@ export function useLS(area: Area = "vascular") {
   const [peopleReady, setPeopleReady] = useState(false);
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
-  const [sponsors] = useState<Sponsor[]>([]);
   const [files, setFiles] = useState<ProgramFile[]>([]);
   const [invs, setInvs] = useState<Investigation[]>([]);
-  const [ships] = useState<Sponsorship[]>([]);
 
   const areaRef = useRef(area); areaRef.current = area;
   const runIds = useRef<Set<string>>(new Set());
@@ -124,8 +120,6 @@ export function useLS(area: Area = "vascular") {
   const allA = useMemo(() => uniqApps(apps.filter((a) => ids.has(a.congress_id))), [apps, ids]);
   const appsA = useMemo(() => allA.filter((a) => a.role !== "convidado"), [allA]), listed = useMemo(() => allA.filter((a) => a.role === "convidado"), [allA]);
   const peopleA = useMemo(() => { const pids = new Set(allA.map((a) => a.person_id)); return people.filter((p) => pids.has(p.id)); }, [people, allA]);
-  const shipsA = useMemo(() => ships.filter((x) => ids.has(x.congress_id)), [ships, ids]);
-  const sponsorsA = useMemo(() => { const sids = new Set(shipsA.map((x) => x.sponsor_id)); return sponsors.filter((x) => sids.has(x.id)); }, [sponsors, shipsA]);
   const programsA = useMemo(() => programs.filter((p) => ids.has(p.congress_id)), [programs, ids]);
   const running = runs.find((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
   const byId = useMemo(() => new Map(congresses.map((c) => [c.id, c])), [congresses]);
@@ -147,7 +141,7 @@ export function useLS(area: Area = "vascular") {
   const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado")), [files]);
   const filesAllBy = useMemo(() => groupFiles(files), [files]);
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
-  return { area, files, filesBy, filesAllBy, gradeIds, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, listed, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
+  return { area, files, filesBy, filesAllBy, gradeIds, invBy, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, listed, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;
@@ -156,11 +150,6 @@ export async function admin(ops: any[]) {
   const r = await fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops }) });
   if (!r.ok) throw new Error((await r.json().catch(() => ({})))?.error || "Falha");
   return r.json();
-}
-
-export async function loadProgramItems(congressId: string) {
-  const { data } = await supa().from("ls_programs").select("items,days,url,format,quality,item_count,fetched_at").eq("congress_id", congressId).maybeSingle();
-  return data as any;
 }
 
 export async function loadRunLogs(runId: string) {

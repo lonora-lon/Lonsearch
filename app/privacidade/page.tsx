@@ -19,7 +19,7 @@ export default function Privacidade() {
       <ul>
         <li><b>Programações de congressos:</b> nome, título da palestra, papel (palestrante, mesa, debate), sessão, data, congresso, cidade e o endereço de onde a informação saiu.</li>
         <li><b>Cadastro Nacional de Estabelecimentos de Saúde (CNES, Ministério da Saúde):</b> nome, especialidade e o estabelecimento em que o profissional está cadastrado. O número do cadastro nacional vira um código na leitura e não é guardado.</li>
-        <li><b>Publicações científicas (OpenAlex e PubMed):</b> artigos assinados com nome idêntico, com o endereço de cada um.</li>
+        <li><b>Publicações científicas (OpenAlex e PubMed):</b> nome do autor, instituição informada no artigo, título, ano e o endereço de cada um. Inclui autores que não localizamos em programações de congresso.</li>
       </ul>
       <p>A ligação entre palestrante, cadastro e artigo é feita por regras fixas de nome e especialidade. Pode haver homônimo; a correção é feita a pedido.</p>
       <p><b>O que não fazemos:</b> nota, posição, ranking ou título de “melhor” ou “líder” para pessoas; decisão automática sobre alguém; venda de lista de contatos; coleta de dados sensíveis, de pacientes ou de crianças.</p>
@@ -37,7 +37,7 @@ export default function Privacidade() {
       <p>Quando você pede o Raio-X, o calendário ou uma demonstração, guardamos o que você digitou (nome, e-mail, empresa, cargo, telefone opcional, segmento, linha e estado de interesse), a página de origem e o texto do consentimento. Nesse formulário o endereço de IP vira um código trocado todo dia, usado só para barrar envio em massa. Não vendemos nem repassamos esses contatos.</p>
 
       <h2 id="clientes">Clientes com acesso</h2>
-      <p>Guardamos nome, e-mail, empresa, a senha cifrada, o último acesso, o aceite dos termos e o registro de acesso exigido em lei. Carteira, portfólio e itens salvos pertencem à empresa cliente, são visíveis só para ela e para a equipe da Lonora que presta o suporte, e nenhum cliente fica sabendo quem são os outros.</p>
+      <p>Guardamos nome, e-mail, empresa, a senha cifrada, o último acesso, o aceite dos termos e o registro de acesso exigido em lei. Carteira, portfólio, itens salvos, respostas aos sinais, decisões e relatórios guardados pertencem à empresa cliente, são visíveis só para ela e para a equipe da Lonora que presta o suporte, e nenhum cliente fica sabendo quem são os outros.</p>
 
       <h2 id="prazo">Por quanto tempo</h2>
       <table className="lg-t"><thead><tr><th>Dado</th><th>Prazo</th></tr></thead><tbody>

@@ -417,6 +417,8 @@ export const itemsValue = (b: Purchase) => (b.items || []).reduce((a, it: any) =
 /** credenciamento fica aberto por anos (janela contínua): o "prazo" não é de proposta */
 export const isCred = (b: Purchase) => /credenciamento/i.test(b.modality || "");
 export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);
+/** edital com prazo de proposta correndo: é o que toda contagem de "edital aberto" usa (credenciamento contínuo é contado à parte) */
+export const isBid = (b: Purchase) => isOpen(b) && !isCred(b);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "a próxima carga");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valor não informado" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 /** Fração em % com uma casa e vírgula: 0,054 → "5,4". */

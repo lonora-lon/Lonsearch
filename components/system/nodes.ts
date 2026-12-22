@@ -187,8 +187,6 @@ export const EDGES: [string, string][] = [
 ];
 export const COLS = ["Fontes públicas", "Orquestração", "Motores e robôs", "Banco de dados", "Regras (sem IA)", "Telas"];
 export const areaL = (a: string) => AREA_META[a as Area]?.label || a;
-export const RUN_PT: Record<string, string> = { parcial: "parcial, continua", partial: "parcial, continua", interrompido: "cortada pelo prazo", success: "concluída", ok: "concluída", error: "com erro", erro: "com erro", running: "rodando", succeeded: "concluída", failed: "falhou", starting: "começando" };
-export const TRIG_PT: Record<string, string> = { cron: "busca diária", cron_prog: "programações", manual: "manual", local: "local", bench: "teste" };
 export const STATE_L: Record<State, string> = { ok: "funcionando", run: "rodando agora", warn: "atrasado ou parcial", err: "erro", idle: "sem dado ainda", plan: "planejado" };
 
 

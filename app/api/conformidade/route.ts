@@ -8,7 +8,7 @@ export async function GET() {
 }
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
-  const body = b?.person_id ? { action: "admin_ocultar", person_id: String(b.person_id) } : { action: "admin_titular_set", id: String(b?.id || ""), status: String(b?.status || ""), ...(b?.resposta !== undefined ? { resposta: b.resposta } : {}) };
+  const body = b?.bloquear ? { action: "admin_bloquear_nome", nome: String(b.bloquear) } : b?.person_id ? { action: "admin_ocultar", person_id: String(b.person_id) } : { action: "admin_titular_set", id: String(b?.id || ""), status: String(b?.status || ""), ...(b?.resposta !== undefined ? { resposta: b.resposta } : {}) };
   const { httpStatus, ...r } = await confSession(body);
   return NextResponse.json(r, { status: httpStatus, headers: { "cache-control": "no-store, private" } });
 }

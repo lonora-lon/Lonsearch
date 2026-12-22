@@ -5,6 +5,20 @@ import type { Area } from "../store";
 import { Facts, Instead, facts } from "../Live";
 import { safeHref } from "../ui";
 import Titulares from "./Titulares";
+import { emp } from "../empresa";
+import { FAMILIES } from "../lonora";
+
+/** O que o contrato de cada empresa permite: o servidor recusa o que estiver fora. */
+type Ct = { id: string; max_users: number | null; families: string[] | null; focus_ufs: string[] | null; ends_at: string | null; limit: number | null; users: number; retornos: number; decisoes: number; dias_de_uso: number };
+function Contrato({ c, areas, onSave }: { c: Ct; areas: Area[]; onSave: () => void }) {
+  const [f, setF] = useState<{ n: string; fam: string[]; ufs: string; fim: string } | null>(null);
+  const all = areas.flatMap((a) => (FAMILIES[a] || []).map((x) => ({ id: x.id, l: x.short })));
+  const left = c.ends_at ? Math.round((Date.parse(c.ends_at) - Date.now()) / 864e5) : null;
+  if (!f) return <div className="ix-row lo-user"><span>Contrato<small className="lo-dim"> · {[c.limit ? `${c.users} de ${c.limit} acessos` : `${c.users} acessos, sem limite`, c.families?.length ? `${c.families.length} linha${c.families.length === 1 ? "" : "s"}` : "todas as linhas das áreas", c.focus_ufs?.length ? `estados prioritários: ${c.focus_ufs.join(", ")}` : "", c.ends_at ? `termina em ${new Date(c.ends_at + "T12:00").toLocaleDateString("pt-BR")}${left != null && left >= 0 && left <= 30 ? ` (${left} dias)` : ""}` : "", c.dias_de_uso ? `${c.dias_de_uso} dias de uso em 30` : "", c.decisoes ? `${c.decisoes} decis${c.decisoes === 1 ? "ão" : "ões"} em 30 dias` : ""].filter(Boolean).join(" · ")}</small></span><button className="btn" onClick={() => setF({ n: String(c.max_users || ""), fam: c.families || [], ufs: (c.focus_ufs || []).join(", "), fim: c.ends_at || "" })}>Editar contrato</button></div>;
+  return <div className="cl-ct"><div className="r"><label>Acessos<input type="number" min={1} max={500} value={f.n} placeholder="padrão do plano" onChange={(e) => setF({ ...f, n: e.target.value })} /></label><label>Estados prioritários<input type="text" value={f.ufs} placeholder="Ex.: PR, SC" onChange={(e) => setF({ ...f, ufs: e.target.value.toUpperCase() })} /></label><label>Fim do contrato<input type="date" value={f.fim} onChange={(e) => setF({ ...f, fim: e.target.value })} /></label></div>
+    {all.length ? <label>Linhas contratadas (nenhuma marcada = todas)<span className="chips">{all.map((x) => <button type="button" key={x.id} className={f.fam.includes(x.id) ? "on" : ""} aria-pressed={f.fam.includes(x.id)} onClick={() => setF({ ...f, fam: f.fam.includes(x.id) ? f.fam.filter((y) => y !== x.id) : [...f.fam, x.id] })}>{x.l}</button>)}</span></label> : null}
+    <div className="r"><button className="btn" onClick={() => setF(null)}>Cancelar</button><button className="btn btn-black" onClick={async () => { const r = await emp("admin_plan_set", { org_id: c.id, max_users: Number(f.n) || null, families: f.fam, focus_ufs: f.ufs.split(/[^A-Z]+/).filter((x) => x.length === 2), ends_at: f.fim }); if (r.ok) { setF(null); onSave(); } else alert(r.error || "Não consegui salvar."); }}>Salvar contrato</button></div></div>;
+}
 
 type Org = { id: string; name: string; plan: string; areas: Area[]; family: string | null; active: boolean; notes: string | null; created_at: string; cnpjs?: string[] | null };
 const fmtCnpj = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
@@ -25,7 +39,8 @@ const AREAS = Object.keys(AREA_META) as Area[];
 /** Clientes e acessos — só o dono. Cada empresa só enxerga a si mesma; aqui é o único lugar com a lista completa. */
 export default function Clients() {
   const [data, setData] = useState<{ orgs: Org[]; users: User[]; leads?: Lead[] } | null>(null);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useState(""), [cts, setCts] = useState<Ct[]>([]);
+  const loadCt = () => emp("admin_plans").then((r) => r.results && setCts(r.results));
   const [temp, setTemp] = useState<{ email: string; pass: string } | null>(null);
   const [form, setForm] = useState<{ name: string; plan: string; areas: Area[]; family: string; cnpj: string }>({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta", cnpj: "" });
   const load = async () => {
@@ -34,12 +49,12 @@ export default function Clients() {
     if (!r.ok) { setErr(j.error || "Sem permissão."); return; }
     setData(j);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); loadCt(); }, []);
   const post = async (body: any) => {
     const r = await fetch("/api/clients", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.error) { alert(j.error || "Não deu certo. Tente de novo."); return null; }
-    await load();
+    await load(); loadCt();
     return j;
   };
   /** CNPJs da própria empresa cliente: base da participação dela nos editais (nunca de outra empresa). */
@@ -123,10 +138,11 @@ export default function Clients() {
                 <div key={u.id} className="ix-row lo-user">
                   <span>{u.name ? `${u.name} · ` : ""}{u.email}<small className="lo-dim"> · {u.last_login_at ? `último acesso ${new Date(u.last_login_at).toLocaleDateString("pt-BR")}` : "ainda não entrou"}</small></span>
                   <button className="btn" onClick={async () => { if (confirm(`Gerar nova senha provisória para ${u.email}?`)) { const j = await post({ user: { id: u.id, name: u.name, active: u.active, reset: true } }); if (j?.temp_password) setTemp({ email: u.email, pass: j.temp_password }); } }}>Nova senha</button>
-                  <button className="btn" onClick={() => post({ user: { id: u.id, name: u.name, active: !u.active } })}>{u.active ? "Bloquear" : "Liberar"}</button>
+                  <button className="btn" onClick={() => post({ user: { id: u.id, name: u.name, org_id: u.org_id, active: !u.active } })}>{u.active ? "Bloquear" : "Liberar"}</button>
                 </div>
               ))}
               {!us.length ? <p className="ix-empty">Sem acessos ainda.</p> : null}
+              {(() => { const c = cts.find((x) => x.id === o.id); return c ? <Contrato c={c} areas={o.areas} onSave={loadCt} /> : null; })()}
               <div className="ix-row lo-user"><span>CNPJs da empresa<small className="lo-dim"> · {o.cnpjs?.length ? o.cnpjs.map(fmtCnpj).join(" · ") : "não informados: a participação nos editais não aparece para este cliente"}</small></span>
                 <button className="btn" onClick={() => editCnpjs(o)}>{o.cnpjs?.length ? "Editar CNPJs" : "+ CNPJ"}</button></div>
               <div className="lo-org-actions">

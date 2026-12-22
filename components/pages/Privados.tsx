@@ -1,0 +1,70 @@
+"use client";
+import { useEffect, useMemo, useState } from "react";
+import type { LS } from "../store";
+import type { Nav } from "../App";
+import { type LO, compLabel, siglas } from "../lonora";
+import { readAll, supa } from "@/lib/supa";
+import { Head, Src, Wait, useUfScope, UfSelect, Xls } from "./Lonora";
+import { exportCsv } from "./Talks";
+import { Facts, Instead, Waiting } from "../Live";
+import { Nature } from "../Nature";
+import { useMore, MoreBtn } from "../More";
+import { usePayerFlags } from "../payers";
+
+const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const back = (c: string, k: number) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) - 1 - k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+type R = { cnes: string; part: number; plano: number; uf: string };
+type E = { cnes: string; name: string | null; legal_name: string | null; city: string | null; uf: string | null; cnpj: string | null; owner_cnpj: string | null };
+/** contagem pequena em cidade pequena pode apontar para um paciente: abaixo de 5, a tela diz só "menos de 5" */
+const mask = (n: number) => (n && n < 5 ? "menos de 5" : fmtN(n));
+/** se um dos dois é pequeno, a tela não separa: o total entregaria o número escondido por subtração */
+const junto = (r: { part: number; plano: number }) => (r.part > 0 && r.part < 5) || (r.plano > 0 && r.plano < 5);
+
+/** Hospitais que atendem particular e planos na linha, e quais deles não aparecem em edital público. Só instituição, só o piso informado. */
+export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
+  const codes = useMemo(() => lo.procs.filter((p) => p.include && !p.code.startsWith("0702")).map((p) => p.code).sort(), [lo.procs]);
+  const key = codes.join(), [d, setD] = useState<{ key: string; rows: R[]; est: Map<string, E>; from: string; to: string } | null>(null), [err, setErr] = useState(false);
+  const [quem, setQuem] = useState<"tudo" | "part" | "plano">("tudo"), [fora, setFora] = useState(false), sc = useUfScope(), mo = useMore(`${key}|${quem}|${fora}|${sc.uf}`), flags = usePayerFlags();
+  useEffect(() => {
+    if (!codes.length) return; let on = true; setErr(false);
+    (async () => {
+      const { data } = await supa().from("lo_ciha_production").select("comp").in("proc", codes) /* AUDIT-OK: códigos das linhas do recorte */.order("comp", { ascending: false }).limit(1), to = data?.[0]?.comp as string | undefined;
+      if (!to) { if (on) setD({ key, rows: [], est: new Map(), from: "", to: "" }); return; }
+      const from = back(to, 11), raw = await readAll<any>("lo_ciha_production", "cnes,payer,qty,uf", (q: any) => q.in("proc", codes) /* AUDIT-OK: códigos das linhas do recorte */.in("payer", ["particular", "plano"]).gte("comp", from));
+      const m = new Map<string, R>(); for (const x of raw) { const o = m.get(x.cnes) || { cnes: x.cnes, part: 0, plano: 0, uf: x.uf }; if (x.payer === "particular") o.part += x.qty; else o.plano += x.qty; m.set(x.cnes, o); }
+      const est = new Map<string, E>(), ids = [...m.keys()], ps: Promise<E[]>[] = [];
+      for (let i = 0; i < ids.length; i += 80) ps.push(readAll<E>("lo_establishments", "cnes,name,legal_name,city,uf,cnpj,owner_cnpj", (q: any) => q.in("cnes", ids.slice(i, i + 80))));
+      for (const l of await Promise.all(ps)) for (const e of l) est.set(e.cnes, e);
+      if (on) setD({ key, rows: [...m.values()], est, from, to });
+    })().catch(() => on && setErr(true));
+    return () => { on = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!lo.ready) return <Wait lo={lo} />;
+  const org = new Set(lo.buys.flatMap((b) => [b.orgao_cnpj]).filter(Boolean) as string[]), sus = new Map(lo.hospitals.map((h) => [h.cnes, h.q12]));
+  const V = (r: R) => (quem === "part" ? r.part : quem === "plano" ? r.plano : r.part + r.plano);
+  const vis = (r: R) => (quem === "tudo" ? mask(r.part + r.plano) : fmtN(V(r)));
+  const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: siglas(e?.name || e?.legal_name || `Hospital · CNES ${r.cnes}`), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
+  const sco = full.filter((r) => sc.inScope(r.uf) && V(r) > 0 && (quem === "tudo" || !junto(r))), list = sco.filter((r) => !fora || !r.edital).sort((a, b) => V(b) - V(a) || a.name.localeCompare(b.name, "pt-BR"));
+  const tot = sco.reduce((a, r) => a + V(r), 0), sem = sco.filter((r) => !r.edital), semSus = sco.filter((r) => !r.sus);
+  return (
+    <div className="page fade-in">
+      <Head ls={ls} lo={lo} title="Particular e planos" sub={<>Hospitais que informaram {lo.fam?.proc || "procedimentos"} fora do SUS, e quais não aparecem em edital público da linha. É o mínimo observado: só entra o que o hospital comunicou.</>}
+        right={<Xls n={list.length} onClick={() => exportCsv(`Particular e planos · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Particular (piso)", "Planos (piso)", "Total (piso)", "Edital público da linha"], list.map((r) => [r.name, r.cnes, r.city, r.uf, junto(r) ? "não separado" : fmtN(r.part), junto(r) ? "não separado" : fmtN(r.plano), mask(r.part + r.plano), r.edital ? "sim" : "não localizado"]))} />} />
+      {err ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>Esta base não respondeu agora.</Instead> : d?.key !== key && codes.length ? <Waiting>Lendo o que os hospitais informaram…</Waiting> : !full.length ? <Instead act={{ l: "Ver hospitais do SUS", go: () => nav.go("hospitais") }}>Nenhum hospital comunicou {lo.fam?.proc || "esta linha"} fora do SUS nos últimos 12 meses publicados. Isso não quer dizer que o procedimento não aconteça no particular: a comunicação é incompleta.</Instead> : <>
+        <Facts list={[{ v: sco.length, l: "hospitais informaram atendimento fora do SUS", tone: "agua" }, { v: sem.length, l: "sem edital público da linha localizado", tone: "roxo", gauge: (sem.length / Math.max(1, sco.length)) * 100 }, { v: tot, l: `procedimentos, no mínimo, de ${compLabel(d!.from)} a ${compLabel(d!.to)}`, tone: "piscina" }, { v: semSus.length, l: "não têm produção da linha no SUS", tone: "laranja" }]} />
+        <div className="lx-bar" style={{ marginTop: 16 }}><div className="lx-filters"><div className="seg">{([["tudo", "Particular e planos"], ["part", "Particular"], ["plano", "Planos"]] as const).map(([k, l]) => <button key={k} className={quem === k ? "on" : ""} onClick={() => setQuem(k)}>{l}</button>)}</div><div className="seg"><button className={!fora ? "on" : ""} onClick={() => setFora(false)}>Todos</button><button className={fora ? "on" : ""} onClick={() => setFora(true)}>Sem edital público</button></div><UfSelect s={sc} ufs={[...new Set(full.map((r) => r.uf).filter(Boolean))].sort()} /></div></div>
+        <div className="ix-box">
+          <div className="ix-box-h">{fmtN(list.length)} hospitais por volume informado <Nature k="estimativa">piso</Nature></div>
+          {list.slice(0, mo.n).map((r) => { const f = flags?.get(r.cnes); return (
+            <div key={r.cnes} className={`ix-row em-pv ${sus.has(r.cnes) ? "lo-click" : ""}`} onClick={() => sus.has(r.cnes) && nav.go("hospitais", r.cnes)}>
+              <span><b>{r.name}</b><small className="lo-dim">{[r.city && `${r.city}/${r.uf}`, quem === "tudo" && !junto(r) ? [r.part ? `${fmtN(r.part)} particular` : "", r.plano ? `${fmtN(r.plano)} por planos` : ""].filter(Boolean).join(" e ") : "", f?.part && f?.plano ? "cadastro: particular e planos" : f?.part ? "cadastro: particular" : f?.plano ? "cadastro: planos" : "", r.sus ? `${fmtN(r.sus)} no SUS` : "sem produção da linha no SUS"].filter(Boolean).join(" · ")}</small></span>
+              <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Compra por edital" : "Sem edital localizado"}</span><b>{vis(r)}</b>
+            </div>); })}
+          <MoreBtn total={list.length} m={mo} />
+          {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Neste recorte, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}
+          <p className="ix-note">Quem compra sem edital costuma decidir por avaliação técnica, padronização e contrato direto. A falta de edital não prova compra privada: pode ser outro CNPJ da mesma rede. Volumes abaixo de 5 aparecem como “menos de 5” e, nesses casos, particular e planos não são separados, para proteger pacientes.</p>
+        </div></>}
+      <Src>Fonte: comunicação de internação e atendimento por fonte pagadora (CIHA/DATASUS), cadastro CNES e PNCP. Piso observado: nunca somado à ANS nem ao SUS.</Src>
+    </div>
+  );
+}
