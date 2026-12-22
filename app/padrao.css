@@ -1,0 +1,26 @@
+/* ═══ PADRÃO DA LONORA (22/12/2026) — fonte única de cor, fundo, luz e letra. Tela nova usa estes nomes, nunca hex solto.
+   Tudo nasce da capa da página inicial: azul-noite no escuro, papel frio no claro, uma luz em três cores, uma letra só. ═══ */
+:root {
+  --font-inter: "Inter Variable";
+  --font: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  /* escuro: um só */
+  --noite: #050e26; --tinta: #0a1733; --tinta-h: #18305f;
+  --luz-1: rgba(118, 104, 255, .34); --luz-2: rgba(46, 128, 255, .34); --luz-3: rgba(31, 200, 176, .20);
+  --noite-luz: radial-gradient(70% 120% at 0% 0%, var(--luz-1), transparent 62%), radial-gradient(70% 120% at 100% 100%, var(--luz-2), transparent 62%), radial-gradient(40% 70% at 100% 0%, var(--luz-3), transparent 70%), var(--noite);
+  /* claro: um só */
+  --papel: #f3f6fc; --cartao: rgba(255, 255, 255, .78);
+  --fundo: radial-gradient(52vw 46vw at 100% -6%, rgba(96, 150, 255, .17), transparent 68%), radial-gradient(48vw 44vw at -4% 104%, rgba(139, 108, 240, .10), transparent 68%), linear-gradient(180deg, #f6f8fd, #edf2fb);
+  /* letra: três cinzas, todos legíveis sobre o papel */
+  --ink: #0a1733; --ink-2: #3a4763; --muted: #55637e; --label: #55637e; --faint: #66738d;
+  --line: #dde4f0; --field: rgba(255, 255, 255, .8);
+}
+html { background: var(--papel); }
+body { background: var(--fundo) fixed; font-family: var(--font); font-optical-sizing: auto; letter-spacing: -.008em; color: var(--ink); }
+/* títulos: mesma mão da capa */
+h1, h2, h3 { font-family: var(--font); }
+.page-head h1, .lo-head h1, .lo-bf-top h1 { font-weight: 560 !important; letter-spacing: -.045em !important; }
+/* a marca é a única coisa que usa a letra do logotipo */
+.lo-word, .hq-logo, .lg-top > a { font-family: "Outfit Variable", var(--font); }
+/* superfícies de noite do sistema: mesma cor e mesma luz */
+.ps-cover, .pt-cena, .pt-cur, .hq-right { background: var(--noite) !important; }
+::selection { background: rgba(46, 128, 255, .22); }
