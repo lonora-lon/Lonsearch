@@ -3,7 +3,7 @@ import { Arc, Facts, Instead, facts, dayLabel } from "../Live";
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Menu } from "../Pop";
-import { useQuem, Gente, Edital, nomes, type Pessoa } from "../Quem";
+import { useQuem, Nomes, Gente, Edital, nomes, type Pessoa } from "../Quem";
 import type { LS } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
@@ -734,7 +734,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ufs = [...new Set(lo.hospitals.map((x) => x.uf).filter(Boolean) as string[])].sort();
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} lo={lo} title="Contas-chave" sub={<>{fmtN(lo.hospitals.filter((x) => x.q12).length)} hospitais com {lo.fam?.proc} no SUS nos 12 meses até {compLabel(lo.hospitals[0]?.ref_comp)}. Em cada um, o motivo de estar na lista. A ordem segue o índice de 0 a 100, com os pesos do seu canal de venda: {CANAIS[S.canal].l.toLowerCase()}. Para trocar, toque em Recorte.</>}
+      <Head ls={ls} lo={lo} title="Contas-chave" sub={<>{fmtN(list.filter((x) => x.q12).length)} hospitais{terr && mine.length && !uf ? " do seu recorte" : uf ? ` ${deUF(uf)}` : ""} com {lo.fam?.proc} no SUS nos 12 meses até {compLabel(lo.hospitals[0]?.ref_comp)}. Em cada um, o motivo de estar na lista. A ordem segue o índice de 0 a 100, com os pesos do seu canal de venda: {CANAIS[S.canal].l.toLowerCase()}. Para trocar, toque em Recorte.</>}
         right={<ExportMenu n={list.length} items={[
           { k: "Planilha (Excel)", d: "Todas as colunas da Lonora", run: () => exportCsv(`Hospitais · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Procedimentos em 12 meses", "12 meses anteriores", "Variação", "Endovascular 12m", "Cirurgia aberta 12m", "Valor SUS 12m (R$)", "Compras públicas ligadas"], list.map((x) => [x.name, x.cnes, x.city, x.uf, x.q12, x.qprev, x.growth == null ? "" : Math.round(x.growth * 100) + "%", x.endo12, x.open12, x.v12, lo.buysOf(x).length])) },
           { k: "Salesforce · Contas", d: "Contas, pronto para o assistente de importação", run: () => exportCsv(`Salesforce Account · ${lo.fam?.short}`, ["Name", "AccountNumber", "Type", "Industry", "BillingCity", "BillingState", "BillingCountry", "Description"], list.map((x) => [x.name, x.cnes, "Hospital", "Healthcare", x.city, x.uf, "Brasil", crmDesc(lo, x)]), { raw: true }) },
@@ -991,9 +991,9 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Compras públicas" sub={<>O que os órgãos públicos pediram de {lo.fam?.device} nos últimos 2 anos: quem, quanto, até quando e por que preço.{(() => { const n = lo.buys.filter(isBid).length, k = lo.buys.filter(isOpen).length - n; return `${n ? ` ${n} com prazo aberto agora.` : ""}${k ? ` ${n ? "Mais" : "Há"} ${k} credenciamento${k > 1 ? "s" : ""} de material com entrada contínua.` : ""}`; })()}</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Compras públicas · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor estimado (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 10), b.value_est, (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]))} />} />
-      {lo.buys.length ? (() => { const open = lo.buys.filter(isBid); const pg = priceGroups(lo).find((g) => !g.wide && g.n >= 3); const byUf = [...open.reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]); const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= today() && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).length; return (
+      {lo.buys.length ? (() => { const openBR = lo.buys.filter(isBid), open = openBR.filter((b) => sc.inScope(b.uf)); const pg = priceGroups(lo).find((g) => !g.wide && g.n >= 3); const byUf = [...open.reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]); const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= today() && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).length; return (
         <Verdict src={["PNCP"]} compact
-          fact={<>{open.length ? <><b>{open.length}</b> edita{open.length === 1 ? "l aberto" : "is abertos"}</> : <><b>{lo.buys.length}</b> edita{lo.buys.length === 1 ? "l publicado" : "is publicados"} em 2 anos</>} com item de {lo.fam?.device}{byUf[0] && byUf[0][0] !== "?" ? <>, {byUf[0][1]} deles <b>{emUF(byUf[0][0])}</b></> : null}{pg ? <>; preço homologado mediano de {pg.label.toLowerCase()}: <b>{brl(pg.med)}</b></> : null}.</>}
+          fact={<>{open.length ? <><b>{open.length}</b> edita{open.length === 1 ? "l aberto" : "is abertos"}</> : openBR.length ? <>Nenhum edital aberto nos estados escolhidos; <b>{openBR.length}</b> no Brasil</> : <><b>{lo.buys.length}</b> edita{lo.buys.length === 1 ? "l publicado" : "is publicados"} em 2 anos</>} com item de {lo.fam?.device}{byUf[0] && byUf[0][0] !== "?" ? <>, {byUf[0][1]} deles <b>{emUF(byUf[0][0])}</b></> : null}{pg ? <>; preço homologado mediano de {pg.label.toLowerCase()}: <b>{brl(pg.med)}</b></> : null}.</>}
           means={open.length ? <>Editais em andamento agora; o preço homologado é a referência pública do mercado.</> : <>O histórico mostra o ritmo das publicações e o preço de referência; o próximo edital aparece aqui no dia em que sair.</>}
           next={exp ? <>{exp} ata{exp === 1 ? "" : "s"} de registro de preços vence{exp === 1 ? "" : "m"} nos próximos 120 dias (veja a vigência no painel de preços).</> : <>Filtre por estado e acompanhe os editais abertos em Minha lista.</>} />
       ); })() : null}
@@ -1036,7 +1036,7 @@ function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => bo
     <div className="ix-grid2 lo-rhythm">
       <div className="ix-box">
         <div className="ix-box-h">Editais publicados por mês <Nature k="fato" /></div>
-        <LineChart values={n} labels={months.map((m) => compLabel(m.replace("-", "")))} height={130} fmt={(x) => `${fmtN(x)} edita${x === 1 ? "l" : "is"}`} />
+        <LineChart values={n} picked={n.length - 1 - Math.max(0, [...n].reverse().findIndex((x) => x > 0))} labels={months.map((m) => compLabel(m.replace("-", "")))} height={130} fmt={(x) => `${fmtN(x)} edita${x === 1 ? "l" : "is"}`} />
         <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(y1)}</b>editais desde {compLabel(months[12].replace("-", ""))}</span>{v12 > 0 ? <span><b>{brlShort(v12)}</b>estimado nos itens da linha</span> : null}</div>
       </div>
       <div className="ix-box">
@@ -1287,7 +1287,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ufs = [...new Set(ins.map((x) => x.uf).filter(Boolean) as string[])].sort();
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Sinais de mercado" sub={<>{ins.length ? `${ins.length} sinais` : "Sinais"} de inteligência sobre {lo.fam?.label.toLowerCase()}, gerados pelo cruzamento das bases. Primeiro o que pede ação. Peso só para instituições, territórios e eventos — nunca para pessoas.</>}
+      <Head ls={ls} lo={lo} title="Sinais de mercado" sub={<>{ins.length ? `${ins.length} sinais` : "Sinais"} de inteligência sobre {lo.fam?.label.toLowerCase()}, do mais urgente para o menos. Cada um já traz o nome, a data e a fonte.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Sinais de mercado · ${lo.fam?.short}`, ["Tipo", "Sinal", "Detalhe", "Fontes", "UF"], list.map((x) => [TONE[x.tone].l, x.title, x.body, x.chips.map((c) => `${c.s}: ${c.t}`).join(" | "), x.uf]))} />} />
       <div className="lx-bar">
         <div className="lx-filters">
@@ -1781,7 +1781,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {list.map((x) => (
             <div key={x.c.id} className={`lx-doc lo-ev ${x.c.id === sel?.c.id ? "on" : ""}`} role="button" tabIndex={0} onClick={() => nav.go("eventos", x.c.id)}>
               <span className={`lo-ev-d s-${x.status} ${x.predicted ? "pred" : ""}`}><b>{x.predicted ? "~" : (x.c.start_date || "").slice(8, 10)}</b><small>{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number((x.c.start_date || "").slice(5, 7)) - 1]}{x.c.start_date!.slice(0, 4) !== today().slice(0, 4) ? ` ${x.c.start_date!.slice(2, 4)}` : ""}</small></span>
-              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="lo-ev-fact">{x.base ? facts(x.famTalks ? `${x.famTalks} aula${x.famTalks === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()}, com ${x.famPeople.length} médico${x.famPeople.length === 1 ? "" : "s"}` : `${x.talks} aulas, nenhuma sobre ${lo.fam?.short.toLowerCase()}`) : null}<Base x={x} lead={x.base ? " · " : ""} /></small></span>
+              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="lo-ev-fact">{x.base ? facts(x.famTalks ? `${x.famTalks} aula${x.famTalks === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()}` : `${x.talks} aulas, nenhuma sobre ${lo.fam?.short.toLowerCase()}`) : null}<Base x={x} lead={x.base ? " · " : ""} /></small></span>
               {cmp.includes(x.c.id) ? <span className="lo-ev-in" title="Na comparação">✓</span> : null}
             </div>
           ))}
@@ -1957,6 +1957,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const qs = lo.hospitals.map((h) => h.q12).filter((x) => x > 0).sort((a, b) => a - b);
   const pctl = (q: number) => { let i = 0; while (i < qs.length && qs[i] < q) i++; return qs.length ? i / qs.length : 0; };
   // congressos dos próximos 12 meses com o tema na programação, por DATA: a Lonora descreve, não indica
+  const nmOf = new Map(ls.people.map((p) => [p.id, p.name])), gente = (ids: string[]) => ids.filter((id) => nmOf.has(id)).map((id) => ({ id, name: nmOf.get(id)! })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const fut = ci.filter((x) => x.future && x.base && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
   const futAll = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
   // a lista mistura os 3 mais próximos no calendário com os que já têm o tema na programação lida (sempre por data)
@@ -1998,7 +1999,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {bfRows.map((x) => (
           <a key={x.c.id} className="lo-bf-row" onClick={() => nav.go("eventos", x.c.id)}>
             <span className="lo-bf-n">{x.predicted ? (x.c.start_date ? `~${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.c.start_date.slice(5, 7)) - 1]}` : "~") : fmtD(x.c.start_date)}<small>{x.predicted ? "prevista" : x.status === "acontecendo" ? "agora" : emDias(x.daysTo)}</small></span>
-            <span><b>{x.c.name}</b><small>{facts(x.c.state ? ufName(x.c.state) : null, x.famTalks ? `${x.famTalks} palestra${x.famTalks === 1 ? "" : "s"} ${lo.fam?.members ? (lo.fam.members.length === lo.fams.length ? "das linhas da área" : "das linhas do recorte") : `sobre ${lo.fam?.short.toLowerCase()}`}` : null, x.famTalks && x.famHosp.length ? `palestrantes do tema em ${x.famHosp.length} hospita${x.famHosp.length === 1 ? "l" : "is"}, entre eles ${hospNomes(lo, x.famHosp)}` : null)}<Base x={x} /></small></span>
+            <span><b>{x.c.name}</b><small>{facts(x.c.state ? ufName(x.c.state) : null, x.famTalks ? `${x.famTalks} palestra${x.famTalks === 1 ? "" : "s"} ${lo.fam?.members ? (lo.fam.members.length === lo.fams.length ? "das linhas da área" : "das suas linhas") : `sobre ${lo.fam?.short.toLowerCase()}`}` : null, null)}<Base x={x} /></small>{x.famPeople.length ? <small onClick={(e) => e.stopPropagation()}>Quem falou: <Nomes list={gente(x.famPeople)} max={3} go={(id) => nav.go("perfis", id)} />{x.famHosp.length ? <>. Atendem em {hospNomes(lo, x.famHosp)}</> : null}</small> : null}</span>
           </a>
         ))}
         <div className="lo-bf-src">Bases: produção SUS · hospitais e especialistas · programações · <a onClick={() => nav.go("eventos")}>Ver todos os congressos →</a></div>

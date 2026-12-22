@@ -13,7 +13,7 @@ import { themeById } from "@/lib/intel/themes";
 import { today, fmtRange, buildSeries } from "../ui";
 import { isLead } from "./Talks";
 import { Sec, Pt, Rings, s1, short, inDays } from "./Personal";
-import { Gente, type Pessoa } from "../Quem";
+import { Gente, tituloAula, type Pessoa } from "../Quem";
 import "./personal.css";
 
 const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -27,7 +27,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
     // aulas (mesa e moderação não contam) por tema, cada pessoa com a aula mais recente dela no tema
     const aulas = I.tagged.filter(({ t: x }) => !isLead(x.role) && x.role !== "convidado"), T = themeById(ls.area);
     const th = new Map<string, { n: number; who: Map<string, Pessoa> }>();
-    const pes = (x: any, n: number): Pessoa => ({ id: x.person_id, name: x.medico, talk: x.talk, cid: x.congress_id, cong: short(x.c.name), year: (x.c.start_date || "").slice(0, 4), theme: false, n });
+    const pes = (x: any, n: number): Pessoa => ({ id: x.person_id, name: x.medico, talk: tituloAula(x.talk), cid: x.congress_id, cong: short(x.c.name), year: (x.c.start_date || "").slice(0, 4), theme: false, n });
     for (const { t: x, th: ids } of aulas) for (const id of ids) { const o = th.get(id) || { n: 0, who: new Map() }; o.n++; const a = o.who.get(x.person_id); if (!a || a.year < (x.c.start_date || "").slice(0, 4)) o.who.set(x.person_id, pes(x, 1)); th.set(id, o); }
     const temas = [...th.entries()].filter(([id]) => T.get(id)).map(([id, o]) => ({ id, l: T.get(id)!.label, n: o.n, who: [...o.who.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) })).sort((a, b) => b.n - a.n);
     const by = new Map<string, any[]>(); for (const { t: x } of aulas) by.set(x.congress_id, [...(by.get(x.congress_id) || []), x]);

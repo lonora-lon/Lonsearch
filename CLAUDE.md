@@ -329,6 +329,9 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **O encontro** = símbolo da Lonora: fios que correm separados e acendem onde se cruzam. Ícone `Encontro` (Gem.tsx) só ao lado do que nasceu de cruzamento de verdade; no site, seção `#encontro` (canvas) logo abaixo dos números. Frase: "Os dados são públicos. O encontro é Lonora."
 - **Cliente de uma especialidade só** entra direto nela (`Direto` em App.tsx), sem tela de escolha, sem "Trocar" e sem menção às outras; o servidor recusa o resto (403). Acesso de teste: empresa "Teste · Indústria Vascular", `teste@lonora.test` (senha gerada pelo dono em Clientes).
 - **Edital republicado** (mesmo órgão, mesma quantidade, mesmo valor, até 90 dias) conta uma vez em qualquer soma: `sumItems`.
+- **Citou número de pessoas, mostra os nomes na mesma frase** (`Nomes` em Quem.tsx: os primeiros à vista e "e mais N" abre no lugar). Equipe no palco falando de outro assunto não é notícia para a linha. Próximos congressos: os do calendário e, se nenhum traz o tema, os que já trouxeram, sempre por data.
+- **Nome de hospital** passa por `nomeHosp` (sem prefixo de secretaria, sem sigla repetida, sem cidade colada), só na tela: a ligação com estudos usa o nome oficial.
+- **Site, parte das equipes** (`.pq`): resposta já aberta para cada equipe, sobre a foto do auditório no azul da capa; no celular as quatro ficam abertas.
 - **Listas no celular** em porções de 24 (`useMore`). Teste de botões: apertar todos, como cliente e como dono, no computador e no celular, antes de publicar.
 
 ## Página pública nova (22/12/2026) — não quebrar

@@ -71,12 +71,12 @@ export function combineFams(area: Area, list: Family[]): Family | undefined {
   const isAll = list.length === all.length;
   const names = list.map((f) => f.short);
   // "short" entra no meio das frases ("palestras sobre …", "têm … na programação"): nome genérico, sem sugerir "todas ao mesmo tempo"
-  const short = isAll ? "Linhas da área" : "Linhas do recorte";
+  const short = isAll ? "Linhas da área" : "Suas linhas";
   const label = isAll ? "Todas as linhas da área" : list.length <= 3 ? names.join(" · ") : `${names.slice(0, 2).join(" · ")} e mais ${list.length - 2}`;
   return {
     id: list.map((f) => f.id).sort().join("+"), members: list.map((f) => f.id), short, label,
     trade: isAll ? undefined : list.map((f) => f.short).join(" · "),
-    proc: isAll ? `procedimentos ${ADJ[area] || "da área"}` : "procedimentos das linhas do recorte", device: isAll ? `dispositivos ${ADJ[area] || "da área"}` : "dispositivos das linhas do recorte", sci: isAll ? "as linhas da área" : "as linhas do recorte",
+    proc: isAll ? `procedimentos ${ADJ[area] || "da área"}` : "procedimentos das suas linhas", device: isAll ? `dispositivos ${ADJ[area] || "da área"}` : "dispositivos das suas linhas", sci: isAll ? "as linhas da área" : "as suas linhas",
     talk: new RegExp(list.map((f) => `(?:${f.talk.source})`).join("|"), "i"),
     prices: list.flatMap((f) => f.prices || []), habs: [...new Set(list.flatMap((f) => f.habs || []))],
   };
@@ -160,11 +160,21 @@ export type AnsRow = { uf: string; comp: string; rule: string; events: number; v
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
 /** Nome oficial vindo TODO EM MAIÚSCULAS (PNCP) → grafia de nome próprio, com acentos comuns e siglas preservadas. */
-const ACC: Record<string, string> = { SAUDE: "Saúde", MUNICIPIO: "Município", MUNICIPAL: "Municipal", FUNDACAO: "Fundação", SERVICOS: "Serviços", CONCEICAO: "Conceição", UNIVERSITARIO: "Universitário", UNIVERSITARIA: "Universitária", CLINICAS: "Clínicas", GESTAO: "Gestão", URGENCIA: "Urgência", EMERGENCIA: "Emergência", SAO: "São", JOAO: "João", JOSE: "José", MARIO: "Mário", CEARA: "Ceará", PARANA: "Paraná", PIAUI: "Piauí", GOIAS: "Goiás", AMAPA: "Amapá", MARANHAO: "Maranhão", RONDONIA: "Rondônia", PARAIBA: "Paraíba", PUBLICA: "Pública", PUBLICO: "Público", ASSISTENCIA: "Assistência", ADMINISTRACAO: "Administração", ESTADUAL: "Estadual", HOSPITALAR: "Hospitalar", CARDIOLOGIA: "Cardiologia", ORTOPEDIA: "Ortopedia", TRAUMATOLOGIA: "Traumatologia", ONCOLOGIA: "Oncologia", REGIAO: "Região", SECRETARIA: "Secretaria", ASSOCIACAO: "Associação", MISERICORDIA: "Misericórdia", BENEFICENCIA: "Beneficência", BENEFICENTE: "Beneficente", INSTITUICAO: "Instituição", CONSORCIO: "Consórcio", INTERMUNICIPAL: "Intermunicipal", MEDICO: "Médico", MEDICA: "Médica", MEDICINA: "Medicina", CIRURGICO: "Cirúrgico", BELEM: "Belém", MACEIO: "Maceió", GOIANIA: "Goiânia", VITORIA: "Vitória", BRASILIA: "Brasília", FLORIANOPOLIS: "Florianópolis", CUIABA: "Cuiabá", JOINVILLE: "Joinville", LONDRINA: "Londrina", MARINGA: "Maringá", RIBEIRAO: "Ribeirão", PETROPOLIS: "Petrópolis", NITEROI: "Niterói", UBERLANDIA: "Uberlândia", TECNOLOGIA: "Tecnologia", CIENCIAS: "Ciências", ACADEMICO: "Acadêmico", CRITICO: "Crítico" };
+const ACC: Record<string, string> = { SAUDE: "Saúde", EXERCITO: "Exército", TRANSITO: "Trânsito", CARDIACO: "Cardíaco", MUNICIPIO: "Município", MUNICIPAL: "Municipal", FUNDACAO: "Fundação", SERVICOS: "Serviços", CONCEICAO: "Conceição", UNIVERSITARIO: "Universitário", UNIVERSITARIA: "Universitária", CLINICAS: "Clínicas", GESTAO: "Gestão", URGENCIA: "Urgência", EMERGENCIA: "Emergência", SAO: "São", JOAO: "João", JOSE: "José", MARIO: "Mário", CEARA: "Ceará", PARANA: "Paraná", PIAUI: "Piauí", GOIAS: "Goiás", AMAPA: "Amapá", MARANHAO: "Maranhão", RONDONIA: "Rondônia", PARAIBA: "Paraíba", PUBLICA: "Pública", PUBLICO: "Público", ASSISTENCIA: "Assistência", ADMINISTRACAO: "Administração", ESTADUAL: "Estadual", HOSPITALAR: "Hospitalar", CARDIOLOGIA: "Cardiologia", ORTOPEDIA: "Ortopedia", TRAUMATOLOGIA: "Traumatologia", ONCOLOGIA: "Oncologia", REGIAO: "Região", SECRETARIA: "Secretaria", ASSOCIACAO: "Associação", MISERICORDIA: "Misericórdia", BENEFICENCIA: "Beneficência", BENEFICENTE: "Beneficente", INSTITUICAO: "Instituição", CONSORCIO: "Consórcio", INTERMUNICIPAL: "Intermunicipal", MEDICO: "Médico", MEDICA: "Médica", MEDICINA: "Medicina", CIRURGICO: "Cirúrgico", BELEM: "Belém", MACEIO: "Maceió", GOIANIA: "Goiânia", VITORIA: "Vitória", BRASILIA: "Brasília", FLORIANOPOLIS: "Florianópolis", CUIABA: "Cuiabá", JOINVILLE: "Joinville", LONDRINA: "Londrina", MARINGA: "Maringá", RIBEIRAO: "Ribeirão", PETROPOLIS: "Petrópolis", NITEROI: "Niterói", UBERLANDIA: "Uberlândia", TECNOLOGIA: "Tecnologia", CIENCIAS: "Ciências", ACADEMICO: "Acadêmico", CRITICO: "Crítico" };
 const SMALL = new Set(["DE", "DA", "DO", "DAS", "DOS", "E", "EM", "NA", "NO", "PARA", "A", "O", "AS", "OS"]);
 const KEEP = new Set(["SUS", "EBSERH", "FMS", "HC", "SA", "S/A", "LTDA", "ME", "EPP", "UF", "HU", "HCPA", "INCOR", "INCA", "UNICAMP", "USP", "UNIFESP", "UFPE", "UFMG", "UFRJ", "UFPR", "UFRGS", "UFSC", "UFBA", "UFC", "UNB", "PB", "PE", "RN", "RS", "SC", "SP", "RJ", "MG", "ES", "BA", "CE", "PI", "MA", "PA", "AM", "AC", "RO", "RR", "AP", "TO", "GO", "MT", "MS", "DF", "AL", "SE", "PR", "II", "III", "IV", "FHEMIG", "HEMOPE", "IMIP", "GHC", "FUNPEC", "IAMSPE", "HSPE", "HCFMUSP", "HCFMRP"]);
 /** sigla escrita como palavra ("Hospital Bp", "Hcb"): palavra só de consoantes volta a maiúsculas */
 export const siglas = (t: any) => typeof t === "string" ? t.replace(/(?<![A-Za-zÀ-ú])[B-DF-HJ-NP-TV-XZ][b-df-hj-np-tv-xz]{1,4}(?![A-Za-zÀ-ú.])/g, (w) => (/^(Dr|Dra|Sr|Sra|Jr|St|Ltd|Ltda|Prof|Pr|Ctr)$/.test(w) ? w : w.toUpperCase())) : t;
+/** nome de hospital como as pessoas falam: sem prefixo de secretaria, sem sigla repetida, sem a cidade colada no fim */
+export function nomeHosp(n?: string | null, city?: string | null): string {
+  let t = String(siglas(n) || "").trim(); if (!t) return "";
+  t = t.replace(/^(SMS|SMSA|SES|SESA)\s+(?:(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s+)?(?=\S)/i, "").replace(/^MS\s+(?:[A-Z]{2,5}\s+)?(?=Instituto|Hospital)/i, "").replace(/^(?!HC )[A-Z]{2,6}\s+(?=Hospital|Instituto|Santa Casa)/, "")
+    .replace(/^HC da FMUSP Hospital das Cl[íi]nicas.*$/i, "Hospital das Clínicas da FMUSP").replace(/^HC da FMUSP Instituto do Cora[çc][ãa]o.*$/i, "InCor, Instituto do Coração da FMUSP").replace(/^HC da FMUSP\s+/i, "Hospital das Clínicas da FMUSP, ")
+    .replace(/\bMun\b\.?/g, "Municipal").replace(/\bInstituto Est de\b/g, "Instituto Estadual de").replace(/\bHospital Est\b/g, "Hospital Estadual").replace(/\bdo Est de\b/g, "do Estado de").replace(/\bUniv Fed\b/g, "Universidade Federal").replace(/\bTransp\b/g, "Transplantes").replace(/\s+Ap\s?\d+$/i, "").replace(/\s+S\/?A$/, "").replace(/\s+Idpc\b/, "");
+  const c = (city || "").trim();
+  if (c && t.length > c.length + 9 && t.toLowerCase().endsWith(" " + c.toLowerCase()) && !/\b(de|da|do|das|dos|e|santa casa|hospital)$/i.test(t.slice(0, -c.length).trim())) t = t.slice(0, -c.length).trim();
+  return t || String(n);
+}
 export function niceName(s?: string | null): string {
   const t = String(s || "").trim();
   if (!t || /[a-zà-ú]/.test(t)) return t; // já vem com minúsculas: respeita a grafia da fonte
@@ -354,6 +364,9 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const ans = ansSummary(state.ans, state.ansFiles);
   /** linha sem código próprio na tabela do SUS (ex.: lipedema): a leitura é por congressos e ciência, nunca "0 hospitais" */
   const noSus = state.ready && !!fam && state.procs.length === 0 && !state.hosp.length && state.done;
+  // os estudos já foram ligados pelo nome oficial; daqui em diante, o nome que aparece na tela
+  for (const h of hospitals) h.name = nomeHosp(h.name, h.city);
+  for (const [k, e] of em) em.set(k, { ...e, name: nomeHosp(e.name, (e as any).city) || e.name });
   return { fam, fams, ...state, ans, noSus, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 

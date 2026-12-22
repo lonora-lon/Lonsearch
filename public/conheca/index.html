@@ -224,7 +224,7 @@ dialog{padding:0 12px 10px}.modalbar{font-size:14px;gap:8px}.modalbar p{font-siz
 @media(max-width:355px){.steps{padding-bottom:164px}.metrics div{column-gap:5px}.metrics svg{width:20px}.metrics div:nth-child(even){padding-left:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 /* degradê do fundo claro (roxo, azul, verde), o mesmo da página anterior */
-.platform h2 em,#equipes h2 em,.source h2 em,.faq h2 em{background-image:linear-gradient(100deg,#6E4FE0,#1478B0 55%,#0E9E8A)}
+.platform h2 em,.source h2 em,.faq h2 em{background-image:linear-gradient(100deg,#6E4FE0,#1478B0 55%,#0E9E8A)}
 /* miolo: a rede das quatro ligações e os movimentos da rolagem */
 .hero .picture img.active{animation:capa 18s cubic-bezier(.2,.6,.2,1) both}@keyframes capa{from{transform:scale(1.001)}to{transform:scale(1.055)}}
 .hero.anda .slides button[aria-pressed=true]:after{animation:barra 7.5s linear both}@keyframes barra{from{width:0}to{width:100%}}
@@ -366,7 +366,7 @@ details p{animation:troca .5s cubic-bezier(.16,1,.3,1)}
 @page{size:A4 portrait;margin:14mm}
 @media print{
 *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-header,.herofoot,.actions,.picture,.photo,.screen span,.faq,.last,footer,.skip,dialog,.ponte,.fita,.enc{display:none!important}.js .rv{opacity:1!important;transform:none!important}
+header,.herofoot,.actions,.picture,.photo,.screen span,.faq,.last,footer,.skip,dialog,.ponte,.fita,.enc,.pq-f,.pq-l{display:none!important}.pq,.pq *{color:#0a1733!important;background:none!important;box-shadow:none!important}.pq-c article{grid-area:auto!important;opacity:1!important;visibility:visible!important;transform:none!important;min-height:0!important}.pq-c small{display:block!important}.js .rv{opacity:1!important;transform:none!important}
 body{font-size:11pt}
 .wrap{width:100%}.hero,.platform,.source{background:white;color:var(--ink)}
 .cover{min-height:0;padding:0}.intro{padding:0}
@@ -407,6 +407,35 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 .enc-f{margin:clamp(38px,4vw,64px) auto 0;max-width:28em;text-align:center;font-size:clamp(19px,1.7vw,27px);line-height:1.42;letter-spacing:-.022em;color:#dfe8fa;text-wrap:balance;opacity:0;transition:opacity 1.6s .2s}.enc-f.on{opacity:1}
 @media(max-width:760px){.enc-g{display:grid;grid-template-columns:104px minmax(0,1fr);margin-top:34px}.enc-c{height:auto;min-height:560px;margin:0;grid-column:1}.enc-r{grid-column:2;margin:0;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);align-items:center}.enc-r li{text-align:left;padding:0 0 0 6px}.enc-o{display:none}.enc-r b{font-size:21px}.enc h2 em{display:inline}}
 @media(prefers-reduced-motion:reduce){.enc-r li,.enc-f,.enc-o{transition:none;opacity:1;transform:none;filter:none}}
+
+/* para quem: cada equipe, a pergunta dela e a resposta já aberta */
+.pq{position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:#fff;padding:clamp(100px,9.5vw,164px) 0 clamp(44px,4vw,68px)}
+.pq-f{position:absolute;inset:0;z-index:-1}.pq-f img{position:absolute;left:0;top:-6%;width:100%;height:112%;object-fit:cover;object-position:30% 62%;transform:translateY(calc(var(--p,0)*4%)) scale(1.02)}
+.pq-f:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,var(--night) 0,#050e2670 17%,#050e2608 46%,#050e2633 76%,var(--night) 100%),linear-gradient(90deg,#050e26b0 0,#050e264d 40%,#050e2600 72%)}
+.pq-h h2{font-size:clamp(38px,4.7vw,78px);max-width:13.5em;color:#fff}.pq-h h2 em{display:block}
+.pq-h p{margin-top:22px;font-size:clamp(16px,1.25vw,20px);color:#c3d0ea}
+.pq-g{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:clamp(40px,7vw,120px);align-items:center;margin-top:clamp(44px,5vw,84px)}
+.pq-l{display:grid}
+.pq-l button{position:relative;padding:clamp(20px,1.75vw,30px) 0;text-align:left;font-size:clamp(23px,2.15vw,36px);font-weight:460;letter-spacing:-.045em;line-height:1.1;color:#a9bbdf;border-top:1px solid #ffffff2e;transition:color .5s,padding-left .7s cubic-bezier(.16,1,.3,1)}
+.pq-l button:last-child{border-bottom:1px solid #ffffff24}.pq-l button:hover{color:#d9e4fb}.pq-l button[aria-selected=true]{color:#fff;padding-left:22px}
+.pq-l i{position:absolute;left:0;top:-1px;height:2px;width:0;background:linear-gradient(90deg,#8b6cf0,#4fb3f5,#5ee3d0)}.pq-l [aria-selected=true] i{width:100%}.pq.anda .pq-l [aria-selected=true] i{animation:pqb 8s linear both}@keyframes pqb{from{width:0}to{width:100%}}
+.pq-c{display:grid;perspective:1600px}
+.pq-l button{text-shadow:0 1px 18px #050e26}.pq-c article{grid-area:1/1;display:flex;flex-direction:column;min-height:clamp(440px,34vw,540px);padding:clamp(28px,2.7vw,46px);border-radius:32px;background:linear-gradient(160deg,#2a4a9a8c,#0d1f4fa6 46%,#1c3a86a6);border:1px solid #ffffff2e;box-shadow:inset 0 1px 0 #ffffff42,0 60px 120px -40px #000a24;backdrop-filter:blur(26px) saturate(1.3);-webkit-backdrop-filter:blur(26px) saturate(1.3);opacity:0;visibility:hidden;transform:translateY(26px) rotateX(5deg) scale(.97);transition:opacity .55s,transform .9s cubic-bezier(.16,1,.3,1),visibility 0s .55s}
+.pq-c article.on{opacity:1;visibility:visible;transform:none;transition:opacity .7s .12s,transform 1.1s .06s cubic-bezier(.16,1,.3,1),visibility 0s}
+.pq-c small{display:none;font-size:14px;color:#9fd8ff}
+.pq-c h3{font-size:clamp(25px,2.05vw,34px);line-height:1.14;letter-spacing:-.045em;color:#fff;text-wrap:balance}
+.pq-c footer{all:unset;display:block;margin-top:auto;padding-top:26px;font-size:14.5px;line-height:1.5;color:#b7c6e6}
+.pq-a{list-style:none;margin:24px 0 0;padding:0}.pq-a li{position:relative;display:grid;grid-template-columns:82px 1fr;gap:16px;align-items:center;padding:16px 0 18px}
+.pq-a span{font-size:13px;color:#b7c6e6}.pq-a span b{display:block;font-size:32px;font-weight:320;letter-spacing:-.05em;line-height:1;color:#a9dcff;margin-bottom:3px}
+.pq-a p{font-size:15px;line-height:1.45;color:#c9d6f0;margin:0}.pq-a p b{display:block;font-size:18px;font-weight:540;letter-spacing:-.025em;color:#fff}
+.pq-a u{position:absolute;left:0;right:0;bottom:0;height:1px;background:#ffffff1f;text-decoration:none}.pq-a u:after,.pq-b>i:after{content:"";position:absolute;left:0;top:0;height:100%;width:0;background:linear-gradient(90deg,#a78bfa,#4fb3f5,#5ee3d0);transition:width 1.5s .35s cubic-bezier(.16,1,.3,1)}.on .pq-a u:after,.on .pq-b>i:after{width:var(--v)}
+.pq-k{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,3vw,52px);margin-top:30px}.pq-k p{margin:0;font-size:14.5px;line-height:1.45;color:#c9d6f0;max-width:11em}.pq-k b{display:block;font-size:clamp(52px,4.7vw,78px);font-weight:300;letter-spacing:-.065em;line-height:1;color:#fff;margin-bottom:8px}.pq-k p:last-child b{color:#8fe9da}
+.pq-b{margin-top:28px}.pq-b>i{position:relative;display:block;height:3px;border-radius:3px;background:#ffffff26;overflow:hidden}.pq-b p{display:flex;justify-content:space-between;margin:10px 0 0;font-size:14px;color:#c9d6f0}
+.pq-o{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:12px}.pq-o li{position:relative;padding-left:24px;font-size:16.5px;line-height:1.42;color:#e6eeff}.pq-o li:before{content:"";position:absolute;left:2px;top:.52em;width:7px;height:7px;border-radius:50%;background:#9fd8ff;box-shadow:0 0 0 4px #7cb8ff24,0 0 16px #7cb8ff}
+.pq-v{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;height:176px;margin-top:26px}.pq-v span{display:flex;flex-direction:column;justify-content:end;font-size:13px;color:#b7c6e6}.pq-v b{font-size:19px;font-weight:440;letter-spacing:-.035em;color:#fff;margin-bottom:8px}.pq-v i{display:block;height:0;margin-bottom:9px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#a78bfa,#4fb3f544);transition:height 1.2s .3s cubic-bezier(.16,1,.3,1)}.pq-v span:last-child i{background:linear-gradient(180deg,#5ee3d0,#4fb3f544)}.on .pq-v i{height:calc(var(--v)*.58)}
+.pq-n{display:flex;justify-content:space-between;gap:30px;margin:clamp(48px,5vw,84px) 0 0;font-size:14.5px;line-height:1.5;color:#a9b9da}.pq-n span:first-child{color:#dbe6fb}
+@media(max-width:900px){.pq-h h2 em{display:inline}.pq-g{display:block;margin-top:34px}.pq-l{display:none}.pq-c{gap:16px}.pq-c article{grid-area:auto;min-height:0;opacity:1;visibility:visible;transform:none;border-radius:26px;padding:26px 22px 24px}.pq-c small{display:block;margin-bottom:9px}.pq-n{display:grid;gap:12px}.pq-f img{object-position:26% 0}.pq-f:after{background:linear-gradient(180deg,#050e26a8 0,#050e2699 18%,#050e26e0 46%,var(--night) 80%)}}
+@media(prefers-reduced-motion:reduce){.pq-c article,.pq-a u:after,.pq-b>i:after,.pq-v i{transition:none}.pq-f img{transform:none!important}}
 </style>
 </head>
 <body id="inicio">
@@ -503,19 +532,39 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <div class="lx-chain" aria-hidden="true"><div class="lx-rail"><i></i></div><div class="lx-node c-roxo on now"><i></i><span>Palco</span></div><div class="lx-node c-roxo"><i></i><span>Palestrante</span></div><div class="lx-node c-pisc"><i></i><span>Hospital</span></div><div class="lx-node c-pisc"><i></i><span>Mercado</span></div><div class="lx-node c-agua"><i></i><span>Licitação</span></div><div class="lx-node c-agua"><i></i><span>Ciência</span></div><div class="lx-node c-lara"><i></i><span>Sua carteira</span></div></div>
 <ol class="lx-blist"><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-palco.webp" alt="" loading="lazy"><div class="lx-bk c-roxo">Palco</div><h3>Lemos cada programação.</h3><p>Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.</p><div class="lx-bstat sm"><b>11,1 mil</b><span>participações lidas</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-palestrante.webp" alt="" loading="lazy"><div class="lx-bk c-roxo">Palestrante</div><h3>Reconhecemos cada pessoa.</h3><p>Grafias diferentes do mesmo médico viram uma ficha só. Sem nota, sem ranking: só fatos em ordem alfabética.</p><div class="lx-bstat sm"><b>A–Z</b><span>fatos públicos, nunca nota</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-hospital.webp" alt="" loading="lazy"><div class="lx-bk c-pisc">Hospital</div><h3>Ligamos ao hospital onde atua.</h3><p>Pelo cadastro nacional de estabelecimentos, com especialidade, capacidade e equipamento.</p><div class="lx-bstat sm"><b>4.241</b><span>hospitais com produção</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-cirurgia.webp" alt="" loading="lazy"><div class="lx-bk c-pisc">Mercado</div><h3>Medimos o que esse hospital opera.</h3><p>Volume e valor da sua linha no SUS, nos planos de saúde e no particular, mês a mês.</p><div class="lx-bstat sm"><b>R$ 6,8 bi</b><span>pagos pelo SUS em 12 meses</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-sala.webp" alt="" loading="lazy"><div class="lx-bk c-agua">Licitação</div><h3>Cruzamos com as licitações dele.</h3><p>Editais públicos da sua linha, atas de registro de preço e preço homologado, sem nome de fornecedor.</p><div class="lx-bstat sm"><b>2.038</b><span>editais acompanhados</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-ciencia.webp" alt="" loading="lazy"><div class="lx-bk c-agua">Ciência</div><h3>Somamos o que ele pesquisa.</h3><p>Publicações com autoria brasileira e estudos clínicos ativos em cada hospital.</p><div class="lx-bstat sm"><b>8,8 mil</b><span>publicações · 537 estudos</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/img/etapa-plateia.webp" alt="" loading="lazy"><div class="lx-bk c-lara">Sua carteira</div><h3>E mostramos onde estão as suas contas.</h3><p>Quantas contas da sua carteira terão especialistas naquele palco. Só você vê.</p><div class="lx-bstat sm"><b>1 palco</b><span>o mercado inteiro por trás</span></div></li></ol>
 </div></section>
-<section class="block wrap split" id="equipes">
-<div class="photo"><img loading="lazy" src="/conheca/img/auditorio.webp" alt="Plateia de um congresso vista do auditório"><div><span>Uma plataforma da Longecta</span><p>A Lonora nasceu da experiência da Longecta na comunicação de mais de 50 congressos médicos no Brasil.</p></div></div>
-<div><div class="eyebrow">Para quem</div>
-<h2>Que decisão sua equipe <em>precisa tomar?</em></h2>
-<p class="sub">Para fabricantes de dispositivos médicos, distribuidoras e empresas farmacêuticas.</p>
-<div class="list">
-<details name="grupo" open><summary>Marketing e eventos</summary><p><strong>Quais congressos falam da minha linha?</strong> Compare o espaço do seu tema na programação com o volume de procedimentos dos hospitais ligados aos palestrantes.</p></details>
-<details name="grupo"><summary>Vendas e contas-chave</summary><p><strong>Qual hospital visitar primeiro?</strong> Consulte a produção no SUS, o histórico de compras e a estrutura de cada hospital antes de montar o roteiro do território.</p></details>
-<details name="grupo"><summary>Acesso a mercado</summary><p><strong>Quais editais merecem atenção?</strong> Acompanhe licitações da sua linha de dispositivos, prazos das atas e preços homologados por unidade.</p></details>
-<details name="grupo"><summary>Assuntos médicos</summary><p><strong>Quem pesquisa o tema da sua linha?</strong> Consulte publicações, estudos clínicos e participações em congressos. Diferencie quem apresentou uma aula de quem moderou a sessão.</p></details>
+<section class="pq" id="equipes" aria-labelledby="pq-t">
+<div class="pq-f" aria-hidden="true"><img loading="lazy" src="/conheca/img/auditorio-azul.webp" alt="" width="2000" height="1336"></div>
+<div class="wrap">
+<div class="pq-h"><h2 id="pq-t">Cada equipe chega com uma pergunta. <em>A resposta já está pronta.</em></h2>
+<p>Para fabricantes de dispositivos médicos, distribuidoras e empresas farmacêuticas.</p></div>
+<div class="pq-g">
+<div class="pq-l" role="tablist" aria-label="Equipes">
+<button role="tab" id="pt0" aria-controls="pp0" aria-selected="true">Marketing e eventos<i></i></button>
+<button role="tab" id="pt1" aria-controls="pp1" aria-selected="false" tabindex="-1">Vendas e contas-chave<i></i></button>
+<button role="tab" id="pt2" aria-controls="pp2" aria-selected="false" tabindex="-1">Acesso a mercado<i></i></button>
+<button role="tab" id="pt3" aria-controls="pp3" aria-selected="false" tabindex="-1">Assuntos médicos<i></i></button>
+</div>
+<div class="pq-c">
+<article id="pp0" role="tabpanel" aria-labelledby="pt0" class="on"><small>Marketing e eventos</small><h3>Quais congressos falam da minha linha?</h3>
+<ul class="pq-a"><li><span><b>18</b>mar 2027</span><p><b>Encontro de Angiologia do Rio</b>14 aulas sobre aorta em 2026</p><u style="--v:70%"></u></li><li><span><b>abr</b>previsto</span><p><b>CICE</b>20 aulas sobre aorta em 2026</p><u style="--v:100%"></u></li><li><span><b>03</b>jun 2027</span><p><b>CIVAT</b>19 aulas sobre aorta em 2026</p><u style="--v:95%"></u></li></ul>
+<footer>Em ordem de data. Com o nome de quem falou e o hospital onde atende.</footer></article>
+<article id="pp1" role="tabpanel" aria-labelledby="pt1"><small>Vendas e contas-chave</small><h3>O que preciso saber antes desta visita?</h3>
+<div class="pq-k"><p><b>63</b>procedimentos de aorta em 12 meses</p><p><b>+57%</b>em um ano</p></div>
+<div class="pq-b"><i style="--v:83%"></i><p><span>52 endovasculares</span><span>11 cirurgias abertas</span></p></div>
+<ul class="pq-o"><li>Dois médicos da casa já deram aula em congresso</li><li>Habilitado e equipado para a linha</li></ul>
+<footer>Um hospital de ensino do interior de São Paulo. A ficha sai em uma página, com nomes.</footer></article>
+<article id="pp2" role="tabpanel" aria-labelledby="pt2"><small>Acesso a mercado</small><h3>O que tem prazo na minha linha?</h3>
+<div class="pq-k"><p><b>8</b>editais abertos com itens de aorta</p><p><b>5</b>atas vencem em até 120 dias</p></div>
+<ul class="pq-o"><li>158 registros vigentes na Anvisa</li><li>Preço homologado por unidade, de 114 editais em 16 estados</li></ul>
+<footer>Cada edital com item, quantidade, data e o link oficial.</footer></article>
+<article id="pp3" role="tabpanel" aria-labelledby="pt3"><small>Assuntos médicos</small><h3>Quem estuda e quem fala do tema?</h3>
+<div class="pq-v" role="img" aria-label="Parte das aulas sobre aorta: 10,5% em 2023, 7,9% em 2024, 11,9% em 2025 e 12,7% em 2026"><span style="--v:82%"><b>10,5%</b><i></i>2023</span><span style="--v:62%"><b>7,9%</b><i></i>2024</span><span style="--v:93%"><b>11,9%</b><i></i>2025</span><span style="--v:100%"><b>12,7%</b><i></i>2026</span></div>
+<ul class="pq-o"><li>517 publicações com autor no Brasil desde 2021</li><li>5 estudos clínicos ativos, com os centros</li></ul>
+<footer>Parte das aulas de congresso que falou de aorta, ano a ano.</footer></article>
 </div>
 </div>
-</section>
+<p class="pq-n"><span>A Lonora nasceu da experiência da Longecta na comunicação de mais de 50 congressos médicos no Brasil.</span><span>Exemplo com a linha aorta. Foto da base em 22 de dezembro de 2026.</span></p>
+</div></section>
 <section class="block source" id="fontes"><div class="wrap">
 <div class="eyebrow">Fontes e dados</div>
 <h2>De onde vêm <em>os números?</em></h2>
@@ -658,14 +707,14 @@ const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,visto=(el,f,o)
 if(!calmo){let naTela=true,sobre=false;auto=true;one('.hero').classList.add('anda');visto(one('.hero'),v=>{naTela=v});one('.intro').addEventListener('focusin',()=>{if(auto)para()});
  const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
 /* entrada das partes */
-all('.numbers .metrics>div,.platform .eyebrow,.platform h2,.platform .sub,.explore>*,.ponte-h,.passos li,.diz,.photo,#equipes>div:last-child,.source .eyebrow,.source h2,.columns article,.method,.faq>*,.last .split>*').forEach(e=>{e.classList.add('rv');const i=Array.prototype.indexOf.call(e.parentNode.children,e);if(e.matches('.metrics>div,.passos li,.columns article'))e.style.setProperty('--d',i*.09+'s')});
+all('.numbers .metrics>div,.platform .eyebrow,.platform h2,.platform .sub,.explore>*,.ponte-h,.passos li,.diz,.pq-h,.pq-n,.source .eyebrow,.source h2,.columns article,.method,.faq>*,.last .split>*').forEach(e=>{e.classList.add('rv');const i=Array.prototype.indexOf.call(e.parentNode.children,e);if(e.matches('.metrics>div,.passos li,.columns article'))e.style.setProperty('--d',i*.09+'s')});
 if('IntersectionObserver'in window){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vi');io.unobserve(e.target)}}),{threshold:.05,rootMargin:'0px 0px -6% 0px'});all('.rv').forEach(e=>io.observe(e))}else all('.rv').forEach(e=>e.classList.add('vi'));
 /* números que chegam contando */
 const br=n=>Math.round(n).toLocaleString('pt-BR');
 function conta(el,v,de){cancelAnimationFrame(el._f);if(calmo){el.textContent=br(v);return}const t0=performance.now();const go=t=>{const k=Math.min(1,(t-t0)/1300);el.textContent=br(de+(v-de)*(1-Math.pow(1-k,4)));if(k<1)el._f=requestAnimationFrame(go)};el._f=requestAnimationFrame(go)}
 all('.metrics strong').forEach(e=>{const io=visto(e,v=>{if(v){io.disconnect();conta(e,+e.dataset.n,0)}},{threshold:.6})});
 /* a tela levanta e a foto corre com a rolagem */
-if(!calmo){const tela=one('.screen'),foto=one('.photo');let ped=false;const mede=()=>{ped=false;const h=innerHeight,a=tela.getBoundingClientRect(),b=foto.getBoundingClientRect();tela.style.setProperty('--t',Math.max(0,Math.min(1,(a.top-h*.34)/(h*.6))).toFixed(3));foto.style.setProperty('--p',Math.max(-1,Math.min(1,(b.top+b.height/2-h/2)/h)).toFixed(3))};const pede=()=>{if(!ped){ped=true;requestAnimationFrame(mede)}};addEventListener('scroll',pede,{passive:true});addEventListener('resize',pede);mede()}
+if(!calmo){const tela=one('.screen'),foto=one('.pq-f');let ped=false;const mede=()=>{ped=false;const h=innerHeight,a=tela.getBoundingClientRect(),b=foto.getBoundingClientRect();tela.style.setProperty('--t',Math.max(0,Math.min(1,(a.top-h*.34)/(h*.6))).toFixed(3));foto.style.setProperty('--p',Math.max(-1,Math.min(1,(b.top+b.height/2-h/2)/h)).toFixed(3))};const pede=()=>{if(!ped){ped=true;requestAnimationFrame(mede)}};addEventListener('scroll',pede,{passive:true});addEventListener('resize',pede);mede()}
 /* telas da plataforma passam sozinhas até alguém escolher */
 {const cx=one('.steps');let r=0;const fim=()=>{clearInterval(r);r=0;cx.classList.remove('anda')};steps.forEach(s=>s.addEventListener('click',fim));one('.screen').addEventListener('click',fim);cx.addEventListener('keydown',fim);
  if(!calmo){let ja=false;visto(one('.explore'),v=>{if(ja&&!r)return;if(v&&!r){ja=true;cx.classList.add('anda');r=setInterval(()=>{if(!document.hidden)select((step+1)%3)},7000)}else if(!v&&r){clearInterval(r);r=0;ja=false;cx.classList.remove('anda')}},{threshold:.35})}}
@@ -719,6 +768,13 @@ addEventListener('resize',()=>{const w=W;mede();if(calmo)parado();else if(w!==W&
 if(calmo){sec.classList.add('vai');parado();return}
 mede();new IntersectionObserver(es=>es.forEach(x=>{vis=x.isIntersecting;if(vis){sec.classList.add('vai');if(!raf)raf=requestAnimationFrame(passo)}}),{threshold:.18}).observe(one('.enc-g'));
 })();
+
+/* para quem: as respostas passam sozinhas até alguém escolher; no celular, todas já estão abertas */
+(()=>{const sec=one('.pq'),t=[...sec.querySelectorAll('[role=tab]')],a=[...sec.querySelectorAll('.pq-c article')];let i=0,rel=0,solto=!calmo,vis=false;
+const vai=n=>{i=(n+4)%4;sec.classList.remove('anda');void sec.offsetWidth;if(solto)sec.classList.add('anda');t.forEach((x,k)=>{x.setAttribute('aria-selected',k===i);x.tabIndex=k===i?0:-1;if(innerWidth>900)a[k].classList.toggle('on',k===i)})};
+t.forEach((x,k)=>{x.onclick=()=>{solto=false;clearInterval(rel);vai(k)};x.onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();solto=false;clearInterval(rel);vai(k+d);t[i].focus()}}});
+if(innerWidth<=900){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.2});a.forEach(x=>io.observe(x));return}
+new IntersectionObserver(l=>l.forEach(e=>{const v=e.isIntersecting;if(v&&!vis&&solto){vai(i);clearInterval(rel);rel=setInterval(()=>{if(solto&&vis&&!document.hidden)vai(i+1)},8000)}vis=v}),{threshold:.3}).observe(sec.querySelector('.pq-g'))})();
 </script>
 </body>
 </html>
