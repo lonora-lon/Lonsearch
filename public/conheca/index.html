@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050e29">
+<title>Lonora — Inteligência de congressos e mercado para a indústria da saúde</title>
+<meta name="description" content="Conecte a programação dos congressos médicos aos hospitais, procedimentos, compras públicas e pesquisas da sua linha de produto no Brasil.">
+<link rel="canonical" href="https://lonora-dun.vercel.app/conheca"><meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="Lonora. O mercado por trás de cada congresso."><meta property="og:description" content="Congressos médicos do Brasil ligados aos hospitais, aos procedimentos, às compras públicas e às pesquisas da sua linha."><meta property="og:image" content="https://lonora-dun.vercel.app/conheca/img/compartilhar.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" href="/conheca/img/palco.webp" fetchpriority="high"><link rel="preload" as="font" type="font/woff2" href="/conheca/fonts/inter.woff2" crossorigin>
+<script>document.documentElement.classList.add("js")</script>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJhIiB4MT0iMTAiIHkxPSI1NCIgeDI9IjU0IiB5Mj0iOCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzhFQThGRiIvPjxzdG9wIG9mZnNldD0iLjQ1IiBzdG9wLWNvbG9yPSIjQzZCOEZGIi8+PHN0b3Agb2Zmc2V0PSIuNzUiIHN0b3AtY29sb3I9IiNGMkVFRkYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM5RkQ4RkYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNiIgZmlsbD0iIzBlMTAyMCIvPjxwYXRoIGQ9Ik0yNy42IDExLjZhNSA1IDAgMCAxIDguOCAwbDE3LjMgMzIuNmE1IDUgMCAwIDEtNC40IDcuNEgxNC43YTUgNSAwIDAgMS00LjQtNy40WiIgZmlsbD0idXJsKCNhKSIvPjwvc3ZnPgo=">
+<style>@font-face{font-family:Inter;src:url(/conheca/fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Outfit;src:url(/conheca/fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#0a1733;--dim:#505e75;--blue:#415aea;--sky:#9fcfff;--border:#dde3ef;--night:#050e26}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;font:16px/1.55 Inter,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
+a,button,summary,input,select{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+a{text-decoration:none}button{background:none;border:none;padding:0;cursor:pointer}
+button,a,summary{transition:color .25s,background .25s,transform .25s,border-color .25s;touch-action:manipulation}
+:focus-visible{outline:3px solid #669dff;outline-offset:4px}
+p,h1,h2,h3{margin:0}
+svg{width:20px;height:20px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;fill:none;flex-shrink:0;vertical-align:middle}
+[hidden],.mobile,#toggle,.symbols{display:none!important}
+.skip{position:absolute;top:-100px;left:10px;padding:10px;background:white;z-index:10}.skip:focus{top:10px}
+.wrap{width:min(86%,1344px);margin:auto}
+header{position:fixed;inset:0 0 auto;color:white;z-index:5;transition:background .3s}
+header.stuck,header.open{background:rgba(4,13,37,.96);backdrop-filter:blur(16px)}
+.top,.access,nav,.brand,.btn,.actions,.herofoot,.slides,.controls,.round,.eyebrow,.textlink,.modalbar,footer .wrap{display:flex;align-items:center}
+.top{height:clamp(78px,6.25vw,100px);justify-content:space-between;border-bottom:1px solid #ffffff35;transition:height .3s}
+.stuck .top{height:70px;border-color:transparent}
+.brand{font:600 31px/1 Outfit,sans-serif;gap:9px;letter-spacing:-.045em}
+.brand svg{width:38px;height:38px;stroke-width:1.65}
+nav,.access{font-size:14px;font-weight:500;gap:clamp(20px,2.5vw,48px)}
+nav{margin-left:4vw}
+.access{gap:26px}.access svg{width:15px;height:15px;margin-left:2px}
+nav a:hover,.access>a:first-child:hover,footer a:hover{color:var(--sky)}
+.btn{display:inline-flex;justify-content:center;gap:18px;min-height:56px;border-radius:99px;padding:0 26px;font-weight:600;font-size:15px;letter-spacing:-.022em;white-space:nowrap}
+.btn svg,.textlink svg{transition:transform .25s}
+.btn:hover svg,.textlink:hover svg{transform:translateX(3px)}
+.glass{min-height:43px;border:1px solid #ffffff80;font-size:14px;background:#08173450;padding:0 21px;backdrop-filter:blur(10px)}
+.glass:hover,.round:hover{background:white;color:var(--ink)}
+.hero{position:relative;isolation:isolate;background:#030c24;color:white}
+.picture,.picture:after,.picture img{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.picture{z-index:-1;pointer-events:none}
+.picture img{object-fit:cover;opacity:0;transition:opacity .75s;object-position:65% 35%}
+.picture img.active{opacity:1}
+.picture img:nth-child(2){width:60%;left:auto;object-position:50% 48%}
+.picture img:not(:first-child){mask-image:linear-gradient(90deg,transparent,#000 57%)}
+@media(min-width:701px){
+.picture img:nth-child(3){mask-image:linear-gradient(90deg,transparent 10%,#0004 43%,#000 73%)}
+#lede{min-height:4.71em}
+}
+.picture:after{content:'';background:linear-gradient(180deg,rgba(2,9,30,.8),transparent 24%,transparent 55%,rgba(1,8,27,.87) 100%),linear-gradient(90deg,#020b25d9 0%,#020b2599 35%,transparent 72%)}
+.cover{min-height:clamp(675px,51vw,855px);display:flex;flex-direction:column;padding:clamp(120px,9.8vw,168px) 0 clamp(36px,3vw,56px);justify-content:space-between}
+.intro{margin:auto 0;padding:24px 0 58px}
+.eyebrow{font-size:12px;line-height:1.4;letter-spacing:.14em;font-weight:650;text-transform:uppercase;color:var(--blue);gap:13px}
+.eyebrow:before{content:"";width:30px;height:2px;background:currentColor}
+.hero .eyebrow{color:#c0d7ff;font-size:clamp(11px,.86vw,14px);letter-spacing:.145em}
+.hero .eyebrow:before{display:none}
+.eyebrow i{height:7px;width:7px;border-radius:50%;background:#8bcfff;box-shadow:0 0 0 5px #79adff1a,0 0 16px #6cb9ff;margin-left:5px}
+h1,h2,h3{font-weight:550;line-height:1.05;letter-spacing:-.061em;text-wrap:balance}
+h1{font-size:clamp(60px,5.55vw,94px);margin:26px 0 24px;line-height:1.035;letter-spacing:-.065em}
+em{font-style:normal;color:#aacaff;background:linear-gradient(98deg,#9cdfff 0%,#96bcff 47%,#c1b8ff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;padding-right:.05em}
+#lede{font-size:clamp(17px,1.34vw,22px);line-height:1.57;letter-spacing:-.017em;max-width:min(44vw,29.5em);color:#e0e8f7;text-wrap:pretty}
+.actions{gap:14px;margin-top:34px}
+.primary{color:#081737;background:#adcfff;background:linear-gradient(110deg,#b8e3ff,#acbaff)}
+.primary:hover{transform:translateY(-2px);box-shadow:0 6px 26px #5488ff40;filter:brightness(1.08)}
+.tour{gap:10px;background:#ffffff0c;border:1px solid #ffffff60;color:white;backdrop-filter:blur(12px)}
+.tour:hover{background:#ffffff20;border-color:white}
+.tour svg{width:22px;height:22px}
+.herofoot,.modalbar{justify-content:space-between}
+.slides{gap:14px}
+.slides button{font-size:14px;font-weight:520;display:flex;align-items:baseline;gap:12px;padding:17px 0 0;width:clamp(150px,12.2vw,215px);position:relative;color:#c0c9db;border-top:2px solid #ffffff40}
+.slides button[aria-pressed=true],.slides button:hover{color:white}
+.slides button:after{content:'';position:absolute;top:-2px;height:2px;left:0;width:0;background:linear-gradient(90deg,#73d8ff,#bdadff);transition:width .45s}
+.slides button[aria-pressed=true]:after{width:100%}
+.slides span{font-size:12px;letter-spacing:.05em;color:#abb8d4}
+.slides [aria-pressed=true] span{color:#9fd8ff}
+.controls{gap:10px}
+.round{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff65;justify-content:center;background:#00000010;color:white}
+.prev svg{transform:rotate(180deg)}
+.numbers{padding:clamp(46px,4vw,72px) 0 32px}
+.metrics{display:grid;grid-template-columns:1fr 1.2fr 1.18fr 1fr}
+.metrics div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px;row-gap:9px;align-content:start;padding:0 16px 0 clamp(28px,3.5vw,66px);border-left:1px solid var(--border)}
+.metrics div:first-child{padding-left:0;border:0}.metrics div:last-child{padding-right:0}
+.metrics strong{font-size:clamp(38px,3.5vw,58px);line-height:1;font-weight:560;letter-spacing:-.06em}
+.metrics svg,.columns svg{height:32px;width:32px;stroke-width:1.45;color:var(--blue)}
+.metrics span{grid-column:1/-1;color:var(--dim);letter-spacing:-.022em;font-size:clamp(14px,1.04vw,17px);text-wrap:balance}
+.note{font-size:12px;color:#606e84;text-align:center;margin-top:32px}
+.note b{padding:0 7px}
+.block{padding-block:clamp(80px,7.8vw,135px)}
+.platform{background:#f2f5fc}
+h2{font-size:clamp(42px,4.1vw,72px);margin:22px 0;line-height:1.08}
+.sub,.steps p,.columns p,details p,.method{font-size:17px;color:var(--dim);letter-spacing:-.016em;line-height:1.65}
+.sub{max-width:570px;font-size:18px}
+.explore,.split,.columns{display:grid;align-items:center}
+.explore{grid-template-columns:31% 63%;gap:6%;margin-top:54px}
+.steps button{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:10px 22px;text-align:left;width:100%;padding:26px 0;border-top:1px solid #cfd7e7}
+.steps span,h3{font-weight:550;font-size:clamp(22px,1.8vw,30px);letter-spacing:-.04em}
+.steps small{font-size:13px;font-weight:600}
+.steps button[aria-pressed=true],.steps button:hover{color:var(--blue);border-color:var(--blue)}
+.steps p{grid-column:2;font-size:16px}
+.steps button[aria-pressed=false] p{display:none}
+.screen{position:relative;background:white;padding:6px;border-radius:18px;box-shadow:0 18px 40px #11295a1c,0 1px 6px #121a5b0a;cursor:zoom-in}
+.screen img{display:block;width:100%;border-radius:13px}
+.screen span{position:absolute;bottom:16px;right:16px;background:var(--ink);box-shadow:0 5px 18px #0a102330}
+.screen:hover{transform:translateY(-3px)}
+.split{grid-template-columns:44% 49%;gap:7%}
+.photo{min-height:570px;position:relative;isolation:isolate;align-self:stretch;color:#fff;display:flex;align-items:end;padding:9%;border-radius:24px;overflow:hidden;background:var(--night)}
+.photo img,.photo:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:56% center;z-index:-2}
+.photo:before{content:"";background:linear-gradient(0deg,#030d26 0%,#05112ec9 24%,#04133b0d 75%);z-index:-1}
+.photo span{font-size:15px;font-weight:600;color:#adcfff}
+.photo p{margin-top:15px;font-size:clamp(21px,1.9vw,30px);letter-spacing:-.035em;line-height:1.35}
+.list{margin-top:36px;border-bottom:1px solid var(--border)}
+details{border-top:1px solid var(--border)}
+summary{cursor:pointer;font-size:19px;font-weight:550;letter-spacing:-.025em;line-height:1.4;padding:23px 0;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:16px;height:16px;flex:none;background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat}
+details[open] summary:after{background-size:100% 1.5px,0}
+details[open] summary,summary:hover,details a{color:var(--blue)}
+details p{padding:0 32px 24px 0;font-size:16px}
+details strong{display:block;font-weight:550;color:var(--ink);margin-bottom:5px}
+details a{text-decoration:underline}
+details>a{display:inline-block;margin-bottom:20px}
+.source{background:#f2f5fc}
+.columns{grid-template-columns:repeat(3,1fr);gap:6%;margin:56px 0 40px;align-items:start}
+h3{margin:22px 0 14px}
+.columns p,.method{font-size:16px}
+.method{border-top:1px solid #ccd5e4;padding-top:24px}
+.faq{align-items:start;grid-template-columns:37% 56%}
+.faq .list{margin:0}
+.textlink{display:inline-flex;font-weight:550;font-size:16px;gap:12px;color:var(--blue);margin-top:14px}
+.last,footer{background:var(--night);color:white}
+.last{background:radial-gradient(ellipse at 0 20%,#132f68,transparent 66%),var(--night)}
+.last .eyebrow,.last .textlink{color:#b1ceff}
+.last .sub{color:#d2ddef;max-width:465px}
+.last .textlink{margin-top:26px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
+label{font-weight:500;font-size:14px}
+input,select{width:100%;min-width:0;display:block;font-weight:400;background:#ffffff0c;border:1px solid #ffffff40;padding:0 14px;border-radius:10px;height:52px;margin-top:8px;color:white;font-size:16px;color-scheme:dark;text-overflow:ellipsis}
+option{background:var(--night)}
+input::placeholder{color:#b2bfd7}
+form button,form small,#other{grid-column:1/-1}
+form small{text-align:center;font-size:13px;color:#b9c7de}
+footer .wrap{padding:38px 0;border-top:1px solid #ffffff26;gap:28px;font-size:14px}
+footer small{margin-right:auto;color:#bbc8df;font-size:13px}
+footer .fine{padding:0 0 32px;border:none;color:#acbbd6;font-size:12px}
+dialog{padding:0 22px 14px;width:min(95%,1240px);max-width:none;background:var(--night);color:white;border:1px solid #ffffff45;border-radius:20px}
+body:has(dialog[open]){overflow:hidden}
+dialog::backdrop{background:#010619ce;backdrop-filter:blur(10px)}
+.modalbar{font-size:17px;gap:24px;padding:14px 0}
+.modalbar:last-child{padding-bottom:0}
+.modalbar p{color:#d1ddef;font-size:15px;max-width:750px}
+.viewer{overflow:auto;max-height:65dvh;border-radius:8px}
+.viewer img{display:block;width:100%;max-height:65dvh;object-fit:contain;cursor:zoom-in}
+.viewer img.zoomed{width:1600px;max-height:none;cursor:zoom-out}
+@media(max-width:1150px){
+.wrap{width:89%}nav{margin-left:0;gap:22px}.access{gap:15px}.glass,nav,.access{font-size:13px}
+h1{font-size:5.85vw}#lede{max-width:50vw}.cover{min-height:635px}
+.metrics div{padding-left:25px}.split{gap:5%;grid-template-columns:43% 52%}
+.explore{grid-template-columns:35% 61%;gap:4%}
+}
+@media(max-width:960px){
+#toggle,.mobile{display:flex!important}
+#toggle{width:40px;height:44px;flex-direction:column;justify-content:center;align-items:center;gap:6px}
+#toggle span{background:white;width:23px;height:1.5px;transition:transform .3s}
+.open #toggle span:first-child{transform:translateY(3.75px) rotate(45deg)}
+.open #toggle span:last-child{transform:translateY(-3.75px) rotate(-45deg)}
+nav{display:none;position:absolute;inset:100% 0 auto;background:var(--night);padding:15px 5.5% 27px;gap:0}
+.open nav{display:grid}.open nav a{font-size:18px;padding:13px 0;border-bottom:1px solid #ffffff20}
+.picture img{object-position:61% center}
+h1{font-size:6.35vw}#lede{max-width:54vw}
+.btn:not(.glass){font-size:14px;padding:0 20px;gap:10px;min-height:51px}
+.metrics{grid-template-columns:repeat(2,1fr);row-gap:34px}
+.metrics div:nth-child(odd){padding-left:0;border:0}
+.explore,.split{grid-template-columns:1fr;gap:40px}
+.steps{display:flex;gap:15px;position:relative;padding-bottom:80px}
+.steps button{display:flex;gap:8px;padding-top:16px}.steps span{font-size:19px}
+.steps p{position:absolute;top:66px;left:0}
+.photo{min-height:340px;padding:38px;order:2}.photo p{max-width:480px}
+.columns{gap:4%}footer .wrap{flex-wrap:wrap;gap:18px}
+}
+@media(max-width:700px){
+.wrap{width:89%}.top,.stuck .top{height:67px}.brand{font-size:26px;gap:6px}.brand svg{width:32px;height:32px}
+.access{font-size:14px;gap:15px}.glass{display:none}
+.hero{background:#030c24}
+.picture{height:clamp(345px,90vw,460px)}.picture img{object-position:88% 38%}
+.picture img:nth-child(2){width:100%;object-position:center 40%}
+.picture img:not(:first-child){mask-image:none}
+.picture:after{background:linear-gradient(180deg,#020b25bd,transparent 32%,#030c241c 48%,#030c24 99%)}
+.cover{min-height:0;padding:clamp(266px,67vw,346px) 0 28px}
+.intro{padding:0 0 40px}
+.hero .eyebrow,.eyebrow{font-size:10px;letter-spacing:.105em;gap:10px}
+h1{font-size:9.53vw;margin:18px 0;letter-spacing:-.063em;line-height:1.08}
+#lede{max-width:100%;font-size:16px;line-height:1.52;min-height:0}
+.actions{gap:10px;margin-top:26px}
+.btn:not(.glass){min-height:49px;gap:7px;padding:0 14px;font-size:13px}
+.actions .btn:first-child{flex:1.17}.tour{flex:1}
+.actions svg,.tour svg{width:17px;height:17px}
+.slides{gap:12px;width:100%}.slides button{width:100%;font-size:13px;gap:6px;padding:12px 0 2px}.slides span{font-size:10px}
+.herofoot .controls{display:none}
+.numbers{padding:36px 0 26px}
+.metrics div{padding:0 0 0 20px;gap:8px}.metrics div:nth-child(odd){padding-right:14px}
+.metrics svg{width:23px;height:23px}.metrics strong{font-size:34px}
+.metrics span{font-size:13px;line-height:1.45}.note{font-size:11px;text-wrap:balance;margin-top:25px}.note b{padding:0 3px}
+.block{padding-block:62px}h2{font-size:10vw;letter-spacing:-.055em;margin:16px 0}
+.sub,summary{font-size:17px}.explore,.split{gap:32px}.explore{margin-top:35px}
+.steps{padding-bottom:114px;gap:10px}.steps button{padding:12px 0;display:block}.steps span{font-size:14px;line-height:1.2;display:block}.steps small{display:none}.steps p{font-size:15px;top:66px;line-height:1.5}
+.screen{padding:3px;border-radius:10px}.screen img{border-radius:8px}.round{width:40px;height:40px}
+.screen span{bottom:10px;right:10px}
+.photo{padding:24px;min-height:325px;border-radius:16px}
+.list{margin-top:22px}.columns{grid-template-columns:1fr;gap:32px;margin:40px 0 32px}
+h3{margin:13px 0}.source p,details p{font-size:15px}.textlink{margin-top:4px}
+form{grid-template-columns:1fr;gap:17px}form .btn.primary{font-size:15px;margin-top:5px}
+footer .wrap{gap:18px;font-size:13px}footer small{width:100%;margin-top:-8px}
+dialog{padding:0 12px 10px}.modalbar{font-size:14px;gap:8px}.modalbar p{font-size:14px}.modalbar:last-child{align-items:flex-start;flex-direction:column;gap:16px}.modalbar .controls{align-self:end}
+}
+@media(max-width:420px){.actions{flex-direction:column;align-items:stretch}.actions .btn:not(.glass){font-size:15px}.steps{padding-bottom:144px}.steps span{font-size:13px}.hero .eyebrow{font-size:2.43vw}.metrics strong{font-size:8vw}}
+@media(max-width:355px){.slides span{display:none}.steps{padding-bottom:164px}.metrics div{column-gap:5px}.metrics svg{width:20px}.metrics div:nth-child(even){padding-left:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+/* miolo: a rede das quatro ligações e os movimentos da rolagem */
+.hero .picture img.active{animation:capa 18s cubic-bezier(.2,.6,.2,1) both}@keyframes capa{from{transform:scale(1.001)}to{transform:scale(1.055)}}
+.hero.anda .slides button[aria-pressed=true]:after{animation:barra 7.5s linear both}@keyframes barra{from{width:0}to{width:100%}}
+#story>*{animation:troca .7s cubic-bezier(.16,1,.3,1)}@keyframes troca{from{opacity:0;transform:translateY(14px)}}
+.js .rv{opacity:0;transform:translateY(34px);transition:opacity 1s cubic-bezier(.16,1,.3,1),transform 1.1s cubic-bezier(.16,1,.3,1);transition-delay:var(--d,0s)}.js .rv.vi{opacity:1;transform:none}
+.explore{perspective:1800px}
+.screen{transform:rotateX(calc(var(--t,0)*17deg)) scale(calc(1 - var(--t,0)*.07));transform-origin:50% 100%;transition:box-shadow .4s;box-shadow:0 60px 100px -50px #11295a66,0 1px 6px #121a5b0a}
+.screen:hover{transform:rotateX(calc(var(--t,0)*17deg)) scale(calc(1 - var(--t,0)*.07)) translateY(-3px)}
+.screen img{height:auto;animation:tela .8s cubic-bezier(.16,1,.3,1)}@keyframes tela{from{opacity:0;transform:scale(1.018)}}
+@media(min-width:961px){.steps button{position:relative}.steps button:before{content:"";position:absolute;top:-1px;left:0;height:2px;width:0;background:linear-gradient(90deg,#73b8ff,#7d6cf2)}.steps.anda button[aria-pressed=true]:before{animation:barra 7s linear both}}
+.photo img{height:118%;top:-9%;transform:translateY(calc(var(--p,0)*7%))}
+.ponte{padding-block:clamp(80px,6.4vw,112px);position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:#fff}
+.ponte:before,.ponte:after{content:"";position:absolute;z-index:-1;border-radius:50%;width:70vw;aspect-ratio:1;animation:deriva 30s ease-in-out infinite alternate}.ponte:before{left:-26vw;top:-34vw;background:radial-gradient(circle,#4a55d966,transparent 66%)}.ponte:after{right:-26vw;bottom:-36vw;background:radial-gradient(circle,#14b8a647,transparent 66%);animation-delay:-14s}@keyframes deriva{to{transform:translate3d(5%,6%,0) scale(1.1)}}
+.ponte .eyebrow{color:#b1ceff}.ponte h2{margin-bottom:0}.ponte-h{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.areas{display:flex;padding:5px;border-radius:99px;background:#ffffff10;border:1px solid #ffffff1f;flex:none}.areas button{height:44px;padding:0 20px;border-radius:99px;font-size:15px;font-weight:500;color:#c6d2e8}.areas button:hover{color:#fff}.areas button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.rede{display:block;width:100%;height:auto;max-height:46vh;margin:clamp(24px,3vw,50px) auto 0;overflow:visible}
+.rede .n rect,.rede .n circle:not(.orb),.rede .n path{vector-effect:non-scaling-stroke}
+.rede .e path{fill:none;stroke:url(#rg);stroke-width:.72;opacity:.24;stroke-dasharray:100;stroke-dashoffset:0;transition:opacity .7s,stroke-dashoffset 2s cubic-bezier(.3,.1,.2,1)}.js .rede:not(.vi) .e path{stroke-dashoffset:100}.rede .e2 path{transition-delay:0s,.55s}.rede .e3 path{transition-delay:0s,1.1s}
+.rede .f path{fill:none;stroke:url(#rg);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:4 96;animation:corre 5.6s linear infinite;opacity:.45;transition:opacity .7s}@keyframes corre{from{stroke-dashoffset:104}to{stroke-dashoffset:4}}
+.js .rede:not(.vi) .f path{opacity:0}
+.rede .n rect,.rede .n circle{fill:#0b1530;stroke:#ffffff66;stroke-width:1.2;transition:stroke .5s,fill .5s}.rede .n path{fill:none;stroke:#ffffff80;stroke-width:1.4;stroke-linecap:round;transition:stroke .5s}
+.rede .n .dot{fill:#ffffff99;stroke:none;animation:pisca 3.4s ease-in-out infinite}@keyframes pisca{50%{opacity:.35}}
+.rede .n .halo{fill:url(#rr);stroke:none;transform-origin:700px 150px;animation:respira 5s ease-in-out infinite}@keyframes respira{50%{transform:scale(1.2)}}
+.rede .n .orb{fill:none;stroke:#2DD4BF;stroke-width:1.1;stroke-dasharray:16 84;stroke-linecap:round;transform-origin:700px 150px;animation:gira 9s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}
+.rede .bar{stroke-width:2.6!important;transform-origin:0 168px;animation:barras 4.4s ease-in-out infinite}@keyframes barras{50%{transform:scaleY(.55)}}
+.rede.s0 .e1 path,.rede.s1 .e1 path,.rede.s2 .e2 path,.rede.s3 .e3 path{opacity:.75}.rede.s0 .f1 path,.rede.s1 .f1 path,.rede.s2 .f2 path,.rede.s3 .f3 path{opacity:1}
+.rede.s0 .n1 *{stroke:#c3b1fc}.rede.s1 .n2 circle:not(.dot){stroke:#8fb1ff}.rede.s1 .n2 .dot{fill:#dbe6ff}.rede.s2 .n3 *{stroke:#7cd3fb}.rede.s3 .n4 circle:not(.halo),.rede.s3 .n4 path{stroke:#5ee3d0}
+.passos{list-style:none;margin:30px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.passos button{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 14px;opacity:.6;transition:opacity .5s}.passos button[aria-pressed=true],.passos button:hover{opacity:1}
+.passos em{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid #ffffff4d;font-size:14px;padding:0;background:none;-webkit-text-fill-color:currentColor;color:#fff;transition:background .5s,color .5s}.passos [aria-pressed=true] em{background:#fff;color:var(--ink)}
+.passos span{margin-top:16px;font-size:18px;font-weight:500;letter-spacing:-.02em}.passos b{margin-top:8px;font-size:clamp(34px,3.5vw,58px);line-height:1.1;font-weight:500;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.passos small{margin-top:6px;font-size:15px;line-height:1.45;color:#c6d2e8;max-width:15em}
+.diz{display:flex;align-items:center;justify-content:space-between;gap:40px;margin-top:34px;padding-top:32px;border-top:1px solid #ffffff26}.diz p{max-width:39em;min-height:3.2em;font-size:clamp(17px,1.35vw,21px);line-height:1.6;letter-spacing:-.016em;color:#d2ddef;text-wrap:pretty}.diz b{color:#fff;font-weight:600}.diz .btn{flex:none}.ponte .note{color:#a9b8d3;text-align:left}
+.fita{margin-top:56px;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}.fita div{display:flex;width:max-content;animation:fita 60s linear infinite}.fita:hover div{animation-play-state:paused}.fita span{padding:0 clamp(24px,2.8vw,46px);font:500 clamp(24px,2.5vw,40px)/1.4 Outfit,sans-serif;letter-spacing:-.04em;color:#8b99b4;white-space:nowrap}@keyframes fita{to{transform:translateX(-50%)}}
+details p{animation:troca .5s cubic-bezier(.16,1,.3,1)}
+@media(max-width:1150px){.ponte-h{flex-direction:column;align-items:flex-start}}
+@media(max-width:700px){
+.areas{width:100%}.areas button{flex:1;padding:0 4px;font-size:13px;height:42px}
+.rede{width:112%;margin-left:-6%;max-height:none}.rede .e path{stroke-width:1.5}.rede .f path{stroke-width:3}.rede .n .orb{stroke-width:2.4}
+.passos{grid-template-columns:1fr;margin-top:20px}.passos li+li{border-top:1px solid #ffffff1c}.passos button{display:grid;grid-template-columns:34px 1fr auto;grid-template-rows:auto auto;column-gap:14px;align-items:center;text-align:left;padding:15px 0}.passos em{grid-row:1/3}.passos span{margin:0;font-size:17px;grid-column:2}.passos small{margin:2px 0 0;grid-column:2;font-size:14px;max-width:none}.passos b{margin:0;grid-column:3;grid-row:1/3;font-size:28px}
+.diz{flex-direction:column;align-items:stretch;gap:22px;margin-top:20px;padding-top:24px}.diz p{min-height:7.9em;font-size:16px}.diz .btn{font-size:15px}
+.fita{margin-top:36px}
+}
+@media(prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none}.js .rede:not(.vi) .e path{stroke-dashoffset:0}.screen,.photo img{transform:none!important}.fita div{flex-wrap:wrap;width:auto;justify-content:center}.fita span:nth-child(n+15){display:none}}
+
+/* as sete etapas: trazidas da página anterior sem mudar desenho nem texto (pedido do Thiago) */
+.lx-bridge{--ink:#0E1217;--mute:#7A8594;--agua:#1FC8B0;--pis:#1EA8E0;--roxo:#8B6CF0;--lar:#F59A4A;--ice:#ECEFF3;--H:Outfit,Inter,system-ui,sans-serif;font-family:Inter,system-ui,sans-serif}
+.lx-bridge h2,.lx-bridge h3{font-family:var(--H);margin:0;letter-spacing:-.035em;text-wrap:initial}.lx-bridge p{margin:0}
+.lx-dot { display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: var(--pis); flex: none; position: relative; }
+.lx-dot.a { background: var(--agua); } .lx-dot.p { background: var(--pis); } .lx-dot.r { background: var(--roxo); } .lx-dot.l { background: var(--lar); }
+.lx-dot.live::after { content: ""; position: absolute; inset: -4px; border-radius: 99px; border: 1px solid currentColor; color: inherit; animation: lxPing 2.4s ease-out infinite; }
+.lx-dot.live { color: var(--agua); }
+.lx-dot.r.live { color: var(--roxo); }
+@keyframes lxPing { 0% { transform: scale(.4); opacity: .8; } 100% { transform: scale(1.9); opacity: 0; } }
+.lx-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.lx-eyebrow.d { color: rgba(255,255,255,.55); }
+.lx-aurora { position: absolute; inset: -12% -8% auto -8%; height: 120%; pointer-events: none; opacity: .62; filter: blur(14px); will-change: background-position;
+  background-image: repeating-linear-gradient(100deg, var(--ice) 0%, var(--ice) 7%, transparent 10%, transparent 12%, var(--ice) 16%), repeating-linear-gradient(100deg, var(--agua) 10%, var(--roxo) 15%, var(--pis) 20%, #C4B5FD 25%, var(--agua) 30%);
+  background-size: 300% 100%, 200% 100%; background-position: 50% 50%, 50% 50%;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 85% 10%, #000 10%, transparent 72%); mask-image: radial-gradient(ellipse 70% 60% at 85% 10%, #000 10%, transparent 72%);
+  animation: lxAurora 70s linear infinite; }
+.lx-aurora::after { content: ""; position: absolute; inset: 0; background-image: inherit; background-size: 200% 100%, 100% 100%; mix-blend-mode: difference; animation: lxAurora 50s linear infinite reverse; opacity: .5; }
+.lx-aurora.dark { --ice: #0B0E12; opacity: .55; inset: -10%; height: auto; -webkit-mask-image: radial-gradient(ellipse 65% 55% at 70% 0%, #000 8%, transparent 70%); mask-image: radial-gradient(ellipse 65% 55% at 70% 0%, #000 8%, transparent 70%); }
+@keyframes lxAurora { from { background-position: 50% 50%, 50% 50%; } to { background-position: 350% 50%, 350% 50%; } }
+.lx-bridge { --p: 0; position: relative; height: 420vh; background: #0B0E12; color: #fff; }
+.lx-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; grid-template-rows: auto 1fr auto; padding: 110px max(28px, calc((100vw - 1220px) / 2)) 64px; isolation: isolate; }
+.lx-pin .lx-aurora { z-index: -1; }
+.lx-bridge-top h2 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.02; font-weight: 600; margin-top: 18px; }
+.lx-bridge-top h2 span { color: rgba(255,255,255,.55); }
+.lx-bridge-main { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, .8fr); gap: 40px; align-items: center; }
+.lx-bcount { font-family: var(--H); font-weight: 200; line-height: 1; }
+.lx-bcount b { font-size: 76px; font-weight: 200; letter-spacing: -.05em; }
+.lx-bcount span { display: block; font-size: 15px; color: rgba(255,255,255,.4); margin-top: 6px; letter-spacing: .08em; }
+.lx-bcopy { animation: lxIn .8s cubic-bezier(.2,.8,.2,1); }
+.lx-bk { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.lx-bk::before { content: ""; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.c-roxo .lx-bk, .lx-bk.c-roxo { color: #B5A3FF; } .lx-bk.c-pisc { color: #6CCBF5; } .lx-bk.c-agua { color: #5EE6D2; } .lx-bk.c-lara { color: #FFB97C; }
+.lx-bcopy h3 { font-size: clamp(32px, 3.6vw, 52px); line-height: 1.04; font-weight: 600; margin: 16px 0 16px; }
+.lx-bcopy p { font-size: 18px; line-height: 1.55; color: rgba(255,255,255,.68); max-width: 560px; }
+.lx-bstat { animation: lxIn .9s .08s cubic-bezier(.2,.8,.2,1) both; justify-self: end; text-align: right; }
+.lx-bstat b { display: block; font-family: var(--H); font-weight: 200; font-size: clamp(54px, 6vw, 96px); letter-spacing: -.055em; line-height: .95; background: linear-gradient(120deg, #fff 30%, #B5A3FF 70%, #6CCBF5); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.lx-bstat span { display: block; margin-top: 10px; font-size: 14px; color: rgba(255,255,255,.55); }
+@keyframes lxIn { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+.lx-chain { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: start; }
+.lx-rail { position: absolute; left: calc(100% / 14); right: calc(100% / 14); top: 7px; height: 1px; background: rgba(255,255,255,.14); }
+.lx-rail i { position: absolute; left: 0; top: 0; height: 1px; width: calc(var(--p) * 100%); background: linear-gradient(90deg, var(--roxo), var(--pis) 55%, var(--agua) 85%, var(--lar)); box-shadow: 0 0 14px rgba(139,108,240,.7); }
+.lx-node { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 13px; color: rgba(255,255,255,.4); transition: color .5s; }
+.lx-node i { width: 15px; height: 15px; border-radius: 50%; background: #0B0E12; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.25); transition: all .5s cubic-bezier(.2,.8,.2,1); }
+.lx-node.on { color: rgba(255,255,255,.85); }
+.lx-node.on i { box-shadow: inset 0 0 0 1.5px currentColor; }
+.lx-node.c-roxo.on i { background: var(--roxo); box-shadow: 0 0 0 4px rgba(139,108,240,.18); }
+.lx-node.c-pisc.on i { background: var(--pis); box-shadow: 0 0 0 4px rgba(30,168,224,.18); }
+.lx-node.c-agua.on i { background: var(--agua); box-shadow: 0 0 0 4px rgba(31,200,176,.18); }
+.lx-node.c-lara.on i { background: var(--lar); box-shadow: 0 0 0 4px rgba(245,154,74,.18); }
+.lx-node.now i { transform: scale(1.35); }
+.lx-node.now { color: #fff; font-weight: 600; }
+.lx-blist { display: none; }
+.lx-bphoto { position: absolute; inset: 0; z-index: -2; }
+.lx-bphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.08); transition: opacity 1.1s ease, transform 6s ease; filter: saturate(.9); }
+.lx-bphoto img.on { opacity: .34; transform: scale(1); }
+.lx-bphoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,14,18,.82) 0%, rgba(11,14,18,.45) 45%, rgba(11,14,18,.9) 100%); }
+.lx-bli { display: none; }
+@media (max-width:1100px){.lx-bridge-main { grid-template-columns: 90px minmax(0, 1fr); } .lx-bstat { grid-column: 2; justify-self: start; text-align: left; }}
+@media (max-width:820px){.lx-bridge { height: auto; } .lx-pin { position: relative; height: auto; display: block; padding: 100px 24px 80px; } .lx-bridge-main, .lx-chain { display: none; } .lx-blist { display: grid; gap: 34px; list-style: none; padding: 0; margin: 50px 0 0; } .lx-blist li { border-top: 1px solid rgba(255,255,255,.12); padding-top: 24px; } .lx-blist h3 { font-size: 28px; font-weight: 600; margin: 12px 0 10px; } .lx-blist p { font-size: 15.5px; line-height: 1.55; color: rgba(255,255,255,.66); } .lx-bstat.sm { justify-self: start; text-align: left; margin-top: 16px; animation: none; } .lx-bstat.sm b { font-size: 44px; } .lx-bphoto{display:none} .lx-bli{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin-bottom:18px;opacity:.9}}
+@media print{.lx-bridge{display:none!important}}
+/* fecho com as luzes: mesma cena da página anterior, no azul do rodapé */
+.lx-final{--ink:#0E1217;--mute:#7A8594;--agua:#1FC8B0;--pis:#1EA8E0;--roxo:#8B6CF0;--lar:#F59A4A;--H:Outfit,Inter,system-ui,sans-serif}.lx-final h2{font-family:var(--H);letter-spacing:-.035em;text-wrap:initial}
+.lx-final { position: relative; overflow: hidden; background: #0B0E12; color: #fff; padding: 170px 28px 160px; text-align: center; isolation: isolate; }
+.lx-final .lx-aurora { z-index: -1; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 10%, transparent 72%); mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 10%, transparent 72%); }
+.lx-final h2 { font-size: clamp(38px, 5.2vw, 76px); line-height: 1.04; font-weight: 600; margin: 22px auto 0; max-width: 1180px; }
+.lx-final h2 span { color: rgba(255,255,255,.55); }
+.lx-final .lx-ctas { margin-top: 44px; }
+.lx-final-n { margin-top: 26px !important; font-size: 14px; color: rgba(255,255,255,.5); }
+.lx-btn { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 999px; background: var(--ink); color: #fff !important; font-weight: 600; font-size: 15px; letter-spacing: -.005em; border: 0; cursor: pointer; transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, background .3s; box-shadow: 0 14px 34px -16px rgba(14,18,23,.6); }
+.lx-btn:hover { transform: translateY(-2px); box-shadow: 0 22px 44px -18px rgba(14,18,23,.7); }
+.lx-btn svg { transition: transform .35s; } .lx-btn:hover svg { transform: translateX(3px); }
+.lx-btn.sm { height: 40px; padding: 0 18px; font-size: 13.5px; }
+.lx-btn.ghost { background: rgba(255,255,255,.55); color: var(--ink) !important; box-shadow: inset 0 0 0 1px var(--edge); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.lx-btn.ghost:hover { background: #fff; }
+.lx-btn.light { background: #fff; color: var(--ink) !important; box-shadow: 0 18px 44px -18px rgba(0,0,0,.6); }
+.lx-btn.ghost.d { background: rgba(255,255,255,.06); color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.lx-btn.ghost.d:hover { background: rgba(255,255,255,.12); }
+.lx-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 34px; }
+.lx-ctas.c { justify-content: center; }
+.lx-final{background:var(--night)}.lx-final .lx-aurora.dark{--ice:#050e26;opacity:.62}
+@media(max-width:640px){.lx-final{padding:120px 24px 110px}.lx-final .lx-btn{width:100%;justify-content:center}}
+@media print{.lx-final{display:none!important}}
+.lx-bridge-top h2 span,.lx-final h2 span{font-weight:250}.lx-bridge .lx-eyebrow,.lx-final .lx-eyebrow{letter-spacing:0;font-weight:400;font-size:13px}
+.lx-final h2{font-size:clamp(36px,4.9vw,68px)}
+
+@page{size:A4 portrait;margin:14mm}
+@media print{
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+header,.herofoot,.actions,.picture,.photo,.screen span,.faq,.last,footer,.skip,dialog,.ponte,.fita{display:none!important}.js .rv{opacity:1!important;transform:none!important}
+body{font-size:11pt}
+.wrap{width:100%}.hero,.platform,.source{background:white;color:var(--ink)}
+.cover{min-height:0;padding:0}.intro{padding:0}
+.hero:before{content:'Lonora';font:600 24pt Outfit;color:var(--ink);display:block;margin-bottom:10mm}
+.hero .eyebrow,.eyebrow{color:var(--blue);font-size:9pt}.eyebrow i{display:none}
+h1{font-size:35pt;margin:5mm 0}em{color:var(--blue);-webkit-text-fill-color:currentColor}
+#lede,.sub,.steps p,.columns p,details p,.method,.note{color:var(--dim);font-size:11pt;max-width:100%;line-height:1.45}
+.numbers,.block{padding:9mm 0}.metrics{grid-template-columns:repeat(4,1fr)}
+.metrics div{display:block;padding:0 3mm}.metrics svg{display:none}.metrics strong{display:block;font-size:20pt}.metrics span,.note{font-size:9pt}.note{margin-top:5mm}
+h2{font-size:25pt;margin:4mm 0}
+.explore,.split,.columns{display:block;margin-top:0}
+.steps{padding:0;display:block;margin-top:5mm}.steps button{padding:3mm 0;display:block}.steps button small,.screen{display:none}
+.steps button[aria-pressed] p{display:block;position:static}
+.steps span,h3,summary{font-size:13pt;color:var(--ink)}
+#equipes{break-before:page;padding:0}.list{margin-top:4mm}details{break-inside:avoid}
+summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}details strong{display:inline}
+.columns{margin:5mm 0}.columns svg{display:none}h3{margin:3mm 0 1mm}.method{padding-top:3mm}
+.source:after{content:"Solicite o Raio-X da sua linha     ·     projetos@longecta.com     ·     lonora-dun.vercel.app/conheca";display:block;font-size:10pt;margin-top:9mm;color:var(--blue)}
+}
+</style>
+</head>
+<body id="inicio">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="stage" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4m-4 0h8M7 13l4-4 3 3 4-5"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-3 0h6"/></symbol>
+<symbol id="hospital" viewBox="0 0 24 24"><path d="M6 22V4q0-2 2-2h8q2 0 2 2v18M2 22h20M6 9H2v13M18 9h4v13m-12 0v-5h4v5M10 8h4m-2-2v4M10 13h.2m3.6 0h.2"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h6"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+</svg>
+<a href="#plataforma" class="skip">Ir para a plataforma</a>
+<header>
+<div class="wrap top">
+<a class="brand" href="#inicio" aria-label="Lonora, início"><svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lo-brain"><path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2"></path><path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7"></path><path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9"></path><path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8"></path><path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7"></path><g transform="translate(32 0) scale(-1 1)"><path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2"></path><path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7"></path><path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9"></path><path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8"></path><path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7"></path></g><path d="M16 7.6v17.6"></path></svg>Lonora</a>
+<nav id="menu" aria-label="Principal">
+<a href="#plataforma">Plataforma</a><a href="#ponte">Como liga</a><a href="#equipes">Para quem</a><a href="#fontes">Fontes e dados</a><a href="#perguntas">Dúvidas</a>
+<a class="mobile" href="#raiox">Raio-X gratuito</a>
+</nav>
+<div class="access"><a href="/login">Entrar <svg><use href="#out"/></svg></a>
+<a class="btn glass" href="#raiox">Pedir Raio-X gratuito</a>
+<button id="toggle" aria-controls="menu" aria-expanded="false" aria-label="Menu"><span></span><span></span></button></div>
+</div>
+</header>
+<main>
+<section class="hero" aria-label="Destaques da Lonora" aria-roledescription="carrossel">
+<div class="picture">
+<img class="active" src="/conheca/img/palco.webp" alt="" fetchpriority="high"><img src="/conheca/img/hospital.webp" alt="" fetchpriority="low" decoding="async"><img src="/conheca/img/plateia.webp" alt="" fetchpriority="low" decoding="async">
+</div>
+<div class="wrap cover">
+<div class="intro">
+<div class="eyebrow"><i></i> Inteligência para a indústria da saúde</div>
+<div id="story" aria-live="off" aria-atomic="true">
+<h1>O mercado por trás<br><em>de cada congresso.</em></h1>
+<p id="lede">A Lonora mostra em quais hospitais atuam os palestrantes de congressos médicos e reúne dados de procedimentos, compras públicas e pesquisas dessas instituições.</p>
+</div>
+<div class="actions"><a class="btn primary" href="https://wa.me/5541995512128?text=Ol%C3%A1!%20Quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o%20da%20Lonora." target="_blank" rel="noopener">Agendar demonstração <svg><use href="#arrow"/></svg></a>
+<button class="btn tour" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke-width="1"/></svg>Ver plataforma</button></div>
+</div>
+<div class="herofoot">
+<div class="slides"><button aria-pressed="true"><span>01</span>Congressos</button><button aria-pressed="false"><span>02</span>Hospitais</button><button aria-pressed="false"><span>03</span>Mercado</button></div>
+<div class="controls"><button class="round prev" aria-label="Destaque anterior"><svg><use href="#arrow"/></svg></button><button class="round next" aria-label="Próximo destaque"><svg><use href="#arrow"/></svg></button></div>
+</div>
+</div>
+</section>
+<section aria-label="Cobertura da Lonora" class="numbers">
+<div class="wrap">
+<div class="metrics">
+<div><svg><use href="#stage"/></svg><strong data-n="706">706</strong><span>Edições de congressos</span></div>
+<div><svg><use href="#mic"/></svg><strong data-n="11108">11.108</strong><span>Participações na programação</span></div>
+<div><svg><use href="#hospital"/></svg><strong data-n="4241">4.241</strong><span>Hospitais com produção no SUS</span></div>
+<div><svg><use href="#doc"/></svg><strong data-n="2038">2.038</strong><span>Compras públicas mapeadas</span></div>
+</div>
+<div class="note">Base da Lonora em 22/12/2026 <b>·</b> 7 áreas médicas <b>·</b> 77 edições com programação completa</div>
+</div>
+</section>
+<section id="plataforma" class="block platform">
+<div class="wrap">
+<div class="eyebrow">A plataforma</div>
+<h2>Abra e já saiba o que fazer.</h2>
+<p class="sub">Você escolhe a linha e o congresso. A Lonora entrega o resumo pronto e diz qual é o próximo passo.</p>
+<div class="explore">
+<div class="steps">
+<button aria-pressed="true"><small>01</small><span>Congressos</span><p>Toque no congresso que você vai patrocinar. Veja quanto se falou do seu tema, quais contas suas estavam no palco e o que fazer agora.</p></button>
+<button aria-pressed="false"><small>02</small><span>Território</span><p>Localize os estados com maior volume de procedimentos da sua linha no SUS. Veja quais hospitais concentram a atividade na região.</p></button>
+<button aria-pressed="false"><small>03</small><span>Personal</span><p>Leia o dia em um parágrafo: o que mudou nas suas contas, o próximo congresso e os editais com prazo.</p></button>
+</div>
+<button class="screen" aria-label="Ampliar tela selecionada"><img src="/conheca/img/tela1.webp" alt="Tela da Lonora com o resumo de um congresso e o próximo passo" width="2000" height="1163"><img src="/conheca/img/tela2.webp" alt="Mapa de procedimentos por estado" loading="lazy" width="2000" height="1163" hidden><img src="/conheca/img/tela3.webp" alt="Tela Personal, com o resumo do dia" loading="lazy" width="2000" height="1163" hidden><span class="round"><svg><use href="#zoom"/></svg></span></button>
+</div>
+</div>
+</section>
+<section class="lx-bridge" id="ponte"><div class="lx-pin">
+<div class="lx-bphoto" aria-hidden="true"><img src="/conheca/fotos/palco.jpg" alt="" loading="lazy" class=on><img src="/conheca/fotos/palestrante.jpg" alt="" loading="lazy"><img src="/conheca/fotos/hospital.jpg" alt="" loading="lazy"><img src="/conheca/fotos/cirurgia.jpg" alt="" loading="lazy"><img src="/conheca/fotos/sala.jpg" alt="" loading="lazy"><img src="/conheca/fotos/ciencia.jpg" alt="" loading="lazy"><img src="/conheca/fotos/plateia.jpg" alt="" loading="lazy"></div>
+<div class="lx-aurora dark" aria-hidden="true"></div>
+<div class="lx-bridge-top"><div class="lx-eyebrow d"><i class="lx-dot r live"></i>Como a Lonora liga as informações</div><h2>Do palco do congresso<br><span>até a sua carteira.</span></h2></div>
+<div class="lx-bridge-main"><div class="lx-bcount"><b>01</b><span>/ 07</span></div><div class="lx-bcopy"><div class="lx-bk c-roxo">Palco</div><h3>Lemos cada programação.</h3><p>Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.</p></div><div class="lx-bstat"><b>11,1 mil</b><span>participações lidas</span></div></div>
+<div class="lx-chain" aria-hidden="true"><div class="lx-rail"><i></i></div><div class="lx-node c-roxo on now"><i></i><span>Palco</span></div><div class="lx-node c-roxo"><i></i><span>Palestrante</span></div><div class="lx-node c-pisc"><i></i><span>Hospital</span></div><div class="lx-node c-pisc"><i></i><span>Mercado</span></div><div class="lx-node c-agua"><i></i><span>Licitação</span></div><div class="lx-node c-agua"><i></i><span>Ciência</span></div><div class="lx-node c-lara"><i></i><span>Sua carteira</span></div></div>
+<ol class="lx-blist"><li class="rv"><img class="lx-bli" src="/conheca/fotos/palco.jpg" alt="" loading="lazy"><div class="lx-bk c-roxo">Palco</div><h3>Lemos cada programação.</h3><p>Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.</p><div class="lx-bstat sm"><b>11,1 mil</b><span>participações lidas</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/palestrante.jpg" alt="" loading="lazy"><div class="lx-bk c-roxo">Palestrante</div><h3>Reconhecemos cada pessoa.</h3><p>Grafias diferentes do mesmo médico viram uma ficha só. Sem nota, sem ranking: só fatos em ordem alfabética.</p><div class="lx-bstat sm"><b>A–Z</b><span>fatos públicos, nunca nota</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/hospital.jpg" alt="" loading="lazy"><div class="lx-bk c-pisc">Hospital</div><h3>Ligamos ao hospital onde atua.</h3><p>Pelo cadastro nacional de estabelecimentos, com especialidade, capacidade e equipamento.</p><div class="lx-bstat sm"><b>4.241</b><span>hospitais com produção</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/cirurgia.jpg" alt="" loading="lazy"><div class="lx-bk c-pisc">Mercado</div><h3>Medimos o que esse hospital opera.</h3><p>Volume e valor da sua linha no SUS, nos planos de saúde e no particular, mês a mês.</p><div class="lx-bstat sm"><b>R$ 6,8 bi</b><span>pagos pelo SUS em 12 meses</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/sala.jpg" alt="" loading="lazy"><div class="lx-bk c-agua">Licitação</div><h3>Cruzamos com as licitações dele.</h3><p>Editais públicos da sua linha, atas de registro de preço e preço homologado, sem nome de fornecedor.</p><div class="lx-bstat sm"><b>2.038</b><span>editais acompanhados</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/ciencia.jpg" alt="" loading="lazy"><div class="lx-bk c-agua">Ciência</div><h3>Somamos o que ele pesquisa.</h3><p>Publicações com autoria brasileira e estudos clínicos ativos em cada hospital.</p><div class="lx-bstat sm"><b>8,8 mil</b><span>publicações · 537 estudos</span></div></li><li class="rv"><img class="lx-bli" src="/conheca/fotos/plateia.jpg" alt="" loading="lazy"><div class="lx-bk c-lara">Sua carteira</div><h3>E mostramos onde estão as suas contas.</h3><p>Quantas contas da sua carteira terão especialistas naquele palco. Só você vê.</p><div class="lx-bstat sm"><b>1 palco</b><span>o mercado inteiro por trás</span></div></li></ol>
+</div></section>
+<section class="block wrap split" id="equipes">
+<div class="photo"><img loading="lazy" src="/conheca/img/auditorio.webp" alt="Plateia de um congresso vista do auditório"><div><span>Uma plataforma da Longecta</span><p>A Lonora nasceu da experiência da Longecta na comunicação de mais de 50 congressos médicos no Brasil.</p></div></div>
+<div><div class="eyebrow">Para quem</div>
+<h2>Que decisão sua equipe precisa tomar?</h2>
+<p class="sub">Para fabricantes de dispositivos médicos, distribuidoras e empresas farmacêuticas.</p>
+<div class="list">
+<details name="grupo" open><summary>Marketing e eventos</summary><p><strong>Quais congressos falam da minha linha?</strong> Compare o espaço do seu tema na programação com o volume de procedimentos dos hospitais ligados aos palestrantes.</p></details>
+<details name="grupo"><summary>Vendas e contas-chave</summary><p><strong>Qual hospital visitar primeiro?</strong> Consulte a produção no SUS, o histórico de compras e a estrutura de cada hospital antes de montar o roteiro do território.</p></details>
+<details name="grupo"><summary>Acesso a mercado</summary><p><strong>Quais editais merecem atenção?</strong> Acompanhe licitações da sua linha de dispositivos, prazos das atas e preços homologados por unidade.</p></details>
+<details name="grupo"><summary>Assuntos médicos</summary><p><strong>Quem pesquisa o tema da sua linha?</strong> Consulte publicações, estudos clínicos e participações em congressos. Diferencie quem apresentou uma aula de quem moderou a sessão.</p></details>
+</div>
+</div>
+</section>
+<section class="block source" id="fontes"><div class="wrap">
+<div class="eyebrow">Fontes e dados</div>
+<h2>De onde vêm os números?</h2>
+<div class="columns">
+<article><svg><use href="#mic"/></svg><h3>Congressos e vínculos</h3><p>A Lonora lê as programações oficiais e consulta o Cadastro Nacional de Estabelecimentos de Saúde (CNES) para identificar vínculos profissionais.</p></article>
+<article><svg><use href="#hospital"/></svg><h3>Produção e compras</h3><p>O DATASUS mostra os procedimentos registrados no SUS. O Portal Nacional de Contratações Públicas (PNCP) reúne os editais e as compras.</p></article>
+<article><svg><use href="#doc"/></svg><h3>Pesquisa e ciência</h3><p>O OpenAlex reúne publicações com autoria brasileira. O ClinicalTrials.gov permite consultar estudos clínicos com centros no Brasil.</p></article>
+</div>
+<p class="method">Cada indicador traz fonte e data. A Lonora identifica projeções e estimativas e sinaliza quando faltam dados.</p>
+</div><div class="fita" role="img" aria-label="Fontes: SIH/SUS, SIA/SUS, CNES, SIGTAP, ANS, CIHA, PNCP, Anvisa, Conitec, Comex Stat, OpenAlex, ClinicalTrials.gov, IBGE, Sociedades médicas"><div aria-hidden="true"><span>SIH/SUS</span><span>SIA/SUS</span><span>CNES</span><span>SIGTAP</span><span>ANS</span><span>CIHA</span><span>PNCP</span><span>Anvisa</span><span>Conitec</span><span>Comex Stat</span><span>OpenAlex</span><span>ClinicalTrials.gov</span><span>IBGE</span><span>Sociedades médicas</span><span>SIH/SUS</span><span>SIA/SUS</span><span>CNES</span><span>SIGTAP</span><span>ANS</span><span>CIHA</span><span>PNCP</span><span>Anvisa</span><span>Conitec</span><span>Comex Stat</span><span>OpenAlex</span><span>ClinicalTrials.gov</span><span>IBGE</span><span>Sociedades médicas</span></div></div></section>
+<section class="block ponte" id="ligacoes">
+<div class="wrap">
+<div class="ponte-h"><div><div class="eyebrow">Como a Lonora liga</div>
+<h2>Do congresso ao mercado,<br><em>em quatro ligações.</em></h2></div>
+<div class="areas" role="group" aria-label="Especialidade"><button aria-pressed="true">Vascular</button><button aria-pressed="false">Cardiologia</button><button aria-pressed="false">Urologia</button><button aria-pressed="false">Ortopedia</button></div></div>
+<svg class="rede s0" viewBox="70 6 740 288" aria-hidden="true"><defs><linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="80" y1="0" x2="720" y2="0"><stop stop-color="#A78BFA"/><stop offset=".5" stop-color="#38BDF8"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient><radialGradient id="rr"><stop stop-color="#2DD4BF" stop-opacity=".32"/><stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/></radialGradient></defs><g class="e e1"><path pathLength="100" d="M100,46C200,46 200,28 300,28"/><path pathLength="100" d="M100,46C200,46 200,98 300,98"/><path pathLength="100" d="M100,98C200,98 200,63 300,63"/><path pathLength="100" d="M100,98C200,98 200,133 300,133"/><path pathLength="100" d="M100,150C200,150 200,98 300,98"/><path pathLength="100" d="M100,150C200,150 200,168 300,168"/><path pathLength="100" d="M100,150C200,150 200,203 300,203"/><path pathLength="100" d="M100,202C200,202 200,168 300,168"/><path pathLength="100" d="M100,202C200,202 200,238 300,238"/><path pathLength="100" d="M100,254C200,254 200,203 300,203"/><path pathLength="100" d="M100,254C200,254 200,272 300,272"/></g><g class="e e2"><path pathLength="100" d="M300,28C400,28 400,46 500,46"/><path pathLength="100" d="M300,63C400,63 400,46 500,46"/><path pathLength="100" d="M300,63C400,63 400,130 500,130"/><path pathLength="100" d="M300,98C400,98 400,88 500,88"/><path pathLength="100" d="M300,133C400,133 400,88 500,88"/><path pathLength="100" d="M300,133C400,133 400,172 500,172"/><path pathLength="100" d="M300,168C400,168 400,130 500,130"/><path pathLength="100" d="M300,168C400,168 400,214 500,214"/><path pathLength="100" d="M300,203C400,203 400,172 500,172"/><path pathLength="100" d="M300,238C400,238 400,214 500,214"/><path pathLength="100" d="M300,238C400,238 400,256 500,256"/><path pathLength="100" d="M300,272C400,272 400,256 500,256"/></g><g class="e e3"><path pathLength="100" d="M500,46C577,46 577,150 654,150"/><path pathLength="100" d="M500,88C577,88 577,150 654,150"/><path pathLength="100" d="M500,130C577,130 577,150 654,150"/><path pathLength="100" d="M500,172C577,172 577,150 654,150"/><path pathLength="100" d="M500,214C577,214 577,150 654,150"/><path pathLength="100" d="M500,256C577,256 577,150 654,150"/></g><g class="f f1"><path pathLength="100" style="animation-delay:0.00s" d="M100,46C200,46 200,28 300,28"/><path pathLength="100" style="animation-delay:-0.53s" d="M100,46C200,46 200,98 300,98"/><path pathLength="100" style="animation-delay:-1.06s" d="M100,98C200,98 200,63 300,63"/><path pathLength="100" style="animation-delay:-1.59s" d="M100,98C200,98 200,133 300,133"/><path pathLength="100" style="animation-delay:-2.12s" d="M100,150C200,150 200,98 300,98"/><path pathLength="100" style="animation-delay:-2.65s" d="M100,150C200,150 200,168 300,168"/><path pathLength="100" style="animation-delay:-3.18s" d="M100,150C200,150 200,203 300,203"/><path pathLength="100" style="animation-delay:-3.71s" d="M100,202C200,202 200,168 300,168"/><path pathLength="100" style="animation-delay:-4.24s" d="M100,202C200,202 200,238 300,238"/><path pathLength="100" style="animation-delay:-4.77s" d="M100,254C200,254 200,203 300,203"/><path pathLength="100" style="animation-delay:-5.30s" d="M100,254C200,254 200,272 300,272"/></g><g class="f f2"><path pathLength="100" style="animation-delay:0.00s" d="M300,28C400,28 400,46 500,46"/><path pathLength="100" style="animation-delay:-0.47s" d="M300,63C400,63 400,46 500,46"/><path pathLength="100" style="animation-delay:-0.94s" d="M300,63C400,63 400,130 500,130"/><path pathLength="100" style="animation-delay:-1.41s" d="M300,98C400,98 400,88 500,88"/><path pathLength="100" style="animation-delay:-1.88s" d="M300,133C400,133 400,88 500,88"/><path pathLength="100" style="animation-delay:-2.35s" d="M300,133C400,133 400,172 500,172"/><path pathLength="100" style="animation-delay:-2.82s" d="M300,168C400,168 400,130 500,130"/><path pathLength="100" style="animation-delay:-3.29s" d="M300,168C400,168 400,214 500,214"/><path pathLength="100" style="animation-delay:-3.76s" d="M300,203C400,203 400,172 500,172"/><path pathLength="100" style="animation-delay:-4.23s" d="M300,238C400,238 400,214 500,214"/><path pathLength="100" style="animation-delay:-4.70s" d="M300,238C400,238 400,256 500,256"/><path pathLength="100" style="animation-delay:-5.17s" d="M300,272C400,272 400,256 500,256"/></g><g class="f f3"><path pathLength="100" style="animation-delay:0.00s" d="M500,46C577,46 577,150 654,150"/><path pathLength="100" style="animation-delay:-0.61s" d="M500,88C577,88 577,150 654,150"/><path pathLength="100" style="animation-delay:-1.22s" d="M500,130C577,130 577,150 654,150"/><path pathLength="100" style="animation-delay:-1.83s" d="M500,172C577,172 577,150 654,150"/><path pathLength="100" style="animation-delay:-2.44s" d="M500,214C577,214 577,150 654,150"/><path pathLength="100" style="animation-delay:-3.05s" d="M500,256C577,256 577,150 654,150"/></g><g class="n n1"><rect x="87" y="35" width="26" height="22" rx="7"/><path d="M94,43h12M94,49h7"/><rect x="87" y="87" width="26" height="22" rx="7"/><path d="M94,95h12M94,101h7"/><rect x="87" y="139" width="26" height="22" rx="7"/><path d="M94,147h12M94,153h7"/><rect x="87" y="191" width="26" height="22" rx="7"/><path d="M94,199h12M94,205h7"/><rect x="87" y="243" width="26" height="22" rx="7"/><path d="M94,251h12M94,257h7"/></g><g class="n n2"><circle cx="300" cy="28" r="8"/><circle class="dot" cx="300" cy="28" r="2.4" style="animation-delay:0.00s"/><circle cx="300" cy="63" r="8"/><circle class="dot" cx="300" cy="63" r="2.4" style="animation-delay:-0.37s"/><circle cx="300" cy="98" r="8"/><circle class="dot" cx="300" cy="98" r="2.4" style="animation-delay:-0.74s"/><circle cx="300" cy="133" r="8"/><circle class="dot" cx="300" cy="133" r="2.4" style="animation-delay:-1.11s"/><circle cx="300" cy="168" r="8"/><circle class="dot" cx="300" cy="168" r="2.4" style="animation-delay:-1.48s"/><circle cx="300" cy="203" r="8"/><circle class="dot" cx="300" cy="203" r="2.4" style="animation-delay:-1.85s"/><circle cx="300" cy="238" r="8"/><circle class="dot" cx="300" cy="238" r="2.4" style="animation-delay:-2.22s"/><circle cx="300" cy="272" r="8"/><circle class="dot" cx="300" cy="272" r="2.4" style="animation-delay:-2.59s"/></g><g class="n n3"><rect x="489" y="35" width="22" height="22" rx="7"/><path d="M500,41v10M495,46h10"/><rect x="489" y="77" width="22" height="22" rx="7"/><path d="M500,83v10M495,88h10"/><rect x="489" y="119" width="22" height="22" rx="7"/><path d="M500,125v10M495,130h10"/><rect x="489" y="161" width="22" height="22" rx="7"/><path d="M500,167v10M495,172h10"/><rect x="489" y="203" width="22" height="22" rx="7"/><path d="M500,209v10M495,214h10"/><rect x="489" y="245" width="22" height="22" rx="7"/><path d="M500,251v10M495,256h10"/></g><g class="n n4"><circle class="halo" cx="700" cy="150" r="88"/><circle cx="700" cy="150" r="46"/><circle class="orb" cx="700" cy="150" r="56" pathLength="100"/><path class="bar" style="animation-delay:0.0s" d="M680,168v-14"/><path class="bar" style="animation-delay:-0.4s" d="M688,168v-22"/><path class="bar" style="animation-delay:-0.8s" d="M696,168v-18"/><path class="bar" style="animation-delay:-1.2s" d="M704,168v-30"/><path class="bar" style="animation-delay:-1.6s" d="M712,168v-26"/><path class="bar" style="animation-delay:-2.0s" d="M720,168v-38"/></g></svg>
+<ol class="passos"><li><button aria-pressed="true"><em>1</em><span>O congresso</span><b>7</b><small>congressos à frente</small></button></li><li><button aria-pressed="false"><em>2</em><span>Quem fala</span><b>1.108</b><small>palestrantes nas programações lidas</small></button></li><li><button aria-pressed="false"><em>3</em><span>Onde atende</span><b>367</b><small>hospitais da base onde eles atuam</small></button></li><li><button aria-pressed="false"><em>4</em><span>O mercado do hospital</span><b>417.952</b><small>procedimentos no SUS em 12 meses</small></button></li></ol>
+<div class="diz"><p aria-live="off"><b>O congresso.</b> Todos os dias, a Lonora consulta os sites das sociedades médicas e procura a programação oficial de cada congresso.</p><a class="btn primary" href="#raiox">Ver com a minha linha <svg><use href="#arrow"/></svg></a></div>
+<div class="note">Base da Lonora em 22/12/2026. O caminho ilustrado mostra como as informações se ligam, sem nota nem ranking de médico.</div>
+</div>
+</section>
+<section class="block wrap split faq" id="perguntas">
+<div><div class="eyebrow">Dúvidas frequentes</div><h2>Antes de começar.</h2>
+<a class="textlink" href="mailto:projetos@longecta.com">Falar com a equipe <svg><use href="#out"/></svg></a></div>
+<div class="list">
+<details><summary>Minha linha de produto está coberta?</summary><p>A cobertura varia por tema e território. Para dispositivos médicos, há dados de procedimentos e compras em áreas como vascular, cardiologia, urologia e ortopedia. Para farmacêuticas, a análise inclui congressos, especialistas e pesquisa. <a href="#raiox">Peça um Raio-X da sua linha.</a></p></details>
+<details><summary>Todos os congressos têm programação completa?</summary><p>Não. Das 706 edições mapeadas em 22 de dezembro de 2026, 77 tinham programação completa na base. A Lonora informa o ano da edição quando a programação mais recente ainda não está disponível.</p></details>
+<details><summary>A Lonora recomenda patrocínios ou classifica médicos?</summary><p>Não. A plataforma mostra as participações públicas dos especialistas, sem notas nem rankings. Sua equipe compara os dados e decide onde investir.</p></details>
+<details><summary>Quem pode ver minha carteira de hospitais?</summary><p>Cada empresa tem seu próprio ambiente. Apenas os usuários autorizados da sua organização acessam a carteira, os itens salvos e os relatórios da equipe.</p></details>
+<details><summary>Preciso integrar meu CRM?</summary><p>Não. Você pode usar a Lonora diretamente no navegador e exportar os dados para uma planilha quando precisar.</p></details>
+<details><summary>Como funciona o piloto?</summary><p>O piloto dura 90 dias. Você escolhe uma linha de produto e um território para sua equipe avaliar a plataforma com as perguntas do dia a dia.</p><a href="https://wa.me/5541995512128?text=Ol%C3%A1!%20Quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o%20da%20Lonora." target="_blank" rel="noopener">Agendar demonstração</a></details>
+</div>
+</section>
+<section class="block last" id="raiox">
+<div class="wrap split">
+<div><div class="eyebrow">Raio-X gratuito</div>
+<h2>Veja o mercado<br>da sua linha.</h2>
+<p class="sub">Receba uma página com os dados disponíveis sobre o volume no SUS, os hospitais com mais procedimentos e os congressos que discutem seu tema.</p>
+<a class="textlink" href="mailto:projetos@longecta.com?subject=Raio-X%20da%20minha%20linha">projetos@longecta.com <svg><use href="#out"/></svg></a></div>
+<form id="request">
+<label>Seu nome<input name="nome" autocomplete="name" required maxlength="80" pattern=".*\S.*" placeholder="Nome e sobrenome"></label>
+<label>Empresa<input name="empresa" autocomplete="organization" required maxlength="100" pattern=".*\S.*" placeholder="Nome da empresa"></label>
+<label>Linha de produto<select name="linha" required><option value="" disabled selected>Selecione a linha</option><option>Aorta (EVAR · TEVAR)</option><option>Doença arterial periférica</option><option>Varizes e doença venosa</option><option>Acesso para hemodiálise</option><option>Trombose venosa</option><option>Carótidas</option><option>Embolização</option><option>Angioplastia coronária</option><option>Valvas cardíacas e TAVI</option><option>Marcapasso, CDI e ablação</option><option>Insuficiência cardíaca</option><option>Cálculo urinário e endourologia</option><option>Próstata</option><option>Uro-oncologia</option><option>Incontinência</option><option>Prótese de quadril</option><option>Prótese de joelho</option><option>Coluna</option><option>Ombro</option><option>Medicina esportiva</option><option>Outra linha</option></select></label>
+<label>Território<select name="regiao"><option selected="">Brasil inteiro</option><option>AC</option><option>AL</option><option>AM</option><option>AP</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MG</option><option>MS</option><option>MT</option><option>PA</option><option>PB</option><option>PE</option><option>PI</option><option>PR</option><option>RJ</option><option>RN</option><option>RO</option><option>RR</option><option>RS</option><option>SC</option><option>SE</option><option>SP</option><option>TO</option></select></label>
+<label id="other" hidden>Qual é a sua linha?<input name="outra" maxlength="100" pattern=".*\S.*"></label>
+<button class="btn primary">Pedir Raio-X pelo WhatsApp <svg><use href="#out"/></svg></button>
+<small>Você poderá revisar a mensagem no WhatsApp antes de enviá-la.</small>
+</form>
+</div>
+</section>
+<section class="lx-final"><div class="lx-aurora dark" aria-hidden="true"></div>
+<div class="lx-eyebrow d"><i class="lx-dot r live"></i>Próximo passo</div>
+<h2>Veja a sua linha de produto na Lonora.<br><span>Com os dados do seu território.</span></h2>
+<div class="lx-ctas c"><a class="lx-btn light" href="https://wa.me/5541995512128?text=Ol%C3%A1!%20Quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o%20da%20Lonora." target="_blank" rel="noopener">Agendar demonstração <svg><use href="#arrow"/></svg></a><a class="lx-btn ghost d" href="/login">Já sou cliente · Entrar</a></div>
+<p class="lx-final-n">Piloto de 90 dias com uma linha e um território.</p></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#inicio"><svg width="16" height="16" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="lo-brain"><path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2"></path><path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7"></path><path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9"></path><path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8"></path><path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7"></path><g transform="translate(32 0) scale(-1 1)"><path d="M15 7.2c-.9-1.7-3.3-2.5-5.2-1.6-1.4.7-2.2 2.1-2.1 3.6-2 .5-3.4 2.3-3.4 4.4 0 1 .3 2 .9 2.7-1 .8-1.7 2.1-1.7 3.5 0 2.2 1.6 4 3.7 4.3.3 2.1 2.1 3.7 4.3 3.7 1.6 0 3-.9 3.6-2.2"></path><path d="M9.6 12.6c1.7-.1 3.1 1.1 3.3 2.7"></path><path d="M7.4 19.4c1.4-.8 3.3-.4 4.3.9"></path><path d="M12.9 9.2c.2 1.1-.3 2.2-1.2 2.8"></path><path d="M11.4 24.2c.1-1.3 1-2.4 2.3-2.7"></path></g><path d="M16 7.6v17.6"></path></svg>Lonora</a><small>Uma plataforma da Longecta · Curitiba, PR</small>
+<a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="#inicio">Voltar ao topo ↑</a>
+</div><div class="wrap fine">Imagens e telas ilustrativas. Os dados apresentados são informativos. A decisão de investimento cabe à sua equipe.</div></footer>
+<dialog aria-labelledby="modal-title">
+<div class="modalbar"><span id="modal-title"></span><button class="round close" aria-label="Fechar"><svg><use href="#cross"/></svg></button></div>
+<div class="viewer"><img alt="" tabindex="0"></div>
+<div class="modalbar"><p aria-live="polite"></p><div class="controls"><button class="round prev" aria-label="Tela anterior"><svg><use href="#arrow"/></svg></button><button class="round next" aria-label="Próxima tela"><svg><use href="#arrow"/></svg></button></div></div>
+</dialog>
+<script>const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const header=one('header'),toggle=one('#toggle');
+function menu(open){header.classList.toggle('open',open);toggle.setAttribute('aria-expanded',open)}
+toggle.onclick=()=>menu(!header.classList.contains('open'));
+document.addEventListener('click',e=>{if(!toggle.contains(e.target))menu(false)});
+const sticky=()=>header.classList.toggle('stuck',scrollY>32);
+addEventListener('scroll',sticky,{passive:true});sticky();
+const stories=[
+[one('h1').innerHTML,one('#lede').textContent],
+['Quais hospitais<br><em>priorizar?</em>','Compare o volume de procedimentos no SUS, a estrutura e as compras de cada hospital. Planeje as visitas da sua equipe com dados do território.'],
+['Onde sua linha<br><em>ganha espaço?</em>','Acompanhe os temas em discussão nos congressos, os editais da sua linha e os estudos clínicos em andamento no Brasil.']
+];
+const slides=all('.slides button'),photos=all('.picture img'),steps=all('.steps button'),screens=all('.screen img');
+let slide=0,step=0,frame=0,auto=false;
+function showSlide(i){
+ one('.hero').classList.remove('anda');void one('.hero').offsetWidth;if(auto)one('.hero').classList.add('anda');
+ slide=(i+3)%3;
+ slides.forEach((s,j)=>{s.setAttribute('aria-pressed',slide===j);photos[j].classList.toggle('active',slide===j)});
+ one('h1').innerHTML=stories[slide][0];one('#lede').textContent=stories[slide][1];
+}
+function para(){auto=false;clearInterval(relogio);one('.hero').classList.remove('anda');one('#story').setAttribute('aria-live','polite')}
+let relogio=0;
+function select(i){
+ step=i;steps.forEach((s,j)=>{s.setAttribute('aria-pressed',i===j);screens[j].hidden=i!==j});
+}
+slides.forEach((s,i)=>s.onclick=()=>{para();showSlide(i)});
+steps.forEach((s,i)=>s.onclick=()=>select(i));
+one('.hero .next').onclick=()=>{para();showSlide(slide+1)};
+one('.hero .prev').onclick=()=>{para();showSlide(slide-1)};
+let x,y;
+one('.hero').addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
+one('.hero').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(e.changedTouches[0].clientY-y)){para();showSlide(slide-Math.sign(dx))}},{passive:true});
+const dialog=one('dialog'),preview=one('.viewer img');
+function tour(i){
+ frame=(i+3)%3;preview.classList.remove('zoomed');preview.src=screens[frame].src;preview.alt=screens[frame].alt;
+ one('#modal-title').textContent='0'+(frame+1)+' / 03   ·   '+steps[frame].querySelector('span').textContent;
+ one('dialog p').textContent=steps[frame].querySelector('p').textContent;
+ if(!dialog.open)dialog.showModal();
+ one('.viewer').scrollTo(0,0);
+}
+one('.tour').onclick=()=>tour(slide);
+one('.screen').onclick=()=>tour(step);
+one('.close').onclick=()=>dialog.close();
+dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()};
+one('dialog .prev').onclick=()=>tour(frame-1);
+one('dialog .next').onclick=()=>tour(frame+1);
+preview.title='Clique para ampliar ou reduzir';
+preview.onclick=e=>{
+ const box=preview.getBoundingClientRect(),cx=(e.clientX-box.left)/box.width,cy=(e.clientY-box.top)/box.height;
+ if(preview.classList.toggle('zoomed')){let view=one('.viewer');view.scrollTo(cx*preview.width-view.clientWidth/2,cy*preview.height-view.clientHeight/2)}
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&header.classList.contains('open')){menu(false);toggle.focus()}
+ if(e.key==='Enter'&&e.target===preview)preview.click();
+ if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+ let d=e.key==='ArrowRight'?1:-1;
+ if(dialog.open){tour(frame+d)}
+ else if(slides.includes(e.target)){para();showSlide(slide+d);slides[slide].focus()}
+ else if(steps.includes(e.target)){select((step+3+d)%3);steps[step].focus()}
+});
+const form=one('#request'),f=form.elements;
+function other(){f.outra.required=f.linha.value==='Outra linha';one('#other').hidden=!f.outra.required}
+f.linha.onchange=other;other();
+form.onsubmit=e=>{
+ e.preventDefault();const msg='Olá! Gostaria de pedir o Raio-X gratuito da Lonora.\nNome: '+f.nome.value.trim()+'\nEmpresa: '+f.empresa.value.trim()+'\nLinha de produto: '+(f.outra.required?f.outra.value.trim():f.linha.value)+'\nTerritório: '+f.regiao.value;
+ window.open('https://wa.me/5541995512128?text='+encodeURIComponent(msg),'_blank','noopener,noreferrer');
+};
+let expanded=[],savedSlide=0;
+addEventListener('beforeprint',()=>{savedSlide=slide;showSlide(0);expanded=all('#equipes details[open]');all('#equipes details').forEach(d=>{d.removeAttribute('name');d.open=true})});
+addEventListener('afterprint',()=>{showSlide(savedSlide);all('#equipes details').forEach(d=>{d.open=expanded.includes(d);d.name='grupo'})});
+
+/* capa anda sozinha até alguém escolher; quem prefere menos movimento não vê nada disso */
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,visto=(el,f,o)=>{const io=new IntersectionObserver(l=>l.forEach(e=>f(e.isIntersecting,e)),o||{threshold:.25});io.observe(el);return io};
+if(!calmo){let naTela=true,sobre=false;auto=true;one('.hero').classList.add('anda');visto(one('.hero'),v=>{naTela=v});one('.intro').addEventListener('focusin',()=>{if(auto)para()});
+ const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
+/* entrada das partes */
+all('.numbers .metrics>div,.platform .eyebrow,.platform h2,.platform .sub,.explore>*,.ponte-h,.passos li,.diz,.photo,#equipes>div:last-child,.source .eyebrow,.source h2,.columns article,.method,.faq>*,.last .split>*').forEach(e=>{e.classList.add('rv');const i=Array.prototype.indexOf.call(e.parentNode.children,e);if(e.matches('.metrics>div,.passos li,.columns article'))e.style.setProperty('--d',i*.09+'s')});
+if('IntersectionObserver'in window){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vi');io.unobserve(e.target)}}),{threshold:.05,rootMargin:'0px 0px -6% 0px'});all('.rv').forEach(e=>io.observe(e))}else all('.rv').forEach(e=>e.classList.add('vi'));
+/* números que chegam contando */
+const br=n=>Math.round(n).toLocaleString('pt-BR');
+function conta(el,v,de){cancelAnimationFrame(el._f);if(calmo){el.textContent=br(v);return}const t0=performance.now();const go=t=>{const k=Math.min(1,(t-t0)/1300);el.textContent=br(de+(v-de)*(1-Math.pow(1-k,4)));if(k<1)el._f=requestAnimationFrame(go)};el._f=requestAnimationFrame(go)}
+all('.metrics strong').forEach(e=>{const io=visto(e,v=>{if(v){io.disconnect();conta(e,+e.dataset.n,0)}},{threshold:.6})});
+/* a tela levanta e a foto corre com a rolagem */
+if(!calmo){const tela=one('.screen'),foto=one('.photo');let ped=false;const mede=()=>{ped=false;const h=innerHeight,a=tela.getBoundingClientRect(),b=foto.getBoundingClientRect();tela.style.setProperty('--t',Math.max(0,Math.min(1,(a.top-h*.34)/(h*.6))).toFixed(3));foto.style.setProperty('--p',Math.max(-1,Math.min(1,(b.top+b.height/2-h/2)/h)).toFixed(3))};const pede=()=>{if(!ped){ped=true;requestAnimationFrame(mede)}};addEventListener('scroll',pede,{passive:true});addEventListener('resize',pede);mede()}
+/* telas da plataforma passam sozinhas até alguém escolher */
+{const cx=one('.steps');let r=0;const fim=()=>{clearInterval(r);r=0;cx.classList.remove('anda')};steps.forEach(s=>s.addEventListener('click',fim));one('.screen').addEventListener('click',fim);cx.addEventListener('keydown',fim);
+ if(!calmo){let ja=false;visto(one('.explore'),v=>{if(ja&&!r)return;if(v&&!r){ja=true;cx.classList.add('anda');r=setInterval(()=>{if(!document.hidden)select((step+1)%3)},7000)}else if(!v&&r){clearInterval(r);r=0;ja=false;cx.classList.remove('anda')}},{threshold:.35})}}
+/* as quatro ligações: foto da base em 22/12/2026, os mesmos números da tela inicial do sistema */
+{const D={Vascular:[7,1108,367,417952],Cardiologia:[23,1782,334,453980],Urologia:[3,1056,315,245155],Ortopedia:[3,793,313,772283]},diz=[['O congresso','Todos os dias, a Lonora consulta os sites das sociedades médicas e procura a programação oficial de cada congresso.'],['Quem fala','Cada aula vira um registro com título, tema, sessão e palestrante. Só fatos: sem nota e sem ranking de médico.'],['Onde atende','O palestrante é ligado ao hospital pelo CNES, o cadastro público do Ministério da Saúde. Na dúvida, a Lonora não liga.'],['O mercado do hospital','O hospital mostra o que faz da sua linha: SUS, compras públicas e estudos clínicos, cada um com a sua fonte.']];
+ const rede=one('.rede'),ps=all('.passos button'),ars=all('.areas button'),fala=one('.diz p');let k=0,parou=0,ligado=false,atual=D.Vascular;
+ const vai=(i,u)=>{if(u)parou=Date.now();if(i===k&&!u)return;const mudou=i!==k;k=i;ps.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));rede.classList.remove('s0','s1','s2','s3');rede.classList.add('s'+i);if(mudou){fala.innerHTML='<b>'+diz[i][0]+'.</b> '+diz[i][1];if(!calmo)fala.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:500,easing:'cubic-bezier(.16,1,.3,1)'})}};
+ ps.forEach((b,i)=>{b.onclick=()=>vai(i,true);b.onmouseenter=()=>vai(i,true);b.onfocus=()=>vai(i,true)});
+ ars.forEach(b=>b.onclick=()=>{const de=atual;atual=D[b.textContent];ars.forEach(x=>x.setAttribute('aria-pressed',x===b));all('.passos b').forEach((e,i)=>conta(e,atual[i],de[i]))});
+ visto(rede,v=>{ligado=v;if(v)rede.classList.add('vi')},{threshold:.3});
+ if(!calmo)setInterval(()=>{if(ligado&&!document.hidden&&Date.now()-parou>9000)vai((k+1)%4)},4200)}
+
+/* as sete etapas seguem a rolagem */
+{const b=one('.lx-bridge'),E=[["Palco", "Lemos cada programação.", "Quem fala, sobre o quê, em que papel e em qual edição. Nacionais e regionais.", "11,1 mil", "participações lidas", "roxo"], ["Palestrante", "Reconhecemos cada pessoa.", "Grafias diferentes do mesmo médico viram uma ficha só. Sem nota, sem ranking: só fatos em ordem alfabética.", "A–Z", "fatos públicos, nunca nota", "roxo"], ["Hospital", "Ligamos ao hospital onde atua.", "Pelo cadastro nacional de estabelecimentos, com especialidade, capacidade e equipamento.", "4.241", "hospitais com produção", "pisc"], ["Mercado", "Medimos o que esse hospital opera.", "Volume e valor da sua linha no SUS, nos planos de saúde e no particular, mês a mês.", "R$ 6,8 bi", "pagos pelo SUS em 12 meses", "pisc"], ["Licitação", "Cruzamos com as licitações dele.", "Editais públicos da sua linha, atas de registro de preço e preço homologado, sem nome de fornecedor.", "2.038", "editais acompanhados", "agua"], ["Ciência", "Somamos o que ele pesquisa.", "Publicações com autoria brasileira e estudos clínicos ativos em cada hospital.", "8,8 mil", "publicações · 537 estudos", "agua"], ["Sua carteira", "E mostramos onde estão as suas contas.", "Quantas contas da sua carteira terão especialistas naquele palco. Só você vê.", "1 palco", "o mercado inteiro por trás", "lara"]],fotos=all('.lx-bphoto img'),nos=all('.lx-node'),conta7=one('.lx-bcount b');let ult=0,q=0;
+ const troca=(s)=>{const c=one('.lx-bcopy'),e=one('.lx-bridge-main>.lx-bstat'),n=c.cloneNode(true),m=e.cloneNode(true),d=E[s];n.children[0].className='lx-bk c-'+d[5];n.children[0].textContent=d[0];n.children[1].textContent=d[1];n.children[2].textContent=d[2];m.children[0].textContent=d[3];m.children[1].textContent=d[4];c.replaceWith(n);e.replaceWith(m);conta7.textContent='0'+(s+1);fotos.forEach((f,i)=>f.classList.toggle('on',i===s));nos.forEach((x,i)=>{x.classList.toggle('on',i<=s);x.classList.toggle('now',i===s)})};
+ const anda=()=>{q=0;const r=b.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height-innerHeight)));b.style.setProperty('--p',p.toFixed(4));const s=Math.min(6,Math.floor(p*7*.999));if(s!==ult){ult=s;troca(s)}},pede=()=>{if(!q)q=requestAnimationFrame(anda)};addEventListener('scroll',pede,{passive:true});addEventListener('resize',pede);anda()}
+</script>
+</body>
+</html>

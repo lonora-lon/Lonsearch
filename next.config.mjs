@@ -5,6 +5,8 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: false },
   poweredByHeader: false,
+  // página pública: arquivo próprio (public/conheca/index.html), sem o peso do sistema
+  async rewrites() { return { beforeFiles: [{ source: "/conheca", destination: "/conheca/index.html" }] }; },
   async headers() {
     const csp = [
       "default-src 'self'",
@@ -20,7 +22,7 @@ const nextConfig = {
       "form-action 'self'",
       "upgrade-insecure-requests",
     ].join("; ");
-    return [{
+    return [{ source: "/conheca/:p(img|fonts)/:f*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] }, {
       source: "/:path*",
       headers: [
         { key: "Content-Security-Policy", value: csp },

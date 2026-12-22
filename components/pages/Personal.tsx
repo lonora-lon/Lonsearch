@@ -31,7 +31,8 @@ import { Gem } from "../Gem";
 import { Vivo } from "../Vivo";
 import { useQuem, Gente, Edital, nomes } from "../Quem";
 import { safeHref } from "../ui";
-import { usePats, congressoDe, proxima } from "../patrocinio";
+import { EmCurso, Linha } from "../PatrocinioEntrada";
+import { usePats, congressoDe, passoDe } from "../patrocinio";
 import { THEMES } from "@/lib/intel/themes";
 import "./personal.css";
 
@@ -204,7 +205,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     att.push({ id: `v${b.id}`, k: "Ata vence", tone: "pisc", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: b.orgao_name || "Órgão público", w: facts(h ? `ligado a ${h.name}` : [b.city, b.uf].filter(Boolean).join("/"), `vigência estimada até ${new Date(b.valid_until!.slice(0, 10) + "T12:00").toLocaleDateString("pt-BR")}`), go: () => nav.go("compras"), p: (h ? 6 : 30) + n / 3, txt: `Ata de ${b.orgao_name || "órgão público"} vence ${inDays(n)}.` });
   });
   // o próximo passo dos patrocínios que a empresa está preparando (texto dela, não indicação)
-  for (const q of pats.l.filter((y) => y.area === ls.area)) { const x = congressoDe(q, ci, ls), a = proxima(q, x?.c || q, t), n = a ? until(a.d, t) : 99; if (a && n <= 14) att.push({ id: `p${q.id}`, k: "Patrocínio", tone: "roxo", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: short(x?.c.name || q.name), w: a.t, go: () => nav.go("patrocinio", q.ref), p: n - 1, txt: `${a.t} até ${new Date(a.d + "T12:00").toLocaleDateString("pt-BR")}` }); }
+  for (const q of pats.l.filter((y) => y.area === ls.area)) { const x = congressoDe(q, ci, ls), a = passoDe(q.data, x?.c || q, t), n = a?.d ? until(a.d, t) : 99; if (a && n >= 0 && n <= 14) att.push({ id: `p${q.id}`, k: "Patrocínio", tone: "roxo", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: short(x?.c.name || q.name), w: a.t, go: () => nav.go("patrocinio", q.ref), p: n - 1, txt: `${a.t} até ${new Date(a.d + "T12:00").toLocaleDateString("pt-BR")}` }); }
   // o mais urgente primeiro, no máximo 2 de cada tipo
   const seen = new Map<string, number>();
   const top = att.sort((a, b) => a.p - b.p).filter((x) => { const k = x.k === "Desacelerou" ? "Acelerou" : x.k; const n = seen.get(k) || 0; seen.set(k, n + 1); return n < 2; }).slice(0, 6);
@@ -294,6 +295,11 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
         <Rings list={rings} />
       </section>
+      {(() => { const meus = pats.l.filter((y) => y.area === ls.area).map((q) => ({ q, x: congressoDe(q, ci, ls) })).filter(({ q, x }) => q.data.status !== "nao" && passoDe(q.data, x?.c || q, t)).sort((a, b) => (a.q.start_date || "").localeCompare(b.q.start_date || "")), usados = new Set(meus.map((m) => m.x?.c.id)), prox = ci.filter((x) => x.future && !usados.has(x.c.id)).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, meus.length ? 3 : 4); return meus.length || prox.length ? (
+        <section className="pt-porta no-print"><header><h2>{meus.length ? "Os seus patrocínios" : "Vai patrocinar um congresso?"}</h2><p>{meus.length ? "O passo de agora em cada um." : "Toque no nome. O resumo já vem pronto."}</p></header>
+          {meus.length ? <div className="pt-cards">{meus.slice(0, 3).map(({ q, x }) => <EmCurso key={q.id} p={q} x={x} go={() => nav.go("patrocinio", q.ref)} />)}</div> : null}
+          <div className="pt-lin">{prox.map((x) => <Linha key={x.c.id} x={x} go={() => nav.go("patrocinio", x.c.id)} />)}</div>
+          <button className="pt-bl2" onClick={() => nav.go("patrocinio")}>Escolher outro congresso</button></section>) : null; })()}
       <Vivo ls={ls} />
 
       {done < setup.length ? <div className="ps-set"><span><b>Deixe a página mais sua</b>{done} de {setup.length} prontos</span>{setup.filter((x) => !x.ok).slice(0, 2).map((x) => <button key={x.l} onClick={x.go}>{x.l}<Go /></button>)}</div> : null}

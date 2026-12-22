@@ -77,7 +77,7 @@ export function leitura(x: CI, lo: LO, r: Rede, contas: Conta[] | null): Resp[] 
   const todos = x.famPeople.length && x.reachHosp.length > r.hosp.length ? ` Somando todos os palestrantes do evento, são ${fmtN(x.reachHosp.length)} hospitais e ${p1(x.reachShare)}%.` : "";
   out.push({ k: "onde", q: "Em que hospitais essas pessoas trabalham?", a: !x.base ? "Depende da programação." : lo.miss?.includes("Vínculos") ? "O cadastro de hospitais não respondeu agora. Recarregue em instantes." : r.hosp.length ? `${dono} em ${un(r.hosp.length, "hospital", "hospitais")} que ${r.hosp.length === 1 ? "faz" : "fazem"} ${r.share < 0.001 ? "menos de 0,1" : p1(r.share)}% dos ${lo.fam?.proc || "procedimentos"} do SUS no país.${todos}` : r.casas ? `${dono} em ${un(r.casas, "instituição", "instituições")} do cadastro nacional, sem volume desta linha no SUS.` : "Ainda não localizamos essas pessoas no cadastro de hospitais.",
     nao: x.base && r.casas ? `Isto não mostra quem estará na plateia. O volume é só do SUS${r.achados < r.gente.length ? `, e localizamos ${fmtN(r.achados)} de ${fmtN(r.gente.length)} no cadastro` : ""}.` : undefined });
-  out.push({ k: "contas", q: "Quais já são nossos clientes?", a: contas === null ? "Aparece com a carteira da empresa cliente." : !r.ativas ? "Coloque as suas contas na carteira e a Lonora cruza sozinha." : !x.base ? "Depende da programação." : r.minhas.length ? `${fmtN(r.minhas.length)} ${r.minhas.length === 1 ? "das suas contas tem" : "das suas contas têm"} profissionais que ${pas ? "deram" : "vão dar"} aula no evento: ${lista(r.minhas.map((c) => c.nome))}.` : `Nenhuma das suas ${fmtN(r.ativas)} contas tem palestrante localizado ${ed}.`,
+  out.push({ k: "contas", q: "Quais das nossas contas estão lá?", a: contas === null ? "Aparece com a carteira da empresa cliente." : !r.ativas ? "Coloque as suas contas na carteira e a Lonora cruza sozinha." : !x.base ? "Depende da programação." : r.minhas.length ? `${fmtN(r.minhas.length)} ${r.minhas.length === 1 ? "das suas contas tem" : "das suas contas têm"} profissionais que ${pas ? "deram" : "vão dar"} aula no evento: ${lista(r.minhas.map((c) => c.nome))}.` : `Nenhuma das suas ${fmtN(r.ativas)} contas tem palestrante localizado ${ed}.`,
     nao: contas?.length && r.minhas.length ? "Conta sem palestrante também pode mandar gente ao evento; só o organizador sabe." : undefined });
   const ant = x.prevShare, a1 = x.famShare;
   out.push({ k: "mudou", q: "O tema ganhou ou perdeu espaço?", a: !x.base ? "Depende da programação." : ant == null ? "Só há uma edição lida até agora, então não dá para comparar." : Math.abs(a1 - ant) < 0.005 ? `Ficou igual: ${p1(a1)}% das aulas, como na edição anterior.` : `${a1 > ant ? "Ganhou" : "Perdeu"}. Era ${p1(ant)}% das aulas na edição anterior${x.prevTalks ? ` (${fmtN(x.prevTalks)} aulas)` : ""} e ${pas ? "foi" : "é"} ${p1(a1)}% ${x.prevBase ? `na de ${y}` : "nesta"} (${fmtN(x.talks)} aulas).`,
@@ -93,7 +93,7 @@ export const PERG: [string, string, (t: string) => string][] = [
   ["prova", "Público", () => "Que documento comprova esses números?"],
   ["cota", "Cota", () => "O que a cota inclui, item por item? Há exclusividade na nossa categoria?"],
   ["espaco", "Cota", () => "Onde fica o nosso espaço e qual é o fluxo de pessoas ali?"],
-  ["grade", "Programação", (t) => `Quando a programação sai, e haverá aula ${t}?`],
+  ["grade", "Programação", (t) => (/^das suas/.test(t) ? "Quando a programação sai, e que temas já estão definidos?" : `Quando a programação sai, e haverá aula ${t}?`)],
   ["simposio", "Programação", () => "Podemos ter simpósio? Em que horário, e o que acontece nas outras salas?"],
   ["contato", "Regras", () => "Quais são as regras para falar com os médicos e usar os contatos dentro da LGPD?"],
   ["cancela", "Regras", () => "O que acontece se o evento mudar de data ou for cancelado?"],
@@ -123,9 +123,41 @@ export function mudancas(f: Foto | null, x: CI, lo: LO, r: Rede): string[] {
   if (mesmas && h.base) { const n = r.minhas.filter((c) => !f.contas.includes(c.cnes)).map((c) => c.nome); if (n.length) o.push(`${n.length === 1 ? "Mais uma conta sua" : `Mais ${n.length} contas suas`} com gente no evento: ${lista(n)}.`); }
   return o;
 }
-/** próxima ação aberta do plano, com a data */
-export function proxima(p: Pat, c: { start_date?: string | null; end_date?: string | null }, hoje: string) {
-  if (p.data.status === "nao") return null;
-  const l = PLANO.map(([k, m, n, t]) => ({ k, m, t, d: dataDo(c, n) })).filter((a) => a.d && !p.data.plano?.[a.k]?.ok);
-  return l.find((a) => a.d >= hoje) || null;
+
+/* ───── o resumo: três frases que qualquer pessoa entende sem aprender nada ───── */
+export type Trecho = { t: string; f?: boolean };
+/** lê "texto *forte* texto" */
+const forte = (s: string): Trecho[] => s.split("*").map((t, i) => ({ t, f: i % 2 === 1 })).filter((a) => a.t);
+export function resumo(x: CI, lo: LO, r: Rede): Trecho[] {
+  const T = temaDe(lo), y = edYear(x), pas = x.prevBase || x.status === "realizada", o: string[] = [];
+  if (!x.base) o.push(x.status === "realizada" ? "A programação desta edição ainda não foi lida." : "A programação ainda não saiu, e não há edição recente para comparar.");
+  else if (x.famTalks) o.push(x.prevBase ? `Na edição de ${y}, *${fmtN(x.famTalks)} das ${fmtN(x.talks)} aulas* ${x.famTalks === 1 ? "foi" : "foram"} ${T}.` : `*${fmtN(x.famTalks)} das ${fmtN(x.talks)} aulas* desta edição ${pas ? (x.famTalks === 1 ? "foi" : "foram") : x.famTalks === 1 ? "é" : "são"} ${T}.`);
+  else o.push(`Entre as ${fmtN(x.talks)} aulas ${x.prevBase ? `da edição de ${y}` : "lidas desta edição"}, não encontramos nenhuma ${T}.`);
+  if (r.minhas.length) o.push(`*${r.minhas.length === 1 ? "Uma conta sua" : `${fmtN(r.minhas.length)} contas suas`}* ${r.minhas.length === 1 ? (pas ? "tinha" : "tem") : pas ? "tinham" : "têm"} gente dando aula: ${lista(r.minhas.map((c) => c.nome), 2)}.`);
+  else if (x.base && r.hosp.length) o.push(`${x.famPeople.length ? (pas ? "Quem falou do tema trabalha" : "Quem vai falar do tema trabalha") : "Os palestrantes trabalham"} em *${un(r.hosp.length, "hospital", "hospitais")}* com esse tipo de procedimento no SUS.`);
+  if (x.status !== "realizada") o.push(x.prevBase ? `A programação de ${(x.c.start_date || "").slice(0, 4)} ainda não saiu. Quantas pessoas vão, só o organizador sabe.` : "Quantas pessoas vão, só o organizador sabe.");
+  return o.flatMap((a, i) => forte(`${i ? " " : ""}${a}`));
+}
+
+/* ───── o caminho: um passo por vez ───── */
+export type Passo = { k: string; c: string; t: string; s: string; feito: string; n: number };
+export const PASSOS: Passo[] = [
+  { k: "m60", c: "Perguntar", t: "Mande as perguntas ao organizador", s: "A mensagem já está escrita. É só mandar.", feito: "Já mandei", n: -60 },
+  { k: "dec", c: "Decidir", t: "E aí, vocês vão patrocinar?", s: "Quando o organizador responder, marque aqui. A sua equipe vê a mesma resposta.", feito: "", n: -50 },
+  { k: "m45", c: "Visitar", t: "Escolha quem visitar antes do evento", s: "Comece por quem já tem gente no palco.", feito: "Já escolhi", n: -45 },
+  { k: "m30", c: "Aulas", t: "Escolha as aulas para acompanhar", s: "Assim a equipe chega com o roteiro pronto.", feito: "Já escolhi", n: -30 },
+  { k: "m15", c: "Equipe", t: "Combine quem fala com quem", s: "Feche a equipe, o material e a lista de conversas.", feito: "Combinado", n: -15 },
+  { k: "m7", c: "Montagem", t: "Confirme montagem e credenciais", s: "Última conferência antes de viajar.", feito: "Confirmado", n: -7 },
+  { k: "dia", c: "Evento", t: "Anote dúvidas e pedidos no mesmo dia", s: "Uma linha por conversa já basta.", feito: "Anotado", n: 0 },
+  { k: "d7", c: "Retomar", t: "Retome as conversas que ficaram abertas", s: "Enquanto a conversa ainda está fresca.", feito: "Já retomei", n: 7 },
+  { k: "d30", c: "Fechar", t: "Guarde o que aprenderam", s: "Três linhas aqui valem a decisão do ano que vem.", feito: "Guardado", n: 30 },
+];
+type Datas = { start_date?: string | null; end_date?: string | null };
+export const feito = (d: Dados, k: string) => (k === "dec" ? d.status === "vamos" : !!d.plano?.[k]?.ok);
+/** o passo de agora. Antes do evento só valem os de antes; depois que ele começa, os de antes ficam para trás. null = nada a fazer agora */
+export function passoDe(d: Dados, c: Datas, hoje: string): (Passo & { d: string }) | null {
+  if (d.status === "nao") return null;
+  const ini = c.start_date || "", fim = c.end_date || ini, comecou = !!ini && hoje >= ini, acabou = !!fim && hoje > fim;
+  const p = PASSOS.find((a) => !feito(d, a.k) && (a.n < 0 ? !comecou : a.n === 0 ? comecou && !acabou : acabou));
+  return p ? { ...p, d: dataDo(c, p.n) } : null;
 }
