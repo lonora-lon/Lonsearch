@@ -1,4 +1,5 @@
 "use client";
+import { acentos } from "@/lib/intel/acentos";
 import ITENS from "@/lib/intel/itens-fora.json";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, supa } from "@/lib/supa";
@@ -107,7 +108,7 @@ export function itemOk(fam: string, desc?: string | null): boolean {
   const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()
     .replace(/^((BR ?\d+|CATMAT \d+|CODIGO GHC: ?\d+|ESPECIFICACAO:|ITEM \d*|COTA \w+|[\d.\-–:() /])+)/, "");
   const h = d.slice(0, 90), f = RXF[fam];
-  if (RX.nunca.test(h) || f?.fora?.test(h)) return false;
+  if (RX.nunca.test(h) || f?.fora?.test(h) || (fam === "aorta" && /^\W*(ESPIRAL|MOLA) NEUROVASC/.test(h))) return false; // espiral neurovascular é de embolização, não de aorta
   if (RX.salvo.test(d)) return true;
   return !RX.todas.test(h) && (!f?.tem || f.tem.test(d));
 }
@@ -168,16 +169,17 @@ export const siglas = (t: any) => typeof t === "string" ? t.replace(/(?<![A-Za-z
 /** nome de hospital como as pessoas falam: sem prefixo de secretaria, sem sigla repetida, sem a cidade colada no fim */
 export function nomeHosp(n?: string | null, city?: string | null): string {
   let t = String(siglas(n) || "").trim(); if (!t) return "";
-  t = t.replace(/^(SMS|SMSA|SES|SESA)\s+(?:(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s+)?(?=\S)/i, "").replace(/^MS\s+(?:[A-Z]{2,5}\s+)?(?=Instituto|Hospital)/i, "").replace(/^(?!HC )[A-Z]{2,6}\s+(?=Hospital|Instituto|Santa Casa)/, "")
+  t = t.replace(/^(SMS|SMSA|SES|SESA)\s+(?:(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s+)?(?=\S)/i, "").replace(/^MS\s+(?:[A-Z]{2,5}\s+)?(?=Instituto|Hospital)/i, "").replace(/^Iecac\s+(?=Instituto)/i, "").replace(/^(?!HC )[A-Z]{2,6}\s+(?=Hospital|Instituto|Santa Casa)/, "")
     .replace(/^HC da FMUSP Hospital das Cl[íi]nicas.*$/i, "Hospital das Clínicas da FMUSP").replace(/^HC da FMUSP Instituto do Cora[çc][ãa]o.*$/i, "InCor, Instituto do Coração da FMUSP").replace(/^HC da FMUSP\s+/i, "Hospital das Clínicas da FMUSP, ")
     .replace(/\bMun\b\.?/g, "Municipal").replace(/\bInstituto Est de\b/g, "Instituto Estadual de").replace(/\bHospital Est\b/g, "Hospital Estadual").replace(/\bdo Est de\b/g, "do Estado de").replace(/\bUniv Fed\b/g, "Universidade Federal").replace(/\bTransp\b/g, "Transplantes").replace(/\s+Ap\s?\d+$/i, "").replace(/\s+S\/?A$/, "").replace(/\s+Idpc\b/, "");
   const c = (city || "").trim();
   if (c && t.length > c.length + 9 && t.toLowerCase().endsWith(" " + c.toLowerCase()) && !/\b(de|da|do|das|dos|e|santa casa|hospital)$/i.test(t.slice(0, -c.length).trim())) t = t.slice(0, -c.length).trim();
+  t = acentos(t).replace(/(\S.*\S)\s+\((?:mantenedora|filial|matriz)\)$/i, "$1");
   return t || String(n);
 }
 export function niceName(s?: string | null): string {
   const t = String(s || "").trim();
-  if (!t || /[a-zà-ú]/.test(t)) return t; // já vem com minúsculas: respeita a grafia da fonte
+  if (!t || /[a-zà-ú]/.test(t)) return acentos(t); // já vem com minúsculas: respeita a grafia da fonte e só repõe acento
   const parts = t.split(/(\s+|-|\/)/);
   return parts.map((w, i) => {
     const core = w.replace(/[^A-ZÀ-Ú0-9.]/g, ""), word = core.replace(/\./g, "");
@@ -363,11 +365,13 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   }
   const ans = ansSummary(state.ans, state.ansFiles);
   /** linha sem código próprio na tabela do SUS (ex.: lipedema): a leitura é por congressos e ciência, nunca "0 hospitais" */
+  /** linha que existe no SUS, mas só no ambulatório: nenhuma internação para contar */
+  const soAmb = state.ready && !!fam && state.done && !state.hosp.length && state.procs.some((p) => p.include);
   const noSus = state.ready && !!fam && state.procs.length === 0 && !state.hosp.length && state.done;
   // os estudos já foram ligados pelo nome oficial; daqui em diante, o nome que aparece na tela
   for (const h of hospitals) h.name = nomeHosp(h.name, h.city);
   for (const [k, e] of em) em.set(k, { ...e, name: nomeHosp(e.name, (e as any).city) || e.name });
-  return { fam, fams, ...state, ans, noSus, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
+  return { fam, fams, ...state, ans, noSus, soAmb, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)

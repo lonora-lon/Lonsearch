@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./fino.css";
 import "./padrao.css";
+import "./folha.css";
 import type { Metadata } from "next";
 // fontes embutidas no próprio sistema (o build não depende mais do Google Fonts)
 import "@fontsource-variable/inter/opsz.css";

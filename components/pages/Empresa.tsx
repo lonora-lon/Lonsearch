@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
 import { type LO, compLabel, brl, pct, isOpen, isCred, famIds } from "../lonora";
-import { Head, useCI, useSignals, ufName, Xls } from "./Lonora";
+import { Head, useCI, useSignals, useInsights, InsightRow, ufName, Xls } from "./Lonora";
 import { AREA_META } from "./Home";
 import { exportCsv } from "./Talks";
 import { useEmpresa, VERD, desfazer, emp, type Verd } from "../empresa";
-import { Facts, Instead } from "../Live";
+import { Facts, Instead, Waiting } from "../Live";
+import { Capa } from "../Folha";
 import { priceGroups } from "../insights";
 import { edYear } from "../congressIntel";
 import { usePrefs } from "../prefs";
@@ -23,6 +24,7 @@ const nome = (id: string) => AREA_META[id as keyof typeof AREA_META]?.label || i
 export function LoDecisions({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const { ret, ok } = useEmpresa(), [v, setV] = useState<Verd | "">("");
   const m30 = Date.now() - 30 * 864e5, dec = ret.filter((r) => r.verdict === "decidi"), list = ret.filter((r) => !v || r.verdict === v);
+  const ins = useInsights(ls, lo), feitos = new Set(ret.map((r) => r.sig_id)), abertos = lo.done && ok ? ins.filter((x) => !feitos.has(x.id)).slice(0, 6) : [];
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Decisões" sub="O que a sua empresa respondeu sobre cada sinal e as decisões que saíram dele. Privado: nenhuma outra empresa vê." right={<Xls n={list.length} onClick={() => exportCsv("Decisões", ["Data", "Resposta", "Sinal", "Decisão", "Área"], list.map((r) => [r.updated_at.slice(0, 10), VERD[r.verdict], r.title, r.decision, nome(r.area)]))} />} />
@@ -30,7 +32,8 @@ export function LoDecisions({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {ret.length ? <>
         <div className="lx-bar" style={{ marginTop: 16 }}><div className="seg"><button className={!v ? "on" : ""} onClick={() => setV("")}>Todas · {ret.length}</button>{(Object.keys(VERD) as Verd[]).map((k) => { const n = ret.filter((r) => r.verdict === k).length; return n ? <button key={k} className={v === k ? "on" : ""} onClick={() => setV(k)}>{VERD[k]} · {n}</button> : null; })}</div></div>
         <div className="ix-box">{list.map((r) => <div key={r.id} className="ix-li ix-li-row em-dl"><div><b>{r.title}</b>{r.decision ? <p>{r.decision}</p> : null}<small>{VERD[r.verdict]} · {dia(r.updated_at)} · {nome(r.area)}</small></div><div className="em-dl-a">{r.cnes && r.area === ls.area ? <button className="lo-more" onClick={() => nav.go("hospitais", r.cnes!)}>Abrir a conta</button> : null}<button className="lo-more" onClick={() => desfazer(r.id)}>Limpar</button></div></div>)}</div>
-      </> : <Instead act={{ l: "Ver os sinais", go: () => nav.go(lo.fam ? "descobertas" : "congressos") }}>{ok ? <>Em cada sinal de mercado há o botão “Responder”. O que a sua equipe marcar aparece aqui, com a data e a decisão tomada.</> : "Abrindo as respostas da sua empresa…"}</Instead>}
+      </> : ok ? <Capa t={<>Cada sinal pode virar uma decisão. A Lonora guarda <b className="r">o que vocês decidiram</b>, <b className="p">quando</b> e <b className="a">por quê</b>.</>} p={<p>Em cada sinal há o botão Responder. O que a sua equipe marcar aparece aqui, com a data. Nenhuma outra empresa vê.</p>} acts={<button onClick={() => nav.go(lo.fam ? "descobertas" : "congressos")}>{lo.fam ? "Ver os sinais" : "Ver os congressos"}</button>} /> : <Waiting>Abrindo as respostas da sua empresa…</Waiting>}
+      {abertos.length ? <div className="ix-box"><div className="ix-box-h">Esperando a sua resposta<small className="ix-h-s">do mais urgente para o menos</small></div><div className="lo-sig-list">{abertos.map((x) => <InsightRow key={x.id} x={x} nav={nav} />)}</div></div> : null}
     </div>
   );
 }
@@ -86,7 +89,7 @@ export function LoReports({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Relatórios guardados" sub="Cada relatório guarda os números, os filtros, as fontes e a versão das regras do dia em que foi feito. Se a base mudar depois, ele continua igual." right={lo.fam && lo.done ? <Congelar ls={ls} lo={lo} nav={nav} /> : null} />
       {err ? <Instead tone="laranja">{err}</Instead> : list?.length ? <div className="ix-box">{list.map((x) => <div key={x.id} className="ix-li ix-li-row"><a onClick={() => nav.go("relatorios", x.id)}><b>{x.title}</b><small>{new Date(x.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {nome(x.filters?.area || "")}</small></a><button className="lo-more" onClick={async () => { if (confirm("Apagar este relatório guardado? Não dá para recuperar.")) { await emp("report_remove", { id: x.id }); load(); } }}>Apagar</button></div>)}</div>
-        : <Instead act={lo.fam ? { l: "Abrir o resumo executivo", go: () => nav.go("briefing") } : null}>{list ? "Use “Guardar relatório” no resumo executivo para congelar os números de hoje e voltar a eles quando quiser." : "Abrindo os relatórios…"}</Instead>}
+        : list ? <Capa t={<>Guarde <b className="p">os números de hoje</b> e volte a eles <b className="a">iguais</b>, mesmo depois que a base mudar.</>} p={<p>O relatório congela mercado, contas, congressos, editais e preços do seu recorte, com fonte, data e código de conferência. Serve para reunião, meta e comparação de um trimestre com o outro.</p>} acts={lo.fam ? <button onClick={() => nav.go("briefing")}>Ver o resumo executivo</button> : null} /> : <Waiting>Abrindo os relatórios…</Waiting>}
     </div>
   );
 }

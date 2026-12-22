@@ -51,3 +51,6 @@ h1, h2, h3 { font-family: var(--font); }
 .em-pq summary q { display: block; margin: 3px 0 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); quotes: "“" "”"; }
 .lx-doc .lo-thesis { font-weight: 400; }
 @media (max-width: 640px) { .lo-bf-kpis .k b { font-size: 20px !important; white-space: nowrap; } .lo-bf-kpis .k b small { font-size: 13px; } .lo-bf-actions button { white-space: nowrap; font-size: 13px !important; padding-left: 12px !important; padding-right: 12px !important; } }
+
+/* barra de rolagem: fina, da cor do papel, nunca a cinza do navegador */
+* { scrollbar-width: thin; scrollbar-color: rgba(10, 23, 51, .2) transparent; }

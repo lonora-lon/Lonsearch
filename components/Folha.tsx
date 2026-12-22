@@ -1,0 +1,25 @@
+"use client";
+/** A folha da Lonora (22/12/2026): o mesmo começo em toda página. Uma capa noite que já responde, com até quatro fatos ligados; embaixo, papel contínuo, sem caixa. */
+import { useId } from "react";
+import { Num } from "./Live";
+import { Fios } from "./Fios";
+
+export type Fato = { k: string; v: number | string | null | undefined; u?: string; s?: string; pre?: string; suf?: string; dig?: number; go?: () => void };
+export const fatos = (...l: (Fato | null | undefined | false)[]) => (l.filter(Boolean) as Fato[]).filter((x) => x.v != null && x.v !== "" && x.v !== 0).slice(0, 4);
+export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
+  if (!list.length) return null;
+  return <>{fio && list.length > 2 ? <Fios n={list.length} /> : null}
+    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span>{p.s}</span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
+}
+/** k = onde estamos · t = a resposta em uma frase · p = o que fazer com ela */
+export function Capa({ k, t, p, list = [], acts, fio, nome, nota, children }: { k?: React.ReactNode; t: React.ReactNode; p?: React.ReactNode; list?: Fato[]; acts?: React.ReactNode; fio?: boolean; /** título é um nome próprio (hospital, pessoa), não uma frase */ nome?: boolean; /** o que vale para todos os números da capa (ex.: de que edição são) */ nota?: React.ReactNode; children?: React.ReactNode }) {
+  const id = useId();
+  return (
+    <section className={`fo-capa ${nome ? "nm" : ""}`} aria-labelledby={id}>
+      <div className="fo-luz" aria-hidden="true"><i /><i /><i /></div>
+      <div className="fo-hd"><div>{k ? <span className="fo-k">{k}</span> : null}<h2 id={id}>{t}</h2>{p ? <div className="fo-p">{p}</div> : null}</div>{acts ? <div className="fo-ac">{acts}</div> : null}</div>
+      {list.length || nota ? <div className="fo-via">{nota ? <p className="fo-nota">{nota}</p> : null}<Passos list={list} fio={fio} /></div> : null}
+      {children}
+    </section>
+  );
+}

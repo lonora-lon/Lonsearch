@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supa } from "@/lib/supa";
 import { tidyLog } from "@/lib/crawler/tidy";
-import { Gem } from "../Gem";
+import { Gem, Encontro } from "../Gem";
 import { AREA_META } from "./Home";
 import { safeHref } from "../ui";
 import { Arc, Facts, Instead, Num, Thread, Wave, br, cnt, facts } from "../Live";
@@ -71,7 +71,7 @@ function NodeCard({ nd, lv, st, hist, next }: { nd: Node; lv?: Live; st: State; 
 
 export default function SystemRoom() {
   const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [now, setNow] = useState(Date.now());
-  const [st, setSt] = useState<string>("fontes"), [wire, setWire] = useState("m02"), [showWire, setShowWire] = useState(false);
+  const [st, setSt] = useState<string>("fontes"), [showWire, setShowWire] = useState(false);
   const [logs, setLogs] = useState<Log[]>([]), [dayLogs, setDayLogs] = useState<Log[]>([]);
   const [hot, setHot] = useState<Record<string, number>>({}), [comets, setComets] = useState<number[]>([]);
   const [area, setArea] = useState(""), [only, setOnly] = useState<"" | "novo" | "err">("");
@@ -181,6 +181,7 @@ export default function SystemRoom() {
           <h1>Sala de <em className="gc">controle</em></h1>
           <p>O caminho de cada dado, da fonte pública até a tela do cliente. Toque em qualquer estação para ver o que acontece ali.</p>
         </div>
+        <button className="sx-open" onClick={() => setShowWire(true)}><Encontro size={20} />Abrir o mapa vivo em tela inteira</button>
         <span className={`sx-beat ${err ? "err" : s ? "ok" : ""}`}><i />{err || (s ? `ao vivo · lido ${ago(s.at, now)}` : "abrindo o sistema")}</span>
       </header>
 
@@ -298,8 +299,7 @@ export default function SystemRoom() {
         <div className="sx-next"><b>Próxima fase</b><span>Backup diário fora do banco</span><span>Alertas por e-mail</span><span>Leitor do acervo por IA, com revisão humana</span><span>Novas fontes privadas, só com parecer jurídico ou contrato</span></div>
       </section>
 
-      <button className="sx-more" onClick={() => setShowWire((v) => !v)} aria-expanded={showWire}>{showWire ? "Fechar o mapa de ligações" : "Abrir o mapa completo de ligações"}</button>
-      {showWire ? <WireMap live={live} stateOf={stateOf} sel={wire} setSel={setWire} /> : null}
+      {showWire ? <WireMap live={live} stateOf={stateOf} chegou={logs.length} onClose={() => setShowWire(false)} agora={running.length ? `${running[0].l} está lendo as fontes agora` : s && nx ? `Leituras em dia. A próxima: ${nx.l}, às ${hhmm(nx.at)}` : undefined} /> : null}
       <p className="sys-foot">Leitura direta do banco a cada 20 segundos, com os registros dos robôs em tempo real. O total de registros é a estimativa do próprio banco. Horários de Brasília.</p>
     </div>
   );

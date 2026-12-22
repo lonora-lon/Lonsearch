@@ -7,7 +7,8 @@ import { Head, Src, Wait, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
 import { useIntel } from "./Intel";
 import { lessons } from "../congressIntel";
-import { Facts, Instead, Waiting } from "../Live";
+import { Instead, Waiting } from "../Live";
+import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
 import { normTxt, safeHref } from "../ui";
 import { todayBR } from "@/lib/crawler/dates";
@@ -25,10 +26,11 @@ export function LoResearchers({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const v = d?.k === ids ? d.v : null, s = normTxt(q), list = (v?.lista || []).filter((p) => p.n >= min && (!cn || p.cnes) && (!s || normTxt(`${p.nome} ${p.inst.join(" ")} ${p.cnes?.onde.join(" ") || ""}`).includes(s)));
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Pesquisadores fora dos palcos" sub={<>Quem assina duas ou mais publicações sobre {lo.fam?.sci} com instituição brasileira e não foi localizado nas programações lidas pela Lonora.</>}
+      <Head ls={ls} lo={lo} title="Fora dos palcos" sub={<>Quem produz ciência sobre {lo.fam?.sci} e ainda não foi visto como palestrante.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Pesquisadores fora dos palcos · ${lo.fam?.short}`, ["Nome na publicação", "Instituição na publicação", "Publicações da linha", "Mais recente", "Mesmo nome no CNES", "Onde (CNES)", "Publicação", "Link"], list.map((p) => [p.nome, p.inst.join("; "), p.n, p.ultimo || "", p.cnes?.esp, p.cnes?.onde.join("; "), p.obras[0]?.t, p.obras[0]?.u]))} />} />
       {err ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>A base de publicações não respondeu agora.</Instead> : !v ? <Waiting>Comparando autores com as programações…</Waiting> : <>
-        <Facts list={[{ v: v.lista.length, l: "não localizados nos palcos lidos", tone: "roxo" }, { v: v.lista.filter((p) => p.cnes).length, l: "com o mesmo nome no cadastro de especialistas", tone: "agua" }, { v: v.lista.filter((p) => p.n >= 3).length, l: "com 3 ou mais publicações da linha", tone: "piscina" }, { v: v.palco, l: "autores que também aparecem em congressos", tone: "laranja" }]} />
+        <Capa t={v.lista.length ? <><b className="r">{v.lista.length === 1 ? "Um pesquisador" : `${fmtN(v.lista.length)} pesquisadores`}</b> publicam sobre {lo.fam?.sci} no Brasil e ainda não apareceram nos palcos que a Lonora leu.</> : <>Nesta linha, quem publica com frequência já apareceu nos congressos lidos.</>}
+          list={fatos({ k: "Fora dos palcos lidos", v: v.lista.length, u: v.lista.length === 1 ? "nome" : "nomes", s: "com duas ou mais publicações" }, { k: "Mais presentes na ciência", v: v.lista.filter((p) => p.n >= 3).length, u: "nomes", s: "com três ou mais publicações da linha" }, { k: "No cadastro de hospitais", v: v.lista.filter((p) => p.cnes).length, u: "nomes", s: "iguais aos de um especialista; confirme antes do contato" }, { k: "Já no palco", v: v.palco, u: "autores", s: "também aparecem em congressos" })} />
         <div className="lx-bar" style={{ marginTop: 16 }}><label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nome, instituição ou hospital" /></label><div className="lx-filters"><div className="seg">{[2, 3, 5].map((n) => <button key={n} className={min === n ? "on" : ""} onClick={() => setMin(n)}>{n} ou mais</button>)}</div><div className="seg"><button className={!cn ? "on" : ""} onClick={() => setCn(false)}>Todos</button><button className={cn ? "on" : ""} onClick={() => setCn(true)}>Com nome no CNES</button></div></div></div>
         {list.length ? <div className="ix-box"><div className="ix-box-h">{fmtN(list.length)} nomes, de A a Z</div>
           {list.slice(0, mo.n).map((p) => <details key={p.nome} className="em-pq"><summary><span><b>{p.nome}</b>{p.obras[0]?.t ? <q>{p.obras[0].t}</q> : null}<small>{[p.inst.join(" · ") || "instituição brasileira, sem nome na base", p.cnes ? `mesmo nome no CNES: ${p.cnes.esp}` : ""].filter(Boolean).join(" · ")}</small></span><em>{p.n} publicações{p.ultimo ? `, a última em ${p.ultimo}` : ""}</em></summary>
@@ -59,7 +61,7 @@ export function TresCurvas({ ls, lo }: { ls: LS; lo: LO }) {
   if (D.pub[0] >= 10 && D.pub[fechado] >= 10) frase.push(`Nas publicações, foram ${D.pub[0]} em ${D.ys[0]} e ${D.pub[fechado]} em ${D.ys[fechado]}.`);
   if (!D.pub.some(Boolean) && !ok.length) return null;
   return (
-    <div className="ix-box" style={{ marginBottom: 16 }}>
+    <div className="ix-box">
       <div className="ix-box-h">Palco, publicações e estudos</div>
       {frase.length ? <p className="lo-a">{frase.join(" ")}</p> : null}
       <div className="em-cvs"><Q t="No palco" s="% das aulas lidas em cada ano" v={D.palco} f={(x) => `${p1(x)}%`} c="var(--p-roxo)" /><Q t="Publicações" s="com autor no Brasil" v={D.pub} f={fmtN} c="var(--p-pisc)" /><Q t="Estudos clínicos" s="iniciados no ano, com centro no Brasil" v={D.est} f={fmtN} c="var(--p-agua)" /></div>

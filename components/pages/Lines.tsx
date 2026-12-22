@@ -13,6 +13,7 @@ import { today } from "../ui";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";
+import { Capa } from "../Folha";
 import { type Line, type Decision, type LineTalk, type Klass, KLASS_L, lineTalks, gridSize, isLeadRole } from "../lines";
 
 const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -112,7 +113,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (me?.role !== "cliente" && !isOwner) return null;
   return (
     <div className="page lo-page">
-      <Head ls={ls} lo={lo} title="Minhas linhas" sub="Cadastre as linhas que a empresa fabrica ou representa. A Lonora lê cada aula das programações e mostra o que é discutido sobre cada linha — com o critério à vista e a sua decisão em cada caso duvidoso." />
+      <Head ls={ls} lo={lo} title="Minhas linhas" sub="Cadastre as linhas que a empresa fabrica ou representa. A Lonora lê cada aula das programações e mostra o que é discutido sobre cada linha." />
       {isOwner ? (
         <div className="ln-org"><span>Empresa</span>
           <select value={orgId} onChange={(e) => { setOrgId(e.target.value); try { localStorage.setItem("lonora.linhas.org", e.target.value); } catch {} }}>
@@ -126,7 +127,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-empty ln-pick"><b>Escolha uma empresa cliente</b><span>As linhas, o critério de cada uma e as decisões sobre aulas duvidosas aparecem aqui, separados por empresa.</span></div>
       ) : (
         <>
-          <div className="ln-tabs">
+          <div className="ln-tabs" hidden={!mine.length && !edit}>
             <button className={sel === "todas" ? "on" : ""} onClick={() => setSel("todas")}>Todas as linhas{mine.length ? <em>{mine.length}</em> : null}</button>
             {mine.map((l) => <button key={l.id} className={sel === l.id ? "on" : ""} onClick={() => setSel(l.id)}>{l.name}<em>{(per.get(l.id) || []).filter((t) => t.counted).length}</em></button>)}
             <button className="add" onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>+ Nova linha</button>
@@ -139,12 +140,12 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               <div className="ln-form">
                 <label>Nome da linha<input value={edit.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ex.: Endopróteses aórticas" /></label>
                 {fams.length ? <label>Família de produto<select value={edit.family || ""} onChange={(e) => setEdit({ ...edit, family: e.target.value || null })}><option value="">Sem linha</option>{fams.map((f) => <option key={f.id} value={f.id}>{f.short}</option>)}</select></label> : null}
-                <label className="w2">Termos da tecnologia <small>(o título cita → menção direta)</small><input value={String(edit.terms || "")} onChange={(e) => setEdit({ ...edit, terms: e.target.value as any })} placeholder="endoprótese, evar, tevar, stent graft" /></label>
-                <label className="w2">Aplicações <small>(o título cita a aplicação → relacionada)</small><input value={String(edit.apps || "")} onChange={(e) => setEdit({ ...edit, apps: e.target.value as any })} placeholder="aneurisma de aorta, dissecção, endoleak" /></label>
+                <label className="w2">Termos da tecnologia <small>(se o título cita, é menção direta)</small><input value={String(edit.terms || "")} onChange={(e) => setEdit({ ...edit, terms: e.target.value as any })} placeholder="endoprótese, evar, tevar, stent graft" /></label>
+                <label className="w2">Aplicações <small>(se o título cita, é relacionada)</small><input value={String(edit.apps || "")} onChange={(e) => setEdit({ ...edit, apps: e.target.value as any })} placeholder="aneurisma de aorta, dissecção, endoleak" /></label>
                 <label className="w2">Exclusões <small>(nunca entra)</small><input value={String(edit.excl || "")} onChange={(e) => setEdit({ ...edit, excl: e.target.value as any })} placeholder="carótida, intracraniano" /></label>
                 <label>Recorte<select value={edit.mode || "direta"} onChange={(e) => setEdit({ ...edit, mode: e.target.value as any })}><option value="direta">Só menções diretas</option><option value="ampliada">Diretas + aplicações relacionadas</option></select></label>
               </div>
-              {preview ? <p className="ln-prev"><b>{fmtN(preview.filter((t) => t.klass === "direta").length)}</b> menções diretas · <b>{fmtN(preview.filter((t) => t.klass === "relacionada").length)}</b> relacionadas · <b>{fmtN(preview.filter((t) => t.klass === "revisao").length)}</b> para revisar — prévia nas programações desta área.</p> : null}
+              {preview ? <p className="ln-prev"><b>{fmtN(preview.filter((t) => t.klass === "direta").length)}</b> menções diretas · <b>{fmtN(preview.filter((t) => t.klass === "relacionada").length)}</b> relacionadas · <b>{fmtN(preview.filter((t) => t.klass === "revisao").length)}</b> para revisar, nas programações desta área.</p> : null}
               <div className="ln-act"><button className="lo-btn" onClick={save}>Salvar linha</button><button className="lo-btn-ghost" onClick={() => setEdit(null)}>Cancelar</button>
                 {edit.id ? <button className="lo-btn-ghost" onClick={async () => { if (!confirm("Remover a linha e as decisões dela?")) return; await priv("lines_remove", { id: edit.id, ...(isOwner ? { org_id: org } : {}) }); setEdit(null); setSel("todas"); load(); }}>Remover</button> : null}</div>
               <p className="ix-note">Termos casam no começo da palavra e sem acento (“endoprótese” também pega “endopróteses”). Mudar o critério gera uma nova versão; as decisões antigas ficam registradas.</p>
@@ -152,7 +153,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           ) : null}
 
           {!lines ? <div className="ix-box"><p className="ix-empty">Carregando…</p></div> : !mine.length && !edit ? (
-            <div className="ix-box ln-empty"><b>Cadastre a sua primeira linha.</b><p>Cadastre a primeira: nome, os termos que identificam a tecnologia e as aplicações. A Lonora mostra na hora quantas aulas das programações citam a linha.</p><button className="lo-btn" onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>Cadastrar linha</button></div>
+            <Capa t={<>Diga à Lonora <b className="r">o que você fabrica</b>. Ela conta quantas aulas falaram disso, <b className="p">em quais congressos</b> e <b className="a">com quem</b>.</>} p={<p>Basta o nome da linha e os termos que identificam a tecnologia. O resultado aparece enquanto você digita, e você decide os casos duvidosos.</p>} acts={<button onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>Cadastrar a primeira linha</button>} />
           ) : mine.length ? (
             <>
               <div className="lo-bf-kpis">
