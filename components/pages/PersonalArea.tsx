@@ -68,7 +68,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
       {D.lidas.length ? <Sec t="Programações lidas mais recentes" s="Quem deu aula em cada uma." more={{ l: "Todas as programações", go: () => nav.go("programacoes") }}>
         <div className="ps-tm">{D.lidas.map((x) => <article key={x.c.id}><header><b>{x.c.name}</b><span>{[fmtRange(x.c.start_date, x.c.end_date), [x.c.city, x.c.state].filter(Boolean).join("/")].filter(Boolean).join(" · ")}. {s1(x.l.length, "participação", "participações")} de {s1(x.who.length, "médico", "médicos")}</span></header><Gente list={x.who} go={perfil} max={3} semCong /></article>)}</div>
       </Sec> : null}
-      <p className="ps-note">Em {area}, a Lonora acompanha congressos, programações, palestrantes e temas. Hospitais, SUS e editais existem nas áreas com linhas de dispositivos: vascular, cardiologia, urologia e ortopedia.</p>
+      <p className="ps-note">Em {area}, a Lonora acompanha congressos, programações, palestrantes e temas.{me?.role === "dono" ? " Hospitais, SUS e editais existem nas áreas com linhas de dispositivos: vascular, cardiologia, urologia e ortopedia." : ""}</p>
       <LegalNote />
     </div>
   );

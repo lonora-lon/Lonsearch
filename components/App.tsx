@@ -107,10 +107,18 @@ export default function App() {
   return <MeProvider><Gate route={route} /></MeProvider>;
 }
 
+/** leva a pessoa para a especialidade dela, sem passar pela tela de escolha */
+function Direto({ area }: { area: Area }) {
+  useEffect(() => { location.replace(`#/${area}/personal`); }, [area]);
+  return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
+}
 function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   const { me, areas } = useMe();
   if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
   const gate = me.role === "cliente" ? <TermsGate /> : null;
+  // empresa de uma especialidade só: entra direto nela e nem fica sabendo que existem outras (ordem do Thiago)
+  const so = me.role === "cliente" && areas?.length === 1 ? areas[0] : null;
+  if (so && route.area !== so) return <>{gate}<Direto area={so} /></>;
   // empresa cliente só entra nas áreas contratadas
   if (!route.area || (areas && !areas.includes(route.area))) return <>{gate}<Home allowed={areas} /></>;
   return <>{gate}<AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} /></>;
@@ -208,7 +216,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
                 </div>
               ))}
               <div className="m-foot">
-                <a href="#/">Tela inicial</a>
+                {areaIds.length > 1 ? <a href="#/">Tela inicial</a> : null}
                 {isOwner ? <a href="#" onClick={(e) => { e.preventDefault(); go("sistema"); }}>Sala de controle</a> : null}
                 {me?.role === "cliente" ? <a href="#" onClick={(e) => { e.preventDefault(); setMenu(false); setPw(true); }}>Trocar a senha</a> : null}
                 <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a>

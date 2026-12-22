@@ -27,7 +27,7 @@ import { Num, Thread, Wave, facts } from "../Live";
 import { FamPicker, openRecorte } from "../FamPicker";
 import { readUsage, mostOpened } from "../usage";
 import { AREA_META } from "./Home";
-import { Gem } from "../Gem";
+import { Gem, Encontro } from "../Gem";
 import { Vivo } from "../Vivo";
 import { useQuem, Gente, Edital, nomes } from "../Quem";
 import { safeHref } from "../ui";
@@ -56,6 +56,15 @@ export function Linha({ x, tema, go }: { x: Pick<CI, "c" | "daysTo" | "predicted
 /** ícone fino de cada linha da capa */
 export const Pt = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{k === "c" ? <><path d="M5 21V6l7-3 7 3v15M3 21h18" /><path d="M12 8v5M9.5 10.5h5M10 21v-4h4v4" /></> : k === "p" ? <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></> : <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>}</svg>;
 export const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** três fios (palco, hospital, mercado) correm separados e se encontram onde o médico atende: a luz só nasce ali */
+function Fios({ n }: { n: number }) {
+  const c = 1000 / n, a = c + 6, m = 2 * c + 8, z = 3 * c;
+  const top = `M0 22H${a}C${a + c * .5} 22 ${m - c * .45} 60 ${m} 60S${z - c * .3} 98 ${z} 98H1000`, bot = `M0 98H${a}C${a + c * .5} 98 ${m - c * .45} 60 ${m} 60S${z - c * .3} 22 ${z} 22H1000`, mid = "M0 60H1000";
+  return <div className="ps-fio" aria-hidden="true" style={{ ["--m" as any]: `${m / 10}%` }}><svg viewBox="0 0 1000 120" preserveAspectRatio="none">
+    <defs>{[["r", "#8B6CF0"], ["p", "#1EA8E0"], ["a", "#1FC8B0"]].map(([k, x]) => <linearGradient key={k} id={`fio-${k}`} gradientUnits="userSpaceOnUse" x1="0" x2="1000" y1="0" y2="0"><stop offset="0" stopColor={x} stopOpacity=".3" /><stop offset={m / 1000} stopColor={x} /><stop offset="1" stopColor={x} stopOpacity=".12" /></linearGradient>)}</defs>
+    {[[top, "r"], [mid, "p"], [bot, "a"]].map(([d, k]) => <g key={k}><path d={d} stroke={`url(#fio-${k})`} /><path d={d} className="lz" pathLength={100} style={{ stroke: k === "r" ? "#6E4FE0" : k === "p" ? "#1478B0" : "#0E9E8A" }} /></g>)}
+  </svg><i /></div>;
+}
 export function Sec({ t, s, more, children, className = "" }: { t: React.ReactNode; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string }) {
   return <section className={`ps-sec ${className}`}><header><div><h2>{t}</h2>{s ? <p>{s}</p> : null}</div>{more ? <button className="ps-more" onClick={more.go}>{more.l}<Go /></button> : null}</header>{children}</section>;
 }
@@ -319,7 +328,8 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <Rings list={rings} />
       </section>
       {lig ? <section className="ps-lg">
-        <header><h2>A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : "em uma conta do seu recorte"}. {lig.n > 1 ? "Amanhã, outra." : ""}</p></header>
+        <header><h2><Encontro size={26} />A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : "em uma conta do seu recorte"}. {lig.n > 1 ? "Amanhã, outra." : ""}</p></header>
+        <Fios n={lig.nx ? 5 : 4} />
         <ol>
           <li><small>No palco</small><b>{lig.w.cong}</b><span>{lig.w.cong.includes(lig.w.year) ? "" : lig.w.year}</span></li>
           <li><small>Quem falou</small><button onClick={() => perfil(lig.w.id)}>{lig.w.name}</button><span>“{lig.w.talk}”</span></li>

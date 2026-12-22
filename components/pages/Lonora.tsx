@@ -13,7 +13,7 @@ import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, isB
 import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange, normTxt, sameBrand, buildSeries } from "../ui";
 import { supa, readAll } from "@/lib/supa";
-import { Gem } from "../Gem";
+import { Gem, Encontro } from "../Gem";
 import { UF_NAMES, emUF, deUF, THEMES } from "@/lib/intel/themes";
 import dynamic from "next/dynamic";
 import { emDias, buildInsights, diversify, priceGroups, SRC_COLOR, SRC_LABEL, SRC_HINT, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
@@ -1527,7 +1527,7 @@ function CongressCross({ ls, lo, x, nav }: { ls: LS; lo: LO; x: CI; nav: Nav }) 
         </div>
       ) : null}
       <div className="lo-why">
-        <div className="ix-box-h"><Gem />{x.prevBase ? `Cruzamentos da edição passada, de ${edYear(x)}` : "Cruzamentos desta programação"}</div>
+        <div className="ix-box-h"><Encontro />{x.prevBase ? `Cruzamentos da edição passada, de ${edYear(x)}` : "Cruzamentos desta programação"}</div>
         {why.length ? why.map((w, i) => <div key={i} className="lo-why-r"><i style={{ background: SRC_COLOR[w.s] }} /><span>{w.t}</span><u title={SRC_HINT[w.s]}>{SRC_LABEL[w.s]}</u></div>) : <p className="ix-empty">Os cruzamentos aparecem quando a programação (desta ou da última edição) for lida.</p>}
       </div>
       {x.base ? <div className="ix-box">
