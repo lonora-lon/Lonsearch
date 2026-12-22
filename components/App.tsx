@@ -3,7 +3,7 @@ import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
 import { THEMES } from "@/lib/intel/themes";
@@ -48,7 +48,6 @@ const ProgramGrid = T(() => talks().then((m) => m.ProgramGrid));
 const TalksBase = T(() => talks().then((m) => m.TalksBase));
 const Doctors = T(() => talks().then((m) => m.Doctors));
 const LoDecisions = T(() => empresa().then((m) => m.LoDecisions));
-const LoPatrocinio = T(() => import("./pages/Patrocinio").then((m) => m.LoPatrocinio));
 const LoReports = T(() => empresa().then((m) => m.LoReports));
 const LoPersonal = T(() => import("./pages/Personal").then((m) => m.LoPersonal));
 const LoLines = T(() => import("./pages/Lines").then((m) => m.LoLines));
@@ -58,18 +57,25 @@ const NamesReview = T(() => import("./pages/Names").then((m) => m.NamesReview));
 const CongressList = T(() => import("./pages/CongressList").then((m) => m.default));
 const ProgramFolder = T(() => import("./pages/ProgramFolder").then((m) => m.default));
 const Radar = T(() => import("./pages/Radar").then((m) => m.default));
+const PersonalArea = T(() => import("./pages/PersonalArea").then((m) => m.PersonalArea));
 const Clients = T(() => import("./pages/Clients").then((m) => m.default));
 const SystemRoom = T(() => import("./pages/System").then((m) => m.default));
 const Runs = T(() => import("./pages/Runs").then((m) => m.default));
 const Sources = T(() => import("./pages/Sources").then((m) => m.default));
 
-export type Page = "patrocinio" | "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
+export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
   | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal" | "decisoes" | "relatorios" | "particular" | "pesquisadores";
-const PAGES: Page[] = ["patrocinio", "congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores"];
-const LONORA_PAGES: Page[] = ["patrocinio", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores"];
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
+/** abas do lugar: a que está aberta sempre aparece inteira, mesmo no celular */
+function Abas({ l, tabs, page, go }: { l: string; tabs: [Page, string][]; page: Page; go: (p: Page) => void }) {
+  const el = useRef<HTMLElement>(null);
+  useEffect(() => { const n = el.current, b = n?.querySelector<HTMLElement>(".on"); if (n && b) n.scrollTo({ left: Math.max(0, b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2) }); }, [page]);
+  return <nav ref={el} className="cg-tabs" aria-label={l}>{tabs.map(([p, t]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>{t}</button>)}</nav>;
+}
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
 export async function triggerRun(area: Area = "vascular") {
@@ -101,10 +107,18 @@ export default function App() {
   return <MeProvider><Gate route={route} /></MeProvider>;
 }
 
+/** leva a pessoa para a especialidade dela, sem passar pela tela de escolha */
+function Direto({ area }: { area: Area }) {
+  useEffect(() => { location.replace(`#/${area}/personal`); }, [area]);
+  return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
+}
 function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   const { me, areas } = useMe();
   if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
   const gate = me.role === "cliente" ? <TermsGate /> : null;
+  // empresa de uma especialidade só: entra direto nela e nem fica sabendo que existem outras (ordem do Thiago)
+  const so = me.role === "cliente" && areas?.length === 1 ? areas[0] : null;
+  if (so && route.area !== so) return <>{gate}<Direto area={so} /></>;
   // empresa cliente só entra nas áreas contratadas
   if (!route.area || (areas && !areas.includes(route.area))) return <>{gate}<Home allowed={areas} /></>;
   return <>{gate}<AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} /></>;
@@ -144,7 +158,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   // telas de Inteligência só existem nas áreas com dicionário de temas; telas Lonora só com família configurada;
   // telas do robô e de clientes só para o dono
   let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
-  if (LONORA_PAGES.includes(page) && !fam) page = "congressos";
+  if (LONORA_PAGES.includes(page) && !fam) page = THEMES[area] ? "personal" : "congressos";
   if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
   if ((page === "salvos" || page === "decisoes") && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
@@ -202,7 +216,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
                 </div>
               ))}
               <div className="m-foot">
-                <a href="#/">Tela inicial</a>
+                {areaIds.length > 1 ? <a href="#/">Tela inicial</a> : null}
                 {isOwner ? <a href="#" onClick={(e) => { e.preventDefault(); go("sistema"); }}>Sala de controle</a> : null}
                 {me?.role === "cliente" ? <a href="#" onClick={(e) => { e.preventDefault(); setMenu(false); setPw(true); }}>Trocar a senha</a> : null}
                 <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a>
@@ -233,7 +247,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         </aside>
         <main className="main">
           <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} ask={!!THEMES[area]} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
-          {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label={here.l}>{here.tabs.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>{l}</button>)}</nav> : null}
+          {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <Abas l={here.l} tabs={here.tabs} page={page} go={go} /> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>
@@ -248,6 +262,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
+            : page === "personal" && !fam ? !ls.peopleReady ? <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div> : <PersonalArea ls={ls} nav={nav} />
             : page === "personal" ? <LoPersonal ls={ls} lo={lo} nav={nav} />
             : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />
@@ -257,7 +272,6 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "portfolio" ? <LoPortfolio ls={ls} lo={lo} nav={nav} />
             : page === "acervo" ? <LoAcervo ls={ls} lo={lo} nav={nav} />
             : page === "linhas" ? <LoLines ls={ls} lo={lo} nav={nav} />
-            : page === "patrocinio" ? <LoPatrocinio ls={ls} lo={lo} nav={nav} />
             : page === "decisoes" ? <LoDecisions ls={ls} lo={lo} nav={nav} />
             : page === "relatorios" ? <LoReports ls={ls} lo={lo} nav={nav} />
             : page === "particular" ? <LoPrivate ls={ls} lo={lo} nav={nav} />

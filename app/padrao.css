@@ -1,0 +1,53 @@
+/* ═══ PADRÃO DA LONORA (22/12/2026) — fonte única de cor, fundo, luz e letra. Tela nova usa estes nomes, nunca hex solto.
+   Tudo nasce da capa da página inicial: azul-noite no escuro, papel frio no claro, uma luz em três cores, uma letra só. ═══ */
+:root {
+  --font-inter: "Inter Variable";
+  --font: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  /* escuro: um só */
+  --noite: #050e26; --tinta: #0a1733; --tinta-h: #18305f;
+  --luz-1: rgba(118, 104, 255, .34); --luz-2: rgba(46, 128, 255, .34); --luz-3: rgba(31, 200, 176, .20);
+  --noite-luz: radial-gradient(70% 120% at 0% 0%, var(--luz-1), transparent 62%), radial-gradient(70% 120% at 100% 100%, var(--luz-2), transparent 62%), radial-gradient(40% 70% at 100% 0%, var(--luz-3), transparent 70%), var(--noite);
+  /* claro: um só */
+  --papel: #f3f6fc; --cartao: rgba(255, 255, 255, .78);
+  --fundo: radial-gradient(52vw 46vw at 100% -6%, rgba(96, 150, 255, .17), transparent 68%), radial-gradient(48vw 44vw at -4% 104%, rgba(139, 108, 240, .10), transparent 68%), linear-gradient(180deg, #f6f8fd, #edf2fb);
+  /* letra: três cinzas, todos legíveis sobre o papel */
+  --ink: #0a1733; --ink-2: #3a4763; --muted: #55637e; --label: #55637e; --faint: #66738d;
+  --line: #dde4f0; --field: rgba(255, 255, 255, .8);
+}
+html { background: var(--papel); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--fundo); pointer-events: none; }
+@media print { body::before { display: none; } }
+body { background: transparent; font-family: var(--font); font-optical-sizing: auto; letter-spacing: -.008em; color: var(--ink); }
+/* títulos: mesma mão da capa */
+h1, h2, h3 { font-family: var(--font); }
+.page-head h1, .lo-head h1, .lo-bf-top h1 { font-weight: 560 !important; letter-spacing: -.045em !important; }
+/* a marca é a única coisa que usa a letra do logotipo */
+.lo-word, .hq-logo, .lg-top > a { font-family: "Outfit Variable", var(--font); }
+/* superfícies de noite do sistema: mesma cor e mesma luz */
+.ps-cover, .hq-right { background: var(--noite) !important; }
+::selection { background: rgba(46, 128, 255, .22); }
+
+/* ───── nada cortado: nome e explicação aparecem inteiros ───── */
+.lo-oq-l b, .lo-oq-l small, .lo-hrow > span:first-child b, .ln-cg span:first-child b, .ix-row > span:first-child, .lo-rank-u, .ln-bar span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.lx-file-t small { white-space: normal; overflow-wrap: anywhere; }
+/* número grande nunca encosta no vizinho */
+.lo-bf-kpis b { font-size: clamp(19px, 1.75vw, 28px) !important; letter-spacing: -.045em !important; }
+@media (max-width: 640px) { .lo-bf-kpis b { font-size: 20px !important; } .page-head h1, .lo-head h1 { font-size: 30px !important; } }
+/* meses do gráfico não se encostam no celular */
+@media (max-width: 640px) { .lo-line-x span:nth-child(even):not(:last-child), .lo-line-x span:nth-last-child(2) { display: none; } }
+/* título de fato no lugar de sigla */
+.lo-oq-c header b small { font-size: 13px; font-weight: 450; letter-spacing: 0; opacity: .75; }
+.lo-doc-n small { display: block; }
+.lx-doc .lo-thesis { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.lo-un { font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; white-space: nowrap; }
+.lo-bf-kpis .k { justify-content: space-between; }
+.lx-dl-none { color: var(--muted); }
+.ix-row:has(> b > .lo-un) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 22px; }
+@media (max-width: 640px) { .ix-row:has(> b > .lo-un) { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; } .ix-row:has(> b > .lo-un) > b { grid-column: 1 / -1; text-align: left; } }
+.hq-logo small { font-family: var(--font); }
+.hq-area span small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.lo-nm { font-weight: 560; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(10, 23, 51, .2); text-decoration-thickness: 1px; text-underline-offset: 4px; } .lo-nm:hover { color: #1478B0; }
+.lo-net-t { color: #5B3FC4 !important; }
+.em-pq summary q { display: block; margin: 3px 0 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); quotes: "“" "”"; }
+.lx-doc .lo-thesis { font-weight: 400; }
+@media (max-width: 640px) { .lo-bf-kpis .k b { font-size: 20px !important; white-space: nowrap; } .lo-bf-kpis .k b small { font-size: 13px; } .lo-bf-actions button { white-space: nowrap; font-size: 13px !important; padding-left: 12px !important; padding-right: 12px !important; } }

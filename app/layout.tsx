@@ -1,8 +1,9 @@
 import "./globals.css";
 import "./fino.css";
+import "./padrao.css";
 import type { Metadata } from "next";
 // fontes embutidas no próprio sistema (o build não depende mais do Google Fonts)
-import "@fontsource-variable/inter";
+import "@fontsource-variable/inter/opsz.css";
 import "@fontsource-variable/outfit";
 
 export const metadata: Metadata = {

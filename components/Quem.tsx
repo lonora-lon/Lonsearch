@@ -12,6 +12,10 @@ import "./quem.css";
  * quem, o quê, quando e o caminho direto, na mesma tela. Nomes sempre de A a Z, só com o fato público (aula, congresso, ano).
  */
 export type Pessoa = { id: string; name: string; talk: string; cid: string; cong: string; year: string; theme: boolean; n: number };
+/** título que é cargo ou abertura, não aula: nunca aparece como tema */
+const CARGO = /^(apresenta[çc][ãa]o|abertura|encerramento|discuss[ãa]o|debate|debatedor|mesa|presidente|vice|moderador|coordena|secret[áa]ri|perguntas|palestrante|convidad)|presidente d[oa]/i;
+/** título cortado pela fonte ("...influência da"): termina com reticências, nunca no meio da frase */
+const fim = (x: string) => (/\s(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|nas|nos|com|para|por|pela|pelo|ao|à|um|uma|the|of|and|in|for|to|with)$/i.test(x.trim()) ? x.trim().replace(/(\s(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|nas|nos|com|para|por|pela|pelo|ao|à|um|uma|the|of|and|in|for|to|with))+$/i, "") + "…" : x);
 const curto = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
 
 /** aulas por pessoa, uma vez só para a tela inteira */
@@ -29,10 +33,11 @@ export function useQuem(ls: LS, lo: LO, talks: any[]) {
       const out: Pessoa[] = [];
       for (const id of new Set(ids)) {
         const l = (by.get(id) || []).filter((x) => !cid || x.cid === cid); if (!l.length) continue;
-        const b = [...l].sort((a, z) => Number(z.theme) - Number(a.theme) || z.d.localeCompare(a.d))[0];
-        out.push({ id, name: name.get(id) || "", talk: b.talk, cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, n: l.length });
+        const b = [...l].sort((a, z) => Number(z.theme) - Number(a.theme) || Number(CARGO.test(a.talk)) - Number(CARGO.test(z.talk)) || z.d.localeCompare(a.d))[0];
+        out.push({ id, name: name.get(id) || "", talk: CARGO.test(b.talk) ? "Participação na programação" : fim(b.talk), cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, n: l.length });
       }
-      return out.filter((x) => x.name).sort((a, z) => a.name.localeCompare(z.name, "pt-BR"));
+      // primeiro quem falou do tema da linha, depois os outros; dentro de cada grupo, de A a Z (nunca por quantidade)
+      return out.filter((x) => x.name).sort((a, z) => Number(z.theme) - Number(a.theme) || a.name.localeCompare(z.name, "pt-BR"));
     };
     const team = (cnes: string) => (lo.linksBy.byCnes.get(cnes) || []).map((l) => l.person_id);
     return { pick, team, daConta: (cnes: string, cid?: string) => pick(team(cnes), cid) };
@@ -48,7 +53,7 @@ export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id:
   if (!list.length) return null;
   return (
     <div className="qm">
-      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.talk}{semCong ? "" : ` · ${p.cong}${p.cong.includes(p.year) ? "" : `, ${p.year}`}`}</span></li>)}</ul>
+      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">Falou da sua linha</em> : null}{p.talk}{semCong ? "" : ` · ${p.cong}${p.cong.includes(p.year) ? "" : `, ${p.year}`}`}</span></li>)}</ul>
       {list.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${list.length - max} ${list.length - max === 1 ? "nome" : "nomes"}`}</button> : null}
     </div>
   );

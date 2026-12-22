@@ -16,7 +16,7 @@ const tidy = (s?: string | null) => (s || "").replace(/[\u3164\u115F\u1160\u00A0
 const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const ROLE: Record<string, string> = { convidado: "Na lista oficial", palestrante: "Palestrante", moderador: "Moderador", coordenador: "Coordenador", debatedor: "Debatedor", presidente: "Presidente", secretario: "Secretário", "secretário": "Secretário", apresentador: "Apresentador", conferencista: "Conferencista" };
 const roleLabel = (r: string) => ROLE[r] || (r ? r[0].toUpperCase() + r.slice(1) : "Palestrante");
-const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
+export const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
 
 /** Linha da base: palestra + congresso + médico. */
 export type Talk = Appearance & { c: Congress; medico: string };
@@ -129,7 +129,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
 export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
   const all = useTalks(ls);
   const [q, setQ] = useState(""), [year, setYear] = useState(""), [cong, setCong] = useState(""), [role, setRole] = useState("");
-  const [limit, setLimit] = useState(80);
+  const [limit, setLimit] = useState(() => (typeof window !== "undefined" && window.innerWidth <= 640 ? 24 : 80));
   const years = [...new Set(all.map((t) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort().reverse();
   const congs = useMemo(() => [...new Map(all.filter((t) => !year || (t.c.start_date || "").startsWith(year)).map((t) => [t.c.id, t.c])).values()], [all, year]);
   const roles = [...new Set(all.map((t) => t.role))];
@@ -144,7 +144,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestras</h1>
-          <p>{list.length} palestras · {nDoc} médicos · {nCong} congressos</p>
+          <p>{list.length.toLocaleString("pt-BR")} participações de {nDoc.toLocaleString("pt-BR")} médicos em {nCong.toLocaleString("pt-BR")} congressos, com quem falou, sobre o quê e onde</p>
         </div>
         <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
       </div>
@@ -168,7 +168,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
             <span><span className={`lx-role ${isLead(t.role) ? "lead" : ""}`}>{roleLabel(t.role)}</span></span>
           </div>
         ))}
-        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais ({list.length - limit} restantes)</button></div> : null}
+        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais · {(list.length - limit).toLocaleString("pt-BR")} na lista</button></div> : null}
       </div>
     </div>
   );

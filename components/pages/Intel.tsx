@@ -9,7 +9,7 @@ import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
-import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES } from "@/lib/intel/themes";
+import { THEMES, themesOf, themeById, UF_TILES, UF_NAMES, emUF } from "@/lib/intel/themes";
 import { PersonHospitals, PersonWorks, LineChart } from "./Lonora";
 import { PersonFocus } from "../PersonFocus";
 import { buildSeries, sameSeries, safeHref } from "../ui";
@@ -175,13 +175,13 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
   const mo = useMore(ls.area);
   const owner = useMe().me?.role !== "cliente"; // contagem como ordem é só para a curadoria interna; cliente vê sempre A–Z
-  const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
+  const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [rec, setRec] = useState(false), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
   const list = useMemo(() => {
     const s = strip(q);
     const key = (d: Doc) => !owner || ord === "az" ? 0 : (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
-    return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)))
+    return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)) && (!rec || d.congs.size >= RECURRENT))
       .sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
-  }, [I.docs, q, uf, th, ord]);
+  }, [I.docs, q, uf, th, rec, ord]);
   const sel = nav.sel && I.byId.has(nav.sel) ? nav.sel : list[0]?.id;
   const d = sel ? I.byId.get(sel) : undefined;
   const mine = d ? I.tagged.filter((x) => x.t.person_id === d.id) : [];
@@ -191,12 +191,13 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const byCong = [...new Map(mine.map(({ t }) => [t.congress_id, t.c])).values()].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} title="Perfis de palestrantes" sub={<>{fmtN(I.docs.length)} médicos com participação registrada em {ls.gradeIds.size} programações lidas. Só fatos: onde, quando e sobre o quê.</>}
+      <Head ls={ls} title="Perfis de palestrantes" sub={<>{fmtN(list.length)} médicos com participação registrada em {ls.gradeIds.size} programações lidas. Só fatos: onde, quando e sobre o quê.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]))} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar médico" /></label>
         <div className="lx-filters">
           {owner ? <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div> : null}
+          <div className="seg"><button className={!rec ? "on" : ""} onClick={() => setRec(false)}>Todos</button><button className={rec ? "on" : ""} onClick={() => setRec(true)}>Em {RECURRENT} ou mais congressos</button></div>
           <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{Object.keys(UF_NAMES).sort().map((u) => <option key={u} value={u}>Congressos em {UF_NAMES[u]}</option>)}</select>
         </div>
@@ -300,7 +301,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   }, [pool, cur]);
   return (
     <div className="page fade-in">
-      <Head ls={ls} title="Radar de temas" sub={<>Do que a especialidade está falando: {fmtN(I.tagged.filter((x) => x.th.length).length)} palestras classificadas em {themes.length} temas. Percentual = fatia das palestras do ano.</>}
+      <Head ls={ls} title="Radar de temas" sub={<>Do que a especialidade está falando: {fmtN(I.tagged.filter((x) => x.th.length).length)} palestras, separadas em {themes.length} temas. O percentual é a parte que cada tema ocupou das palestras do ano. Palestra com duas pessoas conta uma vez para cada uma.</>}
         right={<Xls n={ranked.length} onClick={() => exportCsv(`Temas · ${AREA_META[ls.area].label}`, ["Tema", "Palestras", ...years.map((y) => `% ${y}`)], ranked.map(({ t, n }) => [t.label, n, ...years.map((y) => share(t.id, y).toFixed(1))]))} />} />
       <div className="lx-bar"><div className="lx-filters"><div className="seg lx-years">
         <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
@@ -323,7 +324,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
           <div className="ix-box">
             <div className="ix-box-h">{curT.label} · fatia por ano</div>
             {/* mesmo gráfico de linha fina do resto da Lonora; clicar num ano filtra a tela */}
-            <LineChart values={years.map((y) => share(cur, y))} labels={years.map(String)} fmt={(v) => `${v.toFixed(0)}%`} height={170} markers picked={yf ? years.indexOf(yf) : undefined} onPick={(i) => setYf(years[i] === yf ? "" : years[i])} />
+            <LineChart values={years.map((y) => share(cur, y))} labels={years.map(String)} fmt={(v) => `${v.toFixed(0)}%`} height={170} markers picked={yf && years.includes(yf) ? years.indexOf(yf) : undefined} onPick={(i) => setYf(years[i] === yf ? "" : years[i])} />
             <p className="ix-note">Os anos com poucas programações lidas pesam menos; o percentual corrige o volume.</p>
           </div>
           <div className="ix-box">
@@ -590,6 +591,7 @@ const STOP = new Set(("a o as os um uma uns umas de da do das dos em no na nos n
   "simposio simpósio simposios simpósios pode podem podemos devemos deve devo vamos sabemos sabe saber fazer feito hora agora sessao sessão " +
   "estudo estudos existe existem impacto impactos sera será ainda hoje futuro presente vida mundo real sempre nunca pos pós pre pré grande grandes pequeno pequenos alto baixo " +
   "complexa complexas complexo complexos simples dificil difícil dificeis difíceis desafiador desafiadores avancado avançado avancada avançada correlato correlatos correlata revisao revisão revisoes revisões literatura sistematica sistemática melhor melhores principais principal " +
+  "apos são sao caso case como after before when what how why does should new role using use based veia veias arteria arterias artéria artérias " +
   "presidente moderador moderadores debatedor debatedores coordenador coordenadores palestrante palestrantes secretario secretário chapter charpter convidado convidados comentarios comentários sessao sessão").split(/\s+/).map((w) => strip(w)));
 function terms(title: string): string[] {
   const words = (title || "").replace(/[“”"'’()\[\]:;,.!?/\\|–—-]+/g, " ").split(/\s+/).filter(Boolean);
@@ -742,9 +744,9 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           </p>
         </Q>
         <Q q={`Em que estado mais se fala de ${tn}?`} base="estados com 15+ palestras" tall>
-          {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado em <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => UF_NAMES[u]).join(" e ")}</b>: {ufSorted[0][1]}% das palestras {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
+          {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => emUF(u)).join(" e ")}</b>: {ufSorted[0][1]}% das palestras {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
           <BrazilTiles values={ufShare} fmt={(n) => `${n}%`} />
-          <p className="ix-note">Cada número = quanto das palestras do estado foi sobre {tn}. Média geral: {national.toFixed(0)}%.{mostTalksUf ? ` Em quantidade, ${UF_NAMES[mostTalksUf[0]]} teve mais palestras sobre o tema (${mostTalksUf[1]}).` : ""}</p>
+          <p className="ix-note">Cada número = quanto das palestras do estado foi sobre {tn}. Média geral: {national.toFixed(0)}%.{mostTalksUf ? ` Em quantidade, o maior número foi ${emUF(mostTalksUf[0])}: ${mostTalksUf[1]} participações sobre o tema.` : ""}</p>
         </Q>
         <Q q={`Em quantos congressos ${tn} aparece?`} base={`base: ${congAll.size} congressos`}>
           <p className="ix-ans"><N>{tn}</N> esteve na grade de <b>{congWith.size} de {congAll.size}</b> congressos{when} (<b>{congAll.size ? Math.round((congWith.size / congAll.size) * 100) : 0}%</b>).</p>
@@ -766,8 +768,8 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           ) : <p className="ix-empty">{emerging.baseNow < 30 || emerging.baseBefore < 30 ? `Base pequena para medir tendência (mínimo de 30 palestras no ano e 30 antes).` : `Os assuntos seguem estáveis${Y ? ` em ${Y}` : ""}: para ser tendência, um termo precisa de 4+ palestras em 3+ congressos.`}</p>}
           <p className="ix-note">Palavras dos títulos das palestras sobre {tn} que ganharam espaço em relação aos anos anteriores.</p>
         </Q>
-        <Q q={`Como ${tn} é apresentado nos congressos?`} base={baseN(mineAll.length)}>
-          <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({pctOf(fmtTop[1])}%).{debUf ? <> Onde mais se debate o tema: <b>{UF_NAMES[debUf[0]]}</b> ({debUf[1]}% em debate e caso clínico).</> : null}</p>
+        <Q q={`Como ${tn} é apresentado nos congressos?`} base={`base: ${fmtN(mineAll.length)} participações, contando mesa e moderação`}>
+          <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({pctOf(fmtTop[1])}%).{debUf ? <> Onde mais se debate o tema: <b>{emUF(debUf[0])}</b> ({debUf[1]}% em debate e caso clínico).</> : null}</p>
           {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} /><b>{pctOf(n)}%</b></div>)}
           <p className="ix-note">{Math.round(debateShare)}% das participações do tema são debate ou caso clínico. O formato descreve a programação; não mede consenso científico.</p>
         </Q>
@@ -776,10 +778,10 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           {co.list.map(([id, n]) => { const t = T.get(id)!; return <a key={id} className="ix-row ix-click" onClick={() => document.dispatchEvent(new CustomEvent("ix-theme", { detail: id }))}><span>{t.label}</span><Bar v={n} max={co.list[0][1]} /><b>{Math.round((n / Math.max(1, co.withCur)) * 100)}%</b></a>; })}
           {!co.list.length ? <p className="ix-empty">Sem sessões em comum com outros temas.</p> : <p className="ix-note">Percentual das sessões sobre {tn} que também falam do outro tema. Clique para abrir.</p>}
         </Q>
-        <Q q={`Quantas pessoas falam de ${tn}?`} base={baseN(mineAll.length)}>
+        <Q q={`Quantas pessoas falam de ${tn}?`} base={`base: ${fmtN(mineAll.length)} participações, contando mesa e moderação`}>
           <p className="ix-ans"><b>{voices}</b> palestrantes diferentes falaram de <N>{tn}</N>{when}; {conc >= 40 ? <>o tema está <b>concentrado</b>: 5 pessoas fazem {conc}% das falas.</> : <>o tema está <b>pulverizado</b>: 5 pessoas fazem só {conc}% das falas.</>}</p>
-          <div className="ix-trio"><span><b>{voices}</b>palestrantes diferentes</span><span><b>{conc}%</b>das falas com 5 pessoas</span><span><b>{newcomers}</b>estreantes no tema em {Y || "–"}</span></div>
-          <p className="ix-note">Números agregados, sem nomes.</p>
+          <div className="ix-trio"><span><b>{voices}</b>palestrantes diferentes</span><span><b>{conc}%</b>das falas são das 5 pessoas que mais participaram</span><span><b>{newcomers}</b>falaram do tema pela primeira vez em {Y || "–"}</span></div>
+          <p className="ix-note">Os nomes, de A a Z, estão em “Quem falou do tema”, nesta mesma página.</p>
         </Q>
         <Q q={`Onde falta ${tn}?`} base={`média dos estados: ${national.toFixed(0)}%`}>
           <p className="ix-ans">{gapsUf.length ? <><N>{tn}</N> está abaixo da média em <b>{gapsUf.slice(0, 3).map((u) => `${UF_NAMES[u]} (${ufShare.get(u)}%)`).join(", ")}</b>.</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>

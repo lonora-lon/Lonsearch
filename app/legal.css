@@ -1,25 +1,25 @@
 /* páginas legais: leitura longa, letra de 16, coluna estreita */
-.lg { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; font-size: 16px; line-height: 1.65; color: #1d2430; }
+.lg { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; font-size: 16px; line-height: 1.65; color: var(--ink); }
 .lg-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 40px; font-size: 14px; }
-.lg-top a { color: inherit; text-decoration: none; font-weight: 600; } .lg-top nav { display: flex; gap: 18px; } .lg-top nav a { font-weight: 500; color: #5b6675; } .lg-top nav a.on { color: #0b0b14; }
+.lg-top a { color: inherit; text-decoration: none; font-weight: 600; } .lg-top nav { display: flex; gap: 18px; } .lg-top nav a { font-weight: 500; color: var(--muted); } .lg-top nav a.on { color: var(--ink); }
 .lg h1 { font-size: clamp(30px, 6vw, 42px); font-weight: 640; letter-spacing: -.03em; line-height: 1.1; margin: 0 0 10px; }
-.lg h2 { font-size: 21px; font-weight: 640; letter-spacing: -.015em; margin: 44px 0 10px; scroll-margin-top: 24px; }
+.lg h2 { font-size: 20px; font-weight: 640; letter-spacing: -.015em; margin: 44px 0 10px; scroll-margin-top: 24px; }
 .lg p, .lg li { margin: 0 0 12px; } .lg ul { padding-left: 20px; margin: 0 0 14px; } .lg li { margin-bottom: 6px; }
-.lg a { color: #0f6f9b; } .lg .sub { color: #5b6675; margin-bottom: 26px; }
-.lg-short { border-radius: 18px; background: #f2f6f9; padding: 20px 22px; margin: 0 0 8px; } .lg-short p:last-child { margin: 0; }
+.lg a { color: #0f6f9b; } .lg .sub { color: var(--muted); margin-bottom: 26px; }
+.lg-short { border-radius: 16px; background: #f2f6f9; padding: 20px 22px; margin: 0 0 8px; } .lg-short p:last-child { margin: 0; }
 .lg-t { width: 100%; border-collapse: collapse; margin: 6px 0 18px; font-size: 15px; line-height: 1.5; } .lg-t th { text-align: left; font-weight: 620; padding: 10px 14px 10px 0; border-bottom: 1px solid #d5dde5; } .lg-t td { vertical-align: top; padding: 11px 14px 11px 0; border-bottom: 1px solid #e8edf2; }
 .lg-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 8px; } .lg-form .w { grid-column: 1 / -1; }
 .lg-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 560; } .lg-form input, .lg-form select, .lg-form textarea { font: inherit; font-size: 16px; font-weight: 400; padding: 12px 14px; border-radius: 12px; border: 1px solid #cfd8e1; background: #fff; color: inherit; width: 100%; box-sizing: border-box; }
 .lg-form input:focus-visible, .lg-form select:focus-visible, .lg-form textarea:focus-visible { outline: 2px solid #1ea8e0; outline-offset: 1px; }
-.lg-form button, .tg button.go { justify-self: start; border: 0; border-radius: 999px; padding: 13px 24px; background: #0b0b14; color: #fff; font: inherit; font-weight: 600; cursor: pointer; } .lg-form button:disabled, .tg button.go:disabled { opacity: .5; }
-.lg-hp { position: absolute !important; left: -9999px; width: 1px !important; height: 1px; } .lg-n { font-size: 14px; color: #5b6675; margin: 0 !important; } .lg-err { color: #a8450f; margin: 0 !important; }
+.lg-form button, .tg button.go { justify-self: start; border: 0; border-radius: 999px; padding: 13px 24px; background: var(--tinta); color: #fff; font: inherit; font-weight: 600; cursor: pointer; } .lg-form button:disabled, .tg button.go:disabled { opacity: .5; }
+.lg-hp { position: absolute !important; left: -9999px; width: 1px !important; height: 1px; } .lg-n { font-size: 14px; color: var(--muted); margin: 0 !important; } .lg-err { color: #a8450f; margin: 0 !important; }
 .lg-done { display: grid; gap: 4px; padding: 18px 20px; border-radius: 16px; background: rgba(31, 200, 176, .12); }
 /* aceite dos termos e conta */
 .tg { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 20px; background: rgba(236, 240, 244, .82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: auto; }
-.tg-in { width: min(520px, 100%); background: #fff; border-radius: 26px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(20, 30, 45, .16); font-size: 15px; line-height: 1.6; color: #1d2430; }
+.tg-in { width: min(520px, 100%); background: #fff; border-radius: 28px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(10, 23, 51, .16); font-size: 15px; line-height: 1.6; color: var(--ink); }
 .tg-in h2 { font-size: 24px; font-weight: 640; letter-spacing: -.02em; margin: 0 0 8px; } .tg-in ul { padding-left: 18px; margin: 10px 0 16px; } .tg-in li { margin-bottom: 6px; }
 .tg-in label.ck { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; cursor: pointer; } .tg-in label.ck input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
-.tg-f { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; } .tg-f button.no { border: 0; background: none; font: inherit; color: #5b6675; cursor: pointer; padding: 10px 4px; }
+.tg-f { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; } .tg-f button.no { border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; padding: 10px 4px; }
 .tg-in .fld { display: grid; gap: 6px; margin-bottom: 12px; font-size: 14px; font-weight: 560; } .tg-in .fld input { font: inherit; font-size: 16px; font-weight: 400; padding: 12px 14px; border-radius: 12px; border: 1px solid #cfd8e1; }
 .tg-msg { margin: 0 0 12px; font-size: 14px; } .tg-msg.ok { color: #0e7f6f; } .tg-msg.er { color: #a8450f; }
 @media (max-width: 640px) { .lg { padding: 28px 20px 72px; } .lg-top { margin-bottom: 28px; } .lg-form { grid-template-columns: 1fr; } .tg-in { padding: 24px 20px; } .lg-t, .lg-t tbody, .lg-t tr, .lg-t td { display: block; } .lg-t thead { display: none; } .lg-t td { border: 0; padding: 2px 0; } .lg-t td:first-child { font-weight: 620; padding-top: 12px; } .lg-t tr { border-bottom: 1px solid #e8edf2; padding-bottom: 12px; } }

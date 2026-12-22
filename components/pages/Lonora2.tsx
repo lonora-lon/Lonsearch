@@ -16,6 +16,7 @@ import { type LO, type Hospital, compLabel, brl, famIds, pct } from "../lonora";
 import { useMe } from "../me";
 import { readAll } from "@/lib/supa";
 import { safeHref } from "../ui";
+import { Gem } from "../Gem";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";
@@ -166,12 +167,13 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const myF = (mine?.devices || []).filter((d) => fids.includes(d.family));
   return (
     <div className="page lo-page">
-      <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da linha"} — por categoria, sem nome de empresa.`} />
+      <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da linha"}, por categoria e sem nome de empresa.`} />
+      {valid || y12 || ct.length ? <div className="lo-facts"><div className="lo-facts-k"><Gem />Em resumo</div><p>{valid ? <>{lo.fam?.short} tem <b>{fmtN(valid)}</b> {valid === 1 ? "registro vigente" : "registros vigentes"} na Anvisa{holders > 1 && fids.length === 1 ? <>, de pelo menos <b>{holders}</b> empresas</> : null}. </> : null}{y12 && y12p && cxSeries.length >= 24 ? <>A {flow === "import" ? "importação" : "exportação"} {Math.abs((y12 - y12p) / y12p) < 0.03 ? <b>ficou estável</b> : <><b>{y12 > y12p ? "subiu" : "caiu"} {Math.abs(Math.round(((y12 - y12p) / y12p) * 100))}%</b></>} em 12 meses. </> : null}{ct.length ? (() => { const u = [...ct].sort((a, b) => (b.decided_at || "").localeCompare(a.decided_at || ""))[0]; return <>A decisão mais recente da Conitec é sobre <b>{u.title.toLowerCase()}</b>{u.recommendation ? `: ${u.recommendation.toLowerCase()}` : ""}{u.decided_at ? `, em ${u.decided_at.slice(0, 4)}` : ""}.</>; })() : null}</p></div> : null}
       {valid || cntR.length || y12 || tvY.length ? <div className="lo-bf-kpis">
         {valid ? <div className="k"><span>Registros vigentes na Anvisa</span><b>{fmtN(valid)}</b><small><Nature k="fato" /></small></div> : null}
-        {holders && fids.length === 1 ? <div className="k"><span>Empresas detentoras</span><b>{fmtN(holders)}</b><small>na classe de risco com mais empresas · <Nature k="fato" /></small></div> : cntR.length ? <div className="k"><span>Classes de risco com registro</span><b>{cntR.length}</b><small>{cntR.map((x) => x.risk).join(", ")} · <Nature k="fato" /></small></div> : null}
-        {y12 ? <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{usd(y12)}</b><small>{y12p && cxSeries.length >= 24 ? `${pct((y12 - y12p) / y12p)} vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div> : null}
-        {tvY.length && tvY[tvY.length - 1] ? <div className="k"><span>Notificações de tecnovigilância</span><b>{fmtN(tvY[tvY.length - 1])}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div> : null}
+        {holders && fids.length === 1 ? <div className="k"><span>Empresas com registro vigente, no mínimo</span><b>{fmtN(holders)}</b><small>contadas na classe de risco que tem mais empresas <Nature k="fato" /></small></div> : cntR.length ? <div className="k"><span>Classes de risco com registro</span><b>{cntR.length}</b><small>{cntR.map((x) => x.risk).join(", ")} <Nature k="fato" /></small></div> : null}
+        {y12 ? <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{usd(y12)}</b><small>{y12p && cxSeries.length >= 24 ? `${pct((y12 - y12p) / y12p)} que nos 12 meses anteriores ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div> : null}
+        {tvY.length && tvY[tvY.length - 1] ? <div className="k"><span>Notificações de tecnovigilância</span><b>{fmtN(tvY[tvY.length - 1])}</b><small>{years.length ? `em ${years[years.length - 1]} ` : ""}<Nature k="fato" /></small></div> : null}
       </div> : null}
 
       {me?.role === "cliente" ? (
@@ -187,15 +189,15 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Registros vigentes por classe de risco <Nature k="fato" /></div>
-          {cntR.length ? cntR.map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.one && cntR.length === 1 ? `${x.n_holders} empresa${x.n_holders === 1 ? "" : "s"} · ${x.n_countries} ${x.n_countries === 1 ? "país" : "países"} de fabricação` : ""}</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">{why("cnt", `A Anvisa não tem nome técnico inequívoco para ${fids.length > 1 ? "estas linhas" : "esta linha"}; por isso nada é contado.`)}</p>}
+          {cntR.length ? cntR.map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.one && cntR.length === 1 ? `${x.n_holders} empresa${x.n_holders === 1 ? "" : "s"} · ${x.n_countries} ${x.n_countries === 1 ? "país" : "países"} de fabricação` : ""}</span><b>{fmtN(x.n_valid)}<small className="lo-un"> registro{x.n_valid === 1 ? "" : "s"}</small></b></div>) : <p className="ix-empty">{why("cnt", `A Anvisa não tem nome técnico inequívoco para ${fids.length > 1 ? "estas linhas" : "esta linha"}; por isso nada é contado.`)}</p>}
           {cntR.length > 1 && cntR.every((x) => x.one) ? <p className="ix-note">Por classe: {cntR.map((x) => `${x.risk}, ${x.n_holders} empresa${x.n_holders === 1 ? "" : "s"} e ${x.n_countries} ${x.n_countries === 1 ? "país" : "países"}`).join(" · ")}. A mesma empresa pode estar em mais de uma classe.</p> : null}
           <p className="ix-note">Anvisa · produtos para saúde regularizados (dados abertos). Família pelo nome técnico oficial; nomes ambíguos ficam de fora.</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Tecnovigilância por ano <Nature k="fato" /></div>
           {tvY.length > 1 ? <LineChart values={tvY} labels={years.map(String)} height={110} /> : <p className="ix-empty">{why("tv", "Os arquivos abertos da Anvisa não trazem série de notificações desta linha.")}</p>}
-          {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{accPT(t.charAt(0) + t.slice(1).toLowerCase())}</span><b>{fmtN(n)}</b></div>)}
-          <p className="ix-note">Notificações à Anvisa (queixas técnicas e eventos adversos) por categoria. Notificação não confirma defeito; o arquivo aberto não traz empresa, modelo nem lote.</p>
+          {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{accPT(t.charAt(0) + t.slice(1).toLowerCase())}</span><b>{fmtN(n)}<small className="lo-un"> notificaç{n === 1 ? "ão" : "ões"}</small></b></div>)}
+          <p className="ix-note">Total de todos os anos do gráfico. Notificações à Anvisa (queixas técnicas e eventos adversos) por categoria. Notificação não confirma defeito; o arquivo aberto não traz empresa, modelo nem lote.</p>
         </div>
       </div>
 
@@ -286,7 +288,7 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="ix-box-h">Carteira{myAcc.length ? ` · ${myAcc.length} hospita${myAcc.length === 1 ? "l" : "is"}` : ""}</div>
         {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!, e = etapaOf(lo, h), c = etp.get(a.cnes), k = cam(h); return (
           <div key={a.id} className="em-ct">
-            <div className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim">{facts(h.city, h.uf, k ? CAMINHO[k] : "comprador a confirmar")}</small></span><span className="lo-pill">{ACC_ST.find(([x]) => x === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>
+            <div className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim">{facts(h.city, h.uf, k ? CAMINHO[k] : "comprador a confirmar")}</small></span><span className="lo-pill">{ACC_ST.find(([x]) => x === a.status)?.[1]}</span><b>{fmtN(h.q12)}<small className="lo-un"> {h.q12 === 1 ? "procedimento" : "procedimentos"} em 12 meses</small></b></div>
             {e ? <p className="em-pub"><Trilha n={e.n} /><span>{e.n} de 6 · {ETAPAS[e.n - 1]}. {e.fato}. <b>{e.acao}.</b></span></p> : c?.stage ? <p className="em-pub"><Trilha n={c.stage} /></p> : null}
             <EtapaConta cnes={a.cnes} />
           </div>); })

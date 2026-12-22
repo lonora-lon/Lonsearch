@@ -309,7 +309,7 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const em = new Map(state.est.map((e) => [e.cnes, e]));
   const hospitals: Hospital[] = state.hosp.map((h) => {
     const e = em.get(h.cnes);
-    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? (h.q12 - h.qprev) / h.qprev : null };
+    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital de cadastro ${h.cnes} (nome ainda não localizado)`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? (h.q12 - h.qprev) / h.qprev : null };
   }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
   /** Brasil: só estados com os 24 meses completos entram na variação (mês que o DATASUS ainda não publicou não é queda) */
   const cmpH = hospitals.filter((h) => !gapUF.has(h.uf || "")), natQ = cmpH.reduce((a, h) => a + h.q12, 0), natP = cmpH.reduce((a, h) => a + h.qprev, 0);
@@ -414,6 +414,16 @@ export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/
 export const isService = (b: Purchase) => /presta[çc][ãa]o de servi|credenciamento de (unidade|pessoas|cl[íi]nica|hospita|prestador|estabelec|empresa|entidade)|servi[çc]os? (m[ée]dic|hospitalar|de sa[úu]de|de assist)|forma complementar ao sistema|contrata[çc][ãa]o de (empresa|pessoa|servi)|loca[çc][ãa]o|comodato/i.test(`${b.title || ""}`) || (/credenciamento/i.test(b.modality || "") && !/aquisi|opme|material|pr[óo]tese|[óo]rtese|insumo|fornecimento|endopr|stent|cateter/i.test(b.title || ""));
 /** valor estimado só dos itens da família no edital (o valor total do edital mistura outros itens) */
 export const itemsValue = (b: Purchase) => (b.items || []).reduce((a, it: any) => a + (Number(it.valor_total_est) > 0 ? Number(it.valor_total_est) : 0), 0);
+/** Soma de vários editais: o mesmo órgão republica o edital com os mesmos itens; dentro de 90 dias o item conta uma vez só. */
+export const sumItems = (l: Purchase[]) => {
+  const seen = new Map<string, number>(); let tot = 0;
+  for (const b of [...l].sort((x, y) => (x.published_at || "").localeCompare(y.published_at || ""))) for (const it of (b.items || []) as any[]) {
+    const v = Number(it.valor_total_est) || 0; if (!(v > 0)) continue;
+    const k = `${b.orgao_cnpj || b.orgao_name}|${Number(it.qtd) || 0}|${Math.round(v)}`, d = Date.parse(b.published_at || "") || 0, last = seen.get(k); // mesmo órgão, mesma quantidade e mesmo valor
+    seen.set(k, d); if (last != null && d - last <= 90 * 864e5 && d > last) continue; tot += v;
+  }
+  return tot;
+};
 /** credenciamento fica aberto por anos (janela contínua): o "prazo" não é de proposta */
 export const isCred = (b: Purchase) => /credenciamento/i.test(b.modality || "");
 export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);

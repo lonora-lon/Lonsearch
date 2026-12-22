@@ -11,7 +11,7 @@ export async function empresa(body: Record<string, unknown>): Promise<any> {
   } catch { return { httpStatus: 503, error: "Não consegui falar com a base agora. Tente de novo." }; }
 }
 /** só na prévia local do cliente: guarda em memória, para conferir as telas sem gravar em empresa nenhuma */
-const mem = { fb: [] as any[], st: new Map<string, any>(), rel: [] as any[], pat: [] as any[] };
+const mem = { fb: [] as any[], st: new Map<string, any>(), rel: [] as any[] };
 function previa(b: any) {
   const now = new Date().toISOString(), id = Math.random().toString(36).slice(2);
   if (b.action === "feedback_list") return { results: mem.fb };
@@ -22,14 +22,6 @@ function previa(b: any) {
   if (b.action === "report_save") { const r = { ...b, id, hash: "previa0000000000", created_at: now }; mem.rel.unshift(r); return { result: r }; }
   if (b.action === "report_list") return { results: mem.rel };
   if (b.action === "report_get") return { result: mem.rel.find((x) => x.id === b.id) };
-  if (b.action === "pat_list") return { results: mem.pat };
-  if (b.action === "pat_set") {
-    const c = mem.pat.find((x) => x.area === b.area && x.ref === b.ref), d: any = { ...(c?.data || {}) }, p = b.patch || {};
-    for (const [k, v] of Object.entries(p) as [string, any][]) { if (!v || typeof v !== "object") { d[k] = v; continue; } const m = { ...(d[k] || {}) }; for (const [q, w] of Object.entries(v) as [string, any][]) { if (w === null) delete m[q]; else m[q] = typeof w === "object" ? { ...(m[q] || {}), ...w } : w; } d[k] = m; }
-    const r = { id: c?.id || id, area: b.area, ref: b.ref, name: b.name, start_date: b.start_date, data: d, facts: b.facts || c?.facts || null, created_at: c?.created_at || now, updated_at: now };
-    mem.pat = [...mem.pat.filter((x) => x !== c), r]; return { result: r };
-  }
-  if (b.action === "pat_remove") { mem.pat = mem.pat.filter((x) => x.id !== b.id); return { ok: true }; }
   return { results: [] };
 }
 export async function empresaSession(body: Record<string, unknown>) {
