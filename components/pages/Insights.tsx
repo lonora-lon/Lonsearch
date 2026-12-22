@@ -122,7 +122,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
 
       <div className="grid" data-g="hero2" style={{ marginTop: 16 }}>
         <div className="card card-pad">
-          <div className="card-head"><span className="card-title">Congressos por mês</span><span className="faint" style={{ fontSize: 11.5 }}>{year === "Todos" || year === "Próximos 12 meses" ? "próximos 12 meses · " : ""}clique num mês para ver os congressos</span></div>
+          <div className="card-head"><span className="card-title">Congressos por mês</span><span className="faint" style={{ fontSize: 12.5 }}>{year === "Todos" || year === "Próximos 12 meses" ? "próximos 12 meses · " : ""}clique num mês para ver os congressos</span></div>
           <Columns data={months} highlight={(months.find((m: any) => m.key === mon) || peak)?.k} onPick={(k) => { const m: any = months.find((x) => x.k === k); setMon(mon === m?.key ? null : m?.key); }} />
           <DrillList nav={nav} title={`Congressos em ${(() => { const m: any = months.find((x: any) => x.key === (mon || (peak as any)?.key)); return m ? `${m.k}${m.sub ? "/" + m.sub : ""}` : ""; })()}`} items={base.filter((c) => c.start_date!.startsWith(mon || (peak as any)?.key || "x"))} />
         </div>
@@ -135,7 +135,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="grid" data-g="3" style={{ marginTop: 16 }}>
         <div className="card card-pad">
           <div className="card-head"><span className="card-title">Porte</span></div>
-          <Donut data={["Grande", "Médio", "Pequeno"].map((k) => ({ k, v: base.filter((c) => c.size === k).length }))} onPick={(k) => setSizeSel(sizeSel === k ? null : k)} center={<div><b style={{ fontSize: 20 }}>{base.length}</b><div className="faint" style={{ fontSize: 10 }}>total</div></div>} />
+          <Donut data={["Grande", "Médio", "Pequeno"].map((k) => ({ k, v: base.filter((c) => c.size === k).length }))} onPick={(k) => setSizeSel(sizeSel === k ? null : k)} center={<div><b style={{ fontSize: 20 }}>{base.length}</b><div className="faint" style={{ fontSize: 12 }}>total</div></div>} />
           <DrillList nav={nav} title={`Porte ${(sizeSel || "Grande").toLowerCase()}`} items={base.filter((c) => c.size === (sizeSel || "Grande"))} />
         </div>
         <div className="card card-pad">
@@ -179,7 +179,7 @@ export default function Insights({ ls, nav }: { ls: LS; nav: Nav }) {
               <DateChip date={c.start_date} />
               <div className="grow">
                 <div className="ellipsis" style={{ fontWeight: 600 }}>{c.name}</div>
-                <div className="row muted" style={{ fontSize: 11.5, gap: 6, marginTop: 3 }}><span className="region-dot" style={{ background: regionColor(c.region) }} />{place(c)} · {fmtRange(c.start_date, c.end_date)} · {c.size}</div>
+                <div className="row muted" style={{ fontSize: 12.5, gap: 6, marginTop: 3 }}><span className="region-dot" style={{ background: regionColor(c.region) }} />{place(c)} · {fmtRange(c.start_date, c.end_date)} · {c.size}</div>
               </div>
             </div>
           ))}

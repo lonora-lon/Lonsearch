@@ -35,7 +35,7 @@ export default function Sources({ ls }: { ls: LS; nav: Nav }) {
         if (!list.length) return null;
         return (
           <div key={ly.k} style={{ marginBottom: 20 }}>
-            <div className="row" style={{ marginBottom: 8, gap: 10 }}><span className="label">{ly.l}</span><span className="faint" style={{ fontSize: 11.5 }}>{ly.d}</span></div>
+            <div className="row" style={{ marginBottom: 8, gap: 10 }}><span className="label">{ly.l}</span><span className="faint" style={{ fontSize: 12.5 }}>{ly.d}</span></div>
             <div className="card" style={{ padding: 6 }}>{list.sort((a, b) => a.name.localeCompare(b.name)).map((s) => <SourceItem key={s.id} s={s} />)}</div>
           </div>
         );
@@ -73,9 +73,9 @@ function SourceItem({ s }: { s: SourceRow }) {
         ) : (
           <div className="muted ellipsis" style={{ fontSize: 12, marginTop: 3, maxWidth: 760 }}>{s.query || s.url || (s.kind === "domain" ? "Testa automaticamente o domínio do ano seguinte de cada congresso" : "—")}</div>
         )}
-        {s.last_error && <div style={{ fontSize: 11.5, color: "var(--err)", marginTop: 4 }}>{s.last_error}</div>}
+        {s.last_error && <div style={{ fontSize: 12.5, color: "var(--err)", marginTop: 4 }}>{s.last_error}</div>}
       </div>
-      <div style={{ textAlign: "right", fontSize: 11.5 }} className="muted">
+      <div style={{ textAlign: "right", fontSize: 12.5 }} className="muted">
         <div>{s.last_run_at ? ago(s.last_run_at) : "nunca rodou"}</div>
         <div className="faint">{s.last_found ? `${s.last_found} ${s.last_found === 1 ? "achado" : "achados"}` : s.last_status === "erro" ? "nova tentativa amanhã" : "conferida, sem evento novo"}{s.last_ms ? ` · ${(s.last_ms / 1000).toFixed(1).replace(".", ",")}s` : ""}</div>
       </div>
@@ -112,7 +112,7 @@ function AddSource({ onDone, area }: { onDone: () => void; area: string }) {
         <label className="field"><span className="label">{isQuery ? "Termos (separados por vírgula)" : "Endereço"}</span><input className="input" value={val} onChange={(e) => setVal(e.target.value)} placeholder={k.ph} /></label>
         <button className="btn btn-black" style={{ height: 34, padding: "0 18px", fontSize: 13 }} disabled={!val || busy} onClick={save}>Adicionar</button>
       </div>
-      <p className="faint" style={{ fontSize: 11.5, margin: "10px 0 0" }}>A fonte entra na próxima busca. Para ver na hora, use “Buscar agora”.</p>
+      <p className="faint" style={{ fontSize: 12.5, margin: "10px 0 0" }}>A fonte entra na próxima busca. Para ver na hora, use “Buscar agora”.</p>
     </div>
   );
 }

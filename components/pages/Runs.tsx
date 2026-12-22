@@ -39,7 +39,7 @@ export default function Runs({ ls }: { ls: LS; nav: Nav }) {
               <span className={`dot ${r.status === "running" ? "run" : ""}`} style={{ background: r.status === "success" ? "var(--ok)" : r.status === "partial" ? "var(--warn)" : r.status === "error" ? "var(--err)" : undefined }} />
               <div className="grow">
                 <div style={{ fontWeight: 600 }}>{dt(r.started_at)}</div>
-                <div className="muted" style={{ fontSize: 11.5 }}>{r.status === "running" ? "em andamento…" : facts(cnt(r.new_count, "congresso novo", "congressos novos"), cnt(r.programs_found, "programação", "programações"), !r.new_count && !r.programs_found ? "conferiu, sem novidade" : null, r.duration_ms ? `${Math.max(1, Math.round(r.duration_ms / 1000))}s` : null)}</div>
+                <div className="muted" style={{ fontSize: 12.5 }}>{r.status === "running" ? "em andamento…" : facts(cnt(r.new_count, "congresso novo", "congressos novos"), cnt(r.programs_found, "programação", "programações"), !r.new_count && !r.programs_found ? "conferiu, sem novidade" : null, r.duration_ms ? `${Math.max(1, Math.round(r.duration_ms / 1000))}s` : null)}</div>
               </div>
               <span className="pill">{/^cron/.test(r.trigger) ? "Automática" : r.trigger === "local" ? "Inicial" : "Manual"}</span>
             </div>

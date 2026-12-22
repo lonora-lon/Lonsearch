@@ -91,6 +91,20 @@ export function priceGroups(lo: LO, since?: string) {
   }).filter((g) => g.n).sort((a, b) => b.n - a.n);
 }
 
+/** Item de edital ABERTO × preço homologado do mesmo grupo: dois fatos lado a lado (nunca "caro" ou "barato"). Só item de 1 unidade e grupo com 8+ editais. */
+export function bidVsMarket(lo: LO, b: Purchase, groups: ReturnType<typeof priceGroups>): { label: string; est: number; med: number; n: number } | null {
+  const fam = lo.fams.find((f) => b.id.startsWith(`${f.id}:`)) || lo.fam;
+  for (const it of b.items || []) {
+    const unit = Number(it.valor_unit_est); if (!(unit > 0) || !it.descricao) continue;
+    if (NOT_THIS.test(it.descricao) || NOT_UNIT.test(it.descricao) || NOT_UNIT.test(it.unidade || "")) continue;
+    const g0 = (fam?.prices || []).find(([, re]) => re.test(it.descricao)); if (!g0) continue;
+    const label = g0[0].length < 8 && fam ? `${g0[0]} · ${fam.short}` : g0[0];
+    const g = groups.find((x) => x.label === label); if (!g || g.wide || g.n < 8 || unit > g.med * 4 || unit < g.med / 4) continue; // muito longe do meio = provavelmente outro produto com o mesmo nome
+    return { label, est: unit, med: g.med, n: g.n };
+  }
+  return null;
+}
+
 /** Para vitrines: o melhor de cada tipo primeiro, depois o resto na ordem de peso. */
 export function diversify(list: Insight[], n: number) {
   const seen = new Set<string>(), first: Insight[] = [];

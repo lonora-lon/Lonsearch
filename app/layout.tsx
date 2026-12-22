@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./fino.css";
 import type { Metadata } from "next";
 // fontes embutidas no próprio sistema (o build não depende mais do Google Fonts)
 import "@fontsource-variable/inter";

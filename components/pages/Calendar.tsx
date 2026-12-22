@@ -64,7 +64,7 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
                     {evs.slice(0, 3).map((e) => (
                       <div key={e.id} className="cal-ev" style={{ background: regionTint(e.region), borderLeft: `3px solid ${regionColor(e.region)}` }} title={e.name} onClick={(ev) => { ev.stopPropagation(); nav.go("congressos", e.id); }}>{e.name}</div>
                     ))}
-                    {evs.length > 3 && <span className="faint" style={{ fontSize: 10.5 }}>+{evs.length - 3}</span>}
+                    {evs.length > 3 && <span className="faint" style={{ fontSize: 12 }}>+{evs.length - 3}</span>}
                     {predOn(c.date).map((p) => (
                       <div key={"p" + p.id} className="cal-ev" style={{ border: "1px dashed #aab3bd", background: "transparent", color: "var(--muted)" }} title={`Previsto: ${p.label} (${p.basis})`} onClick={(ev) => { ev.stopPropagation(); nav.go("congressos", p.last.id); }}>Previsto · {p.label}</div>
                     ))}
@@ -73,7 +73,7 @@ export default function CalendarPage({ ls, nav }: { ls: LS; nav: Nav }) {
               })}
             </div>
             <div className="row wrap" style={{ marginTop: 12, gap: 14 }}>
-              {REGIONS.map((r) => <span key={r} className="row muted" style={{ gap: 6, fontSize: 11.5 }}><span className="region-dot" style={{ background: regionColor(r) }} />{r}</span>)}
+              {REGIONS.map((r) => <span key={r} className="row muted" style={{ gap: 6, fontSize: 12.5 }}><span className="region-dot" style={{ background: regionColor(r) }} />{r}</span>)}
             </div>
           </div>
           <div className="card card-pad sticky">
@@ -129,7 +129,7 @@ function YearView({ list, year, setYear, onPick, nav }: { list: Congress[]; year
                   <span className="ellipsis" style={{ color: "var(--ink-2)" }}>{c.name}</span>
                 </div>
               ))}
-              {evs.length > 5 && <span className="faint" style={{ fontSize: 11 }}>+{evs.length - 5} congressos</span>}
+              {evs.length > 5 && <span className="faint" style={{ fontSize: 12.5 }}>+{evs.length - 5} congressos</span>}
             </div>
           );
         })}

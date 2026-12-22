@@ -102,15 +102,15 @@ export default function People({ ls, nav }: { ls: LS; nav: Nav }) {
           </div>
           <div className="md-split">
             <div className="card pane" style={{ padding: 6 }}>
-              <div className="faint" style={{ fontSize: 11, padding: "6px 10px" }}>{list.length} médicos</div>
+              <div className="faint" style={{ fontSize: 12.5, padding: "6px 10px" }}>{list.length} médicos</div>
               {list.map((p) => {
                 const nx = nextOf.get(p.id);
                 return (
                   <div key={p.id} className={`list-row ${sel?.id === p.id ? "sel" : ""}`} onClick={() => nav.go("palestrantes", p.id)}>
-                    <span className="avatar" style={{ width: 32, height: 32, fontSize: 11 }}>{initials(p.name)}</span>
+                    <span className="avatar" style={{ width: 32, height: 32, fontSize: 12.5 }}>{initials(p.name)}</span>
                     <div className="grow">
                       <div className="ellipsis" style={{ fontWeight: 600 }}>{p.title ? <span className="faint" style={{ fontWeight: 500 }}>{p.title} </span> : null}{p.name}</div>
-                      <div className="muted ellipsis" style={{ fontSize: 11.5 }}>{nx ? `Próximo: ${nx.name.slice(0, 34)}${nx.name.length > 34 ? "…" : ""}` : `${p.congress_count} ${p.congress_count === 1 ? "congresso" : "congressos"} · ${p.appearance_count} participações`}</div>
+                      <div className="muted ellipsis" style={{ fontSize: 12.5 }}>{nx ? `Próximo: ${nx.name.slice(0, 34)}${nx.name.length > 34 ? "…" : ""}` : `${p.congress_count} ${p.congress_count === 1 ? "congresso" : "congressos"} · ${p.appearance_count} participações`}</div>
                     </div>
                     {p.congress_count > 1 && <span className="pill dark">{p.congress_count}×</span>}
                   </div>
@@ -198,7 +198,7 @@ function Profile({ p, ls, nav, apps }: { p: Person; ls: LS; nav: Nav; apps: Appe
                   <div className="prog-time">{a.start_time || "—"}<span>{dayLabel(a.day)}</span></div>
                   <div>
                     <div className="prog-title">{a.talk}</div>
-                    <div className="row" style={{ gap: 6, marginTop: 5 }}><span className="pill">{a.role}</span>{a.session && <span className="faint ellipsis" style={{ fontSize: 11.5 }}>{a.session}</span>}</div>
+                    <div className="row" style={{ gap: 6, marginTop: 5 }}><span className="pill">{a.role}</span>{a.session && <span className="faint ellipsis" style={{ fontSize: 12.5 }}>{a.session}</span>}</div>
                   </div>
                 </div>
               ))}

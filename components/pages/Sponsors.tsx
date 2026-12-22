@@ -68,7 +68,7 @@ export default function Sponsors({ ls, nav }: { ls: LS; nav: Nav }) {
               return (
                 <div key={s.id} className={`list-row ${sel?.id === s.id ? "sel" : ""}`} onClick={() => nav.go("patrocinadores", s.id)}>
                   <span className="faint" style={{ width: 20, textAlign: "right", fontVariantNumeric: "tabular-nums", fontSize: 12 }}>{i + 1}</span>
-                  <div className="grow"><div style={{ fontWeight: 600 }}>{s.name}</div><div className="muted" style={{ fontSize: 11.5 }}>{n} {n === 1 ? "congresso" : "congressos"}</div></div>
+                  <div className="grow"><div style={{ fontWeight: 600 }}>{s.name}</div><div className="muted" style={{ fontSize: 12.5 }}>{n} {n === 1 ? "congresso" : "congressos"}</div></div>
                   <div className="bar-track" style={{ width: 70 }}><div className="bar-fill" style={{ width: `${(n / Math.max(1, bySponsor.get(list[0].id)!.length)) * 100}%` }} /></div>
                 </div>
               );

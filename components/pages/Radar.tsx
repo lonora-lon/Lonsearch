@@ -35,7 +35,7 @@ export default function Radar({ ls, nav }: { ls: LS; nav: Nav }) {
               <div className="grow">
                 <div style={{ fontWeight: 600, lineHeight: 1.35 }}>{s.detected_name || s.title}</div>
                 <div className="muted" style={{ fontSize: 12, marginTop: 4, lineHeight: 1.45 }}>{s.title}</div>
-                <div className="row faint" style={{ fontSize: 11.5, marginTop: 6, gap: 8 }}>
+                <div className="row faint" style={{ fontSize: 12.5, marginTop: 6, gap: 8 }}>
                   {s.publisher && <span>{s.publisher}</span>}
                   <span>{s.published_at ? new Date(s.published_at).toLocaleDateString("pt-BR") : `detectado ${ago(s.first_seen_at)}`}</span>
                   {s.detected_date && <span>· data citada {s.detected_date.split("|").map((x) => x.split("-").reverse().join("/")).join(" – ")}</span>}

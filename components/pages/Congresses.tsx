@@ -75,13 +75,13 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="card pane" style={{ padding: 6 }}>
           {tab === "previstos" && (
             <>
-              <div className="faint" style={{ fontSize: 11.5, padding: "8px 12px 4px", lineHeight: 1.5 }}>Edições que ainda não foram anunciadas, previstas pelo intervalo entre as edições anteriores.</div>
+              <div className="faint" style={{ fontSize: 12.5, padding: "8px 12px 4px", lineHeight: 1.5 }}>Edições que ainda não foram anunciadas, previstas pelo intervalo entre as edições anteriores.</div>
               {predicted.map((p) => (
                 <div key={p.id} className={`list-row ${selected?.id === p.last.id ? "sel" : ""}`} onClick={() => nav.go("congressos", p.last.id)} style={{ alignItems: "flex-start" }}>
                   <div className="date-chip" style={{ borderStyle: "dashed", background: "transparent" }}><b style={{ fontSize: 13 }}>{MONTHS[Number(p.predicted!.slice(5, 7)) - 1]}</b><span>{p.predicted!.slice(0, 4)}</span></div>
                   <div className="grow">
                     <div style={{ fontWeight: 600, lineHeight: 1.3, fontSize: 12.5 }}>{p.label}</div>
-                    <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>{p.basis}</div>
+                    <div className="muted" style={{ fontSize: 12.5, marginTop: 4 }}>{p.basis}</div>
                     <div className="row wrap" style={{ marginTop: 6, gap: 5 }}><span className="pill" style={{ borderStyle: "dashed" }}>Previsto · não anunciado</span>{p.last.state && <span className="pill">{p.last.state}</span>}</div>
                   </div>
                 </div>
@@ -97,7 +97,7 @@ export default function Congresses({ ls, nav }: { ls: LS; nav: Nav }) {
                   <DateChip date={c.start_date} />
                   <div className="grow">
                     <div style={{ fontWeight: 600, lineHeight: 1.3, fontSize: 12.5 }}>{c.name}</div>
-                    <div className="row muted" style={{ fontSize: 11.5, marginTop: 4, gap: 6 }}><span className="region-dot" style={{ background: regionColor(c.region) }} /><span className="ellipsis">{place(c)}</span></div>
+                    <div className="row muted" style={{ fontSize: 12.5, marginTop: 4, gap: 6 }}><span className="region-dot" style={{ background: regionColor(c.region) }} /><span className="ellipsis">{place(c)}</span></div>
                     <div className="row wrap" style={{ marginTop: 6, gap: 5 }}>
                       <WhenPill c={c} />
                       {c.status !== "confirmado" && <TrustPill status={c.status} />}
@@ -186,7 +186,7 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
               const mine = ls.apps.filter((a) => a.person_id === p.id && a.congress_id === c.id);
               return (
                 <div key={p.id} className="list-row" onClick={() => nav.go("palestrantes", p.id)}>
-                  <span className="avatar" style={{ width: 30, height: 30, fontSize: 11 }}>{initials(p.name)}</span>
+                  <span className="avatar" style={{ width: 30, height: 30, fontSize: 12.5 }}>{initials(p.name)}</span>
                   <div className="grow">
                     <div style={{ fontWeight: 600 }}>{p.title ? `${p.title} ` : ""}{p.name}</div>
                     <div className="muted ellipsis" style={{ fontSize: 12 }}>{mine.map((a) => a.role).filter((x, i, arr) => arr.indexOf(x) === i).join(" · ")} · {mine.length} participações</div>
@@ -211,7 +211,7 @@ function Detail({ c, ls, nav }: { c: Congress; ls: LS; nav: Nav }) {
                   </div>
                 </div>
               ))}
-              {rows[0].x.archived && <div className="faint" style={{ fontSize: 11.5 }}>Lista recuperada da cópia do site guardada no Internet Archive.</div>}
+              {rows[0].x.archived && <div className="faint" style={{ fontSize: 12.5 }}>Lista recuperada da cópia do site guardada no Internet Archive.</div>}
             </div>
           );
         })()}

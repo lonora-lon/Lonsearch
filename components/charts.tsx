@@ -92,7 +92,7 @@ export function Ring({ value, label, size = 120 }: { value: number; label: strin
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#0b0b14" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${m ? (value / 100) * c : 0} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center" }}>
-        <div><b style={{ fontSize: 22, letterSpacing: "-0.03em" }}>{Math.round(value)}%</b><div className="faint" style={{ fontSize: 10.5 }}>{label}</div></div>
+        <div><b style={{ fontSize: 22, letterSpacing: "-0.03em" }}>{Math.round(value)}%</b><div className="faint" style={{ fontSize: 12 }}>{label}</div></div>
       </div>
     </div>
   );

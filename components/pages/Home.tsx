@@ -42,7 +42,6 @@ const lastArea = () => { try { return localStorage.getItem(LAST) as Area | null;
 const days = (iso: string) => Math.round((Date.parse(iso + "T12:00:00Z") - Date.parse(todayBR() + "T12:00:00Z")) / 864e5);
 const when = (c: Cg) => { const d = c.start_date ? days(c.start_date) : null; return d == null ? "" : d > 1 ? `em ${d} dias` : d === 1 ? "amanhã" : d === 0 ? "começa hoje" : "acontecendo agora"; };
 const dm = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
-const go = (a: Area, p: string) => `#/${a}/${p}`;
 const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { try { const r = await q; return r.error ? undefined : r.count ?? undefined; } catch { return undefined; } };
 
 export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
@@ -147,7 +146,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
             {areas.map((a) => {
               const x = st[a], am = AREA_META[a];
               return (
-                <a key={a} href={go(a, "briefing")} className={`hq-area ${cur === a ? "on" : ""}`} style={{ ["--ac" as any]: am.color }} onMouseEnter={() => pick(a)} onFocus={() => pick(a)} onClick={() => enter(a)}>
+                <a key={a} href={`#/${a}/personal`} className={`hq-area ${cur === a ? "on" : ""}`} style={{ ["--ac" as any]: am.color }} onMouseEnter={() => pick(a)} onFocus={() => pick(a)} onClick={() => enter(a)}>
                   <i className={x?.running ? "run" : ""} />
                   <span><b>{am.label}</b><small>{x?.first ? <>{x.first.name}</> : am.sub}</small></span>
                   <em>{x?.first ? <><b>{when(x.first)}</b><small>{br(x.next)} à frente</small></> : null}</em>
@@ -167,7 +166,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
           </div>
           <Bridge last={fams.length ? null : { t: "Especialistas da área", d: "O cadastro público mostra quantos especialistas existem no país e em que serviços eles atendem." }} stats={stats} color={m.color} step={step} setStep={(i, u) => { if (u) setAuto(false); setStep(i, u); }} />
           <div className="hq-go">
-            <a className="hq-cta" href={go(cur, "briefing")} onClick={() => enter(cur)}>Abrir {m.label}<Arrow /></a>
+            <a className="hq-cta" href={`#/${cur}/personal`} onClick={() => enter(cur)}>Abrir {m.label}<Arrow /></a>
             <a className="hq-ghost" href="#perguntas" onClick={(e) => { e.preventDefault(); setAuto(false); document.getElementById("hq-perguntas")?.scrollIntoView({ behavior: "smooth" }); }}>Começar por uma pergunta</a>
           </div>
         </div>
@@ -179,7 +178,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
 
       <footer className="hq-foot">
         <span><Brain size={16} stroke={1.5} /> Dados públicos e oficiais, ligados por regras abertas, sem IA. Sem nota de médico e sem indicação de congresso.</span>
-        <span><a href={go(fams.length ? cur : "vascular", "metodo")} hidden={!fams.length}>Como calculamos</a><a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a><a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a></span>
+        <span><a href={`#/${cur}/metodo`} hidden={!fams.length}>Como calculamos</a><a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a><a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a></span>
       </footer>
     </div>
   );
@@ -221,6 +220,7 @@ const GROUPS: { t: string; tone: string; i: React.ReactNode; qs: Q[] }[] = [
   ] },
   { t: "Hoje", tone: "agua", i: ic(<><path d="M3 13h4l3-8 4 14 3-6h4" /></>), qs: [
     { q: "O que mudou desde a última vez que entrei?", p: "alertas" },
+    { q: "O que merece a minha atenção agora, nas minhas contas e estados?", p: "personal" },
     { q: "Que sinais do mercado apareceram?", p: "descobertas", c: "briefing" },
     { q: "Que estudos e publicações saíram sobre o meu tema?", p: "ciencia", c: null },
   ] },
@@ -246,7 +246,7 @@ function Questions({ areas, cur, pick, enter, client }: { areas: Area[]; cur: Ar
         {list.map((g) => (
           <article key={g.t} className={`hq-q t-${g.tone}`}>
             <h3>{g.i}{g.t}</h3>
-            {g.qs.map((x) => <a key={x.q} href={go(cur, x.to!)} onClick={() => enter(cur)}><span>{x.q}</span><Arrow /></a>)}
+            {g.qs.map((x) => <a key={x.q} href={`#/${cur}/${x.to}`} onClick={() => enter(cur)}><span>{x.q}</span><Arrow /></a>)}
           </article>
         ))}
       </div>

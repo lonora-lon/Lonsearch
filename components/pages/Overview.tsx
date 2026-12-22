@@ -141,7 +141,7 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
           {!groups.length && <div className="empty">Nada nos próximos 6 meses. <a href="#" onClick={(e) => { e.preventDefault(); nav.go("congressos"); }}>Ver todos os próximos</a></div>}
         </div>
         <div className="card card-pad">
-          <div className="card-head"><span className="card-title">Novidades do robô</span><span className="faint" style={{ fontSize: 11.5 }}>últimos 7 dias</span></div>
+          <div className="card-head"><span className="card-title">Novidades do robô</span><span className="faint" style={{ fontSize: 12.5 }}>últimos 7 dias</span></div>
           {feed.map((f, i) => (
             <div key={i} className="feed-item" onClick={f.go}>
               <span className="feed-tag">{f.tag}</span>

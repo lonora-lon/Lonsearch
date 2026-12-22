@@ -14,6 +14,8 @@ import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
 import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
+import { LoPersonal } from "./pages/Personal";
+import { trackOpen } from "./usage";
 import Clients from "./pages/Clients";
 import SystemRoom from "./pages/System";
 import { LoRegulation, LoPortfolio, LoAcervo } from "./pages/Lonora2";
@@ -28,12 +30,12 @@ import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
-// ao entrar numa área, a primeira tela é o Briefing executivo (área sem família cai na agenda de congressos)
-const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "briefing");
+// ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
+const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
 export async function triggerRun(area: Area = "vascular") {
@@ -125,6 +127,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   useEffect(() => { setMenu(false); }, [page, sel]);
   useEffect(() => { document.body.style.overflow = menu ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [menu]);
 
+  useEffect(() => { if (sel && (page === "hospitais" || page === "eventos") && !sel.startsWith("prev:")) trackOpen(area, page === "hospitais" ? "h" : "c", sel, todayBR()); }, [area, page, sel]);
   const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
   const withFiles = live.filter((c) => ls.gradeIds.has(c.id)).length;
@@ -137,6 +140,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
   const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
     ...(fam ? [
+      { p: "personal" as Page, l: "Personal", i: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8.5" r="3.6" /><path d="M3.5 20c.5-3.6 3-5.6 6.5-5.6 1.3 0 2.5.3 3.5.8" /><path d="M18 12.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" /></svg>, group: H },
       { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: H },
       { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: H },
       { p: "visao" as Page, l: fam.members ? "Radar" : `Radar ${fam.short}`, i: Icon.radar, group: M },
@@ -212,6 +216,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
               ))}
               <div className="m-foot">
                 <a href="#/">Tela inicial</a>
+                {isOwner ? <a href="#" onClick={(e) => { e.preventDefault(); go("sistema"); }}>Sala de controle</a> : null}
                 <a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a>
               </div>
             </div>
@@ -257,6 +262,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
+            : page === "personal" ? <LoPersonal ls={ls} lo={lo} nav={nav} />
             : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />
             : page === "visita" ? <LoVisit ls={ls} lo={lo} nav={nav} />

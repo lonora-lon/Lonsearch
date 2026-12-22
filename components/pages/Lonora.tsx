@@ -104,7 +104,7 @@ export const Src = ({ children }: { children: React.ReactNode }) => <p className
 const Empty = ({ lo, what }: { lo: LO; what: string }) => (
   <div className="lo-empty"><b>{lo.ready && (lo as any).done !== false ? `Ainda sem ${what}.` : "Carregando…"}</b>{lo.ready && (lo as any).done !== false ? <span>As bases são atualizadas toda semana; editais públicos, todo dia.</span> : null}</div>
 );
-function Wait({ lo }: { lo: LO }) {
+export function Wait({ lo }: { lo: LO }) {
   if (lo.error) return <div className="lo-empty"><b>{lo.error}</b><span>Recarregue a página em alguns segundos.</span></div>;
   return (
     <div className="page lo-load">
@@ -424,7 +424,7 @@ export function projectOLS(v: number[], h: number) {
   return { p, band, sum, lo: Math.max(0, sum - wSum), hi: sum + wSum, slope: b, n, se, seasonal: !!seas };
 }
 /** Próximos `n` meses depois de AAAAMM. */
-const nextComps = (c: string, n: number) => Array.from({ length: n }, (_, k) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) + k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; });
+export const nextComps = (c: string, n: number) => Array.from({ length: n }, (_, k) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) + k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; });
 /** Projeção de UMA conta: só com série de 24 meses, volume que sustente a conta (10+ por mês) e estado sem mês faltando. */
 const projH = (v: number[], h: Hospital, lo: LO) => (lo.full && v.length === 24 && v.slice(-12).reduce((a, b) => a + b, 0) >= 120 && !lo.gapUF.has(h.uf || "") ? projectOLS(v, 6) : null);
 /** Ícones em linha fina da faixa de números do Briefing. */
@@ -1005,7 +1005,7 @@ function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => bo
 
 /** Participação da PRÓPRIA empresa nos resultados homologados: ela e "o resto do mercado", nunca outro nome. */
 type Share = { configured: boolean; small?: boolean; since?: string; until?: string; total_bids?: number; share_pct?: number; total_value_k?: number; mine_value_k?: number; mine_bids?: number; error?: string };
-function MyShare({ lo }: { lo: LO }) {
+export function MyShare({ lo }: { lo: LO }) {
   const { me } = useMe();
   const [d, setD] = useState<Share | null>(null);
   useEffect(() => {
@@ -1524,7 +1524,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 /* ───────────── Cruzamentos estratégicos (congresso × palestrante × hospital × mercado) ───────────── */
 type TalkX = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; c: any; medico: string };
 /** O que cada hospital traz para a mesa: volume, habilitação, equipamento, compras, estudos. */
-function hospFacts(lo: LO, cnes: string) {
+export function hospFacts(lo: LO, cnes: string) {
   const h = lo.hospitals.find((x) => x.cnes === cnes);
   const cap = lo.capOf.get(cnes);
   const habs = (cap?.habs || []).filter((x) => (lo.fam?.habs || []).includes(x.c));
@@ -1929,7 +1929,7 @@ function BulletinIndex({ lo }: { lo: LO }) {
     <button key={r.family} onClick={() => setSel([r.family])}>
       <header><b>{f.short}</b><small>edição nº {r.edition} · {fmtD(r.week_start)}</small></header>
       <p>{t?.title || "Agenda e mercado da semana"}</p>
-      <footer>{r.stats?.ativos ? <><Arc v={(r.stats.ativos / mx) * 100} size={34} tone="mix"><b style={{ fontSize: 11 }}>{r.stats.ativos}</b></Arc><span>{facts(r.stats.ativos === 1 ? "sinal ativo" : "sinais ativos", r.stats.novos ? `${r.stats.novos} novos` : null, r.stats.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras` : null)}</span></> : <span>{facts(r.stats?.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras do tema` : null, r.stats?.hospitais ? `${fmtN(r.stats.hospitais)} hospitais` : null)}</span>}</footer>
+      <footer>{r.stats?.ativos ? <><Arc v={(r.stats.ativos / mx) * 100} size={34} tone="mix"><b style={{ fontSize: 12.5 }}>{r.stats.ativos}</b></Arc><span>{facts(r.stats.ativos === 1 ? "sinal ativo" : "sinais ativos", r.stats.novos ? `${r.stats.novos} novos` : null, r.stats.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras` : null)}</span></> : <span>{facts(r.stats?.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras do tema` : null, r.stats?.hospitais ? `${fmtN(r.stats.hospitais)} hospitais` : null)}</span>}</footer>
     </button>); })}</div>;
 }
 
@@ -2006,7 +2006,7 @@ function Verdict({ fact, means, next, src, compact }: { fact: React.ReactNode; m
   );
 }
 
-function useTerritory(lo: LO, S: ReturnType<typeof useSignals>) {
+export function useTerritory(lo: LO, S: ReturnType<typeof useSignals>) {
   return useMemo(() => {
     const by = new Map<string, { uf: string; q12: number; qprev: number }>();
     for (const h of lo.hospitals) { if (!h.uf) continue; const v = by.get(h.uf) || { uf: h.uf, q12: 0, qprev: 0 }; v.q12 += h.q12; v.qprev += h.qprev; by.set(h.uf, v); }
@@ -2169,7 +2169,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 }
 
 /** Primeiro acesso: perfil, território e um tour de 4 passos. */
-function Onboarding({ initial, hospUFs, onDone, onClose }: { initial: Prefs | null; hospUFs: string[]; onDone: (p: Prefs) => void; onClose?: () => void }) {
+export function Onboarding({ initial, hospUFs, onDone, onClose }: { initial: Prefs | null; hospUFs: string[]; onDone: (p: Prefs) => void; onClose?: () => void }) {
   const [step, setStep] = useState(0);
   const [perfil, setPerfil] = useState<Perfil>(initial?.perfil || "marketing");
   const [ufs, setUfs] = useState<string[]>(initial?.ufs || []);
@@ -2207,7 +2207,7 @@ function Onboarding({ initial, hospUFs, onDone, onClose }: { initial: Prefs | nu
           <div className="lx-eyebrow">Como usar</div>
           <h2>Quatro lugares, uma rotina.</h2>
           <div className="lo-ob-tour">{TOUR.map((x, i) => <div key={x.k}><span>{i + 1}</span><p><b>{x.k}</b>{x.t}</p></div>)}</div>
-          <div className="lo-ob-nav"><button className="lo-btn-ghost" onClick={() => setStep(1)}>Voltar</button><button className="lo-btn" onClick={() => onDone({ perfil, ufs, canal, tour: true })}>Abrir meu briefing</button></div>
+          <div className="lo-ob-nav"><button className="lo-btn-ghost" onClick={() => setStep(1)}>Voltar</button><button className="lo-btn" onClick={() => onDone({ perfil, ufs, canal, tour: true })}>Abrir minha página</button></div>
         </>)}
       </div>
     </div>
