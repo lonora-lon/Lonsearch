@@ -33,3 +33,21 @@ h1, h2, h3 { font-family: var(--font); }
 /* número grande nunca encosta no vizinho */
 .lo-bf-kpis b { font-size: clamp(19px, 1.75vw, 28px) !important; letter-spacing: -.045em !important; }
 @media (max-width: 640px) { .lo-bf-kpis b { font-size: 20px !important; } .page-head h1, .lo-head h1 { font-size: 30px !important; } }
+/* meses do gráfico não se encostam no celular */
+@media (max-width: 640px) { .lo-line-x span:nth-child(even):not(:last-child), .lo-line-x span:nth-last-child(2) { display: none; } }
+/* título de fato no lugar de sigla */
+.lo-oq-c header b small { font-size: 13px; font-weight: 450; letter-spacing: 0; opacity: .75; }
+.lo-doc-n small { display: block; }
+.lx-doc .lo-thesis { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.lo-un { font-size: 13px; font-weight: 400; color: var(--muted); letter-spacing: 0; white-space: nowrap; }
+.lo-bf-kpis .k { justify-content: space-between; }
+.lx-dl-none { color: var(--muted); }
+.ix-row:has(> b > .lo-un) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 22px; }
+@media (max-width: 640px) { .ix-row:has(> b > .lo-un) { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; } .ix-row:has(> b > .lo-un) > b { grid-column: 1 / -1; text-align: left; } }
+.hq-logo small { font-family: var(--font); }
+.hq-area span small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.lo-nm { font-weight: 560; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(10, 23, 51, .2); text-decoration-thickness: 1px; text-underline-offset: 4px; } .lo-nm:hover { color: #1478B0; }
+.lo-net-t { color: #5B3FC4 !important; }
+.em-pq summary q { display: block; margin: 3px 0 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); quotes: "“" "”"; }
+.lx-doc .lo-thesis { font-weight: 400; }
+@media (max-width: 640px) { .lo-bf-kpis .k b { font-size: 20px !important; white-space: nowrap; } .lo-bf-kpis .k b small { font-size: 13px; } .lo-bf-actions button { white-space: nowrap; font-size: 13px !important; padding-left: 12px !important; padding-right: 12px !important; } }

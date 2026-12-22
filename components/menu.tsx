@@ -23,7 +23,7 @@ export type Lugar = { id: Page; l: string; i: React.ReactNode; g: string; tabs: 
 /** lugares que a pessoa vê, na ordem; `fam` = área com linhas de produto; `temas` = área com dicionário de temas */
 export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; temas: boolean }): Lugar[] {
   const L: (Lugar | false)[] = [
-    fam && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
+    (fam || temas) && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
     fam && { id: "briefing", l: "Novidades", i: IC.novo, g: "Início", tabs: [["briefing", "Resumo executivo"], ["alertas", "O que mudou"], ...(dono ? [["visao", "Radar"] as [Page, string]] : []), ["descobertas", "Sinais de mercado"]] },
     { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O tema em cada congresso"]] as [Page, string][] : []), ["congressos", "Agenda"], ["programacoes", "Programações"], ...(temas ? [["calendario", "Calendário"] as [Page, string]] : [])] },
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [...(temas ? [["perfis", "Perfis por tema"] as [Page, string]] : []), ["medicos", "Todos os médicos"], ["palestras", "Todas as palestras"]] },

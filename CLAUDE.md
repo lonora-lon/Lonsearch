@@ -315,13 +315,17 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Carga por tela** (`T()` em App.tsx, `next/dynamic`): tela nova entra ali, nunca com import direto. O mapa (`BrazilMap.tsx`) só carrega no Território. `sideEffects` no package.json: módulo com efeito ao importar precisa entrar na lista.
 - **Código morto removido** (Calendar, Congresses, Insights, People, Sponsors, Overview, Orb, gráficos antigos, 144 classes de CSS). Para rever: commit e2a3ec5.
 
-## Vou patrocinar (22/12/2026, 8ª rodada) — não quebrar
-- **O usuário não aprende a usar** (pedido do Thiago): a página abre com o resumo pronto em até três frases (`resumo`), a contagem de dias e UM passo por vez (`passoDe`, `PASSOS`), com um botão. Todo o resto fica recolhido em "Se quiser ir mais fundo". Função nova entra como passo ou gaveta, nunca como mais uma coisa na frente.
-- **À vista**: item próprio no menu (Início → Vou patrocinar), bloco no Personal logo abaixo da capa, pergunta na tela inicial e botão na ficha do congresso. Peças comuns em `components/PatrocinioEntrada.tsx` (`Linha`, `EmCurso`).
-- Regras em `components/patrocinio.ts`, tela em `components/pages/Patrocinio.tsx`, estilo em `patrocinio.css` (`pt-*`). Passos de antes do evento somem quando ele começa; os de depois abrem quando termina. "Desta vez não" encerra e pode voltar.
-- **Nunca** nota, "vale a pena", ordem de preferência nem retorno prometido; lista sempre por data. Cada resposta diz o limite do dado: dar aula não prova uso nem compra; hospital do palestrante não mostra a plateia. "Conta sua" (não "cliente"): a carteira tem alvo e negociação. Edição passada sempre com o ano.
-- Escrever é opcional. Grava em `lo_patrocinios` pela função `lonora-empresa` (`pat_list`, `pat_set`, `pat_remove`): o servidor junta só o campo que mudou. O painel do dono recebe só a contagem de decisões.
-- Edição prevista usa `prev:<id>`; quando a edição real entra, `congressoDe` liga a ficha a ela. Congresso que saiu da base mantém o que foi escrito. Página do diretor sem nome de palestrante.
+## Vou patrocinar: retirada (22/12/2026)
+- Ordem do Thiago: "isso não é um CRM". A página saiu do menu, do Personal, da tela inicial, da ficha do congresso e do site. Cópia inteira no ramo `guardado-vou-patrocinar`. A função `lonora-empresa` e a tabela `lo_patrocinios` ficaram no banco, sem uso. Só volta se ele pedir.
+
+## Padrão único e informação mastigada (22/12/2026, 9ª rodada) — não quebrar
+- **Padrão visual** em `app/padrao.css` (última camada): azul-noite `--noite`/`--tinta`, papel frio, uma letra só (Inter com tamanho óptico; Outfit apenas no logotipo), títulos 560 com espaço -.045em, sem caixa alta espaçada, raios e sombras em medida única. Cor nova, tamanho novo ou preto novo não entra: usar os tokens. Vale também para o site e para `landing-captura`. Fundo fixo é `body::before` (nunca `background-attachment: fixed`: trava no iPhone).
+- **Todo número diz o que é**: "+27 procedimentos", "14 aulas sobre aorta, com 12 médicos", "6 de 7 hospitais". Nada de "14d", "8 equip.", número solto à direita. Estado com preposição certa: `emUF`/`deUF` em `lib/intel/themes.ts`. "Maioria" só quando é mais da metade.
+- **Quem**: `Gente` mostra primeiro quem falou da linha (selo "Falou da sua linha"), depois os outros, sempre de A a Z. Título que é cargo ou abertura nunca aparece como tema de aula.
+- **Personal**: capa com uma ideia por linha (contas, palco, editais), nunca parágrafo corrido; "O dinheiro que passa pela sua linha" = SUS, planos, editais do ano e editais abertos, cada um com fonte e período, nunca somados e nunca chamados de faturamento.
+- **PersonalArea** (`components/pages/PersonalArea.tsx`): oncologia, endocrinologia e hematologia (sem linha de dispositivo) também abrem na Personal, com congressos, temas e quem falou.
+- **Curadoria humana**: na capa do site (foto `img/equipe.webp`, 2º quadro, e a frase fixa), no método e nas dúvidas. Texto aprovado: pessoas pesquisam e conferem; a IA ajuda a localizar programações; números e conclusões seguem regra fixa, sem IA. Não prometer tamanho de equipe nem que cada dado foi conferido à mão.
+- **Listas no celular** em porções de 24 (`useMore`). Teste de botões: apertar todos, como cliente e como dono, no computador e no celular, antes de publicar.
 
 ## Página pública nova (22/12/2026) — não quebrar
 - `/conheca` é um arquivo próprio: `public/conheca/index.html` (rewrite em `next.config.mjs`), sem React. Substitui `Landing.tsx`/`landing.css` (para rever: commit fb7455d).

@@ -32,7 +32,7 @@ export function usePrefs() {
   const key = prefsKey(me?.user.email);
   const [p, setP] = useState<Prefs | null>(null);
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { try { const r = localStorage.getItem(key); setP(r ? JSON.parse(r) : null); } catch { setP(null); } setLoaded(true); }, [key]);
+  useEffect(() => { try { const r = localStorage.getItem(key); const v = r ? JSON.parse(r) : null; setP(v ? { ...v, perfil: v.perfil in PERFIS ? v.perfil : "marketing", canal: v.canal && !(v.canal in CANAIS) ? undefined : v.canal, ufs: Array.isArray(v.ufs) ? v.ufs : [] } : null) /* recorte antigo ou estragado não derruba a tela */; } catch { setP(null); } setLoaded(true); }, [key]);
   useEffect(() => { const on = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.key === key) setP(d.p); }; window.addEventListener("lonora:prefs", on); return () => window.removeEventListener("lonora:prefs", on); }, [key]);
   const save = (x: Prefs) => { setP(x); try { localStorage.setItem(key, JSON.stringify(x)); } catch {} window.dispatchEvent(new CustomEvent("lonora:prefs", { detail: { key, p: x } })); };
   return { prefs: p, loaded, save };

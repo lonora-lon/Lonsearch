@@ -4,3 +4,5 @@
 .qm .mais, .qm .ac a { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 560; color: var(--p-pisc-d); text-decoration: none; cursor: pointer; } .qm .ac { display: flex; flex-wrap: wrap; gap: 0 20px; }
 @media (max-width: 720px) { .qm li { grid-template-columns: 1fr; } .qm .mais, .qm .ac a { padding: 8px 0; } }
 @container (max-width: 520px) { .qm li { grid-template-columns: minmax(0, 1fr); } }
+
+.qm-t { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 99px; background: rgba(139, 108, 240, .12); color: #5B3FC4; font-style: normal; font-size: 12px; white-space: nowrap; }

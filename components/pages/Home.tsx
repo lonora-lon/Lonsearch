@@ -118,10 +118,10 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
   const fams = FAMILIES[cur] || [];
   const q12 = vol ? fams.reduce((n, f) => n + (vol[f.id] || 0), 0) : undefined;
   const stats: (BridgeStat | null)[] = [
-    s ? { n: s.next, l: s.next === 1 ? "congresso à frente" : s.next ? "congressos à frente" : "agenda em leitura", sub: s.first ? `O próximo no calendário: ${s.first.name}${s.first.start_date ? `, ${dm(s.first.start_date)}` : ""}.` : null } : null,
+    s ? { n: s.next, l: s.next === 1 ? "congresso com data anunciada" : s.next ? "congressos com data anunciada" : "agenda em leitura", sub: s.first ? `O próximo no calendário: ${s.first.name}${s.first.start_date ? `, ${dm(s.first.start_date)}` : ""}.` : null } : null,
     d ? { n: d.people, l: "palestrantes nas programações lidas", sub: d.talks ? `${br(d.talks)} participações lidas em ${m.label}, cada uma com o link da programação.` : null } : null,
     d ? { n: d.hosp, l: "hospitais da base onde eles atuam", sub: d.hosp ? "O número é do estabelecimento, nunca da pessoa." : null } : null,
-    fams.length ? (vol ? { n: q12, l: "procedimentos no SUS em 12 meses", sub: `Soma das ${fams.length} linhas de ${m.label}. Planos de saúde, editais e estudos entram separados, sem somar fontes.` } : null)
+    fams.length ? (vol ? { n: q12, l: "procedimentos da especialidade pelo SUS, em 12 meses", sub: `Soma das ${fams.length} linhas de ${m.label}. Planos de saúde, editais e estudos entram separados, sem somar fontes.` } : null)
       : d ? { n: d.spec, l: "especialistas no cadastro do CNES", sub: null } : null,
   ];
   const lastAt = [robot, ...runs.filter(good).map((r) => r.finished_at)].filter(Boolean).sort().pop();
@@ -149,7 +149,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
                 <a key={a} href={`#/${a}/personal`} className={`hq-area ${cur === a ? "on" : ""}`} style={{ ["--ac" as any]: am.color }} onMouseEnter={() => pick(a)} onFocus={() => pick(a)} onClick={() => enter(a)}>
                   <i className={x?.running ? "run" : ""} />
                   <span><b>{am.label}</b><small>{x?.first ? <>{x.first.name}</> : am.sub}</small></span>
-                  <em>{x?.first ? <><b>{when(x.first)}</b><small>{br(x.next)} à frente</small></> : null}</em>
+                  <em>{x?.first ? <><b>{when(x.first)}</b><small>{br(x.next)} {x.next === 1 ? "congresso marcado" : "congressos marcados"}</small></> : null}</em>
                   <Arrow />
                   {auto && cur === a && areas.length > 1 ? <u key={cur} /> : null}
                 </a>
@@ -177,7 +177,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
       <Bases runs={runs} robot={robot} />
 
       <footer className="hq-foot">
-        <span><Brain size={16} stroke={1.5} /> Dados públicos e oficiais, ligados por regras abertas, sem IA. Sem nota de médico e sem indicação de congresso.</span>
+        <span><Brain size={16} stroke={1.5} /> Dados públicos e oficiais, com curadoria da nossa equipe. As contas seguem regras fixas, sem IA. Sem nota de médico e sem indicação de congresso.</span>
         <span><a href={`#/${cur}/metodo`} hidden={!fams.length}>Como calculamos</a><a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a><a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a></span>
       </footer>
     </div>

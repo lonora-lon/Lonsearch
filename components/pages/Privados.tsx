@@ -43,7 +43,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const org = new Set(lo.buys.flatMap((b) => [b.orgao_cnpj]).filter(Boolean) as string[]), sus = new Map(lo.hospitals.map((h) => [h.cnes, h.q12]));
   const V = (r: R) => (quem === "part" ? r.part : quem === "plano" ? r.plano : r.part + r.plano);
   const vis = (r: R) => (quem === "tudo" ? mask(r.part + r.plano) : fmtN(V(r)));
-  const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: siglas(e?.name || e?.legal_name || `Hospital · CNES ${r.cnes}`), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
+  const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: siglas(e?.name || e?.legal_name || `Hospital de cadastro ${r.cnes} (nome ainda não localizado)`), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
   const sco = full.filter((r) => sc.inScope(r.uf) && V(r) > 0 && (quem === "tudo" || !junto(r))), list = sco.filter((r) => !fora || !r.edital).sort((a, b) => V(b) - V(a) || a.name.localeCompare(b.name, "pt-BR"));
   const tot = sco.reduce((a, r) => a + V(r), 0), sem = sco.filter((r) => !r.edital), semSus = sco.filter((r) => !r.sus);
   return (
@@ -58,7 +58,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {list.slice(0, mo.n).map((r) => { const f = flags?.get(r.cnes); return (
             <div key={r.cnes} className={`ix-row em-pv ${sus.has(r.cnes) ? "lo-click" : ""}`} onClick={() => sus.has(r.cnes) && nav.go("hospitais", r.cnes)}>
               <span><b>{r.name}</b><small className="lo-dim">{[r.city && `${r.city}/${r.uf}`, quem === "tudo" && !junto(r) ? [r.part ? `${fmtN(r.part)} particular` : "", r.plano ? `${fmtN(r.plano)} por planos` : ""].filter(Boolean).join(" e ") : "", f?.part && f?.plano ? "cadastro: particular e planos" : f?.part ? "cadastro: particular" : f?.plano ? "cadastro: planos" : "", r.sus ? `${fmtN(r.sus)} no SUS` : "sem produção da linha no SUS"].filter(Boolean).join(" · ")}</small></span>
-              <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Compra por edital" : "Sem edital localizado"}</span><b>{vis(r)}</b>
+              <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Compra por edital" : "Sem edital localizado"}</span><b>{vis(r)}<small className="lo-un"> procedimentos</small></b>
             </div>); })}
           <MoreBtn total={list.length} m={mo} />
           {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Neste recorte, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}

@@ -146,7 +146,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     for (const t of bt) if (t.session) { const k = `${t.day || ""}|${nrmT(t.session)}`; sess.set(k, [...(sess.get(k) || []), t]); }
     const famSess = [...sess.values()].filter((l) => l.some(isFam));
     const cooc = sibs.map((f) => { const n = famSess.filter((l) => l.some((t) => !isFam(t) && f.talk.test(t.talk))).length; return [f.short, n, famSess.length ? n / famSess.length : 0] as [string, number, number]; }).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    const days = base ? Math.max(1, Math.round((Date.parse(base.end_date || base.start_date!) - Date.parse(base.start_date!)) / DAY) + 1) : 0;
+    const days = base ? Math.max(1, Math.round((Date.parse(base.end_date || base.start_date!) - Date.parse(base.start_date!)) / DAY) + 1, new Set(bt.map((x: any) => x.day || x.program_day).filter(Boolean)).size) : 0;
     const hs = new Set<string>(); let inCnes = 0;
     for (const p of people) { const cs = lo.linksBy.byPerson.get(p); if (cs?.size) { inCnes++; for (const x of cs) if (hBy.get(x)?.q12) hs.add(x); } }
     const reachVol = [...hs].reduce((a, x) => a + (hBy.get(x)?.q12 || 0), 0);

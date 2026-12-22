@@ -168,3 +168,7 @@ export const UF_TILES: Record<string, [number, number]> = {
 export const UF_NAMES: Record<string, string> = {
   AC: "Acre", AL: "Alagoas", AP: "Amapá", AM: "Amazonas", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MT: "Mato Grosso", MS: "Mato Grosso do Sul", MG: "Minas Gerais", PA: "Pará", PB: "Paraíba", PR: "Paraná", PE: "Pernambuco", PI: "Piauí", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RS: "Rio Grande do Sul", RO: "Rondônia", RR: "Roraima", SC: "Santa Catarina", SP: "São Paulo", SE: "Sergipe", TO: "Tocantins",
 };
+/** "no Rio de Janeiro", "na Bahia", "em São Paulo" · e com "de": "do Rio de Janeiro", "da Bahia", "de São Paulo" */
+const UF_O = new Set(["AC", "AM", "AP", "CE", "DF", "ES", "MA", "MS", "MT", "PA", "PR", "PI", "RJ", "RN", "RS", "TO"]), UF_A = new Set(["BA", "PB"]);
+export const emUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "no" : UF_A.has(u) ? "na" : "em"} ${UF_NAMES[u]}` : "no estado");
+export const deUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "do" : UF_A.has(u) ? "da" : "de"} ${UF_NAMES[u]}` : "do estado");

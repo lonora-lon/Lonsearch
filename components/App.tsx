@@ -57,6 +57,7 @@ const NamesReview = T(() => import("./pages/Names").then((m) => m.NamesReview));
 const CongressList = T(() => import("./pages/CongressList").then((m) => m.default));
 const ProgramFolder = T(() => import("./pages/ProgramFolder").then((m) => m.default));
 const Radar = T(() => import("./pages/Radar").then((m) => m.default));
+const PersonalArea = T(() => import("./pages/PersonalArea").then((m) => m.PersonalArea));
 const Clients = T(() => import("./pages/Clients").then((m) => m.default));
 const SystemRoom = T(() => import("./pages/System").then((m) => m.default));
 const Runs = T(() => import("./pages/Runs").then((m) => m.default));
@@ -149,7 +150,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   // telas de Inteligência só existem nas áreas com dicionário de temas; telas Lonora só com família configurada;
   // telas do robô e de clientes só para o dono
   let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
-  if (LONORA_PAGES.includes(page) && !fam) page = "congressos";
+  if (LONORA_PAGES.includes(page) && !fam) page = THEMES[area] ? "personal" : "congressos";
   if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
   if ((page === "salvos" || page === "decisoes") && me?.role !== "cliente") page = fam ? "visao" : "congressos";
   // cliente entra pelo briefing executivo (o Radar completo fica para a equipe Lonora)
@@ -253,6 +254,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
+            : page === "personal" && !fam ? !ls.peopleReady ? <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div> : <PersonalArea ls={ls} nav={nav} />
             : page === "personal" ? <LoPersonal ls={ls} lo={lo} nav={nav} />
             : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />

@@ -13,7 +13,7 @@ import type { LS } from "../store";
 import type { Nav } from "../App";
 import { type LO, type Hospital, compLabel, brl, pct, isOpen, isCred, itemsValue, pagos, moveu, p1, MIN_PREV } from "../lonora";
 import { useSignals, useCI, useTerritory, hospFacts, LineChart, projectOLS, nextComps, Onboarding, MyShare, Src, Wait } from "./Lonora";
-import { priceGroups, bidVsMarket, emDias } from "../insights";
+import { priceGroups, bidVsMarket } from "../insights";
 import { lessons, edYear, edWait, edWhere, type CI } from "../congressIntel";
 import { talkOf } from "../lonora";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
@@ -35,11 +35,11 @@ import { THEMES } from "@/lib/intel/themes";
 import "./personal.css";
 
 const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
-const s1 = (n: number, one: string, many: string) => `${f(n)} ${n === 1 ? one : many}`;
+export const s1 = (n: number, one: string, many: string) => `${f(n)} ${n === 1 ? one : many}`;
 const DAY = 864e5;
 const until = (iso: string, t: string) => Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(t)) / DAY);
-const inDays = (n: number) => (n <= 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`);
-const short = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
+export const inDays = (n: number) => (n <= 0 ? "hoje" : n === 1 ? "amanhã" : `em ${n} dias`);
+export const short = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
 const ufN = (u?: string | null) => (u ? UF_NAMES[u] || u : "");
 const listE = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
 const ST: Record<string, string> = { alvo: "alvo", negociacao: "em negociação", ativa: "conta ativa" };
@@ -47,19 +47,22 @@ type Acc = { h: Hospital; why: string; mine: boolean };
 type Att = { id: string; k: string; tone: "roxo" | "agua" | "pisc" | "lar"; n: React.ReactNode; u: string; t: string; w: string; go: () => void; txt: string; p: number; d?: React.ReactNode };
 
 /** próximo congresso em uma linha: quando, onde, quem já se sabe e quando sai a programação. Ordem por data, sem indicação. */
-function Linha({ x, tema, go }: { x: CI; tema: string; go: () => void }) {
+export function Linha({ x, tema, go }: { x: Pick<CI, "c" | "daysTo" | "predicted" | "base" | "prevBase" | "famTalks" | "famPeople">; tema: string; go: () => void }) {
   const d = x.c.start_date || "", mes = new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "short" }).replace(".", ""), n = x.daysTo;
   const y = x.c.start_date?.slice(0, 4), by = edYear(x);
   const base = !x.base ? "A programação ainda não saiu e não há edição anterior lida" : x.famTalks ? `${f(x.famTalks)} ${x.famTalks === 1 ? "aula" : "aulas"} ${tema}, com ${f(x.famPeople.length)} ${x.famPeople.length === 1 ? "médico" : "médicos"}, ${by && by !== y ? `na edição passada, de ${by}` : "na programação já publicada"}` : `Nenhuma aula ${tema} ${by && by !== y ? `na edição passada, de ${by}` : "na programação publicada"}`;
   return <button className="ps-ln" onClick={go}><span className="d"><b>{x.predicted ? mes : d.slice(8, 10)}</b><small>{x.predicted ? y : `${mes} ${y}`}</small></span><span className="n"><b>{x.c.name}</b><small>{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="q">{base}</small></span><em>{x.predicted ? "Data prevista" : n == null ? "" : n <= 0 ? "Acontecendo" : n === 1 ? "Amanhã" : `Em ${n} dias`}</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg></button>;
 }
-function Sec({ t, s, more, children, className = "" }: { t: string; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string }) {
+/** ícone fino de cada linha da capa */
+export const Pt = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{k === "c" ? <><path d="M5 21V6l7-3 7 3v15M3 21h18" /><path d="M12 8v5M9.5 10.5h5M10 21v-4h4v4" /></> : k === "p" ? <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></> : <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>}</svg>;
+export const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+export function Sec({ t, s, more, children, className = "" }: { t: React.ReactNode; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string }) {
   return <section className={`ps-sec ${className}`}><header><div><h2>{t}</h2>{s ? <p>{s}</p> : null}</div>{more ? <button className="ps-more" onClick={more.go}>{more.l}<Go /></button> : null}</header>{children}</section>;
 }
-const Go = () => <svg className="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+export const Go = () => <svg className="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 
 /** Quatro arcos concêntricos, cada um uma parte do todo dela. */
-function Rings({ list }: { list: { v: number; l: string; s: string; c: string }[] }) {
+export function Rings({ list }: { list: { v: number; l: string; s: string; c: string }[] }) {
   const [on, setOn] = useState(false); useEffect(() => { const t = setTimeout(() => setOn(true), 80); return () => clearTimeout(t); }, []);
   const [hot, setHot] = useState<number | null>(null);
   if (!list.length) return null;
@@ -162,14 +165,14 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     const stage = years.map((y) => { const o = agg.get(y); return o && o.n >= 100 ? (o.k / o.n) * 100 : null; });
     const sci = years.map((y) => lo.works.filter((w) => String(w.year) === y).length || null);
     const tri = years.map((y) => lo.trials.filter((x) => x.start_date && x.start_date.slice(0, 4) <= y && (x.completion_date ? x.completion_date.slice(0, 4) >= y : /RECRUIT|ENROLL|NOT_YET/i.test(x.status || ""))).length || null);
-    return { rows, vol, g, v, pr, up, down, net, movers: mov.length, fut, team, cell, cols, accCols, extra, years, stage, sci, tri, groups: priceGroups(lo) };
+    return { les: les.length, rows, vol, g, v, pr, up, down, net, movers: mov.length, fut, team, cell, cols, accCols, extra, years, stage, sci, tri, groups: priceGroups(lo) };
   }, [lo, T, ci, S.I, ids, ufs.join(), ls.congresses]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* mudança de ritmo: 3 meses mais recentes × os mesmos 3 do ano anterior */
   const pace = (cnes: string) => { const v = ser?.get(cnes); if (!v || v.length < 24) return null; const h = accs.find((a) => a.h.cnes === cnes)?.h; if (lo.gapUF.has(h?.uf || "")) return null; const a = v.slice(-3).reduce((x, y) => x + y, 0), b = v.slice(9, 12).reduce((x, y) => x + y, 0); return b >= 40 ? { a, b, g: (a - b) / b } : null; };
 
   const [hot, setHot] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(false), [mais, setMais] = useState(false), curta = typeof window !== "undefined" && window.innerWidth <= 640 ? 3 : 8; // no celular, três contas e o resto a um toque
   if (!lo.ready || !D) return <Wait lo={lo} />;
 
   const fam = lo.fam, proc = fam?.proc || "procedimentos", theme = fam?.members ? "das suas linhas" : `sobre ${fam?.short.toLowerCase()}`;
@@ -215,24 +218,27 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   /* ───── a leitura do dia ───── */
   const best = accs.filter((a) => a.h.growth != null && a.h.q12 > a.h.qprev).sort((a, b) => (b.h.q12 - b.h.qprev) - (a.h.q12 - a.h.qprev))[0];
   const B = ({ c, children }: { c?: string; children: React.ReactNode }) => <b className={c}>{children}</b>;
-  const lead: { k: string; r: React.ReactNode; x: string }[] = [];
+  const lead: { k: string; r: React.ReactNode; x: string; s?: React.ReactNode }[] = [];
+  const nSh = (n: string) => n.replace(/^(SES|MS|HC da FMUSP)\s+(RJ\s+)?(?=(HSE|Hospital|Instituto))/i, (m) => (/FMUSP/.test(m) ? "HC da FMUSP " : "")).replace(/HC da FMUSP Hospital das Clínicas São Paulo/, "HC da FMUSP");
   if (D.vol) { const tail = D.g != null ? `, volume que ${moveu(D.g)} em um ano${ufs.length && T.g != null ? ` (Brasil: ${pct(T.g)})` : ""}` : ""; lead.push({ k: "m", r: <>{inScope}, o SUS pagou <B c="p">{f(D.vol)} {proc}</B> em 12 meses{D.g != null ? <>, volume que <B c={D.g >= 0 ? "a" : "l"}>{moveu(D.g)}</B> em um ano{ufs.length && T.g != null ? ` (Brasil: ${pct(T.g)})` : ""}</> : null}. </>, x: `${inScope}, o SUS pagou ${f(D.vol)} ${proc} em 12 meses${tail}.` }); }
   if (lo.noSus) {
     const si = D.stage.map((x, i) => [x, i] as const).filter(([x]) => x != null).pop(), tot = lo.works.length;
     if (si || tot) lead.push({ k: "n", r: <>{fam?.short} não tem código próprio no SUS, então a leitura vem do palco e da ciência: {si ? <><B c="r">{si[0]!.toFixed(1).replace(".", ",")}% das aulas</B> da área em {D.years[si[1]]}</> : null}{si && tot ? " e " : ""}{tot ? <><B c="p">{s1(tot, "artigo", "artigos")}</B> com autoria brasileira desde 2021</> : null}. </>, x: `${fam?.short} não tem código próprio no SUS; a leitura vem do palco e da ciência: ${[si ? `${si[0]!.toFixed(1).replace(".", ",")}% das aulas da área em ${D.years[si[1]]}` : "", tot ? `${s1(tot, "artigo", "artigos")} com autoria brasileira desde 2021` : ""].filter(Boolean).join(" e ")}.` });
   }
-  if (share && accs.length > 1) lead.push({ k: "c", r: <>As {own ? <>suas <B c="a">{accs.length} contas</B></> : <B c="a">{accWord}</B>} concentram <B c="a">{p1(share)}%</B> disso{best ? <>, e {best.h.name} foi a que mais cresceu: <B c="a">+{f(best.h.q12 - best.h.qprev)}</B></> : null}. </>, x: `As ${accWord} concentram ${p1(share)}% disso${best ? `, e ${best.h.name} foi a que mais cresceu: +${f(best.h.q12 - best.h.qprev)}` : ""}.` });
+  if (share && accs.length > 1) { const up = best ? best.h.q12 - best.h.qprev : 0; lead.push({ k: "c", r: <>{own ? <>Suas {accs.length} contas</> : cap1(accWord)} fazem <B c="a">{p1(share)}%</B> desse volume</>, s: best ? <>{nSh(best.h.name)} foi a que mais cresceu: {s1(up, "procedimento", "procedimentos")} a mais em um ano</> : undefined, x: `${cap1(accWord)} fazem ${p1(share)}% desse volume${best ? `; ${best.h.name} foi a que mais cresceu, com ${s1(up, "procedimento", "procedimentos")} a mais em um ano` : ""}.` }); }
   // congresso com equipe das contas só vira manchete se estiver no semestre; senão vale o próximo do calendário
-  if (nextTeam && (nextTeam.daysTo ?? 999) <= 200) { lead.push({ k: "p", r: <>No palco, <B c="r">{withStage} {withStage === 1 ? "tem" : "têm"} especialista que dá aula</B> ({contasPalco}); o próximo congresso em que essas equipes já falaram é {short(nextTeam.c.name)}, <B c="r">{nextTeam.status === "acontecendo" ? "acontecendo agora" : `${nextTeam.predicted ? "previsto para daqui a" : "daqui a"} ${nextTeam.daysTo} dias`}</B>. </>, x: `${withStage} dessas contas ${withStage === 1 ? "tem" : "têm"} especialista que dá aula; o próximo congresso em que essas equipes já falaram é ${short(nextTeam.c.name)}, ${nextTeam.status === "acontecendo" ? "acontecendo agora" : `daqui a ${nextTeam.daysTo} dias`}.` }); }
-  else if (nextAny) lead.push({ k: "p", r: <>{withStage ? <>No palco, <B c="r">{withStage} {withStage === 1 ? "tem" : "têm"} especialista que dá aula</B>. </> : null}O próximo congresso da área é <B c="r">{short(nextAny.c.name)}</B>, {nextAny.status === "acontecendo" ? "acontecendo agora" : `daqui a ${nextAny.daysTo} dias`}. </>, x: `O próximo congresso da área é ${short(nextAny.c.name)}, ${emDias(nextAny.daysTo)}.` });
-  if (open[0]) { const n = until(open[0].closes_at!, t); lead.push({ k: "e", r: <>{open.length === 1 ? "Há" : "Há"} <B c="l">{s1(open.length, "edital aberto", "editais abertos")}</B> com itens da linha; o primeiro fecha <B c="l">{inDays(n)}</B>.</>, x: `Há ${s1(open.length, "edital aberto", "editais abertos")} com itens da linha; o primeiro fecha ${inDays(n)}.` }); }
+  { const cg = nextTeam && (nextTeam.daysTo ?? 999) <= 200 ? nextTeam : null, c = cg || nextAny;
+    const when = c ? (c.status === "acontecendo" ? "acontecendo agora" : `${c.predicted ? "previsto para daqui a" : "daqui a"} ${s1(c.daysTo ?? 0, "dia", "dias")}`) : "";
+    if (withStage) lead.push({ k: "p", r: <><B c="r">{withStage} {withStage === 1 ? "delas tem" : "delas têm"} médico que dá aula</B> em congresso</>, s: c ? <>{cg ? "O próximo em que essas equipes já falaram" : "O próximo da área"}: {short(c.c.name)}, {when}</> : undefined, x: `${withStage} dessas contas ${withStage === 1 ? "tem" : "têm"} médico que dá aula em congresso (${contasPalco})${c ? `; ${cg ? "o próximo em que essas equipes já falaram" : "o próximo da área"} é ${short(c.c.name)}, ${when}` : ""}.` });
+    else if (c) lead.push({ k: "p", r: <>Próximo congresso da área <B c="r">{when}</B></>, s: short(c.c.name), x: `O próximo congresso da área é ${short(c.c.name)}, ${when}.` }); }
+  if (open[0]) { const n = until(open[0].closes_at!, t), quem = open[0].orgao_name || "órgão público"; lead.push({ k: "e", r: <><B c="l">{s1(open.length, "edital aberto", "editais abertos")}</B> com itens da linha</>, s: <>O primeiro fecha {inDays(n)}: {quem}</>, x: `Há ${s1(open.length, "edital aberto", "editais abertos")} com itens da linha; o primeiro fecha ${inDays(n)} (${quem}).` }); }
 
   const upUF = T.rows.filter((r) => r.g != null);
   const rings = [
-    D.vol && ufs.length && T.tot ? { v: D.vol / T.tot, l: "do volume do Brasil", s: `está em ${scope}`, c: "#38BDF8" } : upUF.length ? { v: upUF.filter((r) => r.g! > 0).length / upUF.length, l: "dos estados em alta", s: `${upUF.filter((r) => r.g! > 0).length} de ${upUF.length} com comparação`, c: "#38BDF8" } : null,
-    share ? { v: share, l: own ? "nas suas contas" : "nas maiores contas", s: `${accs.length} hospitais do recorte`, c: "#2DD4BF" } : null,
-    accs.length && withStage ? { v: withStage / accs.length, l: "com gente no palco", s: `${withStage} de ${accs.length} contas`, c: "#A78BFA" } : null,
-    D.fut.length && read ? { v: read / D.fut.length, l: "da agenda com programação lida", s: `${read} de ${D.fut.length}${D.fut.every((x) => !x.base || x.prevBase) ? ", todas da edição passada" : ""}`, c: "#FDBA74" } : null,
+    D.vol && ufs.length && T.tot ? { v: D.vol / T.tot, l: "do volume do Brasil", s: `está em ${scope}`, c: "#38BDF8" } : upUF.length ? { v: upUF.filter((r) => r.g! > 0).length / upUF.length, l: "dos estados fazem mais que há um ano", s: `${upUF.filter((r) => r.g! > 0).length} de ${upUF.length} estados comparados`, c: "#38BDF8" } : null,
+    share ? { v: share, l: own ? "do volume está nas suas contas" : "do volume está nas maiores contas", s: `${accs.length} hospitais, somados`, c: "#2DD4BF" } : null,
+    accs.length && withStage ? { v: withStage / accs.length, l: own ? "das suas contas têm médico que dá aula" : "dessas contas têm médico que dá aula", s: `${withStage} de ${accs.length} hospitais`, c: "#A78BFA" } : null,
+    D.fut.length && read ? { v: read / D.fut.length, l: "dos próximos congressos já têm programação lida", s: `${read} de ${D.fut.length}${D.fut.every((x) => !x.base || x.prevBase) ? ", pela edição passada" : ""}`, c: "#FDBA74" } : null,
   ].filter(Boolean) as { v: number; l: string; s: string; c: string }[];
 
   const hour = Number(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }));
@@ -254,6 +260,20 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     ans ? { l: "Planos de saúde", v: ufs.length ? sumU(ans.byUf, (x) => x.events) : ans.events, s: `internações, ${compLabel(ans.from)} a ${compLabel(ans.to)}`, k: "fato" as const, tone: "roxo" as const } : null,
     ciha ? { l: "Particular", v: ufs.length ? sumU(ciha.by, (x) => x.part) : ciha.part, s: `informado à CIHA, ${compLabel(ciha.from)} a ${compLabel(ciha.to)}`, k: "estimativa" as const, tone: "laranja" as const } : null,
   ].filter((x) => x && x.v) as { l: string; v: number; s: string; k: "fato" | "estimativa"; tone: "piscina" | "roxo" | "laranja" }[];
+  /* ───── a ligação de hoje: um médico que deu aula do tema e atende em uma conta. Muda todo dia, em rodízio de A a Z (nunca por mérito) ───── */
+  const lig = (() => {
+    const c = accs.filter((a) => a.h.q12 > 0).flatMap((a) => Q.daConta(a.h.cnes).filter((w) => w.theme).map((w) => ({ a, w }))).sort((x, y) => x.w.name.localeCompare(y.w.name, "pt-BR"));
+    if (!c.length) return null;
+    const x = c[Math.floor(Date.parse(t) / DAY) % c.length], F = hospFacts(lo, x.a.h.cnes), nx = D.accCols.find((k) => k.people.includes(x.w.id));
+    return { ...x, F, nx, n: c.length };
+  })();
+  const atras = [
+    { v: D.les, l: "aulas lidas uma a uma", s: "programações oficiais dos congressos" },
+    { v: lo.hospitals.filter((h) => inT(h.uf) && h.q12).length, l: `hospitais com ${proc}`, s: "SUS e cadastro nacional" },
+    { v: lo.buys.filter((b) => inT(b.uf)).length, l: "editais conferidos item a item", s: "portal nacional de contratações" },
+    { v: lo.works.length, l: "publicações com autor no Brasil", s: "bases científicas" },
+    { v: lo.trials.length, l: "estudos clínicos com centro no Brasil", s: "registro internacional" },
+  ].filter((x) => x.v > 0);
   const maxPay = Math.max(1, ...pays.map((x) => x.v));
   const benN = benef ? (ufs.length ? sumU(benef.by, (x) => x) : [...benef.by.entries()].filter(([u]) => u !== "BR").reduce((a, [, x]) => a + x, 0)) : 0;
   const payAcc = flags ? accs.filter((a) => flags.get(a.h.cnes)?.part || flags.get(a.h.cnes)?.plano).length : 0;
@@ -292,12 +312,23 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="ps-aur" aria-hidden="true"><i /><i /><i /></div>
         <div className="ps-lead">
           <h1>{hour < 5 || hour >= 18 ? "Boa noite" : hour < 12 ? "Bom dia" : "Boa tarde"}{first ? `, ${first}` : ""}.</h1>
-          <p>{lead.map((l) => <React.Fragment key={l.k}>{l.r}</React.Fragment>)}</p>
+          {lead.filter((l) => !l.s && !"cpe".includes(l.k)).map((l) => <p key={l.k}>{l.r}</p>)}
+          <ul className="ps-pts">{lead.filter((l) => "cpe".includes(l.k)).map((l) => <li key={l.k} className={`k-${l.k}`}><Pt k={l.k} /><span><b>{l.r}</b>{l.s ? <small>{l.s}</small> : null}</span></li>)}</ul>
           <small>{day.charAt(0).toUpperCase() + day.slice(1)} · {fam?.label} · {scope}</small>
         </div>
         <Rings list={rings} />
       </section>
-      {D.fut.length ? <Sec t="Próximos congressos" s="Em ordem de data. Toque em um para ver o que já se sabe dele." more={{ l: "Todos os congressos", go: () => nav.go("eventos") }}>
+      {lig ? <section className="ps-lg">
+        <header><h2>A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : "em uma conta do seu recorte"}. {lig.n > 1 ? "Amanhã, outra." : ""}</p></header>
+        <ol>
+          <li><small>No palco</small><b>{lig.w.cong}</b><span>{lig.w.cong.includes(lig.w.year) ? "" : lig.w.year}</span></li>
+          <li><small>Quem falou</small><button onClick={() => perfil(lig.w.id)}>{lig.w.name}</button><span>“{lig.w.talk}”</span></li>
+          <li><small>Onde atende</small><button onClick={() => nav.go("hospitais", lig.a.h.cnes)}>{nSh(lig.a.h.name)}</button><span>{facts([lig.a.h.city, lig.a.h.uf].filter(Boolean).join("/"), lig.a.mine ? lig.a.why : null)}</span></li>
+          <li><small>O que o hospital faz</small><b>{s1(lig.a.h.q12, "procedimento", "procedimentos")}</b><span>de {fam?.members ? "suas linhas" : fam?.short.toLowerCase()} pelo SUS em 12 meses{lig.a.h.growth != null ? `, ${pct(lig.a.h.growth)} em um ano` : ""}{lig.F.open.length ? `; ${s1(lig.F.open.length, "edital aberto", "editais abertos")}` : ""}{lig.F.trials.length ? `; ${s1(lig.F.trials.length, "estudo clínico ativo", "estudos clínicos ativos")}` : ""}</span></li>
+          {lig.nx ? <li><small>{lig.w.cong && short(lig.nx.c.name).startsWith(lig.w.cong.replace(/ (19|20)\d\d$/, "")) ? "Quando o congresso volta" : "Próximo congresso onde já falou"}</small><button onClick={() => nav.go("eventos", lig.nx!.c.id)}>{lig.nx.status === "acontecendo" ? "Agora" : `${lig.nx.predicted ? "Previsto para daqui a" : "Em"} ${s1(lig.nx.daysTo ?? 0, "dia", "dias")}`}</button><span>{short(lig.nx.c.name)}{lig.nx.prevBase ? "; a programação nova ainda não saiu" : ""}</span></li> : null}
+        </ol>
+      </section> : null}
+      {D.fut.length ? <Sec className="ps-gr" t={<>Próximos <em className="gc">congressos</em></>} s="Em ordem de data. Toque em um para ver o que já se sabe dele." more={{ l: "Todos os congressos", go: () => nav.go("eventos") }}>
         <div className="ps-lin">{D.fut.slice(0, 5).map((x) => <Linha key={x.c.id} x={x} tema={theme} go={() => nav.go("eventos", x.c.id)} />)}</div>
       </Sec> : null}
       <Vivo ls={ls} />
@@ -328,15 +359,15 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 
       {accs.length ? <Sec t={own ? "As suas contas" : "As contas do seu recorte"} s={own ? "Volume, ritmo, gente no palco e compra pública, hospital por hospital." : client ? "Sua carteira ainda está vazia: estes são os maiores volumes do recorte. Salve os seus e a página passa a seguir só eles." : "Os maiores volumes do recorte. No acesso do cliente entram a carteira e a lista dele."} more={{ l: "Todas as contas", go: () => nav.go("hospitais") }}>
         <div className="ps-acc">
-          {accs.map((a) => {
+          {(mais || accs.length <= curta + 1 ? accs : accs.slice(0, curta)).map((a) => {
             const v = ser?.get(a.h.cnes), F = hospFacts(lo, a.h.cnes), who = Q.daConta(a.h.cnes), tm = who.length, nx = D.accCols.find((x) => D.cell(a.h.cnes, x).n), q = pace(a.h.cnes), fl = flags?.get(a.h.cnes);
             return (
               <article key={a.h.cnes}>
                 <button className="hd" onClick={() => nav.go("hospitais", a.h.cnes)}><b>{a.h.name}</b><small>{facts([a.h.city, a.h.uf].filter(Boolean).join("/"), a.why)}</small></button>
                 <span className="wv">{v ? <Wave values={v.reduce<number[]>((o, x, i) => { if (i % 3 === 2) o.push(v[i - 2] + v[i - 1] + x); return o; }, [])} w={112} h={34} tone={(a.h.growth ?? 0) >= 0 ? "agua" : "laranja"} /> : null}</span>
-                <span className="vl"><b>{f(a.h.q12)}</b><small>{a.h.growth != null ? <i className={a.h.growth >= 0 ? "a" : "l"}>{pct(a.h.growth)} em um ano</i> : "em 12 meses"}</small></span>
+                <span className="vl"><b>{f(a.h.q12)}</b><small>{a.h.q12 === 1 ? "procedimento" : "procedimentos"} em 12 meses{a.h.growth != null ? <i className={a.h.growth >= 0 ? "a" : "l"}>{pct(a.h.growth)} em um ano</i> : null}</small></span>
                 <span className="fx">
-                  {tm ? <i className="r">{s1(tm, "especialista já palestrou", "especialistas já palestraram")}{nx ? (nx.prevBase ? `; o congresso volta ${nx.status === "acontecendo" ? "agora" : `em ${nx.daysTo} dias`}` : `; ${nx.status === "acontecendo" ? "congresso agora" : `congresso em ${nx.daysTo} dias`}`) : ""}</i> : null}
+                  {tm ? <i className="r">{s1(tm, "médico já deu aula", "médicos já deram aula")}{nx ? (`; ${short(nx.c.name)} ${nx.status === "acontecendo" ? "acontece agora" : `volta em ${nx.daysTo} dias`}`) : ""}</i> : null}
                   {F.open.length ? <i className="l">{s1(F.open.length, "edital aberto", "editais abertos")}</i> : F.buys.length ? <i>{s1(F.buys.length, "edital em 2 anos", "editais em 2 anos")}</i> : null}
                   {q && Math.abs(q.g) >= 0.1 ? <i className={q.g > 0 ? "a" : "l"}>{pct(q.g)} nos 3 meses recentes</i> : null}
                   {fl?.part || fl?.plano ? <i>atende {listE([fl.part ? "particular" : "", fl.plano ? "plano" : ""].filter(Boolean))}</i> : null}
@@ -352,6 +383,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             );
           })}
         </div>
+        {!mais && accs.length > curta + 1 ? <button className="ps-mais" onClick={() => setMais(true)}>Ver as outras {accs.length - curta} contas</button> : null}
       </Sec> : null}
 
       {cells.length && cur ? <Sec t={own ? "Onde o palco encontra as suas contas" : "Onde o palco encontra as contas"} s={`Quantos especialistas de cada hospital deram aula em cada congresso. Em roxo, quando a aula é ${theme}. Toque em um número para ver os nomes.${D.extra.length ? (own ? " Suas contas primeiro; depois, hospitais do recorte com equipe no palco." : "") : ""}`} more={{ l: "Todos os congressos", go: () => nav.go("eventos") }} className="ps-mx">
@@ -380,6 +412,9 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {thermo.length ? <Sec t="Palco, artigos e estudos" s={verdict || "As três curvas do tema, ano a ano."} more={{ l: "Ciência", go: () => nav.go("ciencia") }}>
           <div className="ps-th">{thermo.map((x) => <Mini key={x.l} {...x} years={D.years} />)}<div className="yr"><span />{D.years.map((y) => <i key={y}>{y}</i>)}<span /></div></div>
           <p className="ps-note">Palco: só anos com 100 ou mais aulas lidas. Artigos de {D.years[4]} ainda estão entrando nas bases.</p>
+        </Sec> : null}
+        {atras.length > 2 ? <Sec className="ps-at" t={<>O que está por trás <em className="gc">desta página</em></>} s="Lido, cruzado por regras fixas e com curadoria da nossa equipe, para você abrir e já saber.">
+          <div className="ps-atr">{atras.map((x) => <div key={x.l}><b>{f(x.v)}</b><span>{x.l}</span><small>{x.s}</small></div>)}</div>
         </Sec> : null}
         <Sec className="ps-end" t="Pronto para levar" s="O resumo do dia em texto. Copie para o e-mail ou para a reunião; cada número tem fonte.">
           <div className="ps-brief"><pre>{brief}</pre><div><button className="lo-btn" onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><a className="lo-btn-ghost" href={`mailto:?subject=${encodeURIComponent(`Lonora · ${AREA_META[ls.area].label} · ${day}`)}&body=${encodeURIComponent(brief)}`}>Enviar por e-mail</a></div></div>

@@ -46,10 +46,11 @@ nav a:hover,.access>a:first-child:hover,footer a:hover{color:var(--sky)}
 .picture{z-index:-1;pointer-events:none}
 .picture img{object-fit:cover;opacity:0;transition:opacity .75s;object-position:65% 35%}
 .picture img.active{opacity:1}
-.picture img:nth-child(2){width:60%;left:auto;object-position:50% 48%}
+.picture img:nth-child(3){width:60%;left:auto;object-position:50% 48%}
+.picture img:nth-child(2){width:78%;left:auto;object-position:62% 30%}
 .picture img:not(:first-child){mask-image:linear-gradient(90deg,transparent,#000 57%)}
 @media(min-width:701px){
-.picture img:nth-child(3){mask-image:linear-gradient(90deg,transparent 10%,#0004 43%,#000 73%)}
+.picture img:nth-child(4){mask-image:linear-gradient(90deg,transparent 10%,#0004 43%,#000 73%)}
 #lede{min-height:4.71em}
 }
 .picture:after{content:'';background:linear-gradient(180deg,rgba(2,9,30,.8),transparent 24%,transparent 55%,rgba(1,8,27,.87) 100%),linear-gradient(90deg,#020b25d9 0%,#020b2599 35%,transparent 72%)}
@@ -70,6 +71,7 @@ em{font-style:normal;color:#aacaff;background:linear-gradient(98deg,#9cdfff 0%,#
 .tour{gap:10px;background:#ffffff0c;border:1px solid #ffffff60;color:white;backdrop-filter:blur(12px)}
 .tour:hover{background:#ffffff20;border-color:white}
 .tour svg{width:22px;height:22px}
+.humano{display:flex;align-items:center;gap:12px;margin-top:26px;font-size:15px;line-height:1.45;color:#c6d3ec;max-width:34em;transition:opacity .4s}.humano b{color:#fff;font-weight:600}.humano svg{flex:none;width:24px;height:24px;fill:none;stroke:#9fd8ff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.gente .humano{opacity:0}
 .herofoot,.modalbar{justify-content:space-between}
 .slides{gap:14px}
 .slides button{font-size:14px;font-weight:520;display:flex;align-items:baseline;gap:12px;padding:17px 0 0;width:clamp(150px,12.2vw,215px);position:relative;color:#c0c9db;border-top:2px solid #ffffff40}
@@ -187,7 +189,7 @@ h1{font-size:6.35vw}#lede{max-width:54vw}
 .access{font-size:14px;gap:15px}.glass{display:none}
 .hero{background:#030c24}
 .picture{height:clamp(345px,90vw,460px)}.picture img{object-position:88% 38%}
-.picture img:nth-child(2){width:100%;object-position:center 40%}
+.picture img:nth-child(3){width:100%;object-position:center 40%}.picture img:nth-child(2){width:100%;object-position:52% 40%}
 .picture img:not(:first-child){mask-image:none}
 .picture:after{background:linear-gradient(180deg,#020b25bd,transparent 32%,#030c241c 48%,#030c24 99%)}
 .cover{min-height:0;padding:clamp(266px,67vw,346px) 0 28px}
@@ -218,7 +220,8 @@ footer .wrap{gap:18px;font-size:13px}footer small{width:100%;margin-top:-8px}
 dialog{padding:0 12px 10px}.modalbar{font-size:14px;gap:8px}.modalbar p{font-size:14px}.modalbar:last-child{align-items:flex-start;flex-direction:column;gap:16px}.modalbar .controls{align-self:end}
 }
 @media(max-width:420px){.actions{flex-direction:column;align-items:stretch}.actions .btn:not(.glass){font-size:15px}.steps{padding-bottom:144px}.steps span{font-size:13px}.hero .eyebrow{font-size:2.43vw}.metrics strong{font-size:8vw}}
-@media(max-width:355px){.slides span{display:none}.steps{padding-bottom:164px}.metrics div{column-gap:5px}.metrics svg{width:20px}.metrics div:nth-child(even){padding-left:12px}}
+@media(max-width:480px){.slides span{display:none}}
+@media(max-width:355px){.steps{padding-bottom:164px}.metrics div{column-gap:5px}.metrics svg{width:20px}.metrics div:nth-child(even){padding-left:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 /* degradê do fundo claro (roxo, azul, verde), o mesmo da página anterior */
 .platform h2 em,#equipes h2 em,.source h2 em,.faq h2 em{background-image:linear-gradient(100deg,#6E4FE0,#1478B0 55%,#0E9E8A)}
@@ -413,7 +416,7 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <main>
 <section class="hero" aria-label="Destaques da Lonora" aria-roledescription="carrossel">
 <div class="picture">
-<img class="active" src="/conheca/img/palco.webp" alt="" fetchpriority="high"><img src="/conheca/img/hospital.webp" alt="" fetchpriority="low" decoding="async"><img src="/conheca/img/plateia.webp" alt="" fetchpriority="low" decoding="async">
+<img class="active" src="/conheca/img/palco.webp" alt="" fetchpriority="high"><img src="/conheca/img/equipe.webp" alt="" fetchpriority="low" decoding="async"><img src="/conheca/img/hospital.webp" alt="" fetchpriority="low" decoding="async"><img src="/conheca/img/plateia.webp" alt="" fetchpriority="low" decoding="async">
 </div>
 <div class="wrap cover">
 <div class="intro">
@@ -424,9 +427,10 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 </div>
 <div class="actions"><a class="btn primary" href="https://wa.me/5541995512128?text=Ol%C3%A1!%20Quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o%20da%20Lonora." target="_blank" rel="noopener">Agendar demonstração <svg><use href="#arrow"/></svg></a>
 <button class="btn tour" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke-width="1"/></svg>Ver plataforma</button></div>
+<p class="humano"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.5-3.7 3-5.8 6.2-5.8s5.7 2.1 6.2 5.8M15.5 11.6l2 2 3.7-4"/></svg><span><b>Curadoria humana.</b> Pessoas da nossa equipe pesquisam e conferem o que a tecnologia encontra.</span></p>
 </div>
 <div class="herofoot">
-<div class="slides"><button aria-pressed="true"><span>01</span>Congressos</button><button aria-pressed="false"><span>02</span>Hospitais</button><button aria-pressed="false"><span>03</span>Mercado</button></div>
+<div class="slides"><button aria-pressed="true"><span>01</span>Congressos</button><button aria-pressed="false"><span>02</span>Curadoria</button><button aria-pressed="false"><span>03</span>Hospitais</button><button aria-pressed="false"><span>04</span>Mercado</button></div>
 <div class="controls"><button class="round prev" aria-label="Destaque anterior"><svg><use href="#arrow"/></svg></button><button class="round next" aria-label="Próximo destaque"><svg><use href="#arrow"/></svg></button></div>
 </div>
 </div>
@@ -446,14 +450,14 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <div class="wrap">
 <div class="eyebrow">A plataforma</div>
 <h2>Abra e já saiba <em>o que fazer.</em></h2>
-<p class="sub">Você escolhe a linha e o congresso. A Lonora entrega o resumo pronto e diz qual é o próximo passo.</p>
+<p class="sub">Você escolhe a linha. A Lonora entrega o resumo pronto, com nomes, datas e a fonte de cada número.</p>
 <div class="explore">
 <div class="steps">
-<button aria-pressed="true"><small>01</small><span>Congressos</span><p>Toque no congresso que você vai patrocinar. Veja quanto se falou do seu tema, quais contas suas estavam no palco e o que fazer agora.</p></button>
+<button aria-pressed="true"><small>01</small><span>Congressos</span><p>Toque em um congresso e veja quanto se falou do seu tema, quem deu cada aula e em quais hospitais essas pessoas atendem.</p></button>
 <button aria-pressed="false"><small>02</small><span>Território</span><p>Localize os estados com maior volume de procedimentos da sua linha no SUS. Veja quais hospitais concentram a atividade na região.</p></button>
 <button aria-pressed="false"><small>03</small><span>Personal</span><p>Leia o dia em um parágrafo: o que mudou nas suas contas, o próximo congresso e os editais com prazo.</p></button>
 </div>
-<button class="screen" aria-label="Ampliar tela selecionada"><img src="/conheca/img/tela1.webp" alt="Tela da Lonora com o resumo de um congresso e o próximo passo" width="2000" height="1163"><img src="/conheca/img/tela2.webp" alt="Mapa de procedimentos por estado" loading="lazy" width="2000" height="1163" hidden><img src="/conheca/img/tela3.webp" alt="Tela Personal, com o resumo do dia" loading="lazy" width="2000" height="1163" hidden><span class="round"><svg><use href="#zoom"/></svg></span></button>
+<button class="screen" aria-label="Ampliar tela selecionada"><img src="/conheca/img/tela1.webp" alt="Tela da Lonora com o que a programação de um congresso falou sobre aorta" width="2000" height="1163"><img src="/conheca/img/tela2.webp" alt="Mapa de procedimentos por estado" loading="lazy" width="2000" height="1163" hidden><img src="/conheca/img/tela3.webp" alt="Tela Personal, com o resumo do dia" loading="lazy" width="2000" height="1163" hidden><span class="round"><svg><use href="#zoom"/></svg></span></button>
 </div>
 </div>
 </section>
@@ -486,7 +490,7 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <article><svg><use href="#hospital"/></svg><h3>Produção e compras</h3><p>O DATASUS mostra os procedimentos registrados no SUS. O Portal Nacional de Contratações Públicas (PNCP) reúne os editais e as compras.</p></article>
 <article><svg><use href="#doc"/></svg><h3>Pesquisa e ciência</h3><p>O OpenAlex reúne publicações com autoria brasileira. O ClinicalTrials.gov permite consultar estudos clínicos com centros no Brasil.</p></article>
 </div>
-<p class="method">Cada indicador traz fonte e data. A Lonora identifica projeções e estimativas e sinaliza quando faltam dados.</p>
+<p class="method">Cada indicador traz fonte e data. Nossa equipe pesquisa e confere os dados de forma contínua. A Lonora identifica projeções e estimativas e sinaliza quando faltam dados.</p>
 </div><div class="fita" role="img" aria-label="Fontes: SIH/SUS, SIA/SUS, CNES, SIGTAP, ANS, CIHA, PNCP, Anvisa, Conitec, Comex Stat, OpenAlex, ClinicalTrials.gov, IBGE, Sociedades médicas"><div aria-hidden="true"><span>SIH/SUS</span><span>SIA/SUS</span><span>CNES</span><span>SIGTAP</span><span>ANS</span><span>CIHA</span><span>PNCP</span><span>Anvisa</span><span>Conitec</span><span>Comex Stat</span><span>OpenAlex</span><span>ClinicalTrials.gov</span><span>IBGE</span><span>Sociedades médicas</span><span>SIH/SUS</span><span>SIA/SUS</span><span>CNES</span><span>SIGTAP</span><span>ANS</span><span>CIHA</span><span>PNCP</span><span>Anvisa</span><span>Conitec</span><span>Comex Stat</span><span>OpenAlex</span><span>ClinicalTrials.gov</span><span>IBGE</span><span>Sociedades médicas</span></div></div></section>
 <section class="block ponte" id="ligacoes">
 <div class="wrap">
@@ -504,6 +508,7 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <a class="textlink" href="mailto:projetos@longecta.com">Falar com a equipe <svg><use href="#out"/></svg></a></div>
 <div class="list">
 <details><summary>Minha linha de produto está coberta?</summary><p>A cobertura varia por tema e território. Para dispositivos médicos, há dados de procedimentos e compras em áreas como vascular, cardiologia, urologia e ortopedia. Para farmacêuticas, a análise inclui congressos, especialistas e pesquisa. <a href="#raiox">Peça um Raio-X da sua linha.</a></p></details>
+<details><summary>A Lonora é só inteligência artificial?</summary><p>Não. A tecnologia faz a leitura pesada das bases e a inteligência artificial ajuda a localizar programações. Pessoas da nossa equipe pesquisam, conferem e corrigem. Os números e as conclusões seguem regras fixas, com a fonte à vista.</p></details>
 <details><summary>Todos os congressos têm programação completa?</summary><p>Não. Das 706 edições mapeadas em 22 de dezembro de 2026, 77 tinham programação completa na base. A Lonora informa o ano da edição quando a programação mais recente ainda não está disponível.</p></details>
 <details><summary>A Lonora recomenda patrocínios ou classifica médicos?</summary><p>Não. A plataforma mostra as participações públicas dos especialistas, sem notas nem rankings. Sua equipe compara os dados e decide onde investir.</p></details>
 <details><summary>Quem pode ver minha carteira de hospitais?</summary><p>Cada empresa tem seu próprio ambiente. Apenas os usuários autorizados da sua organização acessam a carteira, os itens salvos e os relatórios da equipe.</p></details>
@@ -551,6 +556,7 @@ const sticky=()=>header.classList.toggle('stuck',scrollY>32);
 addEventListener('scroll',sticky,{passive:true});sticky();
 const stories=[
 [one('h1').innerHTML,one('#lede').textContent],
+['Tecnologia que lê.<br><em>Gente que confere.</em>','Nossa equipe também garimpa à mão: pesquisa, confere e aprimora os dados, e supervisiona o que a inteligência artificial encontra.'],
 ['Quais hospitais<br><em>priorizar?</em>','Compare o volume de procedimentos no SUS, a estrutura e as compras de cada hospital. Planeje as visitas da sua equipe com dados do território.'],
 ['Onde sua linha<br><em>ganha espaço?</em>','Acompanhe os temas em discussão nos congressos, os editais da sua linha e os estudos clínicos em andamento no Brasil.']
 ];
@@ -558,7 +564,7 @@ const slides=all('.slides button'),photos=all('.picture img'),steps=all('.steps 
 let slide=0,step=0,frame=0,auto=false;
 function showSlide(i){
  one('.hero').classList.remove('anda');void one('.hero').offsetWidth;if(auto)one('.hero').classList.add('anda');
- slide=(i+3)%3;
+ slide=(i+4)%4;one('.hero').classList.toggle('gente',slide===1);
  slides.forEach((s,j)=>{s.setAttribute('aria-pressed',slide===j);photos[j].classList.toggle('active',slide===j)});
  one('h1').innerHTML=stories[slide][0];one('#lede').textContent=stories[slide][1];
 }
@@ -582,7 +588,7 @@ function tour(i){
  if(!dialog.open)dialog.showModal();
  one('.viewer').scrollTo(0,0);
 }
-one('.tour').onclick=()=>tour(slide);
+one('.tour').onclick=()=>tour([0,0,1,2][slide]);
 one('.screen').onclick=()=>tour(step);
 one('.close').onclick=()=>dialog.close();
 dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()};

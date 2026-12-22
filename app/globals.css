@@ -285,8 +285,8 @@ a { color: inherit; }
 .lx-origins { display: flex; flex-wrap: wrap; gap: 5px; }
 .lx-origins a, .lx-origins span { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 99px; background: rgba(10, 23, 51,.05); color: var(--ink-2); font-size: 13px; font-weight: 550; text-decoration: none; white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 .lx-origins a:hover { background: rgba(10, 23, 51,.1); color: var(--ink); }
-.lx-dl { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 99px; border: 0; background: #2F7CF6; color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: 0 8px 18px -10px rgba(47,124,246,.9); transition: transform .12s, background .15s; white-space: nowrap; }
-.lx-dl:hover { background: #1f6be6; }
+.lx-dl { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border-radius: 99px; border: 0; background: var(--tinta); color: #fff; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; box-shadow: 0 8px 18px -10px rgba(47,124,246,.9); transition: transform .12s, background .15s; white-space: nowrap; }
+.lx-dl:hover { background: var(--tinta-h); }
 .lx-dl:active { transform: scale(.97); }
 .lx-dl b { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: rgba(255,255,255,.25); font-size: 13px; }
 .lx-dl-none { color: #b5bdc7; padding-right: 14px; }
@@ -420,7 +420,7 @@ h1, .page-head h1 { font-weight: 500; letter-spacing: -0.02em; }
 .lx-talk { line-height: 1.4; }
 .lx-talk small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
 .lx-person { color: var(--ink); cursor: pointer; text-decoration: none; font-weight: 550; }
-.lx-person:hover { color: #2F7CF6; }
+.lx-person:hover { color: #1478B0; }
 .lx-role { display: inline-block; padding: 3px 10px; border-radius: 99px; background: rgba(10, 23, 51,.05); font-size: 13px; font-weight: 600; color: var(--ink-2); white-space: nowrap; }
 .lx-role.lead { background: rgba(47,124,246,.1); color: #1f5fd0; }
 .lx-select { height: 34px; padding: 0 30px 0 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.95); background: rgba(255,255,255,.8) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236b7480' fill='none' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 12px center; -webkit-appearance: none; appearance: none; font: inherit; font-size: 13px; color: var(--ink); max-width: 320px; box-shadow: 0 6px 16px -12px rgba(10, 23, 51,.4); cursor: pointer; }
@@ -475,7 +475,7 @@ h1, .page-head h1 { font-weight: 500; letter-spacing: -0.02em; }
 .ix-li:first-of-type { border-top: 0; }
 .ix-li b { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; }
 .ix-li small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-.ix-li:hover b { color: #2F7CF6; }
+.ix-li:hover b { color: #1478B0; }
 .ix-li-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; cursor: default; }
 .ix-li-row a { cursor: pointer; }
 .ix-mini { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
@@ -1072,7 +1072,7 @@ body {
 .lo-beat { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,.6); font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .lo-beat i { position: relative; width: 7px; height: 7px; border-radius: 99px; background: #34c759; }
 .lo-beat i::after { content: ""; position: absolute; inset: -4px; border-radius: 99px; border: 1px solid #34c759; animation: loPulse 2.2s ease-out infinite; }
-.lo-beat.live i { background: var(--tinta); } .lo-beat.live i::after { border-color: #0e1116; animation-duration: 1s; }
+.lo-beat.live i { background: var(--tinta); } .lo-beat.live i::after { border-color: var(--tinta); animation-duration: 1s; }
 .lo-head-r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .lo-today { margin: 0 0 18px; padding: 20px 22px; border-radius: 28px; background: rgba(255,255,255,.55); box-shadow: 0 1px 0 rgba(255,255,255,.95) inset, 0 26px 50px -42px rgba(10, 23, 51,.5); }
 .lo-today-h { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
@@ -1321,7 +1321,7 @@ body {
 .sys-col-h { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); margin: 0 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sys-n { text-align: left; font: inherit; border: 0; cursor: pointer; background: rgba(255,255,255,.88); border-radius: 14px; padding: 9px 11px 10px; box-shadow: 0 1px 2px rgba(10, 23, 51,.05), 0 0 0 1px rgba(10, 23, 51,.03); display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: transform .15s ease, box-shadow .15s ease; }
 .sys-n:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(10, 23, 51,.08); }
-.sys-n.sel { box-shadow: 0 0 0 1.5px #0e1116, 0 8px 22px rgba(10, 23, 51,.10); }
+.sys-n.sel { box-shadow: 0 0 0 1.5px var(--tinta), 0 8px 22px rgba(10, 23, 51,.10); }
 .sys-n-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .sys-n b { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sys-n small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 14px; }
@@ -1455,7 +1455,7 @@ body {
 .cg-tabs { flex: none; display: flex; gap: 4px; padding: 18px clamp(18px, 3vw, 44px) 0; }
 .cg-tabs button { font: inherit; font-size: 13px; font-weight: 550; border: 0; background: rgba(255,255,255,.5); color: var(--ink-2); height: 34px; padding: 0 16px; border-radius: 99px; cursor: pointer; }
 .cg-tabs button:hover { background: rgba(255,255,255,.9); }
-.cg-tabs button.on { background: var(--lo-ink, #0e1116); color: #fff; }
+.cg-tabs button.on { background: var(--tinta); color: #fff; }
 .cg-tabs + .page, .cg-tabs ~ .page { padding-top: 18px; }
 .lo-lens .lo-lens-more { background: transparent !important; color: var(--muted) !important; box-shadow: none !important; text-decoration: underline; text-underline-offset: 3px; }
 .lo-verdict.sm { padding: 14px 20px; }
