@@ -189,7 +189,7 @@ export function niceName(s?: string | null): string {
     if (i > 0 && SMALL.has(word)) return fix(core.toLowerCase());
     if (ACC[word]) return fix(ACC[word]);
     return fix(core.charAt(0) + core.slice(1).toLowerCase());
-  }).join("");
+  }).join("").replace(/^[\s\S]*$/, (x) => acentos(x));
 }
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */

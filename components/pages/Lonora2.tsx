@@ -8,7 +8,7 @@
  *  · LoAcervo        — Central de acervo (só o dono): envio → prévia privada → revisão humana → publicação
  * Regra: todo número com selo de natureza (Fato · Projeção · Estimativa). Nada de nome de concorrente.
  */
-import { Facts, Waiting, facts } from "../Live";
+import { Waiting, facts } from "../Live";
 import { Capa, fatos } from "../Folha";
 import { openRecorte } from "../FamPicker";
 import { useEffect, useMemo, useState } from "react";
@@ -18,7 +18,7 @@ import { type LO, type Hospital, compLabel, brl, famIds, pct } from "../lonora";
 import { useMe } from "../me";
 import { readAll } from "@/lib/supa";
 import { safeHref } from "../ui";
-import { Gem } from "../Gem";
+
 import { UF_NAMES } from "@/lib/intel/themes";
 import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";

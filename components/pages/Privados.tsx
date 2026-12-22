@@ -7,7 +7,7 @@ import { type LO, compLabel, nomeHosp } from "../lonora";
 import { readAll, supa } from "@/lib/supa";
 import { Head, Src, Wait, useUfScope, UfSelect, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
-import { Facts, Instead, Waiting } from "../Live";
+import { Instead, Waiting } from "../Live";
 import { Nature } from "../Nature";
 import { useMore, MoreBtn } from "../More";
 import { usePayerFlags } from "../payers";

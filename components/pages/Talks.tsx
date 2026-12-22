@@ -1,7 +1,7 @@
 "use client";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
-import { Facts, facts, cnt, dayLabel } from "../Live";
+import { facts, cnt, dayLabel } from "../Live";
 import { safeHref } from "../ui";
 import { PersonHospitals, PersonWorks } from "./Lonora";
 import { PersonFocus } from "../PersonFocus";

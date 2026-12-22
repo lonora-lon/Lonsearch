@@ -1,5 +1,5 @@
 "use client";
-import { Arc, Facts, Instead, facts, dayLabel } from "../Live";
+import { Arc, Instead, facts } from "../Live";
 import { Fragment, createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Menu } from "../Pop";
@@ -14,7 +14,7 @@ import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange, normTxt, sameBrand, buildSeries } from "../ui";
 import { supa, readAll } from "@/lib/supa";
 import { acentos } from "@/lib/intel/acentos";
-import { Gem, Encontro } from "../Gem";
+import { Gem } from "../Gem";
 import { Capa, fatos } from "../Folha";
 import { SoAmb } from "../Ambulatorio";
 import { UF_NAMES, emUF, deUF, THEMES } from "@/lib/intel/themes";
@@ -23,7 +23,7 @@ import { emDias, buildInsights, diversify, priceGroups, SRC_COLOR, SRC_LABEL, SR
 import { AREA_CBO, KEY_EQUIP, talkOf } from "../lonora";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
 import { useMore, MoreBtn } from "../More";
-import { congressIntel, lessons, edYear, edWait, edWhere, talkId, type CI } from "../congressIntel";
+import { congressIntel, lessons, edYear, edWait, edWhere, type CI } from "../congressIntel";
 import { Brain } from "../Brand";
 import { Nature, NatureLegend } from "../Nature";
 import { HospitalPayers, AccountTag } from "./Lonora2";
@@ -33,7 +33,7 @@ import { ETAPAS, CAMINHO, caminhoOf, etapaOf } from "../jornada";
 import { Planos } from "../Planos";
 import { TresCurvas } from "./Pesquisa";
 import { Congelar } from "./Empresa";
-import { FamPicker, LineChecklist, openRecorte } from "../FamPicker";
+import { FamPicker, LineChecklist } from "../FamPicker";
 
 /** o contorno dos estados é pesado: só chega ao abrir o Território */
 const BrazilMap = dynamic(() => import("./BrazilMap"), { ssr: false, loading: () => <div className="lo-br" style={{ minHeight: 420 }} /> });
@@ -767,7 +767,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                         if (h.q12 && 1 - k <= 0.25) P.push(<>Está entre os <b>{Math.max(1, Math.round((1 - k) * 100))}% maiores</b> do país nesta linha. </>);
                         if (f.trials.length) P.push(<>É centro de {f.trials.length === 1 ? "um estudo clínico ativo" : `${f.trials.length} estudos clínicos ativos`} do tema. </>);
                         return P.length ? <p>{P.map((x, i) => <span key={i}>{x}</span>)}</p> : null; })()}{f.open.length ? <p><b>{f.open.length === 1 ? "Um edital aberto agora" : `${f.open.length} editais abertos agora`}.</b> Prazos e itens mais abaixo.</p> : null}</>}
-                      acts={<><button onClick={() => nav.go("visita", h.cnes)}>Ficha de visita</button><SaveBtn kind="hospital" refId={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} /><AccountTag cnes={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} />{mapa ? <a href={mapa} target="_blank" rel="noreferrer">Ver no mapa ↗</a> : null}<a href={safeHref(`https://cnes.datasus.gov.br/pages/estabelecimentos/consulta.jsp?search=${h.cnes}`)} target="_blank" rel="noreferrer">Ficha no CNES ↗</a></>}
+                      acts={<><button onClick={() => nav.go("visita", h.cnes)}>Ficha de visita</button><SaveBtn kind="hospital" refId={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} /><AccountTag cnes={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} />{mapa ? <a href={safeHref(mapa)} target="_blank" rel="noreferrer">Ver no mapa ↗</a> : null}<a href={safeHref(`https://cnes.datasus.gov.br/pages/estabelecimentos/consulta.jsp?search=${h.cnes}`)} target="_blank" rel="noreferrer">Ficha no CNES ↗</a></>}
                       list={fatos(
                         h.q12 ? { k: "O que faz", v: h.q12, u: h.q12 === 1 ? "procedimento" : "procedimentos", s: `${lo.fam?.proc && lo.fam.proc !== "procedimentos" ? lo.fam.proc.replace(/^procedimentos /, "") + ", " : ""}pelo SUS em 12 meses${h.growth != null ? `, ${pct(h.growth)} em um ano` : ""}` } : h.qprev ? { k: "O que fez", v: h.qprev, u: h.qprev === 1 ? "procedimento" : "procedimentos", s: "nos 12 meses anteriores; sem registro no período atual" } : null,
                         who.length ? { k: "Quem sobe ao palco", v: who.length, u: who.length === 1 ? "médico" : "médicos", s: dt ? `${dt === who.length ? (dt === 1 ? "já falou" : "todos já falaram") : `${dt} já ${dt === 1 ? "falou" : "falaram"}`} da sua linha em congresso` : "já deu aula em congresso da área".replace("deu", who.length === 1 ? "deu" : "deram") } : eq?.n ? { k: "A equipe", v: eq.n, u: eq.n === 1 ? "especialista" : "especialistas", s: "da área no cadastro do hospital" } : null,

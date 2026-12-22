@@ -1,5 +1,5 @@
 "use client";
-import { Facts, facts, cnt } from "../Live";
+import { facts, cnt } from "../Live";
 import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useMemo, useState } from "react";
 import { useMe } from "../me";

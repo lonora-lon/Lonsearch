@@ -7,10 +7,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, talkOf, compLabel, isBid, equipOf, MIN_PREV, p1, pct, moveu } from "../lonora";
-import { lessons, edYear, edWait, edWhere, type CI } from "../congressIntel";
+import { type LO, talkOf, equipOf, MIN_PREV, p1, pct, moveu } from "../lonora";
+import { lessons, edWait, edWhere, type CI } from "../congressIntel";
 import { SRC_COLOR, SRC_HINT, SRC_LABEL, type Src as SrcK } from "../insights";
-import { UF_NAMES, THEMES, emUF } from "@/lib/intel/themes";
+import { THEMES, emUF } from "@/lib/intel/themes";
 import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange } from "../ui";
 import { facts, dayLabel, Instead } from "../Live";
@@ -22,7 +22,7 @@ import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
 import { Capa, fatos, type Fato } from "../Folha";
 import { Sec, Go, s1, short } from "./Personal";
-import { hospFacts, useCI, useUfScope, UfSelect, Wait, Src, LineChart, Coverage, Pulse, EdBadge, estName, estCity, fmtD, ufName } from "./Lonora";
+import { hospFacts, useCI, useUfScope, UfSelect, Wait, Src, LineChart, Pulse, EdBadge, estName, estCity, fmtD, ufName } from "./Lonora";
 import "./personal.css";
 import "./congressos.css";
 
@@ -157,7 +157,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
         nota={passos.length ? (x.prevBase ? <><b>{edWait(x).replace(/^a/, "A")}.</b> Até lá, tudo nesta página é da edição de {ano}{x.baseGap ? ` (as de ${x.baseGap} não estão na base)` : ""}.</> : x.status === "realizada" ? <>Programação lida, edição de {ano}.</> : <><b>A programação desta edição já saiu</b> e foi lida.</>)
           : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.{x.c.state && x.ufShare ? <> Enquanto isso: {ufName(x.c.state)} faz {pc(x.ufShare)} dos {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
         acts={<>
-          {site ? <a href={site} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
+          {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>
           <button onClick={() => { document.body.classList.add("print-cg"); setTimeout(() => { window.print(); document.body.classList.remove("print-cg"); }, 60); }}>Salvar em PDF</button>
           {!x.predicted ? <SaveBtn kind="congresso" refId={x.c.id} label={x.c.name} /> : null}

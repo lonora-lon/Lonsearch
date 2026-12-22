@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Nomes, type Pessoa } from "./Quem";
 
 export type Ligado = { id: string; nome: string; lugar?: string; quem: Pessoa[]; em: { id: string; tema: boolean }[] };
-export type Palco = { id: string; nome: string; quando: string; ed: string };
+export type Palco = { id: string; nome: string; quando: string; ed: string; /** a edição em que a equipe falou de fato: nunca o nome da edição que ainda vai acontecer */ dito: string };
 export function Encontros({ contas, palcos, goConta, goPalco, perfil }: { contas: Ligado[]; palcos: Palco[]; goConta: (id: string) => void; goPalco: (id: string) => void; perfil: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null), L = useRef(new Map<string, HTMLElement>()), R = useRef(new Map<string, HTMLElement>());
   const [ps, setPs] = useState<{ k: string; a: string; z: string; d: string; t: boolean }[]>([]), [hot, setHot] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export function Encontros({ contas, palcos, goConta, goPalco, perfil }: { contas
       <div className="enc-l">{contas.map((c) => <article key={c.id} ref={(e) => { if (e) L.current.set(c.id, e); else L.current.delete(c.id); }} className={on(c.id) ? "" : "off"} onMouseEnter={() => setHot(c.id)}>
         <button onClick={() => goConta(c.id)}>{c.nome}</button>{c.lugar ? <small>{c.lugar}</small> : null}
         <p><Nomes list={c.quem.map((q) => ({ id: q.id, name: q.name }))} max={3} go={perfil} /></p>
-        <p className="so">{c.quem.length === 1 ? "Já deu aula em" : "Já deram aula em"} {c.em.map((e) => palcos.find((x) => x.id === e.id)?.nome).filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1")}</p>
+        <p className="so">No palco de {c.em.map((e) => palcos.find((x) => x.id === e.id)?.dito).filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1")}</p>
       </article>)}</div>
       <div className="enc-r">{palcos.map((x) => <button key={x.id} ref={(e) => { if (e) R.current.set(x.id, e); else R.current.delete(x.id); }} className={on(x.id) ? "" : "off"} onMouseEnter={() => setHot(x.id)} onFocus={() => setHot(x.id)} onClick={() => goPalco(x.id)}><i /><span><b>{x.nome}</b><small>{x.quando}</small><small>{x.ed}</small></span></button>)}</div>
     </div>
