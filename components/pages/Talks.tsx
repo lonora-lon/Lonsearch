@@ -1,4 +1,5 @@
 "use client";
+import { Facts, facts, cnt, dayLabel } from "../Live";
 import { safeHref } from "../ui";
 import { PersonHospitals, PersonWorks } from "./Lonora";
 import { PersonFocus } from "../PersonFocus";
@@ -111,7 +112,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
         {!rows.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando…" : <>A programação deste congresso ainda não foi lida (só o arquivo original está disponível).</>}</div> : null}
         {list.map((r) => (
           <div key={r.id} className="lx-row lx-grid">
-            <span className="lx-date">{r.day || "—"}</span>
+            <span className="lx-date">{dayLabel(r.day) || "dia na programação"}</span>
             <span className="lx-date">{r.start_time || "—"}</span>
             <span className="lx-talk">{r.talk || "—"}{r.session && r.session !== r.talk ? <small>{r.session}</small> : null}</span>
             <span><a className="lx-person" onClick={() => nav.go("medicos", r.person_id)}>{r.medico}</a></span>
@@ -217,7 +218,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
           <div className="lx-md-scroll">
             {list.slice(0, 400).map((x, i) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("medicos", x.id)}>
-                <span className="lx-doc-n">{x.name}<small>{x.congs.size} congresso{x.congs.size === 1 ? "" : "s"} · {x.talks} palestra{x.talks === 1 ? "" : "s"}{x.lead ? ` · ${x.lead} mesa${x.lead === 1 ? "" : "s"}` : ""}</small></span>
+                <span className="lx-doc-n">{x.name}<small>{facts(cnt(x.congs.size, "congresso", "congressos"), cnt(x.talks, "palestra", "palestras"), cnt(x.lead, "mesa", "mesas"))}</small></span>
               </button>
             ))}
             {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando…" : "Nenhum médico encontrado."}</div> : null}
@@ -230,9 +231,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div>
                   <h2>{me.name}</h2>
                   {(() => { const al = ls.people.find((p) => p.id === me.id)?.aliases; return al?.length ? <p className="lx-alias">Também citado como {al.join(", ")}</p> : null; })()}
-                  <div className="lx-kpis">
-                    <span><b>{me.congs.size}</b>congressos</span><span><b>{me.talks}</b>palestras</span><span><b>{me.lead}</b>mesas e moderações</span>
-                  </div>
+                  <Facts max={3} list={[{ v: me.congs.size, l: me.congs.size === 1 ? "congresso" : "congressos", tone: "roxo" }, { v: me.talks, l: me.talks === 1 ? "palestra" : "palestras", tone: "piscina", gauge: (me.talks / Math.max(1, me.talks + me.lead)) * 100 }, { v: me.lead, l: me.lead === 1 ? "mesa ou moderação" : "mesas e moderações", tone: "agua", gauge: (me.lead / Math.max(1, me.talks + me.lead)) * 100 }]} />
                 </div>
                 <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
               </div>
@@ -247,7 +246,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
                     {mine.filter((t) => t.congress_id === c.id).map((t) => (
                       <div key={t.id} className="lx-pc-t">
                         <span className={`lx-role ${isLead(t.role) ? "lead" : ""}`}>{roleLabel(t.role)}</span>
-                        <span className="lx-talk">{t.talk || t.session || "—"}{t.day || t.start_time ? <small>{[t.day, t.start_time].filter(Boolean).join(" · ")}</small> : null}</span>
+                        <span className="lx-talk">{t.talk || t.session || "tema não informado na programação"}{dayLabel(t.day) || t.start_time ? <small>{facts(dayLabel(t.day), t.start_time)}</small> : null}</span>
                         <Origin o={t.origin} />
                       </div>
                     ))}

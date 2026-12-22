@@ -8,10 +8,11 @@
  *  · LoAcervo        — Central de acervo (só o dono): envio → prévia privada → revisão humana → publicação
  * Regra: todo número com selo de natureza (Fato · Projeção · Estimativa). Nada de nome de concorrente.
  */
+import { Facts, facts } from "../Live";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, type Hospital, compLabel, brl, famIds } from "../lonora";
+import { type LO, type Hospital, compLabel, brl, famIds, pct } from "../lonora";
 import { useMe } from "../me";
 import { readAll } from "@/lib/supa";
 import { safeHref } from "../ui";
@@ -156,10 +157,10 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page lo-page">
       <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da linha"} — por categoria, sem nome de empresa.`} />
       <div className="lo-bf-kpis">
-        <div className="k"><span>Registros vigentes na Anvisa</span><b>{valid ? fmtN(valid) : "—"}</b><small><Nature k="fato" /></small></div>
-        <div className="k"><span>Empresas detentoras</span><b>{holders && fids.length === 1 ? fmtN(holders) : "—"}</b><small>{fids.length === 1 ? <>na maior classe de risco · <Nature k="fato" /></> : "com uma linha só (a mesma empresa está em várias)"}</small></div>
-        <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{y12 ? usd(y12) : "—"}</b><small>{y12p ? `${y12 >= y12p ? "+" : ""}${Math.round(((y12 - y12p) / y12p) * 100)}% vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div>
-        <div className="k"><span>Notificações de tecnovigilância</span><b>{tvY.length ? fmtN(tvY[tvY.length - 1]) : "—"}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div>
+        {valid ? <div className="k"><span>Registros vigentes na Anvisa</span><b>{fmtN(valid)}</b><small><Nature k="fato" /></small></div> : null}
+        {holders && fids.length === 1 ? <div className="k"><span>Empresas detentoras</span><b>{fmtN(holders)}</b><small>na classe de risco com mais empresas · <Nature k="fato" /></small></div> : cntR.length ? <div className="k"><span>Classes de risco com registro</span><b>{cntR.length}</b><small>{cntR.map((x) => x.risk).join(", ")} · <Nature k="fato" /></small></div> : null}
+        {y12 ? <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{usd(y12)}</b><small>{y12p && cxSeries.length >= 24 ? `${pct((y12 - y12p) / y12p)} vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div> : null}
+        {tvY.length && tvY[tvY.length - 1] ? <div className="k"><span>Notificações de tecnovigilância</span><b>{fmtN(tvY[tvY.length - 1])}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div> : null}
       </div>
 
       {me?.role === "cliente" ? (
@@ -167,7 +168,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="ix-box-h">Seus registros na Anvisa · {lo.fam?.short} <Nature k="fato" /></div>
           {!mine ? <p className="ix-empty">Carregando…</p> : !mine.configured ? <p className="ix-empty">O CNPJ da sua empresa ainda não foi cadastrado. Fale com a equipe Lonora para ligar seus registros.</p>
             : myF.length ? myF.map((d) => <div key={d.reg} className="ix-li"><b>{d.trade_name}</b><small>{[d.tech_name, `classe ${d.risk}`, d.maker, d.country, `registro ${d.reg}`, d.valid && (d.valid.toUpperCase() === "VIGENTE" ? "vigente" : `validade ${d.valid}`)].filter(Boolean).join(" · ")}</small></div>)
-            : <p className="ix-empty">Nenhum registro da sua empresa nestas linhas.</p>}
+            : <p className="ix-empty">Os registros da sua empresa estão em outras linhas. Troque a linha no Recorte para vê-los.</p>}
           <p className="ix-note">Só a sua empresa vê esta lista (pelo CNPJ cadastrado). Registros de outras empresas nunca aparecem.</p>
         </div>
       ) : null}
@@ -239,12 +240,14 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page lo-page">
       <Head ls={ls} lo={lo} title="Portfólio e carteira" sub="Privado da sua empresa: produtos que você vende, hospitais que você acompanha e onde o mercado acontece sem a sua presença." />
-      <div className="lo-bf-kpis">
-        <div className="k"><span>Produtos no portfólio</span><b>{famPort.length}</b><small>{lo.fam?.short}</small></div>
-        <div className="k"><span>Contas na carteira</span><b>{inAcc.size}</b><small>alvo, negociação ou ativa</small></div>
-        <div className="k"><span>Volume SUS coberto</span><b>{total ? `${Math.round((covered / total) * 100)}%` : "—"}</b><small>dos procedimentos em 12 meses · <Nature k="fato" /></small></div>
-        <div className="k"><span>Estados sem conta</span><b>{[...byUf.values()].filter((x) => !x.mine).length}</b><small>com produção SUS da linha</small></div>
-      </div>
+      <Facts max={4} list={[
+        { v: famPort.length, l: `produto${famPort.length === 1 ? "" : "s"} de ${lo.fam?.short.toLowerCase()} no portfólio`, tone: "roxo" },
+        { v: inAcc.size, l: `conta${inAcc.size === 1 ? "" : "s"} na carteira`, tone: "agua" },
+        covered && total ? { txt: covered / total < 0.01 ? "menos de 1%" : `${Math.round((covered / total) * 100)}%`, l: "do volume SUS está na sua carteira", tone: "piscina", gauge: (covered / total) * 100 } : null,
+        inAcc.size > 0 && { v: [...byUf.values()].filter((x) => !x.mine).length, l: "estados com produção e sem conta sua", tone: "laranja", gauge: ([...byUf.values()].filter((x) => !x.mine).length / Math.max(1, byUf.size)) * 100 },
+        { v: byUf.size, l: "estados com produção SUS da linha", tone: "piscina" },
+        { v: lo.hospitals.filter((h) => h.q12).length, l: "hospitais com produção para escolher", tone: "agua", go: () => nav.go("hospitais") },
+      ]} />
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Portfólio · {lo.fam?.short}</div>
@@ -258,13 +261,13 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Onde há mercado sem a sua carteira <Nature k="fato" /></div>
-          {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : "—"}</b></div>) : <p className="ix-empty">Sua carteira já tem conta em todos os estados com produção.</p>}
+          {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : ""}</b></div>) : <p className="ix-empty">Sua carteira já tem conta em todos os estados com produção.</p>}
           <p className="ix-note">Participação de cada estado nos procedimentos SUS da linha (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
         </div>
       </div>
       <div className="ix-box">
-        <div className="ix-box-h">Carteira · {myAcc.length} hospitais</div>
-        {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!; return <div key={a.id} className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim"> · {h.city}/{h.uf}</small></span><span className="lo-pill">{ACC_ST.find(([k]) => k === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>; })
+        <div className="ix-box-h">Carteira{myAcc.length ? ` · ${myAcc.length} hospita${myAcc.length === 1 ? "l" : "is"}` : ""}</div>
+        {myAcc.length ? myAcc.map((a) => { const h = est.get(a.cnes)!; return <div key={a.id} className="ix-row lo-click" onClick={() => nav.go("hospitais", a.cnes)}><span><b>{h.name}</b><small className="lo-dim"> · {facts(h.city, h.uf)}</small></span><span className="lo-pill">{ACC_ST.find(([k]) => k === a.status)?.[1]}</span><b>{fmtN(h.q12)}</b></div>; })
           : <p className="ix-empty">Abra um hospital em Contas-chave e escolha o status em “Carteira”.</p>}
       </div>
       <Src>Fonte do volume: SIH/SUS (procedimentos da linha, 12 meses). Portfólio e carteira são dados privados da sua empresa.</Src>
@@ -308,11 +311,11 @@ export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         <p className="ix-note">Leitura por IA só para foto ou PDF difícil, e sempre com revisão humana antes de publicar (o robô diário continua sem IA). Leitura por IA ainda não ligada: falta a chave do serviço.</p>
       </div>
       <div className="ix-box">
-        <div className="ix-box-h">Acervo · {rows?.length ?? 0} itens</div>
+        <div className="ix-box-h">Acervo{rows?.length ? ` · ${rows.length} ite${rows.length === 1 ? "m" : "ns"}` : ""}</div>
         {!rows ? <p className="ix-empty">Carregando…</p> : rows.length ? rows.map((r) => (
           <div key={r.id} className="ix-li lo-acv">
             <b>{r.title}</b>
-            <small>{[r.kind, r.area, AC_ST[r.status], r.parsed?.size ? `${fmtN(r.parsed.size / 1024)} KB` : null, new Date(r.created_at).toLocaleDateString("pt-BR"), r.published_ref && `publicado em: ${r.published_ref}`].filter(Boolean).join(" · ")}</small>
+            <small>{[r.kind, r.area, AC_ST[r.status], r.parsed?.size ? (r.parsed.size > 1048576 ? `${(r.parsed.size / 1048576).toFixed(1).replace(".", ",")} MB` : `${fmtN(Math.max(1, r.parsed.size / 1024))} KB`) : null, new Date(r.created_at).toLocaleDateString("pt-BR"), r.published_ref && `publicado em: ${r.published_ref}`].filter(Boolean).join(" · ")}</small>
             <div className="lo-acv-act">
               <button className="lo-more" onClick={async () => { const j = await priv("acervo_preview", { id: r.id }); if (safeHref(j.url)) window.open(j.url, "_blank", "noopener"); else alert(j.error || "Sem prévia."); }}>Ver prévia</button>
               {r.status === "previa" ? <button className="lo-more" onClick={() => upd(r.id, { status: "revisar" })}>Mandar para revisão</button> : null}
@@ -320,7 +323,7 @@ export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
               {r.status !== "descartado" ? <button className="lo-more" onClick={() => upd(r.id, { status: "descartado" })}>Descartar</button> : null}
             </div>
           </div>
-        )) : <p className="ix-empty">Nenhum arquivo ainda.</p>}
+        )) : <p className="ix-empty">O primeiro arquivo enviado aparece aqui, com prévia privada e revisão antes de publicar.</p>}
       </div>
       <Src>Acervo privado (armazenamento sem acesso público; prévia por link temporário de 10 minutos).</Src>
     </div>

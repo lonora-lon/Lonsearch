@@ -1,336 +1,297 @@
 "use client";
 /**
- * Sala de Controle (só o dono): o sistema inteiro num fluxograma vivo.
- * Fontes → orquestração → motores e robôs → banco → regras → telas. Cada ponto mostra o estado real
- * (última execução, registros, barrados, próximo horário) e, ao clicar, explica o que faz em português.
+ * Sala de controle (só o dono): o sistema inteiro ao vivo, na ordem em que o dado anda.
+ * Fonte pública → motor/robô → conferência → banco → cruzamento → tela → porta de acesso → cliente.
+ * Tudo aqui é leitura real (gateway admin_system + registros dos robôs em tempo real). Sem código interno na tela.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supa } from "@/lib/supa";
+import { tidyLog } from "@/lib/crawler/tidy";
 import { Gem } from "../Gem";
 import { AREA_META } from "./Home";
-import type { Area } from "../store";
+import { safeHref } from "../ui";
+import { Arc, Facts, Instead, Num, Thread, Wave, br, cnt, facts } from "../Live";
+import { FAMILIES } from "../lonora";
+import WireMap from "../system/WireMap";
+import { BASES, GHA, H, KIND_PT, NODES, STATIONS, ago, areaL, brt, lastRun, motor, nextCron, nextOf, type Live, type Node, type State, type Status } from "../system/nodes";
+import "./system.css";
 
-type Status = {
-  at: string;
-  tables: { t: string; n: number }[] | null;
-  motors: { motor: string; family?: string; started_at: string; finished_at: string | null; status: string | null; accepted: number | null; rejected: number | null; notes: any }[] | null;
-  runs: { area: string; status: string; trigger: string; started_at: string; finished_at: string | null; sources_ok: number; sources_error: number; accepted: number; new_count: number; programs_found: number; requests: number }[] | null;
-  crons: { name: string; schedule: string; active: boolean; last: { status: string; start: string; end: string; msg: string } | null }[] | null;
-  quarantine: { motor: string; reason: string; n: number }[] | null;
-  signals: { family: string; n: number; last: string }[] | null;
-  fresh: Record<string, any>;
+type Log = { at: string; level: string; stage: string; message: string; m?: boolean };
+const AREAS = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
+const compact = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1).replace(".", ",")} mi` : x >= 1e4 ? `${Math.round(x / 1e3)} mil` : br(x));
+const hhmm = (d: Date | string) => new Date(d).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
+const wait = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, "0")} min` : m ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
+/** Prefixo do motor por peça (para histórico e próxima leitura). */
+const PRE: Record<string, string> = { m01: "M01 ", m02: "M02 ", m03: "M03 ", m04: "M04 ", m05: "M05 ", m05c: "M05c ", m05b: "M05b ", m06: "M06 ", m09: "M09 ", m09b: "M09b ", m10: "M10 ", m15: "M15 ", m16: "M16 ", m17: "M17 ", m22: "M22 ", m03b: "M03b " };
+const nameOf = (motorKey: string) => { const id = Object.keys(PRE).find((k) => motorKey.startsWith(PRE[k])) || (motorKey.startsWith("M22b") ? "m22" : motorKey.startsWith("M06b") ? "m03b" : ""); return NODES.find((x) => x.id === id)?.label || motorKey.replace(/^M\d+[a-z]?\s*/, ""); };
+/** Erro técnico da fonte em português de gente. */
+const whyErr = (e?: string | null) => { const t = (e || "").toLowerCase(); return /404|410/.test(t) ? "a página mudou de endereço" : /403|401|429/.test(t) ? "o site não permite leitura automática; respeitamos" : /timeout|abort|tempo/.test(t) ? "o site demorou a responder" : /5\d\d/.test(t) ? "o site estava fora do ar" : "sem resposta na última leitura"; };
+/** Motivo de retenção em português de gente (o texto técnico do motor fica no banco). */
+const FAM_NAME: Record<string, string> = Object.fromEntries(Object.values(FAMILIES).flatMap((l) => (l || []).map((f) => [f.id, f.short.toLowerCase()])));
+const whyQ = (q: string) => {
+  const m = q.match(/edital sem item da (?:família|linha) (\w+)/); if (m) return `Edital citava o tema, mas sem item de ${FAM_NAME[m[1]] || m[1]}`;
+  if (/CNES não encontrado/.test(q)) return "Hospital ainda sem ficha no cadastro aberto";
+  if (/CNES indisponível|HTTPSConnection|timed out|Max retries/i.test(q)) return "A fonte não respondeu na hora da leitura";
+  if (/respondeu (4\d\d|5\d\d)/.test(q)) return "A fonte recusou ou limitou a leitura; nova tentativa no próximo ciclo";
+  if (/^título sem/.test(q)) return "Publicação achada na busca ampla, mas o título é de outro tema";
+  return q.charAt(0).toUpperCase() + q.slice(1);
 };
-type State = "ok" | "warn" | "err" | "idle" | "run" | "plan";
-type Live = { state: State; lines: string[] };
-type Node = { id: string; col: number; label: string; sub: string; what: string; from: string; to: string; rule?: string; when?: string; live?: (s: Status, now: number) => Live };
+const STAGE_PT: Record<string, string> = { "início": "Começou", coleta: "Lendo", "gravação": "Guardou", radar: "Pista", sentinela: "Site novo", programa: "Programação", "programação": "Programação", verificação: "Conferiu", investigação: "Investigando", fim: "Terminou" };
 
-const H = 3600e3;
-const ago = (iso?: string | null, now = Date.now()) => {
-  if (!iso) return "nunca";
-  const m = Math.round((now - Date.parse(iso)) / 60000);
-  if (m < 1) return "agora"; if (m < 60) return `há ${m} min`;
-  const h = Math.round(m / 60); if (h < 48) return `há ${h} h`;
-  { const d = Math.round(h / 24); return `há ${d} dia${d === 1 ? "" : "s"}`; }
-};
-const n = (x?: number | null) => (x == null ? "—" : Math.round(x).toLocaleString("pt-BR"));
-const brt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+/* ── palco: posição das estações e caminhos ── */
+const POS: Record<string, [number, number]> = { fontes: [128, 190], motores: [330, 98], robos: [330, 282], entrada: [482, 190], banco: [620, 158], regras: [756, 212], site: [888, 158], acesso: [1012, 212], clientes: [1130, 168] };
+const LINKS: [string, string][] = [["fontes", "motores"], ["fontes", "robos"], ["motores", "entrada"], ["robos", "entrada"], ["entrada", "banco"], ["banco", "regras"], ["regras", "site"], ["site", "acesso"], ["acesso", "clientes"]];
+const curve = (a: string, z: string) => { const [x1, y1] = POS[a], [x2, y2] = POS[z], mx = (x1 + x2) / 2; return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`; };
+const WEB_PATH = [curve("fontes", "robos"), curve("robos", "entrada"), curve("entrada", "banco")].map((d, i) => (i ? d.replace(/^M[^C]+/, " ") : d)).join("");
 
-/** Próxima execução de uma expressão cron (5 campos, UTC): números, *, listas, intervalos e passos. */
-function nextCron(expr: string, from = new Date()): Date | null {
-  const f = expr.trim().split(/\s+/); if (f.length !== 5) return null;
-  const parse = (s: string, lo: number, hi: number) => {
-    const set = new Set<number>();
-    for (const part of s.split(",")) {
-      const [range, stepS] = part.split("/"); const step = Number(stepS || 1);
-      const [a, b] = range === "*" ? [lo, hi] : range.includes("-") ? range.split("-").map(Number) : [Number(range), stepS ? hi : Number(range)];
-      for (let v = a; v <= b; v += step) set.add(v);
-    }
-    return set;
-  };
-  const [mi, ho, dm, mo, dw] = [parse(f[0], 0, 59), parse(f[1], 0, 23), parse(f[2], 1, 31), parse(f[3], 1, 12), parse(f[4], 0, 6)];
-  const d = new Date(from.getTime()); d.setUTCSeconds(0, 0); d.setUTCMinutes(d.getUTCMinutes() + 1);
-  for (let i = 0; i < 60 * 24 * 40; i++) {
-    const domOk = f[2] === "*" ? true : dm.has(d.getUTCDate()), dowOk = f[4] === "*" ? true : dw.has(d.getUTCDay());
-    const dayOk = f[2] !== "*" && f[4] !== "*" ? domOk || dowOk : domOk && dowOk;
-    if (mi.has(d.getUTCMinutes()) && ho.has(d.getUTCHours()) && mo.has(d.getUTCMonth() + 1) && dayOk) return d;
-    d.setUTCMinutes(d.getUTCMinutes() + 1);
-  }
-  return null;
+/** Um registro real chegando agora: percorre o caminho uma vez. */
+function Comet({ done }: { done: () => void }) {
+  const p = useRef<SVGPathElement>(null), g = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const el = p.current; if (!el) return; const L = el.getTotalLength(), t0 = performance.now(); let raf = 0;
+    const tick = (t: number) => { const k = Math.min(1, (t - t0) / 2600), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, pt = el.getPointAtLength(L * e); g.current?.setAttribute("transform", `translate(${pt.x},${pt.y})`); if (k < 1) raf = requestAnimationFrame(tick); else done(); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return <><path ref={p} d={WEB_PATH} fill="none" stroke="none" /><g ref={g} className="sx-comet"><circle r="9" /><circle r="3.4" /></g></>;
 }
-const GHA = [
-  { k: "semanal", cron: "0 6 * * 1", l: "Todos os motores · segunda 03:00" },
-  { k: "diario", cron: "30 11 * * *", l: "Compras públicas · todo dia 08:30" },
-  { k: "ans", cron: "0 7 6 * *", l: "Mercado privado ANS · dia 6, 04:00" },
-  { k: "nav", cron: "30 10 * * *", l: "Robô de navegador · todo dia 07:30" },
-  { k: "ter", cron: "0 6 * * 2", l: "Ambulatório, particular, Anvisa e Comex · terça 03:00" },
-  { k: "qua", cron: "0 6 * * 3", l: "CIHA, contratos, PubMed, beneficiários e mantenedoras · quarta 03:00" },
-];
 
-/** Estado de um motor pelo prefixo do nome gravado em lo_motor_runs. */
-const motor = (pre: string, maxAgeH: number) => (s: Status, now: number): Live => {
-  const m = (s.motors || []).filter((x) => x.motor.startsWith(pre)).sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
-  if (!m) return { state: "idle", lines: ["ainda não rodou"] };
-  const running = !m.finished_at && now - Date.parse(m.started_at) < 4 * H;
-  const age = now - Date.parse(m.finished_at || m.started_at);
-  const state: State = running ? "run" : m.status === "erro" ? "err" : m.status === "interrompido" || !m.finished_at ? "warn" : age > maxAgeH * H ? "warn" : "ok";
-  return { state, lines: [running ? `rodando desde ${ago(m.started_at, now)}` : `${m.status === "erro" ? "erro" : m.status === "interrompido" ? "cortado pelo prazo" : "terminou"} ${ago(m.finished_at || m.started_at, now)}`, `${n(m.accepted)} aceitos · ${n(m.rejected)} barrados`] };
-};
-/** Proposta da Sala v03 ainda sem coleta (depende de parecer jurídico, contrato ou chave): lilás, "planejado". */
-const plan = (why: string) => (): Live => ({ state: "plan", lines: [why] });
-const table = (names: string[], label = "registros") => (s: Status): Live => {
-  const tot = names.reduce((a, t) => a + ((s.tables || []).find((x) => x.t === t)?.n || 0), 0);
-  return { state: tot > 0 ? "ok" : "idle", lines: [`≈ ${n(tot)} ${label}`] };
-};
-
-const NODES: Node[] = [
-  // 0 · fontes públicas
-  { id: "s_datasus", col: 0, label: "DATASUS", sub: "SIGTAP · SIH · CNES (arquivos)", what: "Arquivos oficiais do Ministério da Saúde: tabela de procedimentos (SIGTAP), internações pagas pelo SUS (SIH/RD) e cadastro mensal de hospitais (CNES: habilitações, equipamentos, leitos e profissionais).", from: "FTP do DATASUS; se cair, o espelho público com os mesmos arquivos.", to: "Motores M01, M02 e M04.", when: "Mensal (publicação do governo)." },
-  { id: "s_cnes", col: 0, label: "CNES · API e IBGE", sub: "estabelecimentos e municípios", what: "Ficha pública de cada hospital (nome, CNPJ, mantenedora, cidade) e nomes de municípios do IBGE.", from: "apidadosabertos.saude.gov.br e serviço de localidades do IBGE.", to: "Motor M03." },
-  { id: "s_pncp", col: 0, label: "PNCP", sub: "Portal Nacional de Contratações", what: "Editais públicos de compra e o resultado homologado de cada item (valor unitário, quantidade, data).", from: "API pública do PNCP.", to: "Motores M05 e M05b.", rule: "O nome do fornecedor nunca aparece na tela. Só o CNPJ da empresa fornecedora é guardado, em tabela privada, para mostrar a cada cliente apenas a participação dele (com base mínima de 3 outras empresas)." },
-  { id: "s_ans", col: 0, label: "ANS · TISS", sub: "planos de saúde (D-TISS)", what: "Internações pagas pelos planos de saúde: procedimento (TUSS), município do prestador, quantidade e valor pago.", from: "dadosabertos.ans.gov.br (arquivos mensais por UF).", to: "Motor M06.", rule: "Sem dado de paciente: a Lonora guarda só o total por município, mês e família." },
-  { id: "s_sci", col: 0, label: "OpenAlex · PubMed · ClinicalTrials", sub: "ciência e estudos", what: "Publicações científicas com autoria brasileira (OpenAlex e PubMed, deduplicadas por DOI e PMID) e estudos clínicos registrados com centro no Brasil.", from: "APIs públicas OpenAlex, NCBI PubMed e ClinicalTrials.gov.", to: "Motores M09, M09b e M10.", rule: "Patrocinador de estudo nunca é pedido à fonte. ReBEC bloqueia acesso automático: não é contornado." },
-  { id: "s_sia", col: 0, label: "SIA · CIHA · CNES ST", sub: "ambulatório e fora do SUS", what: "Produção ambulatorial do SUS (SIA, arquivos PA), comunicação de internações por fonte de remuneração (CIHA) e o cadastro de quem atende SUS, plano e particular (CNES ST).", from: "FTP do DATASUS; SIA e CNES também pelo espelho público.", to: "Motores M16 e M22." },
-  { id: "s_anvisa", col: 0, label: "Anvisa · Conitec", sub: "registros e segurança", what: "Produtos para saúde regularizados, notificações de tecnovigilância e recomendações de incorporação ao SUS.", from: "dados.anvisa.gov.br e planilha oficial da Conitec.", to: "Motor M15.", rule: "Cada cliente vê só os registros do próprio CNPJ; o resto, só agregado por categoria." },
-  { id: "s_comex", col: 0, label: "Comex Stat", sub: "importação e exportação", what: "Valor FOB e quantidade por classificação fiscal (NCM) e mês.", from: "API pública do MDIC.", to: "Motor M17.", rule: "Só categoria; sem empresa." },
-  { id: "s_receita", col: 0, label: "Receita · ANS beneficiários", sub: "contexto", what: "CNAE, porte e situação das mantenedoras já na base, e beneficiários de planos por estado.", from: "BrasilAPI (base pública da Receita) e dados abertos da ANS.", to: "Motores M03b e M06b.", rule: "Quadro de sócios vem na resposta e é descartado na leitura: nunca é gravado." },
-  { id: "s_web", col: 0, label: "Sites de congressos", sub: "agendas, sociedades, Sympla, AMB", what: "Agendas públicas de sociedades médicas, plataformas de evento e diretórios (Sympla, AMB, DIREVE, calendário bip, notícias).", from: "Páginas públicas, respeitando robots.txt e sem passar por login ou CAPTCHA.", to: "Robô de congressos, investigador de programações e robô de navegador." },
-  { id: "s_arch", col: 0, label: "Internet Archive", sub: "e Common Crawl", what: "Versões antigas de páginas, para achar a programação de edições passadas que já saíram do ar.", from: "archive.org e Common Crawl.", to: "Investigador de programações." },
-
-  // 1 · orquestração
-  { id: "o_gha", col: 1, label: "GitHub Actions", sub: "agenda dos motores", what: "Roda os motores no horário certo, com credencial temporária (OIDC) trocada no gateway. Nenhum segredo fica no repositório.", from: "Arquivos motores.yml e robos.yml.", to: "Motores M01–M22, robô de navegador e motor de sinais.", when: GHA.map((g) => g.l).join(" · ") },
-  { id: "o_cron", col: 1, label: "Agendador do banco", sub: "pg_cron no Supabase", what: "Dispara a busca diária de congressos e de programações de cada área e recalcula os agregados toda hora.", from: "Tarefas agendadas dentro do banco (assinadas, sem senha exposta).", to: "Robô de congressos e agregados.", live: (s, now) => { const c = s.crons || []; const bad = c.filter((x) => x.last && x.last.status !== "succeeded"); const act = c.filter((x) => x.active).length; return { state: bad.length ? "warn" : act ? "ok" : "idle", lines: [`${act} tarefas ativas`, bad.length ? `${bad.length} com falha na última vez` : "última rodada sem falha"] }; } },
-  { id: "o_gw", col: 1, label: "Gateway", sub: "única porta de escrita", what: "Única porta com permissão de gravar. Faz o login, entrega a chave de leitura do dia, separa dono, cliente e robô, devolve a participação do cliente e alimenta esta sala.", from: "Telas (login), motores e robôs.", to: "Banco de dados.", rule: "Cliente nunca grava nas bases; cada empresa só enxerga os próprios itens salvos.", live: (s) => ({ state: s.at ? "ok" : "err", lines: ["respondendo: esta sala depende dele"] }) },
-
-  // 2 · motores e robôs
-  { id: "m01", col: 2, label: "M01 · Procedimentos", sub: "SIGTAP", what: "Classifica cada procedimento do SUS numa família de produto (aorta, coronária, joelho…) e no tipo (endovascular, cirurgia aberta…).", from: "DATASUS SIGTAP.", to: "Tabela de procedimentos.", rule: "Regras fixas por família, sem IA. Um código pertence a uma família só.", live: motor("M01 ", 8 * 24) },
-  { id: "m02", col: 2, label: "M02 · Produção SUS", sub: "SIH/RD", what: "Soma, por hospital e mês, os procedimentos de cada família pagos pelo SUS.", from: "DATASUS SIH.", to: "Produção SUS e agregados.", live: motor("M02 ", 8 * 24) },
-  { id: "m03", col: 2, label: "M03 · Hospitais", sub: "CNES", what: "Atualiza a ficha pública dos hospitais que aparecem na produção e nos vínculos.", from: "CNES API e IBGE.", to: "Estabelecimentos.", live: motor("M03 ", 8 * 24) },
-  { id: "m04", col: 2, label: "M04 · Capacidade e especialistas", sub: "CNES mensal", what: "Habilitações, equipamentos, leitos e profissionais por hospital; liga palestrante ao hospital onde atua, só com nome idêntico e candidato único.", from: "DATASUS CNES (HB, EQ, LT, PF).", to: "Capacidade e especialistas.", rule: "Do profissional só nome, ocupação e hospital (o que o CNES já mostra em público). Nunca CPF, CNS ou CRM.", live: motor("M04 ", 8 * 24) },
-  { id: "m05", col: 2, label: "M05 · Editais públicos", sub: "PNCP", what: "Editais com item de cada família, prazos e preço homologado.", from: "PNCP.", to: "Editais e resultados privados.", rule: "Serviço e credenciamento ficam fora; aberto = prazo de hoje em diante e sem resultado.", live: motor("M05 ", 30) },
-  { id: "m05c", col: 2, label: "M05c · Contratos, atas e PCA", sub: "PNCP ampliado", what: "Contratos, atas de registro de preço e planos anuais de contratação com item da família: órgão, objeto, valor e vigência.", from: "PNCP.", to: "Compras ampliadas.", rule: "Sem fornecedor. Preço estimado, homologado e contratado ficam separados; nunca somados.", live: motor("M05c ", 24 * 9) },
-  { id: "m05b", col: 2, label: "M12 · Fornecedores", sub: "privado (ex-M05b)", what: "Completa o CNPJ do fornecedor dos resultados já lidos, para a participação de mercado de cada cliente.", from: "PNCP (resultados).", to: "Resultados privados (sem leitura pública).", live: motor("M05b ", 24 * 40) },
-  { id: "m06", col: 2, label: "M06 · Mercado privado", sub: "ANS D-TISS", what: "Internações pagas pelos planos de saúde nas famílias, por município do prestador.", from: "ANS (D-TISS hospitalar).", to: "Mercado privado.", rule: "Lista TUSS curada à mão, espelhando o escopo do SUS. Só agregado.", live: motor("M06 ", 24 * 40) },
-  { id: "m09", col: 2, label: "M09 · Ciência", sub: "OpenAlex", what: "Publicações por família com autoria brasileira.", from: "OpenAlex.", to: "Ciência.", live: motor("M09 ", 8 * 24) },
-  { id: "m09b", col: 2, label: "M09b · PubMed", sub: "dedupe por DOI/PMID", what: "Completa a ciência com o PubMed, sem repetir o que já veio do OpenAlex.", from: "NCBI PubMed.", to: "Ciência.", live: motor("M09b ", 8 * 24) },
-  { id: "m10", col: 2, label: "M10 · Estudos clínicos", sub: "ClinicalTrials.gov", what: "Estudos com centro no Brasil desde 2015.", from: "ClinicalTrials.gov.", to: "Estudos.", live: motor("M10 ", 8 * 24) },
-  { id: "m15", col: 2, label: "M15 · Regulação", sub: "Anvisa · Conitec", what: "Registros de produtos por família (pelo nome técnico oficial), tecnovigilância por categoria e decisões da Conitec.", from: "Anvisa e Conitec.", to: "Regulação e comércio.", rule: "Nome técnico ambíguo fica de fora. Alerta de segurança só com modelo e lote confirmados (o arquivo aberto não traz: nenhum alerta é emitido).", live: motor("M15 ", 8 * 24) },
-  { id: "m16", col: 2, label: "M16 · Ambulatório SUS", sub: "SIA/PA", what: "Produção ambulatorial aprovada por estabelecimento, mês e procedimento das famílias (sem OPM).", from: "DATASUS SIA.", to: "Ambulatório e fora do SUS.", rule: "Tabela própria, nunca somada ao SIH. Mês sem arquivo é lacuna, não zero.", live: motor("M16 ", 8 * 24) },
-  { id: "m17", col: 2, label: "M17 · Comércio exterior", sub: "Comex Stat", what: "Importação e exportação mensal das NCMs das famílias.", from: "Comex Stat.", to: "Regulação e comércio.", rule: "NCM que junta duas famílias aparece nas duas com selo de estimativa.", live: motor("M17 ", 8 * 24) },
-  { id: "m22", col: 2, label: "M22 · Cirurgia particular", sub: "CNES ST + CIHA", what: "Quem atende SUS, plano e particular (cadastro) e a produção informada à CIHA por fonte de remuneração.", from: "DATASUS CNES ST e CIHA.", to: "Ambulatório e fora do SUS.", rule: "SUS, plano e particular separados. CIHA é piso observado e nunca é somada à ANS.", live: (s, now) => { const a = motor("M22 ", 8 * 24)(s, now), b = motor("M22b ", 8 * 24)(s, now); return { state: a.state === "err" || b.state === "err" ? "err" : a.state === "idle" ? b.state : a.state, lines: [`cadastro: ${a.lines[0]}`, `CIHA: ${b.lines[0]}`] }; } },
-  { id: "m03b", col: 2, label: "M03b · M06b · Contexto", sub: "mantenedoras e beneficiários", what: "CNAE, porte e situação das mantenedoras da base; beneficiários de planos por estado.", from: "Receita (BrasilAPI) e ANS.", to: "Hospitais e território.", live: (s, now) => { const a = motor("M03b ", 24 * 9)(s, now), b = motor("M06b ", 24 * 9)(s, now); return { state: a.state === "err" || b.state === "err" ? "err" : a.state === "idle" ? b.state : a.state, lines: [`mantenedoras: ${a.lines[0]}`, `beneficiários: ${b.lines[0]}`] }; } },
-  { id: "m14", col: 2, label: "M14 · Carteira e portfólio", sub: "privado por empresa", what: "Carteira de hospitais e portfólio de produtos de cada empresa cliente, cruzados com o mercado (lacunas de cobertura, contagem única por hospital).", from: "A própria empresa, pelo login dela.", to: "Portfólio e carteira.", rule: "Nunca entra na base comum; uma empresa não vê a outra.", live: table(["lo_accounts", "lo_portfolio"], "itens privados") },
-  { id: "m20", col: 2, label: "M20 · M21 · Linhas da empresa", sub: "aula × produto, sem IA", what: "Cada empresa cadastra as linhas que vende (termos da tecnologia, aplicações, exclusões). Cada aula das programações recebe uma classe: menção direta, aplicação relacionada, em revisão ou fora. A tela da empresa é montada pelas linhas dela.", from: "Programações + dicionário da empresa.", to: "Minhas linhas, Briefing e famílias visíveis.", rule: "Aula única (conta 1 vez mesmo servindo a 2 linhas). Revisão só conta se a empresa confirmar; cada decisão guarda a versão do critério. Não indica preferência nem uso de marca.", live: table(["lo_lines", "lo_line_decisions"], "linhas e decisões") },
-  { id: "m18", col: 2, label: "M18 · M19 · Acervo", sub: "envio, prévia, revisão", what: "Arquivos enviados pela equipe: prévia privada, revisão humana e publicação, sem duplicar (impressão digital SHA-256).", from: "Central de acervo (só você).", to: "Programações e fichas.", rule: "IA só para foto ou PDF difícil e sempre com revisão humana; o robô diário segue sem IA. Leitura por IA aguardando a chave do serviço.", live: table(["lo_acervo"], "arquivos no acervo") },
-  { id: "p_c", col: 2, label: "M23 · M24 · Fase C", sub: "planejado, sem coleta", what: "Médicos fora do SUS, redes e sites, CFM, perfis de agendamento, diretórios de sociedades, SIH-SP, OPME do cliente, autoconfirmação, RNI, VISA, CMD e benchmark.", from: "—", to: "—", rule: "Só desenho: nenhuma coleta até parecer jurídico (LGPD/CFM) ou contrato.", live: plan("planejado · aguardando parecer jurídico") },
-  { id: "r_cong", col: 2, label: "M07 · Robô de congressos", sub: "7 áreas, todo dia", what: "Descobre congressos, confere se são reais (13 evidências), corrige local e lê a programação. Uma área por vez.", from: "Sites de congressos.", to: "Congressos, programações e palestrantes.", rule: "Só Brasil, só a área, só congresso (curso, live e liga ficam fora). Sem IA.", live: (s, now) => { const r = s.runs || []; const err = r.filter((x) => x.status === "error"); const run = r.filter((x) => x.status === "running"); const recent = r.filter((x) => now - Date.parse(x.started_at) < 30 * H).length; return { state: run.length ? "run" : err.length ? "warn" : recent ? "ok" : "warn", lines: [run.length ? `buscando agora: ${run.map((x) => areaL(x.area)).join(", ")}` : `${recent} de ${r.length} áreas rodaram nas últimas 30 h`, err.length ? `erro na última de: ${err.map((x) => areaL(x.area)).join(", ")}` : "sem erro na última busca"] }; } },
-  { id: "r_inv", col: 2, label: "M08 · Programações", sub: "sem IA", what: "Caça o arquivo original da programação (site, PDF, versões antigas) e dá nota 0–100 de que é a programação certa da edição certa.", from: "Sites, Internet Archive e Common Crawl.", to: "Arquivos de programação.", rule: "70+ aprovado, 45–69 a conferir, abaixo disso descartado com motivo." },
-  { id: "r_nav", col: 2, label: "M11 · Robô de navegador", sub: "páginas que montam no navegador", what: "Abre páginas que só mostram a programação com clique, guarda o PDF ou monta um PDF da página.", from: "Sites de congressos.", to: "Arquivos de programação.", rule: "Não contorna CAPTCHA nem login." },
-  { id: "m_sig", col: 2, label: "M13 · Motor de sinais", sub: "depois dos motores", what: "Recalcula os sinais com as mesmas regras das telas e guarda a memória: quando cada sinal nasceu e acabou, a foto do dia e o Boletim da semana.", from: "Todas as bases.", to: "Sinais, pulso e boletim.", live: (s, now) => { const t = (s.signals || []).map((x) => x.last).sort().pop(); return { state: !t ? "idle" : now - Date.parse(t) > 30 * H ? "warn" : "ok", lines: [`${n((s.signals || []).reduce((a, x) => a + x.n, 0))} sinais ativos`, `última foto ${ago(t, now)}`] }; } },
-
-  // 3 · banco
-  { id: "b_sus", col: 3, label: "Produção SUS", sub: "hospital × mês × procedimento", what: "Base do volume, do crescimento e das projeções.", from: "M02.", to: "Agregados, contas, território, pulso.", live: (s) => ({ ...table(["lo_sus_production"])(s), lines: [table(["lo_sus_production"])(s).lines[0], `dados até ${s.fresh?.sus ? `${String(s.fresh.sus).slice(4)}/${String(s.fresh.sus).slice(0, 4)}` : "—"}`] }) },
-  { id: "b_ans", col: 3, label: "Mercado privado", sub: "planos de saúde", what: "Internações das famílias pagas por planos de saúde, por município e mês.", from: "M06.", to: "Território e briefing.", live: (s) => ({ ...table(["lo_ans_production"])(s), lines: [table(["lo_ans_production"])(s).lines[0], `dados até ${s.fresh?.ans ? `${String(s.fresh.ans).slice(4)}/${String(s.fresh.ans).slice(0, 4)}` : "—"}`] }) },
-  { id: "b_hosp", col: 3, label: "Hospitais e especialistas", sub: "CNES", what: "Ficha, capacidade instalada e profissionais por hospital; ligação palestrante ↔ hospital.", from: "M03 e M04.", to: "Contas-chave, congressos (rede), território.", live: (s) => ({ state: "ok", lines: [table(["lo_establishments"], "hospitais")(s).lines[0], `${n(s.fresh?.links)} palestrantes ligados a hospital`] }) },
-  { id: "b_buy", col: 3, label: "Editais públicos", sub: "e resultados", what: "Editais, prazos e preços homologados. Os resultados com fornecedor ficam numa tabela sem leitura pública.", from: "M05 e M05b.", to: "Compras públicas, contas, participação do cliente.", live: (s) => ({ state: "ok", lines: [table(["lo_purchases"], "editais")(s).lines[0], `${table(["lo_purchase_results"], "resultados privados")(s).lines[0].replace("≈ ", "")}`] }) },
-  { id: "b_sci", col: 3, label: "Ciência e estudos", sub: "publicações e ensaios", what: "Publicações e estudos clínicos por família.", from: "M09 e M10.", to: "Ciência e contas.", live: table(["lo_works", "lo_trials"]) },
-  { id: "b_cong", col: 3, label: "Congressos e programações", sub: "7 áreas, desde 2021", what: "Edições, arquivos originais de programação, palestras e palestrantes.", from: "Robôs de congressos.", to: "Congressos, agenda, rede de hospitais, temas.", live: (s) => ({ state: "ok", lines: [table(["ls_congresses"], "edições")(s).lines[0], `${n(s.fresh?.people)} palestrantes · programação nova ${ago(s.fresh?.programs)}`] }) },
-  { id: "b_amb", col: 3, label: "Ambulatório e fora do SUS", sub: "SIA · CIHA · quem atende", what: "Produção ambulatorial SUS, produção informada à CIHA por fonte de remuneração e o cadastro de quem atende SUS, plano e particular.", from: "M16 e M22.", to: "Contas-chave.", live: (s) => ({ state: table(["lo_amb_production", "lo_ciha_production", "lo_payer_flags"])(s).state, lines: [table(["lo_amb_production", "lo_ciha_production", "lo_payer_flags"])(s).lines[0], `ambulatório até ${s.fresh?.amb ? `${String(s.fresh.amb).slice(4)}/${String(s.fresh.amb).slice(0, 4)}` : "—"}`] }) },
-  { id: "b_reg", col: 3, label: "Regulação e comércio", sub: "Anvisa · Conitec · Comex", what: "Registros (privados por empresa), contagens por categoria, tecnovigilância, Conitec e comércio exterior.", from: "M15 e M17.", to: "Regulação e comércio.", live: table(["lo_devices", "lo_techvig", "lo_conitec", "lo_comex"]) },
-  { id: "b_priv", col: 3, label: "Área privada", sub: "carteira · portfólio · acervo", what: "Dados de cada empresa e o acervo da equipe. Sem leitura pública; só o gateway lê, filtrando pela empresa do login.", from: "M14, M20, M21 e M18.", to: "Portfólio e carteira, Central de acervo.", live: table(["lo_accounts", "lo_portfolio", "lo_acervo", "lo_saved", "lo_lines"]) },
-  { id: "b_sig", col: 3, label: "Sinais e boletim", sub: "memória do sistema", what: "Sinais ativos e encerrados, foto diária e edições do boletim.", from: "Motor de sinais.", to: "Briefing, sinais, boletim, alertas.", live: table(["lo_signals", "lo_digests"]) },
-  { id: "b_q", col: 3, label: "Quarentena", sub: "o que foi barrado e por quê", what: "Tudo que um motor recusou, com o motivo (fora da família, serviço, arquivo indisponível…).", from: "Todos os motores.", to: "Esta sala.", live: (s) => { const q = (s.quarantine || []).reduce((a, x) => a + x.n, 0); return { state: "ok", lines: [`${n(q)} barrados em 30 dias`] }; } },
-
-  // 4 · regras
-  { id: "g_tax", col: 4, label: "Famílias de produto", sub: "SIGTAP e TUSS", what: "Cada procedimento entra numa família só, com tipo (ex.: angioplastia × cirurgia). Mesmo escopo no SUS e nos planos.", from: "M01 e lista TUSS curada.", to: "Todas as telas de mercado." },
-  { id: "g_time", col: 4, label: "Tempo e edição", sub: "passado, presente, previsto", what: "Mesma marca de verdade; programação de 20+ palestras; edição realizada só com a própria programação; previsão só se a data ainda não passou.", from: "Congressos.", to: "Congressos, agenda, boletim." },
-  { id: "g_buy", col: 4, label: "Editais e preço", sub: "sem serviço, sem nome de fornecedor", what: "Edital aberto só com prazo válido; serviço fora; mantenedora só com um hospital; preço = um voto por edital, item fora do grupo não entra.", from: "Editais.", to: "Compras, contas, sinais." },
-  { id: "g_growth", col: 4, label: "Crescimento e projeção", sub: "base mínima e método", what: "Crescimento só com 30+ casos antes; 'acima do mercado' comparado ao Brasil; projeção sempre rotulada, com faixa de 95%.", from: "Produção SUS.", to: "Contas, território, pulso." },
-  { id: "g_people", col: 4, label: "Pessoas (LGPD e CFM)", sub: "fatos, A–Z, sem nota", what: "Nenhuma nota, posição ou 'top' de médico. Rótulo ou título lido como nome sai da base. Pedido de exclusão some de tudo.", from: "Palestrantes e CNES.", to: "Todas as telas com pessoas." },
-  { id: "g_cong", col: 4, label: "Congressos neutros", sub: "descrever, nunca indicar", what: "Sem nota de congresso, ordem por data, só fatos da programação e aviso fixo de que a Lonora não avalia nem recomenda.", from: "Congressos.", to: "Congressos, briefing, sinais, boletim." },
-  { id: "g_nat", col: 4, label: "Fato · Projeção · Estimativa", sub: "selo em todo número", what: "Fato = dado oficial com fonte e data. Projeção = tendência com faixa provável de 95%. Estimativa = piso observado ou categoria aproximada. Fontes diferentes nunca são somadas.", from: "Todas as bases.", to: "Todas as telas, termos e rodapé." },
-  { id: "g_priv", col: 4, label: "Privado por empresa", sub: "um concorrente não vê o outro", what: "Registros Anvisa, participação, carteira e portfólio só da empresa do login. Nada de nome de concorrente ou fornecedor na tela.", from: "Gateway.", to: "Regulação, compras, portfólio." },
-  { id: "g_read", col: 4, label: "Acesso e leitura", sub: "chave do dia, ordem fixa", what: "O banco só entrega dados com a chave do dia (login). Leitura em páginas com ordem fixa para nenhum número mudar entre cargas.", from: "Gateway.", to: "Todas as telas." },
-
-  // 5 · telas
-  { id: "t_brief", col: 5, label: "Briefing executivo", sub: "porta de entrada do cliente", what: "Três conclusões com base: congressos dos próximos 12 meses, contas-chave e território.", from: "Todas as regras.", to: "Cliente." },
-  { id: "t_sig", col: 5, label: "Sinais e alertas", sub: "o que mudou", what: "Sinais com número-chave, uma frase e fontes; o que nasceu e acabou desde a última visita.", from: "Sinais.", to: "Cliente." },
-  { id: "t_terr", col: 5, label: "Território", sub: "mapa e estados", what: "Volume, crescimento, especialistas, editais, congressos, estudos e mercado privado por estado.", from: "Produção, ANS, CNES, editais, congressos.", to: "Cliente." },
-  { id: "t_contas", col: 5, label: "Contas-chave", sub: "hospital por hospital", what: "Tese em uma linha, volume, capacidade, especialistas, editais e ficha de visita.", from: "Produção, CNES, editais, congressos.", to: "Cliente." },
-  { id: "t_buy", col: 5, label: "Compras públicas", sub: "editais e preço", what: "Editais abertos, atas vencendo, preço homologado e a participação do próprio cliente.", from: "Editais.", to: "Cliente." },
-  { id: "t_cong", col: 5, label: "Congressos", sub: "agenda e fatos", what: "Agenda, fatos das programações, plano de sessões e comparação lado a lado, sem nota.", from: "Congressos e rede.", to: "Cliente." },
-  { id: "t_reg", col: 5, label: "Regulação e comércio", sub: "Anvisa, Conitec, Comex", what: "Registros vigentes por classe, seus registros, tecnovigilância, Conitec e importação/exportação.", from: "Regulação e comércio.", to: "Cliente." },
-  { id: "t_port", col: 5, label: "Portfólio e carteira", sub: "privado da empresa", what: "Portfólio, carteira de hospitais e estados com mercado sem conta.", from: "Área privada + produção SUS.", to: "Cliente." },
-  { id: "t_owner", col: 5, label: "Sala, clientes e acervo", sub: "só você", what: "Esta tela, a gestão de empresas e acessos e a Central de acervo.", from: "Gateway.", to: "Dono." },
-];
-const EDGES: [string, string][] = [
-  ["s_datasus", "m01"], ["s_datasus", "m02"], ["s_datasus", "m04"], ["s_cnes", "m03"], ["s_pncp", "m05"], ["s_pncp", "m05b"], ["s_ans", "m06"], ["s_sci", "m09"], ["s_sci", "m10"],
-  ["s_web", "r_cong"], ["s_web", "r_inv"], ["s_web", "r_nav"], ["s_arch", "r_inv"],
-  ["o_gha", "m01"], ["o_gha", "m02"], ["o_gha", "m04"], ["o_gha", "m05"], ["o_gha", "m06"], ["o_gha", "r_nav"], ["o_gha", "m_sig"], ["o_cron", "r_cong"], ["o_cron", "r_inv"],
-  ["m01", "b_sus"], ["m02", "b_sus"], ["m03", "b_hosp"], ["m04", "b_hosp"], ["m05", "b_buy"], ["m05b", "b_buy"], ["m06", "b_ans"], ["m09", "b_sci"], ["m10", "b_sci"],
-  ["r_cong", "b_cong"], ["r_inv", "b_cong"], ["r_nav", "b_cong"], ["m_sig", "b_sig"], ["m05", "b_q"], ["m06", "b_q"], ["m04", "b_q"],
-  ["o_gw", "b_sus"], ["o_gw", "b_cong"], ["o_gw", "b_priv"],
-  ["s_sia", "m16"], ["s_sia", "m22"], ["s_anvisa", "m15"], ["s_comex", "m17"], ["s_receita", "m03b"], ["s_pncp", "m05c"], ["s_sci", "m09b"],
-  ["o_gha", "m16"], ["o_gha", "m22"], ["o_gha", "m15"], ["o_gha", "m17"],
-  ["m16", "b_amb"], ["m22", "b_amb"], ["m15", "b_reg"], ["m17", "b_reg"], ["m05c", "b_buy"], ["m09b", "b_sci"], ["m03b", "b_hosp"], ["m14", "b_priv"], ["m20", "b_priv"], ["m18", "b_priv"],
-  ["b_amb", "g_nat"], ["b_reg", "g_nat"], ["b_reg", "g_priv"], ["b_priv", "g_priv"], ["b_ans", "g_nat"],
-  ["g_nat", "t_contas"], ["g_nat", "t_reg"], ["g_priv", "t_reg"], ["g_priv", "t_port"], ["g_priv", "t_buy"], ["g_read", "t_port"],
-  ["b_sus", "g_tax"], ["b_ans", "g_tax"], ["b_sus", "g_growth"], ["b_cong", "g_time"], ["b_cong", "g_people"], ["b_cong", "g_cong"], ["b_hosp", "g_people"], ["b_buy", "g_buy"], ["b_sig", "g_read"], ["b_sci", "g_read"],
-  ["g_tax", "t_terr"], ["g_tax", "t_contas"], ["g_growth", "t_brief"], ["g_growth", "t_contas"], ["g_growth", "t_terr"], ["g_time", "t_cong"], ["g_cong", "t_cong"], ["g_cong", "t_brief"], ["g_people", "t_cong"],
-  ["g_buy", "t_buy"], ["g_buy", "t_contas"], ["g_read", "t_sig"], ["g_read", "t_brief"], ["g_read", "t_owner"],
-];
-const COLS = ["Fontes públicas", "Orquestração", "Motores e robôs", "Banco de dados", "Regras (sem IA)", "Telas"];
-const areaL = (a: string) => AREA_META[a as Area]?.label || a;
-const RUN_PT: Record<string, string> = { interrompido: "cortada pelo prazo", success: "concluída", ok: "concluída", error: "com erro", erro: "com erro", running: "rodando", succeeded: "concluída", failed: "falhou", starting: "começando" };
-const TRIG_PT: Record<string, string> = { cron: "busca diária", cron_prog: "programações", manual: "manual", local: "local", bench: "teste" };
-const STATE_L: Record<State, string> = { ok: "funcionando", run: "rodando agora", warn: "atrasado ou parcial", err: "erro", idle: "sem dado ainda", plan: "planejado" };
+function NodeCard({ nd, lv, st, hist, next }: { nd: Node; lv?: Live; st: State; hist?: number[]; next?: Date | null }) {
+  return (
+    <article className={`sx-card ${st}`}>
+      <header><i className={`sx-dot ${st}`} /><div><b>{nd.label}</b><small>{nd.sub}</small></div>{hist && hist.length > 2 ? <Wave values={hist} w={92} h={30} tone={st === "err" ? "laranja" : "piscina"} /> : null}</header>
+      {lv?.lines.filter(Boolean).length ? <p className="now">{lv.lines.filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</p> : null}
+      <p className="what">{nd.what}</p>
+      <p className="path"><span>{nd.from.replace(/\.$/, "")}</span><em>→</em><span>{nd.to.replace(/\.$/, "")}</span></p>
+      {nd.rule ? <p className="rule"><Gem size={11} />{nd.rule}</p> : null}
+      {next ? <footer>próxima leitura {brt(next)}</footer> : null}
+    </article>
+  );
+}
 
 export default function SystemRoom() {
-  const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [sel, setSel] = useState<string>("m02"), [now, setNow] = useState(Date.now());
-  const [logs, setLogs] = useState<{ at: string; level: string; stage: string; message: string }[]>([]);
-  const [hot, setHot] = useState<Record<string, number>>({});
-  const [dayLogs, setDayLogs] = useState<{ at: string; level: string; stage: string; message: string }[]>([]);
+  const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [now, setNow] = useState(Date.now());
+  const [st, setSt] = useState<string>("fontes"), [wire, setWire] = useState("m02"), [showWire, setShowWire] = useState(false);
+  const [logs, setLogs] = useState<Log[]>([]), [dayLogs, setDayLogs] = useState<Log[]>([]);
+  const [hot, setHot] = useState<Record<string, number>>({}), [comets, setComets] = useState<number[]>([]);
+  const [area, setArea] = useState(""), [only, setOnly] = useState<"" | "novo" | "err">("");
+  const cid = useRef(0), detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let alive = true;
-    const load = () => fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!alive) return; if (j.error) setErr(/timeout|statement/i.test(j.error) ? "o banco demorou a responder, nova leitura em 20 s" : j.error === "sem permissão" ? "sem permissão" : "falha na leitura, nova tentativa em 20 s"); else { setS(j); setErr(""); } }).catch(() => alive && setErr("sem conexão"));
+    let again: any; const retry = () => { clearTimeout(again); again = setTimeout(load, 4000); };
+    const load = () => { if (document.hidden) return; fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!alive) return; if (j.error) { if (j.error !== "sem permissão") retry(); } if (j.error) setErr(/timeout|statement/i.test(j.error) ? "o banco está ocupado; lendo de novo" : j.error === "sem permissão" ? "entre como dono para ver esta sala" : "nova tentativa em 20 s"); else { setS(j); setErr(""); } }).catch(() => alive && setErr("sem conexão; nova tentativa em 20 s")); };
     // o que já aconteceu hoje (horário de Brasília): marcos dos robôs, não cada linha
-    const d0 = new Date(Date.now() - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z";
-    const loadDay = () => supa().from("ls_logs").select("at,level,stage,message").gte("at", d0).or("level.in.(success,warn,error),stage.in.(início,gravação,radar,sentinela)").order("at", { ascending: false }).limit(40)
-      .then(({ data }) => { if (alive && data) setDayLogs(data as any); });
-    loadDay(); const tl = setInterval(loadDay, 60000);
-    load(); const t = setInterval(load, 20000), c = setInterval(() => setNow(Date.now()), 5000);
-    // ao vivo: cada linha de log dos robôs acende o robô e a base correspondente
+    const loadDay = () => { if (document.hidden) return; const d0 = new Date(Date.now() - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z"; supa().from("ls_logs").select("at,level,stage,message").gte("at", d0).or("level.in.(success,warn,error),stage.in.(início,gravação,radar,sentinela)").order("at", { ascending: false }).limit(60).then(({ data }) => { if (alive && data) setDayLogs((data as Log[]).map((x) => ({ ...x, message: tidyLog(x.message) }))); }); };
+    loadDay(); load();
+    const tl = setInterval(loadDay, 60000), t = setInterval(load, 20000), c = setInterval(() => setNow(Date.now()), 1000);
+    const back = () => { if (!document.hidden) { load(); loadDay(); } }; document.addEventListener("visibilitychange", back);
+    // ao vivo: cada registro novo dos robôs vira um cometa no mapa e uma linha na narração
+    let last = 0;
     const ch = supa().channel("lonora-sala").on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
-      const r = e.new; setLogs((l) => [{ at: r.at, level: r.level, stage: r.stage, message: r.message }, ...l].slice(0, 14));
-      setHot((h) => ({ ...h, r_cong: Date.now(), b_cong: Date.now(), s_web: Date.now() }));
+      const r = e.new, t1 = Date.now(); setLogs((l) => [{ at: r.at, level: r.level, stage: r.stage, message: tidyLog(r.message) }, ...l].slice(0, 30));
+      setHot((h) => ({ ...h, r_cong: t1, b_cong: t1, s_web: t1 }));
+      if (t1 - last > 260 && !document.hidden) { last = t1; setComets((x) => [...x, ++cid.current].slice(-8)); }
     }).subscribe();
-    return () => { alive = false; clearInterval(tl); clearInterval(t); clearInterval(c); supa().removeChannel(ch); };
+    return () => { alive = false; clearTimeout(again); clearInterval(tl); clearInterval(t); clearInterval(c); document.removeEventListener("visibilitychange", back); supa().removeChannel(ch); };
   }, []);
-  const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, now)); return m; }, [s, now]);
-  // hoje = linhas ao vivo + marcos do dia dos robôs + motores de dados que rodaram hoje
+  const min = Math.floor(now / 60000);
+  const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, min * 60000)); return m; }, [s, min]);
+  const stateOf = (id: string): State => (hot[id] && now - hot[id] < 15000 ? "run" : live.get(id)?.state || (id.startsWith("g_") || id.startsWith("t_") || id.startsWith("o_") ? (s ? "ok" : "idle") : "idle"));
   const feed = useMemo(() => {
-    const d0 = Date.parse(new Date(now - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z");
-    const mot = (s?.motors || []).filter((m) => Date.parse(m.finished_at || m.started_at) >= d0).map((m) => ({
-      at: m.finished_at || m.started_at, level: m.status === "erro" ? "error" : m.finished_at ? "success" : "info", m: true,
-      stage: m.motor.split(" ")[0], message: `${m.motor.replace(/^M\d+b?\s*/, "")}${m.family ? ` · ${m.family}` : ""} — ${!m.finished_at ? "rodando" : m.status === "erro" ? "com erro" : `${n(m.accepted)} aceitos${m.rejected ? ` · ${n(m.rejected)} barrados` : ""}`}`,
-    }));
-    const seen = new Set<string>(), out: { at: string; level: string; stage: string; message: string; m?: boolean }[] = [];
+    const d0 = Date.parse(new Date(min * 60000 - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z");
+    const mot: Log[] = (s?.motors || []).filter((m) => Date.parse(m.finished_at || m.started_at) >= d0).map((m) => ({ at: m.finished_at || m.started_at, level: m.status === "erro" ? "error" : m.finished_at ? "success" : "info", m: true, stage: "Motor", message: `${nameOf(m.motor)}: ${!m.finished_at ? "lendo agora" : m.status === "erro" ? "a fonte não respondeu, tenta de novo no próximo ciclo" : facts(cnt(m.accepted, "registro guardado", "registros guardados"), cnt(m.rejected, "retido na conferência", "retidos na conferência")) || "conferiu, nada novo na fonte"}` }));
+    const seen = new Set<string>(), out: Log[] = [];
     for (const l of [...logs, ...dayLogs, ...mot].sort((a, b) => b.at.localeCompare(a.at))) { const k = l.at + l.message; if (seen.has(k)) continue; seen.add(k); out.push(l); }
-    return out.slice(0, 40);
-  }, [logs, dayLogs, s, now]);
-  const stateOf = (id: string): State => (hot[id] && now - hot[id] < 15000 ? "run" : live.get(id)?.state || "idle");
+    return out.slice(0, 60);
+  }, [logs, dayLogs, s, min]);
 
-  // posições reais dos cartões → curvas do fluxograma
-  const box = useRef<HTMLDivElement>(null);
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [paths, setPaths] = useState<{ k: string; d: string; st: State; on: boolean }[]>([]);
-  useLayoutEffect(() => {
-    const calc = () => {
-      const b = box.current?.getBoundingClientRect(); if (!b) return;
-      const out: { k: string; d: string; st: State; on: boolean }[] = [];
-      for (const [a, z] of EDGES) {
-        const A = refs.current[a]?.getBoundingClientRect(), Z = refs.current[z]?.getBoundingClientRect(); if (!A || !Z) continue;
-        const x1 = A.right - b.left, y1 = A.top + A.height / 2 - b.top, x2 = Z.left - b.left, y2 = Z.top + Z.height / 2 - b.top, dx = Math.max(30, (x2 - x1) / 2);
-        const st = stateOf(a); out.push({ k: `${a}>${z}`, d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, st, on: sel === a || sel === z });
-      }
-      setPaths(out);
-    };
-    calc(); const ro = new ResizeObserver(calc); if (box.current) ro.observe(box.current);
-    window.addEventListener("resize", calc); return () => { ro.disconnect(); window.removeEventListener("resize", calc); };
+  /* fontes de congresso e bases oficiais */
+  const srcs = useMemo(() => (s?.sources || []).filter((x) => x.on).sort((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area) || a.name.localeCompare(b.name, "pt-BR")), [s?.sources]);
+  const srcErr = srcs.filter((x) => x.st === "erro" || x.st === "error");
+  const baseSt = (b: (typeof BASES)[number]): State => (!s ? "idle" : !b.pre ? live.get("r_inv")?.state || "ok" : motor(b.pre, b.pre === "M06 " ? 24 * 40 : 24 * 9)(s, now).state);
+  const nSrc = srcs.length + BASES.length;
+
+  /* agenda: próximos horários reais */
+  const agenda = useMemo(() => {
+    const out: { at: Date; l: string; t: "motor" | "robo" }[] = [];
+    const from = new Date(min * 60000);
+    for (const g of GHA) { const d = nextCron(g.cron, from); if (d) out.push({ at: d, l: g.l.split(" · ")[0], t: g.k === "nav" ? "robo" : "motor" }); }
+    for (const c of s?.crons || []) { const [, a, k] = c.name.match(/^lonora_([a-z]+)_(completa|programas)$/) || []; if (!a || !c.active) continue; const d = nextCron(c.schedule, from); if (d) out.push({ at: d, l: `${k === "completa" ? "Busca de congressos" : "Caça a programações"} · ${areaL(a)}`, t: "robo" }); }
+    return out.sort((a, b) => a.at.getTime() - b.at.getTime());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s, sel, hot, now]);
+  }, [s?.crons, Math.floor(min / 5)]);
+  const nx = agenda.find((x) => x.at.getTime() > now), day24 = agenda.filter((x) => x.at.getTime() - now < 24 * H && x.at.getTime() > now);
 
-  const node = NODES.find((x) => x.id === sel)!;
-  const nl = live.get(sel);
-  const motorsAll = NODES.filter((x) => x.col === 2 && x.live).map((x) => stateOf(x.id)).filter((x) => x !== "plan");
-  const okN = motorsAll.filter((x) => x === "ok" || x === "run").length;
-  const totalRows = (s?.tables || []).reduce((a, t) => a + t.n, 0);
-  const lastErr = (s?.motors || []).filter((m) => m.status === "erro").sort((a, b) => b.started_at.localeCompare(a.started_at))[0];
-  const nextG = GHA.map((g) => ({ ...g, at: nextCron(g.cron) })).sort((a, b) => (a.at?.getTime() || 0) - (b.at?.getTime() || 0));
+  /* números das estações */
+  const mot = NODES.filter((x) => PRE[x.id]), motOk = mot.filter((x) => ["ok", "run", "warn"].includes(stateOf(x.id))).length;
+  const rows = (s?.tables || []).reduce((a, t) => a + Math.max(0, t.n), 0);
+  const acc = (s?.motors || []).reduce((a, m) => a + (m.accepted || 0), 0), rej = (s?.motors || []).reduce((a, m) => a + (m.rejected || 0), 0);
+  const sig = (s?.signals || []).reduce((a, x) => a + x.n, 0);
+  const recent = (s?.runs || []).filter((r) => now - Date.parse(r.started_at) < 30 * H).length;
+  const orgs = (s?.tables || []).find((t) => t.t === "lo_orgs")?.n || 0, leads = s?.leads?.n || 0;
+  const running = [...(s?.motors || []).filter((m) => !m.finished_at && now - Date.parse(m.started_at) < 6 * H).map((m) => ({ l: nameOf(m.motor), at: m.started_at })), ...(s?.runs || []).filter((r) => r.status === "running" && now - Date.parse(r.started_at) < 20 * 60000).map((r) => ({ l: `Robô que encontra congressos, em ${areaL(r.area)}`, at: r.started_at }))];
+  const stLive = (id: string): { v: string; g: number; st: State; sub: string } => {
+    if (!s) return { v: "", g: 4, st: "idle", sub: "lendo…" };
+    const worst = (ids: string[]): State => { const l = ids.map(stateOf); return l.includes("run") ? "run" : l.includes("err") ? "err" : l.includes("warn") ? "warn" : "ok"; };
+    switch (id) {
+      case "fontes": { const bad = srcErr.length + BASES.filter((b) => baseSt(b) === "err").length; return { v: br(nSrc), g: ((nSrc - bad) / nSrc) * 100, st: bad ? "warn" : "ok", sub: `${nSrc - bad} respondendo` }; }
+      case "motores": return { v: String(mot.length), g: (motOk / mot.length) * 100, st: worst(mot.map((x) => x.id)), sub: `${motOk} já trabalhando` };
+      case "robos": return { v: "7", g: (recent / 7) * 100, st: worst(["r_cong", "r_inv"]), sub: recent === 7 ? "áreas em dia" : `${recent} áreas em dia` };
+      case "entrada": return { v: `${Math.round((acc / Math.max(1, acc + rej)) * 100)}%`, g: (acc / Math.max(1, acc + rej)) * 100, st: "ok", sub: "passam na prova" };
+      case "banco": return { v: compact(rows), g: ((s.db_mb || 0) / 500) * 100, st: (s.db_mb || 0) > 450 ? "err" : (s.db_mb || 0) > 380 ? "warn" : "ok", sub: "registros" };
+      case "regras": return { v: br(sig), g: 100, st: stateOf("m_sig"), sub: "sinais valendo" };
+      case "site": return { v: "no ar", g: 100, st: "ok", sub: `${NODES.filter((x) => x.col === 5).length} telas` };
+      case "acesso": return { v: "ok", g: 100, st: err ? "warn" : "ok", sub: "chave do dia" };
+      default: return { v: leads ? br(leads) : orgs ? br(orgs) : "pronto", g: 100, st: "ok", sub: leads ? "pedidos de Raio-X" : orgs ? (orgs === 1 ? "empresa" : "empresas") : "para o 1º" };
+    }
+  };
+  const S = STATIONS.find((x) => x.id === st)!;
+  const pick = (id: string) => { setSt(id); if (window.innerWidth < 900) setTimeout(() => detail.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); };
+  const histOf = (id: string) => (s?.motor_hist || []).filter((x) => PRE[id] && x.motor.startsWith(PRE[id])).sort((a, b) => a.s.localeCompare(b.s)).map((x) => x.a || 0);
+  const dots = useMemo(() => Array.from({ length: srcs.length + BASES.length }, (_, i) => { const r = 8.6 * Math.sqrt(i + 0.6), a = i * 2.399963; return [POS.fontes[0] + r * Math.cos(a), POS.fontes[1] + r * Math.sin(a)] as const; }), [srcs.length]);
+  const byArea = AREAS.map((a) => ({ a, l: srcs.filter((x) => x.area === a) }));
+  const shown = srcs.filter((x) => (!area || x.area === area) && (!only || (only === "err" ? srcErr.includes(x) : (x.found || 0) > 0)));
+  const quar = useMemo(() => { const m = new Map<string, { r: string; m: string; n: number }>(); for (const q of s?.quarantine || []) { const k = whyQ(q.reason) + nameOf(q.motor), o = m.get(k); if (o) o.n += q.n; else m.set(k, { r: whyQ(q.reason), m: nameOf(q.motor), n: q.n }); } return [...m.values()].sort((a, b) => b.n - a.n).slice(0, 12); }, [s?.quarantine]);
+  const maxQ = Math.max(1, ...quar.map((q) => q.n));
+  const p24 = (s?.pulse24 || []).map((x) => x.n), acts = p24.reduce((a, b) => a + b, 0);
+  const todo: { t: string; d: string; to?: string; tone: string }[] = !s ? [] : [
+    (s.db_mb || 0) > 380 ? { t: `Banco em ${br(s.db_mb!)} de 500 MB`, d: "O plano gratuito para de gravar ao encher. O plano Pro do Supabase resolve e liga o backup diário.", tone: "laranja" } : null,
+    s.files?.review ? { t: `${br(s.files.review)} arquivos de programação para conferir`, d: "O robô encontrou, mas não teve certeza de que é a edição certa.", to: "programacoes", tone: "roxo" } : null,
+    s.pairs ? { t: `${br(s.pairs)} pares de nomes parecidos`, d: "Mesma pessoa com grafia diferente? A decisão é sua.", to: "nomes", tone: "roxo" } : null,
+    srcErr.length ? { t: `${srcErr.length} ${srcErr.length === 1 ? "fonte não respondeu" : "fontes não responderam"}`, d: srcErr.slice(0, 3).map((x) => `${x.name}: ${whyErr(x.err)}`).join(" · "), to: "fontes", tone: "laranja" } : null,
+    s.leads?.week ? { t: `${s.leads.week} ${s.leads.week === 1 ? "pedido novo" : "pedidos novos"} de Raio-X`, d: "Promessa da página: resposta em até 2 dias úteis.", to: "clientes", tone: "agua" } : null,
+  ].filter(Boolean) as any;
+  const curArea = typeof window !== "undefined" ? window.location.hash.split("/")[1] || "vascular" : "vascular";
 
   return (
-    <div className="page fade-in sys">
-      <div className="sys-head">
+    <div className="page fade-in sys sx">
+      <header className="sx-top">
         <div>
           <span className="lx-eyebrow"><Gem />Só você vê esta tela</span>
           <h1>Sala de controle</h1>
-          <p>O sistema inteiro, ao vivo: de onde vem cada dado, quem o busca, onde fica guardado, qual regra se aplica e em que tela aparece. Clique em qualquer ponto para entender o que ele faz.</p>
+          <p>O caminho de cada dado, da fonte pública até a tela do cliente. Toque em qualquer estação para ver o que acontece ali.</p>
         </div>
-        <span className={`sys-beat ${err ? "err" : s ? "ok" : ""}`}><i />{err ? (s ? `Mostrando a leitura de ${ago(s.at, now)} · ${err}` : `Sem leitura: ${err}`) : s ? `Atualizado ${ago(s.at, now)} · a cada 20 s` : "Lendo o sistema…"}</span>
-      </div>
-      <div className="sys-kpis">
-        <span><b>{s ? <>{okN}<small>/{motorsAll.length}</small></> : "—"}</b>motores e robôs funcionando</span>
-        <span><b>{s ? (s.crons || []).filter((c) => c.active).length : "—"}</b>tarefas agendadas no banco</span>
-        <span><b>{s ? n(totalRows) : "—"}</b>registros nas bases</span>
-        <span><b>{nextG[0]?.at ? brt(nextG[0].at) : "—"}</b>próxima: {nextG[0]?.l.split(" · ")[0]}</span>
-        <span className={lastErr ? "bad" : ""}><b>{!s ? "—" : lastErr ? ago(lastErr.started_at, now) : "nenhum"}</b>{lastErr ? `último erro: ${lastErr.motor.split(" · ")[0]}` : "erro nos motores"}</span>
-      </div>
-      <div className="sys-legend">{(["ok", "run", "warn", "err", "idle", "plan"] as State[]).map((k) => <span key={k}><i className={k} />{STATE_L[k]}</span>)}<em>As linhas mostram o caminho do dado; correm quando a origem está funcionando.</em></div>
+        <span className={`sx-beat ${err ? "err" : s ? "ok" : ""}`}><i />{err || (s ? `ao vivo · lido ${ago(s.at, now)}` : "abrindo o sistema")}</span>
+      </header>
 
-      <div className="sys-board">
-        <aside className="sys-side">
-          <div className="sys-side-l">
-            <span className={`sys-st ${stateOf(sel)}`}><i />{STATE_L[stateOf(sel)]}</span>
-            <h2>{node.label}</h2>
-            <p className="sys-sub">{node.sub}</p>
-            {nl ? <div className="sys-now">{nl.lines.map((l, i) => <span key={i}>{l}</span>)}</div> : null}
-          </div>
-          <dl>
-            <div><dt>O que faz</dt><dd>{node.what}</dd></div>
-            <div><dt>De onde vem → para onde vai</dt><dd>{node.from}<br />→ {node.to}</dd></div>
-            {node.rule || node.when ? <div>{node.rule ? <><dt>Regra</dt><dd>{node.rule}</dd></> : null}{node.when ? <><dt>Quando roda</dt><dd>{node.when}</dd></> : null}</div> : null}
-          </dl>
-          <div className="sys-links">
-            <span>Liga-se a</span>
-            {EDGES.filter(([a, z]) => a === sel || z === sel).map(([a, z]) => { const o = a === sel ? z : a; return <button key={a + z} onClick={() => setSel(o)}>{a === sel ? "→" : "←"} {NODES.find((x) => x.id === o)?.label}</button>; })}
-          </div>
-        </aside>
-        <div className="sys-map" ref={box}>
-          <svg className="sys-wires" aria-hidden="true">{paths.map((p) => <path key={p.k} d={p.d} className={`w ${p.st} ${p.on ? "on" : ""}`} />)}</svg>
-          {COLS.map((c, ci) => (
-            <div key={c} className="sys-col">
-              <div className="sys-col-h">{ci + 1} · {c}</div>
-              {NODES.filter((x) => x.col === ci).map((x) => {
-                const st = stateOf(x.id), lv = live.get(x.id);
-                return (
-                  <button key={x.id} ref={(el) => { refs.current[x.id] = el; }} className={`sys-n ${st} ${sel === x.id ? "sel" : ""}`} onClick={() => setSel(x.id)}>
-                    <span className="sys-n-top"><i className={`dot ${st}`} /><b>{x.label}</b></span>
-                    <small>{x.sub}</small>
-                    {lv ? <em>{lv.lines[0]}</em> : null}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+      {/* agora: uma frase que qualquer pessoa entende */}
+      <section className="sx-now" aria-live="polite">
+        <div className="sx-now-t">
+          <em>{running.length ? "Trabalhando agora" : "Agora"}</em>
+          <p>{running.length ? <><b>{running[0].l}</b> está lendo as fontes desde {hhmm(running[0].at)}{running.length > 1 ? `, com mais ${running.length - 1} em paralelo` : ""}.</> : s && nx ? <>Todas as leituras do dia até aqui terminaram. A próxima é <b>{nx.l}</b>, às {hhmm(nx.at)}.</> : <>Conferindo cada motor, cada robô e cada fonte.</>}</p>
+          {logs[0] ? <small key={logs[0].at + logs[0].message} className="sx-line"><i />{logs[0].message}</small> : feed[0] ? <small className="sx-line"><i />{hhmm(feed[0].at)} · {feed[0].message}</small> : null}
         </div>
+        {s && nx && !running.length ? <div className="sx-cd"><b>{wait(nx.at.getTime() - now)}</b><small>para a próxima leitura</small></div> : null}
+        {acts ? <div className="sx-p24"><Wave values={p24} w={250} h={54} tone="agua" /><small><b><Num v={acts} /></b> ações dos robôs em 24 horas</small></div> : null}
+      </section>
+
+      {/* o palco */}
+      <section className="sx-stage">
+        <svg viewBox="0 0 1200 384" role="img" aria-label="Caminho do dado, das fontes públicas até o cliente">
+          <defs><linearGradient id="sxg" x1="0" x2="1"><stop offset="0" stopColor="var(--p-pisc)" /><stop offset=".5" stopColor="var(--p-roxo)" /><stop offset="1" stopColor="var(--p-agua)" /></linearGradient></defs>
+          {LINKS.map(([a, z], i) => <g key={a + z}><path id={`sxp${i}`} d={curve(a, z)} className={`sx-l ${st === a || st === z ? "on" : ""}`} />{Array.from({ length: i < 2 ? 5 : 3 }, (_, k) => <circle key={k} r={1.7} className={`sx-p ${["b", "r", "b", "r", "l", "a", "r", "b", "a"][i]}`}><animateMotion dur={`${4.6 + (i % 3) * 0.7}s`} begin={`${-k * (i < 2 ? 1.05 : 1.7) - i * 0.4}s`} repeatCount="indefinite"><mpath href={`#sxp${i}`} /></animateMotion></circle>)}</g>)}
+          <g className="sx-cloud" onClick={() => pick("fontes")}>
+            <circle cx={POS.fontes[0]} cy={POS.fontes[1]} r="108" className="halo" />
+            {dots.map(([x, y], i) => { const b = i < BASES.length ? BASES[i] : null, r = b ? null : srcs[i - BASES.length]; const bad = b ? baseSt(b) === "err" : !!r && srcErr.includes(r); return <circle key={i} cx={x} cy={y} r={b ? 3.6 : 2.5} className={bad ? "bad" : ""} style={{ fill: bad ? "var(--p-lar)" : b ? "var(--p-pisc)" : AREA_META[r!.area as keyof typeof AREA_META]?.color || "var(--p-roxo)", animationDelay: `${-(i * 0.37) % 6}s`, opacity: area && r && r.area !== area ? 0.15 : undefined }}><title>{b ? `${b.n}: ${b.gives}` : `${r!.name} · ${areaL(r!.area)}`}</title></circle>; })}
+          </g>
+          {STATIONS.map((x) => { const [cx, cy] = POS[x.id], v = stLive(x.id), R = 31, C = 2 * Math.PI * R, up = x.id === "motores"; const w = x.t.split(" "), cut = w.length > 2 ? Math.ceil(w.length / 2) : w.length; const isF = x.id === "fontes"; return (
+            <g key={x.id} className={`sx-st ${v.st} ${st === x.id ? "sel" : ""}`} role="button" tabIndex={0} aria-label={`${x.t}: ${v.sub}`} onClick={() => pick(x.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(x.id); } }}>
+              {isF ? <><rect x={cx - 34} y={cy - 17} width="68" height="34" rx="17" className="plate" /><text x={cx} y={cy + 6} className="v big">{v.v}</text><text x={cx} y={cy + 132} className="t">{x.t}</text><text x={cx} y={cy + 149} className="s">{v.sub}</text></> : <>
+                <circle cx={cx} cy={cy} r={R + 7} className="glow" /><circle cx={cx} cy={cy} r={R} className="disc" /><circle cx={cx} cy={cy} r={R} className="ring" strokeDasharray={`${(Math.max(3, v.g) / 100) * C} ${C}`} transform={`rotate(-90 ${cx} ${cy})`} />
+                <text x={cx} y={cy + 4.5} className={`v ${v.v.length > 5 ? "sm" : ""}`}>{v.v}</text>
+                <text x={cx} y={up ? cy - 72 : cy + 52} className="t">{w.slice(0, cut).join(" ")}{cut < w.length ? <tspan x={cx} dy="14">{w.slice(cut).join(" ")}</tspan> : null}</text>
+                <text x={cx} y={(up ? cy - 72 : cy + 52) + (cut < w.length ? 14 : 0) + 15} className="s">{v.sub}</text></>}
+            </g>); })}
+          {comets.map((c) => <Comet key={c} done={() => setComets((l) => l.filter((x) => x !== c))} />)}
+        </svg>
+        <nav className="sx-rail" aria-label="Estações">{STATIONS.map((x) => { const v = stLive(x.id); return <button key={x.id} className={`${v.st} ${st === x.id ? "on" : ""}`} onClick={() => pick(x.id)}><Arc v={v.g} size={46} tone={x.tone}><b>{x.n}</b></Arc><span><b>{x.t}</b><small>{x.id === "fontes" || x.id === "motores" ? `${v.sub.replace(/^(\d+) /, `$1 de ${v.v} `)}` : /^\d/.test(v.v) ? `${v.v} ${v.sub}` : facts(v.v === "ok" ? null : v.v, v.sub)}</small></span><i className={`sx-dot ${v.st}`} /></button>; })}</nav>
+        <p className="sx-key"><span><i className="sx-dot ok" />em dia</span><span><i className="sx-dot run" />lendo agora</span><span><i className="sx-dot warn" />continua no próximo ciclo</span><span><i className="sx-dot err" />fonte não respondeu</span><em>O ponto que brilha e corre sozinho é um registro real chegando neste instante.</em></p>
+      </section>
+
+      {/* a estação aberta */}
+      <section className={`sx-det t-${S.tone}`} ref={detail} key={st}>
+        <header><span className="n">{S.n}</span><div><h2>{S.t}</h2><p>{S.long}</p></div>
+          <div className="nav"><button onClick={() => pick(STATIONS[(S.n + 7) % 9].id)} aria-label="Estação anterior">←</button><button onClick={() => pick(STATIONS[S.n % 9].id)} aria-label="Próxima estação">→</button></div></header>
+
+        {st === "fontes" ? <>
+          <h3>Bases oficiais e científicas <b>{BASES.length}</b></h3>
+          <div className="sx-bases">{BASES.map((b) => { const x = baseSt(b), f = s ? b.fresh?.(s) : null, r = s && b.pre ? lastRun(s, b.pre) : null, n1 = b.pre ? nextOf(b.pre) : null; return <a key={b.n} href={safeHref(b.url)} target="_blank" rel="noreferrer" className={x}><header><i className={`sx-dot ${x}`} /><b>{b.n}</b><small>{b.org}</small></header><p>{b.gives}</p><footer>{!s ? <span>lendo…</span> : null}{f ? <span>dado até {f}</span> : null}{r ? <span>lida {ago(r.finished_at || r.started_at, now)}</span> : !s ? null : b.pre ? <span>primeira leitura {n1 ? brt(n1) : "no próximo ciclo"}</span> : <span>consultada quando uma programação some do ar</span>}</footer></a>; })}</div>
+          {srcs.length ? <><h3>Sites que anunciam congressos <b>{srcs.length}</b></h3>
+          <div className="sx-pills"><button className={!area ? "on" : ""} onClick={() => setArea("")}>Todas</button>{byArea.filter((x) => x.l.length).map(({ a, l }) => <button key={a} className={area === a ? "on" : ""} onClick={() => setArea(area === a ? "" : a)}><i style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} />{areaL(a)}<small>{l.length}</small></button>)}
+            <span className="sp" />{srcs.some((x) => (x.found || 0) > 0) ? <button className={only === "novo" ? "on" : ""} onClick={() => setOnly(only === "novo" ? "" : "novo")}>Com eventos na última leitura</button> : null}{srcErr.length ? <button className={only === "err" ? "on" : ""} onClick={() => setOnly(only === "err" ? "" : "err")}>Sem resposta<small>{srcErr.length}</small></button> : null}</div>
+          <div className="sx-srcs">{shown.map((x) => { const bad = srcErr.includes(x); return <a key={x.id} href={safeHref(x.url)} target="_blank" rel="noreferrer" className={bad ? "err" : ""}><i className="sx-dot" style={{ background: bad ? "var(--p-lar)" : AREA_META[x.area as keyof typeof AREA_META]?.color }} /><span><b>{x.name}</b><small>{facts(KIND_PT[x.kind] || x.kind, areaL(x.area))}</small></span><em>{bad ? whyErr(x.err) : facts(cnt(x.found, "evento lido", "eventos lidos") || "sem novidade", x.at ? ago(x.at, now) : null)}</em></a>; })}</div>
+          {!shown.length ? <Instead tone="agua" act={{ l: "Ver todas", go: () => { setArea(""); setOnly(""); } }}>{only === "err" ? "Todas as fontes desta área responderam na última leitura." : "Escolha outra área para ver as fontes."}</Instead> : null}</> : null}
+        </> : null}
+
+        {st === "motores" ? <div className="sx-cards">{mot.map((nd) => <NodeCard key={nd.id} nd={nd} lv={live.get(nd.id)} st={stateOf(nd.id)} hist={histOf(nd.id)} next={nextOf(PRE[nd.id])} />)}</div> : null}
+
+        {st === "robos" ? <>
+          <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={id === "r_nav" ? "ok" : stateOf(id)} />)}</div>
+          <h3>As 7 áreas nos últimos 14 dias</h3>
+          <div className="sx-areas">{AREAS.map((a) => { const h = (s?.run_hist || []).filter((x) => x.area === a), r = (s?.runs || []).find((x) => x.area === a), d = Array.from({ length: 14 }, (_, i) => { const k = new Date(now - (13 - i) * 24 * H).toISOString().slice(0, 10); return h.filter((x) => x.s.startsWith(k)).reduce((q, x) => q + (x.req || 0), 0); }), mx = Math.max(1, ...d); const nw = h.reduce((q, x) => q + (x.n || 0), 0), pg = h.reduce((q, x) => q + (x.p || 0), 0), rq = h.reduce((q, x) => q + (x.req || 0), 0); return (
+            <div key={a}><header><i className="sx-dot" style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} /><b>{areaL(a)}</b><small>{r ? `${r.status === "running" ? "buscando agora" : ago(r.started_at, now)}` : "na agenda"}</small></header>
+              <div className="bars" aria-hidden="true">{d.map((v, i) => <i key={i} className={v ? "" : "z"} style={{ height: `${v ? 10 + (v / mx) * 90 : 4}%`, animationDelay: `${i * 40}ms`, background: v ? AREA_META[a as keyof typeof AREA_META]?.color : undefined }} />)}</div>
+              <p>{facts(cnt(nw, "congresso novo", "congressos novos"), cnt(pg, "programação", "programações"), cnt(rq, "página aberta", "páginas abertas"))}</p></div>); })}</div>
+        </> : null}
+
+        {st === "entrada" ? <>
+          <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={stateOf(id)} />)}</div>
+          {quar.length ? <><h3>O que ficou retido em 30 dias, e por quê</h3><div className="sx-bars">{quar.map((q, i) => <div key={i}><span>{q.r}<small>{q.m}</small></span><Thread v={(q.n / maxQ) * 100} tone="laranja" /><b>{br(q.n)}</b></div>)}</div></> : null}
+          <h3>Dois caminhos de entrada manual</h3>
+          <div className="sx-two"><p><b>Achados da equipe</b>Listas, PDFs e links que você ou o Kalil encontram entram pela Central de acervo, com prévia privada e revisão humana antes de publicar.</p><p><b>Decisões humanas</b>Arquivo duvidoso, nome repetido e linha da empresa esperam o seu sim ou não. O que você decide nunca é refeito pelo robô.</p></div>
+        </> : null}
+
+        {st === "banco" ? <>
+          <Facts list={[{ v: rows, l: "registros guardados", tone: "agua" }, s?.db_mb ? { txt: <>{br(s.db_mb)}<small> de 500 MB</small></>, l: "espaço usado no plano atual", tone: s.db_mb > 380 ? "laranja" : "piscina", gauge: (s.db_mb / 500) * 100 } : null, { v: s?.files?.n, l: "arquivos originais de programação", tone: "roxo" }, { v: s?.fresh?.people, l: "palestrantes identificados", tone: "piscina" }]} />
+          <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={stateOf(id)} />)}</div>
+        </> : null}
+
+        {st === "regras" ? <>
+          <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={stateOf(id)} />)}</div>
+        </> : null}
+
+        {st === "site" || st === "acesso" ? <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={stateOf(id)} />)}</div> : null}
+
+        {st === "clientes" ? <>
+          <Facts list={[{ v: orgs, l: orgs === 1 ? "empresa cadastrada" : "empresas cadastradas", tone: "roxo" }, { v: leads, l: "pedidos de Raio-X pela página", tone: "agua" }, { v: s?.leads?.week, l: "chegaram nesta semana", tone: "laranja" }, { v: (s?.tables || []).find((t) => t.t === "lo_saved")?.n, l: "itens que os clientes acompanham", tone: "piscina" }]} />
+          <div className="sx-two"><p><b>Como o cliente chega</b>A página pública explica a Lonora e oferece o Raio-X. O pedido fica guardado em área privada e aparece aqui na hora. O acesso é criado por você em Clientes.</p><p><b>O que ele nunca vê</b>Outro cliente, nome de concorrente, nome de fornecedor, nota de médico ou indicação de congresso. Isso vale para toda tela e todo arquivo exportado.</p></div>
+          {!leads ? <Instead act={{ l: "Abrir a página de captura", go: () => window.open("/raio-x", "_blank", "noopener") }}>A página de captura está no ar. O primeiro pedido acende esta estação.</Instead> : null}
+        </> : null}
+      </section>
+
+      <div className="sx-row2">
+        <section className="sx-box">
+          <h3>Acontecendo hoje{feed.length ? <b>{feed.length}</b> : null}</h3>
+          {feed.length ? <div className="sx-feed">{feed.map((l, i) => <div key={l.at + i} className={`${l.level}${l.m ? " mot" : ""}${i < logs.length ? " new" : ""}`}><time>{hhmm(l.at)}</time><i /><span><b>{l.m ? "Motor" : STAGE_PT[l.stage] || l.stage.charAt(0).toUpperCase() + l.stage.slice(1)}</b>{l.message}</span></div>)}</div> : <Instead tone="piscina">{s ? "O dia ainda está começando." : "Lendo os registros de hoje."} {s && nx ? `A primeira leitura sai às ${hhmm(nx.at)}.` : ""}</Instead>}
+        </section>
+        <section className="sx-box">
+          <h3>Precisa de você{todo.length ? <b>{todo.length}</b> : null}</h3>
+          {todo.length ? <div className="sx-todo">{todo.map((x, i) => { const T: any = x.to ? "button" : "div"; return <T key={i} onClick={x.to ? () => { window.location.hash = `/${curArea}/${x.to}`; } : undefined} className={`t-${x.tone}`}><i /><span><b>{x.t}</b><small>{x.d}</small></span>{x.to ? <em>abrir</em> : null}</T>; })}</div> : <Instead tone="agua">{s ? "Tudo decidido. Quando surgir uma dúvida que só você resolve, ela aparece aqui." : "Lendo as pendências."}</Instead>}
+        </section>
       </div>
 
-      <div className="sys-grid3">
-        <section className="sys-box">
-          <h3><Gem />Ao vivo · atualizações de hoje<small className="sys-cnt">{feed.length ? `${feed.length} registros desde 00:00` : ""}</small></h3>
-          {feed.length ? <div className="sys-feed">{feed.map((l, i) => <div key={i} className={`sys-log ${l.level}${l.m ? " mot" : ""}${i < logs.length ? " new" : ""}`}><span>{new Date(l.at).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })}</span><b>{l.stage}</b><em title={l.message}>{l.message}</em></div>)}</div> : <p className="sys-empty">Nenhuma atualização ainda hoje. As buscas rodam por área ao longo do dia.</p>}
-        </section>
-        <section className="sys-box">
-          <h3><Gem />Agenda</h3>
-          {nextG.map((g) => <div key={g.k} className="sys-row"><span>{g.l}</span><b>{g.at ? brt(g.at) : "—"}</b></div>)}
-          {(s?.crons || []).map((c) => { const nx = nextCron(c.schedule); return <div key={c.name} className="sys-row"><span><i className={`dot ${!c.active ? "idle" : c.last && c.last.status !== "succeeded" ? "warn" : "ok"}`} />{(() => { const [, a, k] = c.name.match(/^lonora_([a-z]+)_(completa|programas)$/) || []; return a ? `${areaL(a)} · ${k === "completa" ? "busca diária" : "programações"}` : c.name === "lonora_agregados" ? "Agregados das telas" : c.name; })()}<small>{c.last ? `última ${ago(c.last.start, now)} · ${RUN_PT[c.last.status] || c.last.status}` : "ainda não rodou"}</small></span><b>{nx ? brt(nx) : c.schedule}</b></div>; })}
-        </section>
-        <section className="sys-box">
-          <h3><Gem />Barrados (30 dias) · por quê</h3>
-          {(s?.quarantine || []).slice(0, 12).map((q, i) => <div key={i} className="sys-row"><span>{q.reason}<small>{q.motor.split(" · ")[0]}</small></span><b>{n(q.n)}</b></div>)}
-          {!(s?.quarantine || []).length ? <p className="sys-empty">Nada barrado nos últimos 30 dias.</p> : null}
-        </section>
-      </div>
-      <div className="sys-grid2">
-        <section className="sys-box">
-          <h3><Gem />Motores · última execução</h3>
-          {(s?.motors || []).map((m) => <div key={m.motor} className="sys-row"><span><i className={`dot ${m.status === "erro" ? "err" : !m.finished_at ? "run" : "ok"}`} />{m.motor}<small>{m.finished_at ? `terminou ${ago(m.finished_at, now)}` : `começou ${ago(m.started_at, now)}`} · {n(m.accepted)} aceitos · {n(m.rejected)} barrados</small></span><b>{RUN_PT[m.status || "running"] || m.status}</b></div>)}
-        </section>
-        <section className="sys-box">
-          <h3><Gem />Robô de congressos · por área</h3>
-          {(s?.runs || []).map((r) => <div key={r.area} className="sys-row"><span><i className={`dot ${r.status === "error" ? "err" : r.status === "running" ? "run" : "ok"}`} />{areaL(r.area)}<small>{ago(r.started_at, now)} · {TRIG_PT[r.trigger] || r.trigger} · {n(r.requests)} acessos · {n(r.accepted)} aceitos · {n(r.new_count)} novos</small></span><b>{RUN_PT[r.status] || r.status}</b></div>)}
-        </section>
-      </div>
-      <p className="sys-foot">Leitura direta do banco pelo gateway (tabelas, execuções, agenda do banco e quarentena). Contagens de linhas são estimativas do próprio banco (≈). Horários em Brasília.</p>
+      <section className="sx-box sx-ag">
+        <h3>As próximas 24 horas{day24.length ? <b>{day24.length}</b> : null}</h3>
+        <div className="sx-line24"><u />{day24.map((x, i) => <i key={i} className={x.t} style={{ left: `${((x.at.getTime() - now) / (24 * H)) * 100}%` }} title={`${hhmm(x.at)} · ${x.l}`} />)}{[0, 6, 12, 18, 24].map((h) => <span key={h} style={{ left: `${(h / 24) * 100}%` }}>{h ? hhmm(new Date(now + h * H)) : "agora"}</span>)}</div>
+        <div className="sx-agl">{day24.slice(0, 18).map((x, i) => <div key={i} className={x.t}><time>{hhmm(x.at)}</time><span>{x.l}</span></div>)}</div>
+        <p className="sx-ft">Além disso, o vigia confere a cada 15 minutos se alguma leitura travou, e os números das telas são recalculados de hora em hora. {agenda.filter((x) => x.at.getTime() - now >= 24 * H).slice(0, 3).map((x) => `${x.l}: ${brt(x.at)}`).join(" · ")}</p>
+      </section>
+
+      <section className="sx-build">
+        <h3>Como a Lonora é construída e protegida</h3>
+        <ol>
+          <li><i>A</i><b>Você e Kalil</b><span>Decidem o que a indústria precisa responder e aprovam cada mudança.</span></li>
+          <li><i>B</i><b>IA que programa</b><span>Escreve o código, testa e explica. Ela constrói o sistema; não inventa dado dentro dele.</span></li>
+          <li><i>C</i><b>Conferência automática</b><span>A auditoria confere código, banco e site antes e depois de cada publicação.</span></li>
+          <li><i>D</i><b>Cofre do código</b><span>Cada versão fica guardada no GitHub. Se algo sair errado, volta para a anterior.</span></li>
+        </ol>
+        <div className="sx-next"><b>Próxima fase</b><span>Backup diário fora do banco</span><span>Alertas por e-mail</span><span>Leitor do acervo por IA, com revisão humana</span><span>Novas fontes privadas, só com parecer jurídico ou contrato</span></div>
+      </section>
+
+      <button className="sx-more" onClick={() => setShowWire((v) => !v)} aria-expanded={showWire}>{showWire ? "Fechar o mapa de ligações" : "Abrir o mapa completo de ligações"}</button>
+      {showWire ? <WireMap live={live} stateOf={stateOf} sel={wire} setSel={setWire} /> : null}
+      <p className="sys-foot">Leitura direta do banco a cada 20 segundos, com os registros dos robôs em tempo real. O total de registros é a estimativa do próprio banco. Horários de Brasília.</p>
     </div>
   );
 }
+

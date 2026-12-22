@@ -76,7 +76,7 @@ export function FilterBar({ f, placeholder }: { f: ReturnType<typeof useListFilt
       </label>
       <div className="lx-filters">
         <div className="seg">
-          {PH.map(([k, l]) => (
+          {PH.filter(([k]) => k === "todos" || k === f.phase || f.counts[k] > 0).map(([k, l]) => (
             <button key={k} className={f.phase === k ? "on" : ""} onClick={() => f.setPhase(k)}>
               {l}<span className="lx-n">{f.counts[k]}</span>
             </button>
@@ -122,11 +122,11 @@ export function DownloadButton({ c, files }: { c: { name: string; start_date: st
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
-  if (!files.length) return <span className="lx-dl-none" title="Programação ainda não encontrada">—</span>;
-  if (files.length === 1) return <a className="lx-dl" href={downloadUrl(c, files[0])} title={`Baixar programação (${KIND[files[0].kind]?.l || "arquivo"})`}>{DL}<span>Programação</span></a>;
+  if (!files.length) return <span className="lx-dl-none" title="Os robôs conferem todo dia">{(c.start_date || "9") >= todayBR() ? "aguardando publicação" : "não publicada em aberto"}</span>;
+  if (files.length === 1) return <a className="lx-dl" href={downloadUrl(c, files[0])} title={`Baixar programação (${KIND[files[0].kind]?.l || "arquivo"})`}>{DL}<span>{files[0].status === "aprovado" ? "Programação" : "A conferir"}</span></a>;
   return (
     <div className="lx-dl-wrap" ref={ref}>
-      <button className="lx-dl" onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>Programação</span><b>{files.length}</b></button>
+      <button className="lx-dl" onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>{files.some((f) => f.status === "aprovado") ? "Programação" : "A conferir"}</span><b>{files.length}</b></button>
       {open ? (
         <div className="lx-menu">
           {files.map((f) => (

@@ -1,3 +1,5 @@
+import { tidyLog } from "./tidy";
+import { withNetDeadline } from "./hunt/net";
 import { todayBR } from "./dates";
 import { gw, gw1, setAuth, type Op } from "../gateway";
 import { withArea, AREA_SOURCES, AREA_LABEL } from "./areas";
@@ -16,11 +18,12 @@ import { rss } from "./sources/rss";
 import { brave } from "./sources/brave";
 import { cleanTalk } from "./cleanTalk";
 import { slug, cleanName, eventKind, junkEventName, CONGRESS_KINDS, vascularScore, scopeOf, sizeOf, hostOf, links, hash, titleOf, norm, notPersonName } from "./text";
-import { detectGeo, regionOf, ufFromName } from "./geo";
+import { cleanCity, detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
 import { dedupePeople } from "./peopleSync";
+import { readDay } from "./progDay";
 import { normalizePersonName } from "./people";
 import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
@@ -31,7 +34,7 @@ const ADAPTERS: Record<string, Adapter> = { sympla, tribe, eventbrite, site, rss
 export const DEFAULT_SOURCES: Partial<Source>[] = [
   { name: "Sympla", kind: "sympla", layer: "plataforma", query: "vascular, angiologia, endovascular, cirurgia vascular, flebologia, ecografia vascular, doppler vascular, aorta, pé diabético, linfedema, varizes, acesso vascular, angiorradiologia, trombose, radiologia intervencionista", config: {} },
   { name: "Eventbrite", kind: "eventbrite", layer: "plataforma", query: "cirurgia-vascular, angiologia, endovascular, vascular", enabled: false, config: {} },
-  { name: "SBACV Nacional", kind: "tribe", layer: "sociedade", url: "https://sbacv.org.br", config: { trusted: true } },
+  { name: "SBACV Nacional", kind: "site", layer: "sociedade", url: "https://sbacv.org.br/profissionais-da-saude/agenda-vascular/", config: { agenda: true, trusted: true } },
   { name: "SBACV-SP", kind: "tribe", layer: "sociedade", url: "https://sbacvsp.com.br", config: { trusted: true } },
   { name: "SBACV-RJ", kind: "tribe", layer: "sociedade", url: "https://sbacvrj.com.br", config: { trusted: true } },
   { name: "SBACV-PE", kind: "tribe", layer: "sociedade", url: "https://sbacv-pe.com.br", config: { trusted: true } },
@@ -76,7 +79,7 @@ function makeLogger(runId: string) {
     return chain;
   };
   const log = (level: string, stage: string, message: string, meta?: any, sourceId?: string) => {
-    buf.push({ run_id: runId, source_id: sourceId ?? null, level, stage, message, meta: meta ?? null, at: new Date().toISOString() });
+    buf.push({ run_id: runId, source_id: sourceId ?? null, level, stage, message: tidyLog(message), meta: meta ?? null, at: new Date().toISOString() });
     if (process.env.LS_VERBOSE) console.log(`[${level}] ${stage} · ${message}`);
     if (buf.length >= 25) flush();
     else if (!timer) timer = setTimeout(() => { timer = null; flush(); }, 300);
@@ -84,25 +87,20 @@ function makeLogger(runId: string) {
   return { log, flush };
 }
 
-const MES: Record<string, number> = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12, feb: 2, apr: 4, may: 5, aug: 8, sep: 9, oct: 10, dec: 12 };
+/** A grade é de outra edição? Sim quando os dias que ela traz caem fora da janela do congresso (±3 dias) e nenhum cai dentro. */
 export function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
   if (!start || !days.length) return false;
   const y = Number(start.slice(0, 4));
-  const lo = Date.parse(start) - 2 * 86400000, hi = Date.parse(end || start) + 2 * 86400000;
-  const ds: number[] = [];
-  for (const d of days) {
-    const t = norm(d);
-    const a = t.match(/\b(\d{1,2})\s*(?:de\s+)?(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|feb|apr|may|aug|sep|oct|dec)[a-z]*\b/);
-    const b = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
-    const c = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b/);
-    if (a) ds.push(Date.UTC(y, MES[a[2]] - 1, Number(a[1])));
-    else if (b) ds.push(Date.UTC(b[3] ? (b[3].length === 2 ? 2000 + Number(b[3]) : Number(b[3])) : y, Number(b[2]) - 1, Number(b[1])));
-    else if (c) ds.push(Date.UTC(y, MES[c[1]] - 1, Number(c[2])));
-    const yr = t.match(/\b(20\d\d)\b/);
-    if (yr && Number(yr[1]) < y) return true;
-  }
-  if (!ds.length) return false;
-  return !ds.some((t) => t >= lo && t <= hi);
+  const r = days.map((d) => readDay(d, start, end));
+  if (r.some((x) => x.iso && !x.outside)) return false;
+  if (days.some((d) => { const yr = d.match(/\b(20\d\d)\b/); return yr && Number(yr[1]) < y; })) return true;
+  return r.some((x) => x.outside);
+}
+
+/** A mesma grade já está em outro congresso? (site reaproveitado para várias edições ou eventos vizinhos) */
+export async function programTakenBy(h: string, congressId: string): Promise<string | null> {
+  const o = await readAll<Row>("ls_programs", "congress_id", (q) => q.eq("hash", h).neq("congress_id", congressId));
+  return o[0]?.congress_id ?? null;
 }
 
 function nameRank(c: Candidate): number {
@@ -127,18 +125,23 @@ function guessOfficial(html: string, base: string, name: string): string | null 
 
 export async function crawl(trigger: "cron" | "manual" | "local", opts: { budgetMs?: number; auth?: string; area?: AreaId; mode?: "completa" | "programas" } = {}) {
   const area: AreaId = opts.area || "vascular";
-  return withArea(area, () => crawlArea(trigger, area, opts));
+  // teto do servidor = 300 s. A rede para 25 s antes do prazo; o que faltar fica para a próxima busca (a fila é por antiguidade).
+  const budgetMs = opts.budgetMs ?? 255_000;
+  return withArea(area, () => withNetDeadline(Date.now() + budgetMs - 25_000, () => crawlArea(trigger, area, { ...opts, budgetMs })));
 }
 
 async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opts: { budgetMs?: number; auth?: string; mode?: "completa" | "programas" }) {
   setAuth(opts.auth);
   const t0 = Date.now();
-  const deadline = t0 + (opts.budgetMs ?? 270_000);
+  const deadline = t0 + (opts.budgetMs ?? 255_000);
   stats.requests = 0;
   const run = await gw1({ action: "start_run", table: "ls_runs", payload: { trigger: opts.mode === "programas" && trigger === "cron" ? "cron_prog" : trigger, area } });
   if (run?.busy) return { busy: true, runId: run.id };
   const runId: string = run.id;
   const { log, flush } = makeLogger(runId);
+  let closed = false, waiting = 0;
+  // trava final: aconteça o que acontecer, a execução nunca fica "rodando" para sempre
+  const guard = setTimeout(() => { if (!closed) gw1({ action: "update", table: "ls_runs", payload: { id: runId, status: "partial", finished_at: new Date().toISOString(), duration_ms: Date.now() - t0, requests: stats.requests } }).catch(() => {}); }, deadline - t0 + 25_000);
   const S = { sources_total: 0, sources_ok: 0, sources_error: 0, candidates: 0, accepted: 0, new_count: 0, updated_count: 0, programs_found: 0, signals: 0 };
 
   try {
@@ -217,6 +220,9 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         if (!c.start_date) { rej(c.sourceName, "sem data"); continue; }
         const end = c.end_date || c.start_date;
         if (end < HISTORY_FROM) { rej(c.sourceName, "anterior a 2021"); continue; }
+        // "SINTOMA 2026" com data de 2027 = edição passada que a agenda publicou sem ano
+        const ny = name.match(/\b(20\d\d)\b/)?.[1];
+        if (ny && Number(ny) < Number(c.start_date.slice(0, 4)) && c.start_date >= td) { rej(c.sourceName, "edição passada (ano do nome diferente da data)"); continue; }
         const kind = eventKind(name, c.kindHint);
         const vsName = vascularScore(name);
         const vsAll = vascularScore(`${name} ${(c.description || "").slice(0, 800)}`);
@@ -238,6 +244,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
           const g = detectGeo(`${name} ${c.venue || ""} ${c.city || ""}`);
           city = city || g.city; state = state || g.state; country = country || g.country;
         }
+        city = cleanCity(city, state, `${name} ${c.venue || ""}`) || undefined;
         if (state && !country) country = "Brasil";
         if (country && /^(brasil|brazil|br)$/i.test(country.trim())) country = "Brasil";
         if (country && country !== "Brasil") { rej(c.sourceName, "fora do Brasil"); continue; }
@@ -472,6 +479,12 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       if (r.program) {
         const pr = r.program;
         const h = hash(JSON.stringify(pr.items));
+        const other = await programTakenBy(h, c.id!);
+        if (other) {
+          await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: pr.url, program_checked_at: now } });
+          log("warn", "programação", `${c.name}: a grade publicada nesse endereço já pertence a outro congresso; não foi repetida`, { congress_id: c.id });
+          return;
+        }
         const changed = c.program_status !== "encontrada" || (c.raw?.program_hash && c.raw.program_hash !== h);
         await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: c.id, url: pr.url, format: pr.format, items: pr.items, days: pr.days, item_count: pr.items.length, raw_text: pr.text, hash: h, quality: pr.quality, fetched_at: now } });
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", program_url: pr.url, program_checked_at: now, raw: (c.raw = { ...(c.raw || {}), program_hash: h }) } });
@@ -504,7 +517,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       const discovered: { name?: string; url: string }[] = [];
       await pool(invCands, 3, async (c) => {
         const left = deadline - Date.now() - 25_000;
-        if (left < 20_000) return;
+        if (left < 20_000) { waiting++; return; }
         const R = await investigate(c as any, area, { isStale: (d) => staleProgram(d, c.start_date, c.end_date), budgetMs: Math.min(80_000, left), known, etags }).catch((e) => null);
         c.raw = { ...(c.raw || {}), files_checked_at: new Date().toISOString() };
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, raw: c.raw } });
@@ -515,6 +528,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         if (saved) { S.programs_found++; log("success", "programação", `Programação guardada: ${c.name} · ${saved} arquivo(s) · nota ${R.accepted[0]?.score ?? R.review[0]?.score} · via ${R.accepted[0]?.method || R.review[0]?.method}`, { congress_id: c.id }); }
         else if (R.result === "nao_localizada") log("info", "programação", `${c.name}: não localizada nas fontes investigadas (${R.stats.paginas} páginas · ${est})${R.browser.length ? " · enviada ao robô de navegador" : ""}`, { congress_id: c.id });
       });
+      if (waiting) log("info", "programação", `Prazo da busca: ${waiting} congressos ficam para a próxima rodada (os mais antigos primeiro)`);
       // pistas de outros congressos encontradas no caminho → leitura do site e cadastro pelos filtros de sempre
       const nb2 = [...new Map(discovered.map((d) => [hostOf(d.url) + new URL(d.url).pathname, d])).values()].filter((d) => !knownHosts.has(hostOf(d.url))).slice(0, 10);
       if (nb2.length && Date.now() < deadline - 30_000) {
@@ -592,9 +606,11 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
     const dur = Date.now() - t0;
     log("success", "fim", `Busca concluída em ${(dur / 1000).toFixed(1)}s · ${stats.requests} requisições · ${S.new_count} novos · ${S.programs_found} programações · ${S.signals} sinais`);
     await flush();
+    closed = true; clearTimeout(guard);
     await gw1({ action: "update", table: "ls_runs", payload: { id: runId, status: S.sources_error ? "partial" : "success", finished_at: new Date().toISOString(), duration_ms: dur, requests: stats.requests, ...S } });
     return { runId, ...S, duration_ms: dur };
   } catch (e: any) {
+    closed = true; clearTimeout(guard);
     log("error", "fim", `Busca interrompida: ${e?.message || e}`);
     await flush();
     await gw1({ action: "update", table: "ls_runs", payload: { id: runId, status: "error", finished_at: new Date().toISOString(), duration_ms: Date.now() - t0, requests: stats.requests, ...S } }).catch(() => {});
@@ -614,6 +630,7 @@ export async function savePeople(congressId: string, items: Item[]) {
   // grade revisada (origin='ia') tem prioridade: o robô não duplica nem substitui; senão limpa só o que ele mesmo gravou
   if (await removeRobotApps(congressId)) return;
   const people = new Map<string, { key: string; name: string; title?: string }>();
+  const cg = (await readAll<Row>("ls_congresses", "id,start_date,end_date", (q) => q.eq("id", congressId)))[0];
   const apps: Row[] = [];
   for (const it of items) {
     if (it.pause) continue;
@@ -623,7 +640,7 @@ export async function savePeople(congressId: string, items: Item[]) {
       if (!key.includes("-") || notPersonName(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
-      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: it.day || null, start_time: it.start || null, end_time: it.end || null });
+      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: readDay(it.day, cg?.start_date, cg?.end_date).iso, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;

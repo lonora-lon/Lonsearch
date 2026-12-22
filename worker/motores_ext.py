@@ -38,7 +38,8 @@ def put(m, table, rows, on, chunk=400):
 
 def close(m):
     if getattr(m, "werr", None): m.notes["falhas_gravacao"] = m.werr
-    m.finish("erro" if getattr(m, "werr", None) else "ok")
+    # leitura incompleta (arquivos que faltam ou prazo) nunca é "ok": vira "parcial" e a tela mostra a lacuna
+    m.finish("erro" if getattr(m, "werr", None) else "parcial" if (m.notes or {}).get("faltam") else "ok")
 
 
 def motor(name):
@@ -129,7 +130,7 @@ def dbc_to_dbf(dbc):
 
 
 def last_runs(motor, n=5):
-    return M.read("lo_motor_runs", "notes", {"motor": f"eq.{motor}", "status": "eq.ok", "order": "id.desc", "limit": str(n)})
+    return M.read("lo_motor_runs", "notes", {"motor": f"eq.{motor}", "status": "in.(ok,parcial)", "order": "id.desc", "limit": str(n)})
 
 
 # ---------------------------------------------------------------- M16 · Ambulatório (SIA/SUS · PA)
@@ -543,13 +544,13 @@ def m05c_compras_ampliadas():
                 n0 = len(rows)
                 for term in f_["pncp"]:
                     for page in range(1, 4):
-                        r = M.http_get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": kind, "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"})
+                        r = M.http_get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": kind, "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, timeout=25, tries=2)
                         if r.status_code != 200: m.reject(f"{kind}:{fid}:{term}", f"busca PNCP respondeu {r.status_code}"); break
                         items = r.json().get("items") or []
                         for it in items:
                             title = it.get("description") or it.get("title") or ""
                             nt = M.norm(title)
-                            if not (f_["item_re"].search(nt) and f_["ctx_re"].search(nt)) or f_["xitem_re"].search(nt) or M.NOT_DEVICE.search(nt) or M.SERVICE_BID.search(nt):
+                            if not (f_["item_re"].search(nt) and f_["ctx_re"].search(nt)) or f_["xitem_re"].search(nt) or M.NOT_DEVICE.search(nt) or not M.item_ok(fid, nt) or M.SERVICE_BID.search(nt):
                                 continue
                             pub = (it.get("data_publicacao_pncp") or "")[:10]
                             if pub and pub < since: continue

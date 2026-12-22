@@ -1,6 +1,13 @@
 // Rede do caçador de programações: só HTTP(S) público, ritmo por site, robots.txt e revalidação condicional.
 import { lookup } from "node:dns/promises";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { stats } from "../http";
+
+/** Prazo da execução em andamento: nenhum acesso começa nem continua depois dele (o servidor corta em 300 s).
+ *  Fica no contexto assíncrono, então duas áreas rodando juntas não misturam os prazos. */
+const netCtx = new AsyncLocalStorage<{ deadline: number }>();
+export const withNetDeadline = <T>(deadline: number, fn: () => Promise<T>): Promise<T> => netCtx.run({ deadline }, fn);
+export const netLeft = () => { const c = netCtx.getStore(); return c ? c.deadline - Date.now() : Infinity; };
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 LonSearch/1.0";
 export const MAX_BYTES = 40_000_000;
@@ -47,8 +54,9 @@ export async function safeUrl(u: string): Promise<boolean> {
 const slots = new Map<string, { busy: number; last: number }>();
 async function acquire(host: string) {
   for (;;) {
+    if (netLeft() < 1000) return false;
     const s = slots.get(host) || { busy: 0, last: 0 };
-    if (s.busy < 2 && Date.now() - s.last >= 350) { s.busy++; s.last = Date.now(); slots.set(host, s); return; }
+    if (s.busy < 2 && Date.now() - s.last >= 350) { s.busy++; s.last = Date.now(); slots.set(host, s); return true; }
     await new Promise((r) => setTimeout(r, 120));
   }
 }
@@ -87,8 +95,9 @@ export async function allowedByRobots(u: string): Promise<boolean> {
 }
 
 async function rawGet(u: string, o: { timeout?: number; max?: number; headers?: Record<string, string> } = {}): Promise<Doc> {
+  if (netLeft() < 1000) return { ok: false, status: 0, url: u, mime: "", error: "prazo da busca atingido" };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), o.timeout ?? 30000);
+  const timer = setTimeout(() => ctrl.abort(), Math.min(o.timeout ?? 30000, netLeft()));
   stats.requests++;
   try {
     const sf = await safeFetch(u, { signal: ctrl.signal, headers: { "user-agent": UA, accept: "*/*", "accept-language": "pt-BR,pt;q=0.9,en;q=0.8", ...(o.headers || {}) } });
@@ -120,10 +129,10 @@ export async function fetchDoc(u: string, o: { timeout?: number; max?: number; e
   const headers: Record<string, string> = {};
   if (o.etag) headers["if-none-match"] = o.etag;
   if (o.lastModified) headers["if-modified-since"] = o.lastModified;
-  await acquire(host);
+  if (!(await acquire(host))) return { ok: false, status: 0, url: u, mime: "", error: "prazo da busca atingido" };
   try {
     let r = await rawGet(u, { timeout: o.timeout, max: o.max, headers });
-    if (!r.ok && !r.notModified && (r.status === 0 || r.status === 429 || r.status >= 500)) {
+    if (!r.ok && !r.notModified && netLeft() > 6000 && (r.status === 0 || r.status === 429 || r.status >= 500)) {
       await new Promise((res) => setTimeout(res, r.status === 429 ? 4000 : 1500));
       r = await rawGet(u, { timeout: (o.timeout ?? 30000) * 1.4, max: o.max, headers });
     }

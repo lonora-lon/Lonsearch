@@ -86,3 +86,21 @@ export function detectGeo(text: string): Geo {
   }
   return {};
 }
+
+/** Cidade vinda de agenda pública: às vezes chega o nome do hotel, do congresso, "Evento online" ou tudo em maiúsculas.
+ *  Só fica o que é mesmo cidade e que não contradiz o estado; na dúvida, fica vazia (a tela diz "local a confirmar"). */
+export function cleanCity(city?: string | null, state?: string | null, context = ""): string | null {
+  let c = (city || "").trim().replace(/\s+/g, " ");
+  if (!c) return null;
+  const known = CITIES.find(([k]) => k === norm(c));
+  if (known && state && known[1] !== state) return detectGeo(context).state === state ? detectGeo(context).city || null : null;
+  if (known) return ACCENT_CITY[known[0]] ?? cityTitle(known[0]);
+  if (state === "GO" && norm(c) === "goiana") return "Goiânia";
+  const cid = c.match(/cidade de ([A-ZÀ-Ú][A-Za-zÀ-ú' ]+?)(?:\s+e\s|,|$)/i)?.[1];
+  if (cid) c = cid.trim();
+  else if (/\d|online|on-line|virtual|evento|centro de|hotel|congresso|simp[oó]sio|jornada|encontro|cardiolog|urolog|oncolog|audit[oó]rio|convenç|hospital|universidade/i.test(c)) {
+    const g = detectGeo(c); return g.city && (!state || g.state === state) && !/centro|hotel|congresso|audit/i.test(g.city) ? g.city : null;
+  }
+  if (c === c.toUpperCase()) c = c.length <= 3 ? "" : cityTitle(c.toLowerCase());
+  return c || null;
+}

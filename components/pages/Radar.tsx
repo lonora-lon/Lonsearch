@@ -49,7 +49,7 @@ export default function Radar({ ls, nav }: { ls: LS; nav: Nav }) {
             </div>
           );
         })}
-        {!list.length && <div className="empty">Nada por aqui.</div>}
+        {!list.length && <div className="empty">Todas as pistas deste grupo já foram tratadas. As próximas entram na busca diária.</div>}
       </div>
     </div>
   );

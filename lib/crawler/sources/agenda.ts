@@ -1,16 +1,36 @@
 import { get } from "../http";
 import type { Candidate } from "../types";
 import { htmlToLines, cleanName, CONGRESS_NAME_RE, vascularScore, links, decode } from "../text";
-import { findRanges, bestRange, HISTORY_FROM } from "../dates";
+import { findRanges, bestRange, HISTORY_FROM, todayBR } from "../dates";
 import { detectGeo } from "../geo";
 
 const DATE_HEAD = /^[\s\d,.ºª°/|–—-]*(?:(?:de|a|e|até|ate|to|and)\s+|\d{1,2}[\s,.ºª°/–—-]*|(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez|january|february|march|april|may|june|july|august|september|october|november|december)[a-zçã]*\.?[\s,]*|20\d\d[\s,.:–—-]*)+/i;
+
+const MONTH_ALONE = /^(jan(eiro)?|fev(ereiro)?|mar(ço|co)?|abr(il)?|mai(o)?|jun(ho)?|jul(ho)?|ago(sto)?|set(embro)?|out(ubro)?|nov(embro)?|dez(embro)?)\.?$/i;
+const DAY_MONTH = /^\d{1,2}\s+(de\s+)?[a-zç]{3,9}\.?(\s+(de\s+)?20\d\d)?$/i;
+/** Data quebrada em várias linhas do cartão ("18" ⏎ "março" ⏎ "2027"; "5 outubro" ⏎ "-" ⏎ "9 outubro") volta a ser uma data só. */
+export function joinSplitDates(lines: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trim(), a = (lines[i + 1] || "").trim(), b = (lines[i + 2] || "").trim();
+    if (/^\d{1,2}$/.test(l) && Number(l) >= 1 && Number(l) <= 31 && MONTH_ALONE.test(a)) { const y = /^20\d\d$/.test(b); out.push(`${l} de ${a}${y ? ` de ${b}` : ""}`); i += y ? 2 : 1; continue; }
+    if (DAY_MONTH.test(l) && /^[-–—]$/.test(a) && DAY_MONTH.test(b)) { out.push(`${l} a ${b}`); i += 2; continue; }
+    // cartão com o nome em cima e só "18 março" embaixo: o ano é o do nome ou o da próxima vez que essa data chega
+    if (DAY_MONTH.test(l) && !/20\d\d/.test(l) && CONGRESS_NAME_RE.test(out[out.length - 1] || "")) {
+      const ty = ((out[out.length - 1] || "").match(/\b(20[2-3]\d)\b/) || [])[1], m = MONTHS.indexOf(l.replace(/^\d{1,2}\s+(de\s+)?/, "").slice(0, 3).toLowerCase()), d = Number(l.match(/^\d+/)![0]), t0 = todayBR();
+      if (m >= 0) { const y = Number(t0.slice(0, 4)), md = `${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`; out.push(`${l} de ${ty || (`${y}-${md}` >= t0 ? y : y + 1)}`); continue; }
+    }
+    out.push(lines[i]);
+  }
+  return out;
+}
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /** Lê qualquer página de agenda/eventos: linhas com data + título (na mesma linha ou na seguinte). */
 export async function readAgenda(url: string, src: { name: string; id: string; trusted?: boolean }): Promise<{ ok: boolean; error?: string; items: Candidate[] }> {
   const r = await get(url, { timeout: 25000 });
   if (!r.ok) return { ok: false, error: r.status ? `HTTP ${r.status}` : r.text, items: [] };
-  const lines = htmlToLines(r.text);
+  const lines = joinSplitDates(htmlToLines(r.text));
   const hrefs = links(r.text, r.url);
   const out: Candidate[] = [];
   const seen = new Set<string>();
@@ -21,7 +41,7 @@ export async function readAgenda(url: string, src: { name: string; id: string; t
     let rg = bestRange(join, undefined, HISTORY_FROM);
     if (!rg) continue;
     let title = l.replace(DATE_HEAD, "").replace(/^[\s|:–—-]+/, "").trim();
-    if (/^\(?(encerrado|esgotado|realizado|finalizado)\)?$/i.test(title)) title = "";
+    if (/^\(?(encerrado|esgotado|realizado|finalizado)\)?$/i.test(title) || DAY_MONTH.test(title)) title = "";
     // agenda com o nome na linha de cima da data (ex.: Levita: "Jornada Paulista de Urologia 2027 ⏎ 21 a 24/04/2027 ⏎ local")
     const prev = lines[i - 1] || "";
     if ((title.length < 8 || !/[a-zà-ú]{3}/i.test(title)) && prev.length >= 8 && prev.length < 220 && CONGRESS_NAME_RE.test(prev) && !findRanges(prev).length) title = prev;

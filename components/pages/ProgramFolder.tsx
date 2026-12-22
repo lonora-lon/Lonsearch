@@ -24,7 +24,7 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
         <b>Investigado em {new Date(inv.started_at).toLocaleDateString("pt-BR")}</b> · {inv.stats?.paginas ?? 0} páginas e {inv.stats?.documentos ?? 0} documentos analisados
         {inv.result === "revisar" ? " · achou candidatos com nota baixa" : " · não localizada nas fontes investigadas"}
       </div>
-      <div>Caminhos tentados: {st.map((s) => `${s.nome} (${s.status})`).join(" · ") || "—"}</div>
+      <div>Caminhos tentados: {st.map((s) => `${s.nome} (${s.status})`).join(" · ") || "busca agendada para o próximo ciclo"}</div>
       {nav.length ? <div>Enviado ao robô de navegador: {nav.map((n) => n.why).join(", ")}</div> : null}
       {open ? (
         <>
@@ -69,7 +69,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
       <FilterBar f={f} placeholder="Buscar congresso, cidade ou estado" />
 
       <div className="lx-folder">
-        {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? "Nenhuma programação com esses filtros." : "Todos os congressos destes filtros têm programação."}</div> : null}
+        {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? "Esse filtro não encontra programação. Limpe a busca ou troque o ano." : "Todos os congressos destes filtros têm programação."}</div> : null}
         {f.list.map((c) => {
           const files = fb.get(c.id) || [];
           return (

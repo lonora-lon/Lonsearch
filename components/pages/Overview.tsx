@@ -1,4 +1,5 @@
 "use client";
+import { tidyLog } from "@/lib/crawler/tidy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, LogRow, Congress } from "../store";
 import type { Nav } from "../App";
@@ -20,7 +21,7 @@ export function Console({ logs, height = 360, follow = true }: { logs: LogRow[];
           <time>{hm(l.at)}</time>
           <span className="lv" style={{ background: LV[l.level] || LV.info }} />
           <span className="st">{l.stage}</span>
-          <span className="msg">{l.message}</span>
+          <span className="msg">{tidyLog(l.message)}</span>
         </div>
       ))}
     </div>
@@ -103,7 +104,7 @@ export default function Overview({ ls, nav }: { ls: LS; nav: Nav }) {
           <div className="grow" style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
             <span className="label row" style={{ gap: 6 }}><span className={`dot ${ls.running ? "run" : "on"}`} />Robô de busca</span>
             <div style={{ fontWeight: 600 }}>{ls.running ? "Varrendo as fontes agora…" : last ? `Última busca ${ago(last.finished_at || last.started_at)}` : "Nenhuma busca ainda"}</div>
-            <div className="muted ellipsis" style={{ fontSize: 12 }}>{lastLog ? lastLog.message : "Busca automática todo dia às 6h"}</div>
+            <div className="muted ellipsis" style={{ fontSize: 12 }}>{lastLog ? tidyLog(lastLog.message) : "Busca automática todo dia às 6h"}</div>
             <div className="row" style={{ gap: 8, marginTop: 4 }}>
               <RunButton ls={ls} />
               <button className="btn" style={{ height: 46, borderRadius: 12 }} onClick={() => nav.go("buscas")}>Logs</button>

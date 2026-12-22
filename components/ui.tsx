@@ -27,7 +27,7 @@ export function fmtRange(a?: string | null, b?: string | null) {
   return `${A.getDate()} ${MONTHS[A.getMonth()]} – ${B.getDate()} ${MONTHS[B.getMonth()]} ${B.getFullYear()}`;
 }
 export function ago(iso?: string | null) {
-  if (!iso) return "—";
+  if (!iso) return "sem registro";
   const s = (Date.now() - Date.parse(iso)) / 1000;
   if (s < 45) return "agora";
   if (s < 3600) return `há ${Math.round(s / 60)} min`;
@@ -36,7 +36,7 @@ export function ago(iso?: string | null) {
   return dd === 1 ? "ontem" : `há ${dd} dias`;
 }
 export function hm(iso: string) { const x = new Date(iso); return x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
-export function dt(iso?: string | null) { if (!iso) return "—"; const x = new Date(iso); return `${x.getDate()} ${MONTHS[x.getMonth()]} · ${x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; }
+export function dt(iso?: string | null) { if (!iso) return "aguardando o próximo ciclo"; const x = new Date(iso); return `${x.getDate()} ${MONTHS[x.getMonth()]} · ${x.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; }
 export const place = (c: Congress) => [c.city, c.state || (c.country !== "Brasil" ? c.country : null)].filter(Boolean).join(" · ") || "Local a definir";
 // diferença em dias de calendário (data de Brasília), sem depender da hora do dia
 export const daysUntil = (s?: string | null) => (s ? Math.round((Date.parse(s.slice(0, 10)) - Date.parse(today())) / 86400000) : null);
@@ -48,7 +48,7 @@ export function DateChip({ date }: { date?: string | null }) {
   const x = d(date);
   return (
     <div className="date-chip">
-      <b>{x ? x.getDate() : "—"}</b>
+      <b>{x ? x.getDate() : "…"}</b>
       <span>{x ? MONTHS[x.getMonth()] : "s/d"}</span>
     </div>
   );

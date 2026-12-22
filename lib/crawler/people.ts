@@ -17,7 +17,7 @@ export function normalizePersonName(raw: string): string {
   s = s.replace(/^((prof(\.|ª|a|essora|essor)?|dr(\.|ª|a)?|dra\.?|doutor(a)?|enf\.?)\s+)+/i, "");
   s = s.replace(/\bCRM[\s/-]*[A-Z]{0,2}[\s-]*\d[\d.\s-]*/gi, " ");
   s = s.replace(new RegExp(`\\s*[-–—/]\\s*(${UF})\\b\\.?$`), "").replace(new RegExp(`\\s*\\((${UF})\\)$`), "").replace(new RegExp(`\\s+(${UF})$`), "");
-  s = s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/[,;:]+$/, "").replace(/(?<!\b(Jr|Sr|Jr\.|Sr\.))\.$/, "").replace(/\s+/g, " ").trim();
+  s = s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/[\s,;:–—-]+$/, "").replace(/^[\s,;:–—-]+/, "").replace(/(?<!\b(Jr|Sr|Jr\.|Sr\.))\.$/, "").replace(/\s+/g, " ").trim();
   const inv = s.match(/^([^,]+),\s*(.+)$/);
   if (inv) s = `${inv[2]} ${inv[1]}`;
   const words = s.split(" ");

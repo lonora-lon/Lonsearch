@@ -8,7 +8,7 @@ import { parseProgram, pdfLines } from "./program";
 import { htmlToLines, hash } from "./text";
 import { readAll, SUPABASE_URL } from "../supa";
 import { gw1 } from "../gateway";
-import { savePeople, staleProgram } from "./run";
+import { savePeople, staleProgram, programTakenBy } from "./run";
 
 type F = { congress_id: string; public_url: string; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
 type C = { id: string; name: string; start_date: string | null; end_date: string | null; program_status: string | null; raw: any };
@@ -66,6 +66,7 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
     await gw1({ action: "update", table: "ls_congresses", payload: { id: cid, raw: { ...(c.raw || {}), files_read_at: now } } }).catch(() => {});
     if (!best || best.items.length <= (have.get(cid) || 0)) continue;
     const h = hash(JSON.stringify(best.items));
+    if (await programTakenBy(h, cid)) { log(`grade repetida de outro congresso, não usada: ${c.name}`); continue; }
     await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: cid, url: best.url, format: best.format, items: best.items, days: best.days, item_count: best.items.length, raw_text: best.text, hash: h, quality: best.quality, fetched_at: now } });
     await gw1({ action: "update", table: "ls_congresses", payload: { id: cid, program_status: "encontrada", program_url: best.url, program_checked_at: now, raw: { ...(c.raw || {}), files_read_at: now, program_hash: h } } });
     await savePeople(cid, best.items as any);

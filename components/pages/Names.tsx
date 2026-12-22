@@ -78,7 +78,7 @@ export function NamesReview({ ls }: { ls: LS }) {
                 </div>
               </div>
             ))}
-            {!list.length ? <div className="lx-empty">Nenhum nome em dúvida. Tudo revisado.</div> : null}
+            {!list.length ? <div className="lx-empty">Todos os nomes foram revisados.</div> : null}
           </div>
         </>
       )}

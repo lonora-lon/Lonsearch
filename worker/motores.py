@@ -19,21 +19,41 @@ ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6In
         "GoBYjzIl0ZKAteYoqr6Ct-LmF_2H0pbsAiykc_sHNho")
 UA = {"User-Agent": "Lonora-Motores/1.0 (+https://lonora.vercel.app/privacidade)"}
 DEADLINE = time.time() + 600
-BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 75, "fornecedores": 40, "ans": 120, "ciencia": 12, "estudos": 12}  # minutos por motor (credencial OIDC vale 3 h)
+BUDGET = {"sigtap": 10, "sih": 105, "cnes": 25, "capacidade": 60, "pncp": 75, "fornecedores": 40, "ans": 120, "ciencia": 35, "estudos": 12}  # minutos por motor (a credencial se renova sozinha)
 def budget(k):
     global DEADLINE
     DEADLINE = time.time() + float(os.environ.get(f"MIN_{k.upper()}", BUDGET[k])) * 60
 
+_token_at = time.time()
+def renew_token():
+    """A credencial do gateway vale 3 h e a rodada semanal passa disso: no GitHub, troca por outra antes de vencer."""
+    global _token_at
+    url, bearer = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"), os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not (url and bearer): return False
+    try:
+        jwt = requests.get(f"{url}&audience=lonsearch", headers={"Authorization": f"bearer {bearer}"}, timeout=60).json()["value"]
+        tk = requests.post(GATEWAY, json={"action": "oidc_ticket", "jwt": jwt}, timeout=60).json().get("token")
+        if not tk: return False
+        print(f"::add-mask::{tk}")  # o GitHub esconde o valor nos registros
+        os.environ["LS_TOKEN"] = tk; _token_at = time.time()
+        return True
+    except Exception as e:
+        print(f"  ! credencial não renovada: {type(e).__name__}"); return False
+
 def auth():
     s = os.environ.get("LS_SECRET")
-    return {"secret": s} if s else {"token": os.environ["LS_TOKEN"]}
+    if s: return {"secret": s}
+    if time.time() - _token_at > 100 * 60: renew_token()
+    return {"token": os.environ["LS_TOKEN"]}
 
 def gw(body, tries=4):
     last = None
     for i in range(tries):
         try:
             r = requests.post(GATEWAY, json={**auth(), **body}, timeout=120)
-            if r.status_code == 401: raise SystemExit("gateway: não autorizado")
+            if r.status_code == 401:
+                if i == 0 and renew_token(): continue
+                raise SystemExit("gateway: não autorizado")
             r.raise_for_status()
             return r.json()
         except SystemExit: raise
@@ -78,6 +98,7 @@ class Motor:
         self.bad += 1
         if len(self.q) < 500: self.q.append({"motor": self.motor, "ref": str(ref)[:300], "reason": reason[:300], "raw": raw})
     def finish(self, status="ok"):
+        """ok = leu tudo · parcial = parte da fonte não respondeu ou o prazo acabou (a tela mostra a lacuna) · erro = não leu."""
         if self.q:
             for i in range(0, len(self.q), 200):
                 gw({"ops": [{"action": "insert", "table": "lo_quarantine", "payload": self.q[i:i + 200]}]})
@@ -256,6 +277,19 @@ for _f in FAMILIES.values():
 SERVICE_BID = re.compile(r"PRESTACAO DE SERVICO|CREDENCIAMENTO DE (UNIDADE|PESSOAS|CLINICA|HOSPITA|PRESTADOR|ESTABELEC|EMPRESA|ENTIDADE)|SERVICOS? (MEDICO|HOSPITALAR|DE SAUDE|ASSISTENCIA)|FORMA COMPLEMENTAR AO SISTEMA|CONTRATACAO DE (EMPRESA|PESSOA|SERVICO)|LOCACAO|COMODATO")
 NOT_DEVICE = re.compile(r"CONTRATACAO|EMPRESA ESPECIALIZADA|PRESTACAO DE SERVICO|^SERVICO|LOCACAO|COMODATO|MANUTENCAO|PROCEDIMENTO CIRURGICO|REALIZACAO D[OE] PROCEDIMENTO|CREDENCIAMENTO|^\W*(DIARIA|INTERNACAO|ANGIOPLASTIA|CORRECAO|CIRURGIA|TRATAMENTO (CIRURGICO|ENDOVASCULAR)|PROCEDIMENTO)\b|DIARIA DE UNIDADE")
 
+# peneira única de itens (a mesma das telas, lib/intel/itens-fora.json): soro "endovenoso" não é material de varizes
+import json as _json
+_IT = _json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib", "intel", "itens-fora.json"), encoding="utf-8"))
+_IT_RX = {k: re.compile(_IT[k]) for k in ("nunca", "salvo", "todas")}
+_IT_F = {k: (re.compile(v["fora"]) if v.get("fora") else None, re.compile(v["tem"]) if v.get("tem") else None) for k, v in _IT["linha"].items()}
+def item_ok(fid, d):
+    """`d` já normalizado (sem acento, maiúsculas)."""
+    d = re.sub(r"^((BR ?\d+|CATMAT \d+|CODIGO GHC: ?\d+|ESPECIFICACAO:|ITEM \d*|COTA \w+|[\d.\-–:() /])+)", "", d); h = d[:90]
+    fora, tem = _IT_F.get(fid, (None, None))
+    if _IT_RX["nunca"].search(h) or (fora and fora.search(h)): return False
+    if _IT_RX["salvo"].search(d): return True
+    return not _IT_RX["todas"].search(h) and (not tem or bool(tem.search(d)))
+
 def classify_proc(code, n):
     """Devolve (família, incluir, regra) ou None. Um código pertence a uma família só (a primeira que o confirma)."""
     hits = []
@@ -404,7 +438,7 @@ def m02_sih():
         names = [n for n in sih_list() if re.match(r"RD[A-Z]{2}\d{4}\.dbc$", n, re.I)]
         months = sorted({n[4:8] for n in names}, reverse=True)
         window = months[: int(os.environ.get("SIH_MESES", "24"))]
-        done_runs = read("lo_motor_runs", "notes", {"motor": "eq.M02 Produção SUS · SIH", "status": "eq.ok", "order": "id.desc", "limit": "5"})
+        done_runs = read("lo_motor_runs", "notes", {"motor": "eq.M02 Produção SUS · SIH", "status": "in.(ok,parcial)", "order": "id.desc", "limit": "5"})
         done = set()
         for r in done_runs:
             n_ = r.get("notes") or {}
@@ -429,7 +463,7 @@ def m02_sih():
                     ex.shutdown(wait=False, cancel_futures=True); break
         if rows: upsert("lo_sus_production", rows, "cnes,comp,proc"); m.ok += len(rows)
         m.notes = {"arquivos": sorted(set(processed) | done), "codigos": chash, "lidos_agora": len(processed), "faltam": max(0, len(todo) - len(processed)), "meses": window, "competencia": "mês de processamento (AIH aprovada)"}
-        m.finish()
+        m.finish("parcial" if m.notes["faltam"] else "ok")
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
@@ -502,13 +536,23 @@ def m03_cnes():
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
 # ---------------------------------------------------------------- M05 · Compras públicas (PNCP)
-def _pncp_family(m, fid, f, since):
+class PncpFora(Exception):
+    """O portal não respondeu a nenhuma das 8 primeiras buscas: não adianta insistir por horas."""
+
+def _pncp_family(m, fid, f, since, until, health):
+    """Busca os editais da linha. `until` = teto da BUSCA (o resto da fatia é para ler os editais).
+    Portal travado: tentativa curta (25 s × 2). `health` conta buscas boas e ruins para o motor saber se o portal caiu."""
     seen = {}
     for term in f["pncp"]:
         for page in range(1, 6):
-            if time.time() > DEADLINE: return seen
-            r = http_get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"})
-            if r.status_code != 200: m.reject(f"{fid}:{term}", f"busca PNCP respondeu {r.status_code}"); break
+            if time.time() > until: return seen
+            r = http_get("https://pncp.gov.br/api/search/", params={"q": term, "tipos_documento": "edital", "ordenacao": "-data", "pagina": page, "tam_pagina": 100, "status": "todos"}, timeout=25, tries=2)
+            if r.status_code != 200:
+                health["bad"] += 1; health["streak"] += 1
+                m.reject(f"{fid}:{term}", "o portal PNCP não respondeu à busca" if r.status_code == 599 else f"busca PNCP respondeu {r.status_code}")
+                if health["streak"] >= 8 and not health["ok"]: raise PncpFora()
+                break
+            health["ok"] += 1; health["streak"] = 0
             items = r.json().get("items") or []
             for it in items:
                 cid = it.get("numero_controle_pncp") or it.get("id")
@@ -527,18 +571,22 @@ def m05_pncp():
         global DEADLINE
         final = DEADLINE
         # edital já gravado, encerrado e com resultado (ou antigo) não é relido: o tempo vai para o que é novo
-        known = {r["id"]: r for r in read("lo_purchases", "id,status,result_at,published_at")}
+        known = {r["id"]: r for r in read("lo_purchases", "id,status,result_at,published_at,updated_at")}
         old = (datetime.now(timezone.utc) - timedelta(days=150)).isoformat()[:10]
-        fams = list(FAMILIES.items())
-        per = {}
+        # quem está há mais tempo sem atualização vai primeiro (antes, a ordem fixa deixava sempre as mesmas linhas sem tempo)
+        upd = {}
+        for k, r in known.items(): fk = k.split(":", 1)[0]; upd[fk] = max(upd.get(fk, ""), (r.get("updated_at") or "")[:10])
+        fams = sorted(FAMILIES.items(), key=lambda x: upd.get(x[0], ""))
+        per, health = {}, {"ok": 0, "bad": 0, "streak": 0}
         for i, (fid, f) in enumerate(fams):
             # prazo justo: cada família tem a sua fatia do tempo que resta (antes, as primeiras gastavam tudo)
             DEADLINE = time.time() + max(60, (final - time.time()) / (len(fams) - i))
-            seen = _pncp_family(m, fid, f, since); cands += len(seen)
+            # no máximo 45% da fatia para buscar; o resto é para ler item a item (senão a linha termina com candidatos e nada gravado)
+            seen = _pncp_family(m, fid, f, since, time.time() + 0.45 * (DEADLINE - time.time()), health); cands += len(seen)
             print(f"  PNCP {fid}: {len(seen)} editais candidatos")
-            skip = 0
+            skip, cut = 0, False
             for cid, it in seen.items():
-                if time.time() > DEADLINE: break
+                if time.time() > DEADLINE: cut = True; break
                 k0 = known.get(f"{fid}:{cid}")
                 if k0 and k0.get("status") != "aberta" and (k0.get("result_at") or (k0.get("published_at") or "9")[:10] < old):
                     skip += 1; continue
@@ -555,7 +603,7 @@ def m05_pncp():
                 if key not in itemcache:
                     itemcache[key] = []
                     try:
-                        ri = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500})
+                        ri = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens", params={"pagina": 1, "tamanhoPagina": 500}, timeout=30, tries=2)
                         if ri.status_code == 200: j = ri.json(); itemcache[key] = j if isinstance(j, list) else j.get("data", [])
                     except Exception: pass
                     time.sleep(0.25)
@@ -563,7 +611,7 @@ def m05_pncp():
                 sel = []
                 for x in itemcache[key]:
                     d = norm(x.get("descricao"))
-                    if f["item_re"].search(d) and f["ctx_re"].search(d) and not f["xitem_re"].search(d) and not NOT_DEVICE.search(d):
+                    if f["item_re"].search(d) and f["ctx_re"].search(d) and not f["xitem_re"].search(d) and not NOT_DEVICE.search(d) and item_ok(fid, d):
                         # só o que foi pedido e o valor estimado; nunca o fornecedor vencedor
                         sel.append({"n": x.get("numeroItem"), "descricao": (x.get("descricao") or "")[:500], "qtd": x.get("quantidade"), "unidade": x.get("unidadeMedida"), "valor_unit_est": x.get("valorUnitarioEstimado"), "valor_total_est": x.get("valorTotal"), "situacao": x.get("situacaoCompraItemNome")})
                 # preço homologado (resultado do item): só valor unitário, quantidade e data — o fornecedor é descartado na leitura
@@ -573,14 +621,14 @@ def m05_pncp():
                     rk = f"{key}/{it_['n']}"
                     if rk not in rescache:
                         rescache[rk] = []
-                        rr = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{it_['n']}/resultados")
+                        rr = http_get(f"https://pncp.gov.br/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{seq}/itens/{it_['n']}/resultados", timeout=30, tries=2)
                         if rr.status_code == 200:
                             jr = rr.json(); jr = jr if isinstance(jr, list) else jr.get("data", []) if isinstance(jr, dict) else []
                             for x in jr:
                                 vu = x.get("valorUnitarioHomologado")
                                 # fornecedor: só CNPJ de empresa (14 dígitos), guardado à parte em tabela PRIVADA (nunca na tela, nunca em "prices")
                                 ni = re.sub(r"\D", "", str(x.get("niFornecedor") or ""))
-                                if vu: rescache[rk].append({"n": it_["n"], "unit": float(vu), "qty": x.get("quantidadeHomologada"), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None, "_sup": ni if len(ni) == 14 else None})
+                                if vu and float(vu) >= 5: rescache[rk].append({"n": it_["n"], "unit": float(vu), "qty": x.get("quantidadeHomologada"), "at": (x.get("dataResultado") or x.get("dataInclusao") or "")[:10] or None, "_sup": ni if len(ni) == 14 else None})
                         time.sleep(0.2)
                     for x in rescache[rk]:
                         pub_x = {k: v for k, v in x.items() if k != "_sup"}
@@ -591,7 +639,7 @@ def m05_pncp():
                         if x["at"] and (not last or x["at"] > last): last = x["at"]
                 srp = bool(re.search(r"REGISTRO DE PRECO", norm(title + " " + str(it.get("modalidade_licitacao_nome") or ""))))
                 nt = norm(title)
-                if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt) and not f["xitem_re"].search(nt) and not NOT_DEVICE.search(nt)):
+                if not sel and not (f["item_re"].search(nt) and f["ctx_re"].search(nt) and not f["xitem_re"].search(nt) and not NOT_DEVICE.search(nt) and item_ok(fid, nt)):
                     m.reject(f"{fid}:{cid}", f"edital sem item da família {fid} (termo amplo)", {"titulo": title[:200]}); continue
                 status_raw = norm(it.get("situacao_nome") or "")
                 closes = it.get("data_fim_vigencia") or it.get("data_encerramento_proposta")
@@ -608,14 +656,20 @@ def m05_pncp():
                              # ata de registro de preços vale até 1 ano (Lei 14.133, art. 84): data estimada de recompra
                              "valid_until": (datetime.fromisoformat(last) + timedelta(days=365)).date().isoformat() if (srp and last) else None,
                              "updated_at": datetime.now(timezone.utc).isoformat()})
-            per[fid] = {"candidatos": len(seen), "gravados": len(rows), "ja_conhecidos": skip}
+            per[fid] = {"candidatos": len(seen), "gravados": len(rows), "ja_conhecidos": skip, **({"cortado": True} if cut else {})}
             if rows: upsert("lo_purchases", rows, "id"); m.ok += len(rows); rows = []
             if results_priv:
                 # deduplica pela chave (o mesmo resultado pode vir por mais de um termo de busca)
                 upsert("lo_purchase_results", list({r["id"]: r for r in results_priv}.values()), "id"); results_priv = []
         DEADLINE = final
-        m.notes = {"candidatos": cands, "familias": list(FAMILIES), "por_familia": per}
-        m.finish()
+        cortadas = [k for k, v in per.items() if v.get("cortado")]
+        m.notes = {"candidatos": cands, "familias": list(FAMILIES), "por_familia": per, "buscas": {"ok": health["ok"], "sem_resposta": health["bad"]}, "linhas_cortadas": cortadas}
+        # sem resposta do portal ou linha cortada pelo prazo = parcial; nunca "ok" com lacuna
+        m.finish("erro" if not health["ok"] else "parcial" if cortadas or health["bad"] > 0.1 * (health["ok"] + health["bad"]) else "ok")
+    except PncpFora:
+        DEADLINE = final
+        m.notes = {"erro": "o portal PNCP está fora do ar: nenhuma das 8 primeiras buscas respondeu. Nova tentativa na próxima rodada.", "buscas": {"ok": 0, "sem_resposta": health["bad"]}}
+        m.finish("erro")
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 
@@ -623,15 +677,21 @@ def m05_pncp():
 def m09_ciencia():
     m = Motor("M09 Ciência · OpenAlex")
     try:
-        per = {}
-        for fid, f in FAMILIES.items():
+        per, sem_tempo, falhas = {}, [], 0
+        have = {}
+        for r in read("lo_works", "family,updated_at"): have[r["family"]] = max(have.get(r["family"], ""), (r.get("updated_at") or "")[:10])
+        only = set(filter(None, os.environ.get("OA_LINHAS", "").split(",")))
+        # linha sem obra ou parada há mais tempo vai primeiro: o prazo não zera sempre as mesmas
+        for fid, f in sorted(FAMILIES.items(), key=lambda x: have.get(x[0], "")):
+            if only and fid not in only: continue
+            if time.time() > DEADLINE: sem_tempo.append(fid); continue
             rows = {}
             for q in f["oa"]:
                 cursor = "*"
                 while cursor and time.time() < DEADLINE:
                     r = http_get("https://api.openalex.org/works", params={"filter": "authorships.countries:br,from_publication_date:2021-01-01", "search": q, "per_page": 200, "cursor": cursor,
                                      "select": "id,doi,ids,display_name,publication_year,primary_location,type,cited_by_count,authorships"})
-                    if r.status_code != 200: m.reject(f"{fid}:{q}", f"OpenAlex respondeu {r.status_code}"); break
+                    if r.status_code != 200: falhas += 1; m.reject(f"{fid}:{q}", f"OpenAlex respondeu {r.status_code}"); break
                     j = r.json()
                     for w in j.get("results", []):
                         wid = w["id"].rsplit("/", 1)[-1]
@@ -657,8 +717,8 @@ def m09_ciencia():
             upsert("lo_works", list(rows.values()), "id", chunk=200)
             per[fid] = len(rows); m.ok += len(rows)
             print(f"  OpenAlex {fid}: {len(rows)}")
-        m.notes = {"por_familia": per, "desde": 2021}
-        m.finish()
+        m.notes = {"por_familia": per, "desde": 2021, "sem_tempo": sem_tempo, "buscas_sem_resposta": falhas}
+        m.finish("erro" if falhas and not m.ok else "parcial" if sem_tempo or falhas else "ok")
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
 

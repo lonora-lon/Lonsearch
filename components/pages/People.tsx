@@ -1,4 +1,5 @@
 "use client";
+import { dayLabel } from "../Live";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS, Person, Appearance, Congress } from "../store";
 import type { Nav } from "../App";
@@ -194,7 +195,7 @@ function Profile({ p, ls, nav, apps }: { p: Person; ls: LS; nav: Nav; apps: Appe
               <div className="row muted" style={{ fontSize: 12, margin: "4px 0 6px", gap: 6 }}><span className="region-dot" style={{ background: regionColor(c.region) }} />{fmtRange(c.start_date, c.end_date)} · {place(c)}</div>
               {l.map((a) => (
                 <div key={a.id} className="prog-item">
-                  <div className="prog-time">{a.start_time || "—"}<span>{a.day ? (a.day.length > 18 ? a.day.slice(0, 18) + "…" : a.day) : ""}</span></div>
+                  <div className="prog-time">{a.start_time || "—"}<span>{dayLabel(a.day)}</span></div>
                   <div>
                     <div className="prog-title">{a.talk}</div>
                     <div className="row" style={{ gap: 6, marginTop: 5 }}><span className="pill">{a.role}</span>{a.session && <span className="faint ellipsis" style={{ fontSize: 11.5 }}>{a.session}</span>}</div>

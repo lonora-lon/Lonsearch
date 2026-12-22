@@ -1,11 +1,12 @@
 "use client";
-import { useContext, useEffect, useId, useMemo, useState } from "react";
+import { Arc, Facts, Instead, facts, dayLabel } from "../Live";
+import { Fragment, useContext, useEffect, useId, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
-import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, isCred, useFam, LoCtx, MIN_PREV, equipOf, itemsValue } from "../lonora";
+import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, isCred, useFam, LoCtx, MIN_PREV, equipOf, itemsValue, p1, FamCtx, famIds } from "../lonora";
 import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange, normTxt, sameBrand, buildSeries } from "../ui";
 import { supa, readAll } from "@/lib/supa";
@@ -69,8 +70,8 @@ function Coverage({ ls, lo, refC }: { ls: LS; lo: LO; refC: string }) {
           <b>Cobertura deste recorte</b>
           <span><em>Produção SUS</em>até {compLabel(refC)} · o DATASUS publica com 2 a 3 meses de atraso</span>
           <span><em>Planos de saúde</em>{ans ? `${compLabel(ans.from)} a ${compLabel(ans.to)} · 12 meses fechados` : multi ? "fora da soma com mais de uma linha" : "ainda sem 12 meses completos"}</span>
-          <span><em>Programações</em>{fut.length ? `${withG} de ${fut.length} congressos dos próximos 12 meses com programação lida; os demais usam a última edição da marca, sinalizada` : "nenhum congresso nos próximos 12 meses"}</span>
-          <span><em>Fora da soma</em>{quar ? `${quar >= 300 ? "300 ou mais" : quar} registro${quar === 1 ? "" : "s"} retido${quar === 1 ? "" : "s"} em conferência pelos motores` : "nenhum registro retido"} · palestrante só é ligado a hospital com candidato único no país</span>
+          <span><em>Programações</em>{fut.length ? `${withG} de ${fut.length} congressos dos próximos 12 meses com programação lida; os demais usam a última edição da marca, sinalizada` : "o robô procura novas datas todo dia"}</span>
+          <span><em>Fora da soma</em>{quar ? `${quar >= 300 ? "300 ou mais" : quar} registro${quar === 1 ? "" : "s"} retido${quar === 1 ? "" : "s"} em conferência pelos motores` : "todos os registros passaram na conferência"} · palestrante só é ligado a hospital com candidato único no país</span>
           <span className="lo-cov-f">Falta de dado aparece como lacuna, nunca como zero.</span>
         </span>
       ) : null}
@@ -109,7 +110,9 @@ function Wait({ lo }: { lo: LO }) {
     </div>
   );
 }
-const ufName = (uf?: string | null) => (uf ? UF_NAMES[uf] || uf : "—");
+const ufName = (uf?: string | null) => (uf ? UF_NAMES[uf] || uf : "estado não informado");
+/** "Curitiba/PR", só o que existe (nunca "—/—"). */
+const place = (c?: string | null, u?: string | null) => [c, u].filter(Boolean).join("/") || "local a confirmar";
 /** Estados da tela = os do recorte, salvo se o usuário escolher outro aqui ("__br" = Brasil inteiro). */
 function useUfScope(defaultBR = false) {
   const { prefs } = usePrefs();
@@ -166,7 +169,7 @@ export function LineChart({ values: real, labels, height = 150, fmt = fmtN, onPi
       {head}
       <div className="lo-line-plot">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: H }} onMouseLeave={() => setHov(null)}>
-        <defs><linearGradient id={gid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={dark ? "#ffffff" : "#0e1116"} stopOpacity={dark ? ".16" : ".10"} /><stop offset="1" stopColor={dark ? "#ffffff" : "#0e1116"} stopOpacity="0" /></linearGradient></defs>
+        <defs><linearGradient id={gid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={dark ? "#ffffff" : "#1EA8E0"} stopOpacity={dark ? ".16" : ".16"} /><stop offset="1" stopColor={dark ? "#ffffff" : "#1EA8E0"} stopOpacity="0" /></linearGradient></defs>
         {[0, 0.5, 1].map((f) => <line key={f} className="grid" x1={pad.l} x2={W - pad.r} y1={y(min + (max - min) * f)} y2={y(min + (max - min) * f)} />)}
         <path className="area" d={area} fill={`url(#${gid})`} />
         {cd ? <path className="cmp" d={cd} /> : null}
@@ -179,7 +182,7 @@ export function LineChart({ values: real, labels, height = 150, fmt = fmtN, onPi
       {markers ? real.map((v, i) => <span key={i} className="lo-line-mk" style={{ left: `${(x(i) / W) * 100}%`, top: y(v) }} />) : null}
       {markers && compare ? compare.map((v, i) => <span key={`c${i}`} className="lo-line-mk cmp" style={{ left: `${(x(i) / W) * 100}%`, top: y(v) }} />) : null}
       <span className={`lo-line-dot ${isProj ? "proj" : ""}`} style={{ left: `${(x(pt) / W) * 100}%`, top: y(values[pt]) }} />
-      <div className="lo-line-tip" style={{ left: `${(x(pt) / W) * 100}%`, top: y(values[pt]) }}><b>{fmt(values[pt])}</b>{labels[pt]}{isProj ? " · projeção" : ""}</div>
+      <div className={`lo-line-tip ${x(pt) / W > 0.86 ? "r" : x(pt) / W < 0.12 ? "l" : ""}`} style={{ left: `${(x(pt) / W) * 100}%`, top: y(values[pt]) }}><b>{fmt(values[pt])}</b>{labels[pt]}{isProj ? " · projeção" : ""}</div>
       </div>
       <div className="lo-line-x">{labels.map((l, i) => ((i % step === 0 && values.length - 1 - i >= step / 2) || i === values.length - 1 ? <span key={i} className={i === pt ? "on" : ""} style={{ left: `${(x(i) / W) * 100}%` }}>{l}</span> : null))}</div>
       {legend ? <div className="lo-line-lg"><span><i />{legend[0]}</span>{legend[1] ? <span className="cmp"><i />{legend[1]}</span> : null}{proj.length ? <span className="pj"><i />projeção{band?.length ? " · faixa provável de 95%" : ""}</span> : null}</div> : null}
@@ -189,8 +192,9 @@ export function LineChart({ values: real, labels, height = 150, fmt = fmtN, onPi
 
 /** Anel fino: participação de um todo (0–1), com rótulo no centro. */
 export function ShareRing({ v, label, sub, size = 78 }: { v: number; label: string; sub?: string; size?: number }) {
-  const r = size / 2 - 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, v));
+  const r = size / 2 - 2, c = 2 * Math.PI * r, f = Math.max(0, Math.min(1, v || 0));
   const gid = "lo-g" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (f <= 0) return null; // resultado zero não vira anel: quem chama mostra outro fato
   const len = f * c;
   return (
     <div className="lo-sr">
@@ -209,7 +213,7 @@ export function ShareRing({ v, label, sub, size = 78 }: { v: number; label: stri
           <animate attributeName="stroke-dashoffset" values={`0;${-(len - 4)}`} dur={`${2.6 + f * 2}s`} repeatCount="indefinite" />
           <animate attributeName="opacity" values="0;.9;.9;0" keyTimes="0;.15;.85;1" dur={`${2.6 + f * 2}s`} repeatCount="indefinite" />
         </circle> : null}
-        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle">{f > 0 && f < 0.095 ? (f * 100).toFixed(1).replace(".", ",") : Math.round(f * 100)}%</text>
+        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle">{f < 0.0005 ? "<0,1" : f < 0.095 ? (f * 100).toFixed(1).replace(".", ",") : Math.round(f * 100)}%</text>
       </svg>
       <span><b>{label}</b>{sub ? <small>{sub}</small> : null}</span>
     </div>
@@ -463,13 +467,13 @@ function Pulse({ lo, uf, compact }: { lo: LO; uf?: string; compact?: boolean }) 
 
 /* ───────────── Sistema vivo: batimento e "hoje" ───────────── */
 const ago = (iso?: string | null) => {
-  if (!iso) return "—";
+  if (!iso) return "há pouco";
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m < 60 ? `há ${m || 1} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
 };
 /** Último ciclo real dos robôs/motores e o próximo ciclo agendado (08:30 de Brasília, todo dia). */
 function Heartbeat({ ls, lo }: { ls: LS; lo: LO }) {
-  const last = [...lo.runs.filter((r) => r.status === "ok" && r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
+  const last = [...lo.runs.filter((r) => (r.status === "ok" || r.status === "parcial") && r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
   const recent = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 3 * 3600e3;
   const live = lo.runs.some((r) => r.status === "running" && recent(r.started_at)) || ls.runs.some((r) => r.status === "running" && recent(r.started_at));
   if (!last && !live) return null;
@@ -498,7 +502,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   const pick = tries.find(([f]) => { const c = countFrom(f); return c.newC.length + c.newP + c.newB + c.newS > 0; }) || tries[tries.length - 1];
   const from = pick[0], winL = pick[1];
   const { newC, newP, newB, newS } = countFrom(from);
-  const runs = lo.runs.filter((r) => r.status === "ok" && (r.finished_at || "") > from).length;
+  const runs = lo.runs.filter((r) => (r.status === "ok" || r.status === "parcial") && (r.finished_at || "") > from).length;
   // próximo congresso com o tema na programação, por DATA (nunca por nota)
   const next = ci.filter((x) => x.future && !x.partial && x.famTalks > 0).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""))[0];
   const soon = ci.filter((x) => x.future && !x.predicted && (x.daysTo ?? 999) <= 30).sort((a, b) => (a.daysTo || 0) - (b.daysTo || 0))[0];
@@ -571,7 +575,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   );
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title={`Radar ${lo.fam?.short || ""}`} sub="Seis bases oficiais — SUS, CNES, compras públicas, congressos, ciência e estudos clínicos — cruzadas num único ativo de inteligência de mercado. Cada número abre a sua evidência." />
+      <Head ls={ls} lo={lo} title={lo.fam?.members ? "Radar de mercado" : `Radar · ${lo.fam?.short || ""}`} sub="Seis bases oficiais — SUS, CNES, compras públicas, congressos, ciência e estudos clínicos — cruzadas num único ativo de inteligência de mercado. Cada número abre a sua evidência." />
       <TodayBrief ls={ls} lo={lo} ins={ins} nav={nav} />
       <CrossHero ls={ls} lo={lo} ins={ins} nav={nav} />
       <Pulse lo={lo} />
@@ -589,13 +593,13 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {H.slice(0, 6).map((h) => <a key={h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", h.cnes)}><span><b>{h.name}</b><small>{h.city || "Cidade não informada"} · {h.uf} · CNES {h.cnes}</small></span><Bar v={h.q12} max={H[0].q12} /><b>{fmtN(h.q12)}</b></a>)}
         </Q>
         <Q n={2} q="Quais regiões mudaram de volume?" go={() => nav.go("hospitais")} goL="Ver por estado"
-          a={ufMoves.length ? <>Maior alta: <b>{ufName(ufMoves[0].uf)}</b> ({pct(ufMoves[0].d)}).{ufMoves[ufMoves.length - 1].d < 0 ? <> Maior queda: <b>{ufName(ufMoves[ufMoves.length - 1].uf)}</b> ({pct(ufMoves[ufMoves.length - 1].d)}).</> : " Nenhum estado com queda."} Comparação dos últimos 12 meses com os 12 anteriores.</> : <>A comparação precisa de 24 meses de produção. Já carregados: <b>{lo.comps.length} de 24</b> — o motor completa a série nas próximas execuções.{byUf.size ? " Por enquanto, os estados com mais procedimentos:" : ""}</>}>
+          a={ufMoves.length ? <>Maior alta: <b>{ufName(ufMoves[0].uf)}</b> ({pct(ufMoves[0].d)}).{ufMoves[ufMoves.length - 1].d < 0 ? <> Maior queda: <b>{ufName(ufMoves[ufMoves.length - 1].uf)}</b> ({pct(ufMoves[ufMoves.length - 1].d)}).</> : " Todos os estados comparáveis em alta."} Comparação dos últimos 12 meses com os 12 anteriores.</> : <>A comparação precisa de 24 meses de produção. Já carregados: <b>{lo.comps.length} de 24</b> — o motor completa a série nas próximas execuções.{byUf.size ? " Por enquanto, os estados com mais procedimentos:" : ""}</>}>
           {!ufMoves.length ? [...byUf.entries()].sort((a, b) => b[1].q - a[1].q).slice(0, 6).map(([uf, v]) => <div key={uf} className="ix-row"><span>{ufName(uf)}</span><Bar v={v.q} max={Math.max(...[...byUf.values()].map((x) => x.q))} /><b>{fmtN(v.q)}</b></div>) : null}
           {[...ufMoves.slice(0, 3), ...ufMoves.slice(-3).reverse()].filter((x, i, l) => l.indexOf(x) === i).map((x) => <div key={x.uf} className="ix-row"><span>{ufName(x.uf)}</span><Bar v={x.q} max={Math.max(...ufMoves.map((u) => u.q))} color={x.d >= 0 ? "#16A34A" : "#E5484D"} /><b>{pct(x.d)}</b></div>)}
         </Q>
         <Q n={3} q="Em quais próximos congressos o tema está na programação?" go={() => nav.go("eventos")} goL="Todos os congressos"
           a={nextCg.length ? <><b>{nextCg.length}</b> congresso{nextCg.length === 1 ? "" : "s"} dos próximos 12 meses {nextCg.length === 1 ? "tem" : "têm"} {lo.fam?.short.toLowerCase()} na programação. O primeiro: <b>{nextCg[0].c.name}</b>.</> : `Nenhum congresso dos próximos 12 meses com ${lo.fam?.short.toLowerCase()} na programação lida até agora.`}>
-          {nextCg.slice(0, 6).map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{x.c.city || "—"}{x.c.state ? `/${x.c.state}` : ""} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}<Base x={x} /></small></a>)}
+          {nextCg.slice(0, 6).map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{place(x.c.city, x.c.state)} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}<Base x={x} /></small></a>)}
           {aortaC.length ? <p className="lo-evid">Evidência: nos últimos 2 anos, {aortaC.length} congressos já realizados somaram {fmtN(aortaC.reduce((a, x) => a + x.n, 0))} palestras sobre {lo.fam?.short.toLowerCase()}. <a onClick={() => nav.go("congressos")}>Ver na agenda →</a></p> : null}
         </Q>
         <Q n={4} q="Quais profissionais aparecem nessas sessões ou em publicações?" go={() => nav.go(THEMES[ls.area] ? "perfis" : "medicos")} goL={THEMES[ls.area] ? "Perfis de palestrantes" : "Médicos"}
@@ -619,7 +623,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ins = useInsights(ls, lo);
   const { prefs } = usePrefs();
   const mine = prefs?.ufs || [];
-  const [terr, setTerr] = useState(true);
+  const [terr, setTerr] = useState(true), [allProc, setAllProc] = useState(false);
   const rank = useMemo(() => new Map(S.ranked.map((r, i) => [r.h.cnes, { i, total: r.total }])), [S]);
   const qs = useMemo(() => lo.hospitals.map((h) => h.q12).filter((x) => x > 0).sort((a, b) => a - b), [lo]);
   const pctl = (n: number) => { let i = 0; while (i < qs.length && qs[i] < n) i++; return qs.length ? i / qs.length : 0; };
@@ -678,15 +682,15 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 <span className="lo-doc-n">{ord === "acr" && lo.full ? <><b>{x.q12 - x.qprev >= 0 ? "+" : ""}{fmtN(x.q12 - x.qprev)}</b><small>procedimentos</small></> : <><b>{fmtN(x.q12)}</b>{x.growth != null ? <em className={x.growth >= 0 ? "lo-up" : "lo-down"}>{pct(x.growth)}</em> : <small>12 meses</small>}</>}</span>
               </button>
             ))}
-            {!list.length ? <div className="lx-empty">Nenhum hospital com esses filtros.</div> : null}
+            {!list.length ? <div className="lx-empty">Esse filtro não encontra hospital. Limpe a busca ou amplie o estado.</div> : null}
           </div></div>
           <div className="lx-md-detail">
             {!h ? <div className="lx-empty">Escolha um hospital.</div> : (
               <div className="lx-md-scroll">
-                <div className="ix-prof lo-prof"><div><h2>{h.name}</h2><p className="lo-city">{h.city || "Cidade não informada"} · {h.uf ? ufName(h.uf) : "—"}</p><p>{[h.est?.kind, h.est?.legal_name && h.est.legal_name !== h.name ? h.est.legal_name : null, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : null].filter(Boolean).join(" · ")}</p>
+                <div className="ix-prof lo-prof"><div><h2>{h.name}</h2><p className="lo-city">{facts(h.city, h.uf ? ufName(h.uf) : null) || "local a confirmar"}</p><p>{[h.est?.kind, h.est?.legal_name && h.est.legal_name !== h.name ? h.est.legal_name : null, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : null].filter(Boolean).join(" · ")}</p>
                   <div className="lo-links">{(h.est as any)?.raw?.lat ? <a className="lo-link" href={safeHref(`https://www.google.com/maps?q=${(h.est as any).raw.lat},${(h.est as any).raw.lng}`)} target="_blank" rel="noreferrer">Ver no mapa ↗</a> : null}<a className="lo-link" href={safeHref(`https://cnes.datasus.gov.br/pages/estabelecimentos/consulta.jsp?search=${h.cnes}`)} target="_blank" rel="noreferrer">Ficha no CNES ↗</a></div></div><div className="lo-prof-act"><button className="lo-btn-ghost lo-visit-btn" onClick={() => nav.go("visita", h.cnes)}><Gem size={12} />Ficha de visita</button><SaveBtn kind="hospital" refId={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} /><AccountTag cnes={h.cnes} label={`${h.name} · ${h.city || ""}/${h.uf || ""}`} /></div></div>
                 <div className="lx-kpis ix-kpis">
-                  <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} nos últimos 12 meses</span><span><b className={h.growth == null ? "" : h.growth >= 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>em relação aos 12 meses anteriores</span>{h.endo12 > 0 ? <><span><b>{fmtN(h.endo12)}</b>endovasculares</span><span><b>{fmtN(h.open12)}</b>cirurgias abertas</span></> : null}<span><b>{brl(h.v12)}</b>pago pelo SUS em 12 meses</span>
+                  {h.q12 ? <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} nos últimos 12 meses</span> : <span><b>{fmtN(h.qprev)}</b>{lo.fam?.proc} nos 12 meses anteriores; sem registro no período atual</span>}{h.growth != null && h.q12 ? <span><b className={Math.abs(h.growth) < 0.005 ? "" : h.growth > 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>{Math.abs(h.growth) > 3 ? `de ${fmtN(h.qprev)} para ${fmtN(h.q12)} em 12 meses` : "em relação aos 12 meses anteriores"}</span> : null}{h.endo12 > 0 ? <><span><b>{fmtN(h.endo12)}</b>endovasculares</span>{h.open12 ? <span><b>{fmtN(h.open12)}</b>cirurgias abertas</span> : null}</> : null}{h.v12 ? <span><b>{brl(h.v12)}</b>pago pelo SUS em 12 meses</span> : null}
                 </div>
                 {sc ? (() => { const th = thesisOf(lo, h, pctl(h.q12)); const f = hospFacts(lo, h.cnes); const spk = (lo.linksBy.byCnes.get(h.cnes) || []).length; return (
                   <Verdict src={th.s.length ? th.s : ["SUS"]}
@@ -696,7 +700,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 ); })() : null}
                 <div className="lo-rings">
                   <ShareRing v={h.q12 / (lo.hospitals.reduce((a, x) => a + x.q12, 0) || 1)} label="Participação nacional" sub={`${fmtN(h.q12)} de ${fmtN(lo.hospitals.reduce((a, x) => a + x.q12, 0))}`} />
-                  <ShareRing v={h.q12 / ((h.uf && lo.hospitals.filter((x) => x.uf === h.uf).reduce((a, x) => a + x.q12, 0)) || 1)} label={`Participação em ${h.uf || "—"}`} sub="do volume do estado" />
+                  <ShareRing v={h.q12 / ((h.uf && lo.hospitals.filter((x) => x.uf === h.uf).reduce((a, x) => a + x.q12, 0)) || 1)} label={h.uf ? `Participação em ${h.uf}` : "Participação no estado"} sub="do volume do estado" />
                   {h.endo12 ? <ShareRing v={h.q12 ? h.endo12 / h.q12 : 0} label="Via endovascular" sub={`${fmtN(h.endo12)} de ${fmtN(h.q12)}`} /> : null}
                   <ShareRing v={(() => { const c = lo.peopleOf.get(h.cnes); return c?.n ? c.n_sus / c.n : 0; })()} label="Especialistas que atendem SUS" sub="da equipe da área neste hospital" />
                 </div>
@@ -708,7 +712,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 <HospitalStages ls={ls} lo={lo} h={h} nav={nav} />
                 <div className="ix-box">
                   <div className="ix-box-h">{lo.fam?.proc} por mês · SUS</div>
-                  {months.length ? <LineChart values={perM} labels={months.map(compLabel)} head={<div className="lo-line-head"><b>{fmtN(perM.slice(-12).reduce((a, b) => a + b, 0))}</b><small>nos últimos 12 meses · média de {fmtN(Math.round(perM.slice(-12).reduce((a, b) => a + b, 0) / Math.min(12, perM.length)))} por mês</small></div>} /> : <p className="ix-empty">Carregando série…</p>}
+                  {months.length ? <LineChart values={perM} labels={months.map(compLabel)} head={(() => { const s12 = perM.slice(-12).reduce((a, b) => a + b, 0), av = s12 / Math.min(12, perM.length); return s12 ? <div className="lo-line-head"><b>{fmtN(s12)}</b><small>nos últimos 12 meses{av >= 1 ? ` · média de ${fmtN(Math.round(av))} por mês` : ""}</small></div> : undefined; })()} /> : <p className="ix-empty">Carregando série…</p>}
                 </div>
                 <div className="ix-grid2">
                   <div className="ix-box">
@@ -717,24 +721,26 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                       // por tipo (ex.: angioplastia × cirurgia; transcateter × cirurgia valvar): cada produto conversa com uma parte do volume
                       const byRule = new Map<string, number>(); for (const [code, n] of byProc) { const r = procName.get(code)?.rule || "outros"; if (/^material/.test(r)) continue; byRule.set(r, (byRule.get(r) || 0) + n); }
                       const tot = [...byRule.values()].reduce((a, b) => a + b, 0);
-                      return byRule.size > 1 ? <div className="lo-split">{[...byRule].sort((a, b) => b[1] - a[1]).map(([r, n]) => <span key={r}><b>{Math.round((n / tot) * 100)}%</b>{r}<small>{fmtN(n)}</small></span>)}</div> : null;
+                      return byRule.size > 1 ? <div className="lo-split">{[...byRule].sort((a, b) => b[1] - a[1]).map(([r, n]) => <span key={r}><b>{n / tot < 0.005 ? "<1" : Math.round((n / tot) * 100)}%</b>{r}<small>{fmtN(n)}</small></span>)}</div> : null;
                     })()}
-                    {byProc.map(([code, n]) => <div key={code} className="ix-row"><span title={code}>{procName.get(code)?.name}</span><Bar v={n} max={byProc[0][1]} color={/endovascular|angioplastia|transcateter|endourologia|ressec|abla/.test(procName.get(code)?.rule || "") ? "#1d2430" : "#a3abb7"} /><b>{n}</b></div>)}
-                    {!byProc.length ? <p className="ix-empty">Sem procedimento nos últimos 12 meses.</p> : null}
+                    {(allProc ? byProc : byProc.slice(0, 8)).map(([code, n]) => <div key={code} className="ix-row lo-procs"><span title={code}>{procName.get(code)?.name}</span><Bar v={n} max={byProc[0][1]} color={/endovascular|angioplastia|transcateter|endourologia|ressec|abla/.test(procName.get(code)?.rule || "") ? "#1d2430" : "#a3abb7"} /><b>{n}</b></div>)}
+                    {byProc.length > 8 ? <button className="lo-more" onClick={() => setAllProc(!allProc)}>{allProc ? "Mostrar menos" : `Ver os ${byProc.length} procedimentos`}</button> : null}
+                    {!byProc.length ? <p className="ix-empty">O último registro do SUS nesta linha é anterior aos 12 meses mostrados.</p> : null}
                   </div>
                   <div className="ix-box">
                     <div className="ix-box-h">Tese da conta</div>
-                    {sc?.s.map((x) => <div key={x.k} className="lo-sig"><b>{x.pts}<small>/{x.max}</small></b><span><em>{x.k}</em>{x.fact}</span></div>)}
+                    {sc?.s.filter((x) => x.pts > 0).map((x) => <div key={x.k} className="lo-sig"><span className="lo-sig-g"><Arc v={(x.pts / x.max) * 100} size={44} tone="mix"><b style={{ fontSize: 13 }}>{x.pts}</b></Arc><small>de {x.max}</small></span><span><em>{x.k}</em>{x.fact}</span></div>)}
+                    {sc?.s.some((x) => !x.pts) ? <p className="lo-evid">Ainda não somam no índice: {sc.s.filter((x) => !x.pts).map((x) => x.k.toLowerCase()).join(" e ")}.</p> : null}
                     <p className="ix-note">Índice da conta ({sc?.total}/100), calculado só com fatos públicos sobre a instituição. Não avalia pessoas.</p>
                   </div>
                 </div>
                 <div className="ix-box">
                   <div className="ix-box-h">Compras públicas ligadas ao CNPJ</div>
-                  {sc?.buys.length ? sc.buys.map((b) => <BuyLine key={b.id} b={b} />) : <p className="ix-empty">Nenhum edital público de {lo.fam?.device} ligado a este hospital nos últimos 2 anos.</p>}
+                  {sc?.buys.length ? sc.buys.map((b) => <BuyLine key={b.id} b={b} />) : <Instead tone="piscina" act={{ l: "Ver editais do estado", go: () => nav.go("compras") }}>Este hospital compra {lo.fam?.device} fora do portal público ou por outro CNPJ. {(() => { const k = lo.buys.filter((b) => b.uf === h.uf).length; return k ? `Em ${ufName(h.uf)}, ${k} edita${k === 1 ? "l saiu" : "is saíram"} nos últimos 2 anos.` : "O motor confere todo dia."; })()}</Instead>}
                 </div>
                 <div className="ix-box">
                   <div className="ix-box-h">Congressos da especialidade em {ufName(h.uf)} · próximos 12 meses</div>
-                  {sc?.next.length ? sc.next.map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("eventos", c.id)}><b>{c.name}</b><small>{fmtRange(c.start_date, c.end_date)} · {c.city || "—"}</small></a>) : <p className="ix-empty">Nenhum congresso da especialidade previsto no estado.</p>}
+                  {sc?.next.length ? sc.next.map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("eventos", c.id)}><b>{c.name}</b><small>{fmtRange(c.start_date, c.end_date)} · {place(c.city, c.state)}</small></a>) : (() => { const nx = ls.congresses.filter((c) => c.status !== "descartado" && (c.start_date || "") >= today()).sort((a, b) => a.start_date!.localeCompare(b.start_date!))[0]; return nx ? <><p className="lo-evid">Sem data anunciada em {ufName(h.uf)} até agora. O próximo da especialidade no Brasil:</p><a className="ix-li" onClick={() => nav.go("eventos", nx.id)}><b>{nx.name}</b><small>{fmtRange(nx.start_date, nx.end_date)} · {place(nx.city, nx.state)}</small></a></> : <p className="ix-empty">O robô procura novas datas todo dia.</p>; })()}
                 </div>
                 <Src>SIH/SUS (AIH aprovadas, mês de processamento) e CNES. A produção do SUS não mostra quem operou nem a marca do material. Saúde suplementar e particular não entram.</Src>
               </div>
@@ -750,10 +756,10 @@ function BuyLine({ b }: { b: Purchase }) {
   const open = isOpen(b);
   return (
     <div className="lo-buy">
-      <div className="lo-buy-h"><span className={`lo-pill ${open ? "ok" : ""}`}>{open ? "Aberta" : (b.status || "Encerrada")}</span><b>{b.orgao_name || b.unit_name}</b><SaveBtn kind="compra" refId={b.id} label={b.orgao_name || b.title || b.id} /></div>
+      <div className="lo-buy-h"><span className={`lo-pill ${open ? "ok" : ""}`}>{open ? "Aberta" : b.prices?.length ? "Com resultado" : /^abert/i.test(b.status || "") || !b.status ? "Prazo encerrado" : b.status}</span><b>{b.orgao_name || b.unit_name}</b><SaveBtn kind="compra" refId={b.id} label={b.orgao_name || b.title || b.id} /></div>
       <p>{b.title}</p>
       <small>{[b.city && `${b.city}/${b.uf}`, b.modality, b.published_at && `publicada em ${new Date(b.published_at).toLocaleDateString("pt-BR")}`, b.closes_at && (isCred(b) ? `credenciamento ${open ? "aberto" : "encerrado"} · janela até ${new Date(b.closes_at).getFullYear()}` : `${open ? "encerra" : "encerrou"} em ${new Date(b.closes_at).toLocaleDateString("pt-BR")}`), itemsValue(b) ? `itens da linha: ${brl(itemsValue(b))} estimados` : null, b.value_est && Math.abs(Number(b.value_est) - itemsValue(b)) > 1 ? `edital completo: ${brl(b.value_est)}` : null].filter(Boolean).join(" · ")}</small>
-      {b.items?.length ? <ul>{b.items.slice(0, 6).map((it, i) => { const hp = (b.prices || []).find((p) => p.n === it.n); return <li key={i}>{it.qtd ? <b>{fmtN(Number(it.qtd))} {it.unidade || "un"}</b> : null} {it.descricao}{hp ? <em className="lo-hp"> · homologado {brl(hp.unit)} cada</em> : it.valor_unit_est ? <em> · {brl(it.valor_unit_est)} cada (estimado)</em> : null}</li>; })}</ul> : null}
+      {b.items?.length ? <ul>{b.items.slice(0, 6).map((it, i) => { const hp = (b.prices || []).find((p) => p.n === it.n); return <li key={i}>{it.qtd ? <b>{fmtN(Number(it.qtd))} {it.unidade || "un"}</b> : null} {(it.descricao || "").replace(/\(\s*\)/g, "").trim()}{hp ? <em className="lo-hp"> · homologado {brl(hp.unit)} cada</em> : it.valor_unit_est ? <em> · {brl(it.valor_unit_est)} cada (estimado)</em> : null}</li>; })}</ul> : null}
       {b.valid_until ? <small className="lo-ata">Ata de registro de preços · vigência estimada até {new Date(b.valid_until).toLocaleDateString("pt-BR")}</small> : null}
       {safeHref(b.url) ? <a className="lo-link" href={safeHref(b.url)} target="_blank" rel="noreferrer">Abrir no PNCP ↗</a> : null}
     </div>
@@ -787,13 +793,13 @@ function HospitalCapacity({ lo, h, nav }: { lo: LO; h: Hospital; nav: Nav }) {
         <div className="ix-box">
           <div className="ix-box-h">Ativos instalados · CNES {cap ? compLabel(cap.comp) : ""}</div>
           {cap?.beds?.total ? <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(cap.beds.total)}</b>leitos</span><span><b>{fmtN(cap.beds.sus || 0)}</b>leitos SUS</span><span><b>{fmtN(cap.beds.uti || 0)}</b>UTI</span></div> : null}
-          {famHabs.length ? famHabs.map((x) => <div key={x.c} className="lo-hab on"><i />{capF(x.d)}</div>) : <p className="ix-empty">Sem habilitação específica da linha {lo.fam?.short.toLowerCase()} no CNES.</p>}
+          {famHabs.length ? famHabs.map((x) => <div key={x.c} className="lo-hab on"><i />{capF(x.d)}</div>) : <p className="ix-empty">{lo.fam?.short} não exige habilitação própria neste cadastro, ou ela ainda não foi registrada no CNES.</p>}
           {otherHabs.slice(0, 4).map((x) => <div key={x.c} className="lo-hab"><i />{capF(x.d)}</div>)}
           {equip.length ? <div className="lo-equip">{equip.slice(0, 8).map(([c, e]) => <span key={c}><b>{e.n}</b>{capF(e.d)}{e.sus ? <small> · {e.sus} SUS</small> : null}</span>)}</div> : null}
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Capital humano · especialistas no CNES</div>
-          {counts.length ? Object.entries(cbos).map(([cbo, l]) => { const c = counts.find((x) => x.cbo === cbo); return c ? <div key={cbo} className="ix-row"><span>{l}</span><span className="lo-dim">{c.n_sus} atendem SUS</span><b>{c.n}</b></div> : null; }) : <p className="ix-empty">Nenhum especialista da área no CNES deste hospital.</p>}
+          {counts.length ? Object.entries(cbos).map(([cbo, l]) => { const c = counts.find((x) => x.cbo === cbo); return c ? <div key={cbo} className="ix-row"><span>{l}</span><span className="lo-dim">{c.n_sus ? `${c.n_sus} atende${c.n_sus === 1 ? "" : "m"} SUS` : "fora do SUS"}</span><b>{c.n}</b></div> : null; }) : <p className="ix-empty">O cadastro deste hospital no CNES ainda não lista especialistas da área com vínculo próprio.</p>}
           {counts.length > 1 && lo.peopleOf.get(h.cnes) ? <div className="ix-row"><span><b>Total de pessoas</b></span><span className="lo-dim">{lo.peopleOf.get(h.cnes)!.n_sus} atendem SUS</span><b>{lo.peopleOf.get(h.cnes)!.n}</b></div> : null}
           {spk.length ? <p className="lo-a" style={{ marginTop: 8 }}><b>{spk.length}</b> {spk.length === 1 ? "deles palestra" : "deles palestram"} em congressos da base:</p> : null}
           {spk.length ? <div className="lo-names">{[...spk].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")).map((x) => <a key={x.person_id} onClick={() => nav.go(THEMES[lo.area] ? "perfis" : "medicos", x.person_id)}>{x.name}<small>{x.cbo_name}</small></a>)}</div> : null}
@@ -885,9 +891,11 @@ export function PersonWorks({ name }: { name: string }) {
 
 /* ───────────── 3. Compras públicas ───────────── */
 export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
-  const [st, setSt] = useState<"abertas" | "todas">("abertas"), [q, setQ] = useState("");
+  const [st0, setSt] = useState<"abertas" | "todas" | null>(null), [q, setQ] = useState("");
   const sc = useUfScope();
   if (!lo.ready) return <Wait lo={lo} />;
+  // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
+  const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
   const s = normTxt(q);
   const list = lo.buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf) && (!s || normTxt(`${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`).includes(s)))
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || (b.published_at || "").localeCompare(a.published_at || ""));
@@ -895,19 +903,19 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const total = list.reduce((a, b) => a + itemsValue(b), 0); // só os itens da linha, não o edital inteiro
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Compras públicas" sub={<>Editais com item de {lo.fam?.device} publicados no PNCP nos últimos 2 anos. {lo.buys.filter(isOpen).length} abertos agora. Só editais de compra de material (credenciamento de serviço fica fora). Mostramos o que foi pedido, o órgão, o valor dos itens da linha e o preço homologado agregado — nunca o nome de quem venceu.</>}
+      <Head ls={ls} lo={lo} title="Compras públicas" sub={<>Editais com item de {lo.fam?.device} publicados no PNCP nos últimos 2 anos.{lo.buys.some(isOpen) ? ` ${lo.buys.filter(isOpen).length} com prazo aberto agora.` : ""} Só editais de compra de material (credenciamento de serviço fica fora). Mostramos o que foi pedido, o órgão, o valor dos itens da linha e o preço homologado agregado — nunca o nome de quem venceu.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Compras públicas · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor estimado (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 10), b.value_est, (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]))} />} />
-      {lo.buys.length ? (() => { const open = lo.buys.filter(isOpen); const pg = priceGroups(lo)[0]; const byUf = [...open.reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]); const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= today() && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).length; return (
+      {lo.buys.length ? (() => { const open = lo.buys.filter(isOpen); const pg = priceGroups(lo).find((g) => !g.wide && g.n >= 3); const byUf = [...open.reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]); const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= today() && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).length; return (
         <Verdict src={["PNCP"]} compact
-          fact={<><b>{open.length}</b> edita{open.length === 1 ? "l aberto" : "is abertos"} com item de {lo.fam?.device}{byUf[0] && byUf[0][0] !== "?" ? <>, mais em <b>{ufName(byUf[0][0])}</b></> : null}{pg ? <>; preço homologado mediano de {pg.label.toLowerCase()}: <b>{brl(pg.med)}</b></> : null}.</>}
-          means={open.length ? <>Editais em andamento agora; o preço homologado é a referência pública do mercado.</> : <>Nenhum edital aberto agora: o histórico mostra o ritmo e o preço de referência.</>}
+          fact={<>{open.length ? <><b>{open.length}</b> edita{open.length === 1 ? "l aberto" : "is abertos"}</> : <><b>{lo.buys.length}</b> edita{lo.buys.length === 1 ? "l publicado" : "is publicados"} em 2 anos</>} com item de {lo.fam?.device}{byUf[0] && byUf[0][0] !== "?" ? <>, mais em <b>{ufName(byUf[0][0])}</b></> : null}{pg ? <>; preço homologado mediano de {pg.label.toLowerCase()}: <b>{brl(pg.med)}</b></> : null}.</>}
+          means={open.length ? <>Editais em andamento agora; o preço homologado é a referência pública do mercado.</> : <>O histórico mostra o ritmo das publicações e o preço de referência; o próximo edital aparece aqui no dia em que sair.</>}
           next={exp ? <>{exp} ata{exp === 1 ? "" : "s"} de registro de preços vence{exp === 1 ? "" : "m"} nos próximos 120 dias (veja a vigência no painel de preços).</> : <>Filtre por estado e acompanhe os editais abertos em Minha lista.</>} />
       ); })() : null}
       <MyShare lo={lo} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar órgão, cidade ou item" /></label>
         <div className="lx-filters">
-          <div className="seg"><button className={st === "abertas" ? "on" : ""} onClick={() => setSt("abertas")}>Abertas</button><button className={st === "todas" ? "on" : ""} onClick={() => setSt("todas")}>Todas</button></div>
+          <div className="seg">{hasOpen ? <button className={st === "abertas" ? "on" : ""} onClick={() => setSt("abertas")}>Abertas</button> : null}<button className={st === "todas" ? "on" : ""} onClick={() => setSt("todas")}>Todas</button></div>
           <UfSelect s={sc} ufs={ufs} />
         </div>
       </div>
@@ -915,9 +923,9 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         <>
           <BuyRhythm lo={lo} inScope={sc.inScope} />
           <PricePanel lo={lo} />
-          <p className="lo-a" style={{ margin: "0 0 14px" }}>{list.length} edita{list.length === 1 ? "l" : "is"}{total ? <> · itens da linha somam <b>{brl(total)}</b> estimados</> : null}</p>
+          {list.length ? <p className="lo-a" style={{ margin: "0 0 14px" }}>{list.length} edita{list.length === 1 ? "l" : "is"}{total ? <> · itens da linha somam <b>{brl(total)}</b> estimados</> : null}</p> : null}
           <div className="lo-buys">{list.map((b) => <BuyLine key={b.id} b={b} />)}</div>
-          {!list.length ? <div className="lx-empty">{st === "abertas" ? "Nenhum edital aberto agora. Veja “Todas”." : "Nenhum edital com esses filtros."}</div> : null}
+          {!list.length ? <Instead tone="piscina" act={{ l: "Ver todos os editais", go: () => { setQ(""); setSt("todas"); sc.setUf(sc.mine.length ? "__br" : ""); } }}>{q ? <>A busca “{q}” não aparece nos editais deste recorte.</> : <>Os editais desta linha saíram em outros estados. Veja o Brasil inteiro.</>}</Instead> : null}
         </>
       )}
       <Src>Fonte: PNCP (Portal Nacional de Contratações Públicas). Edital não é compra realizada; valor estimado não é preço contratado. Preço homologado é mostrado só agregado (mediana e faixa), sem nome de fornecedor.</Src>
@@ -933,7 +941,7 @@ function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => bo
   for (let i = 23; i >= 0; i--) { const d = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1)); months.push(d.toISOString().slice(0, 7)); }
   const n = months.map((m) => buys.filter((b) => b.published_at!.slice(0, 7) === m).length);
   const v = months.map((m) => buys.filter((b) => b.published_at!.slice(0, 7) === m).reduce((a, b) => a + itemsValue(b), 0));
-  const y1 = n.slice(-12).reduce((a, b) => a + b, 0), y0 = n.slice(0, 12).reduce((a, b) => a + b, 0);
+  const y1 = n.slice(-12).reduce((a, b) => a + b, 0);
   const byUf = [...buys.filter((b) => b.published_at! >= months[12]).reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].filter(([u]) => u !== "?").sort((a, b) => b[1] - a[1]).slice(0, 6);
   const mx = Math.max(1, ...byUf.map((x) => x[1]));
   if (buys.length < 3) return null;
@@ -942,12 +950,12 @@ function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => bo
       <div className="ix-box">
         <div className="ix-box-h">Editais publicados por mês <Nature k="fato" /></div>
         <LineChart values={n} labels={months.map((m) => compLabel(m.replace("-", "")))} height={130} fmt={(x) => `${fmtN(x)} edita${x === 1 ? "l" : "is"}`} />
-        <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(y1)}</b>editais em 12 meses</span><span><b>{y0 ? pct((y1 - y0) / y0) : "—"}</b>vs 12 meses anteriores</span><span><b>{brlShort(v.slice(-12).reduce((a, b) => a + b, 0))}</b>estimado nos itens da linha</span></div>
+        <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(y1)}</b>editais em 12 meses</span>{v.slice(-12).some((a) => a > 0) ? <span><b>{brlShort(v.slice(-12).reduce((a, b) => a + b, 0))}</b>estimado nos itens da linha</span> : null}</div>
       </div>
       <div className="ix-box">
         <div className="ix-box-h">Onde os editais saíram · 12 meses <Nature k="fato" /></div>
         {byUf.map(([u, c]) => <div key={u} className="ln-bar"><span>{ufName(u)}</span><i style={{ width: `${(c / mx) * 100}%` }} /><b>{fmtN(c)}</b></div>)}
-        <p className="ix-note">Valor estimado do órgão, só dos itens da linha — não é preço contratado. Data = publicação no PNCP.</p>
+        <p className="ix-note">Valor estimado do órgão, só dos itens da linha; não é preço contratado. Data de publicação no PNCP. O número de editais cresce também porque mais órgãos passaram a publicar no portal.</p>
       </div>
     </div>
   );
@@ -983,7 +991,8 @@ function MyShare({ lo }: { lo: LO }) {
 
 /** Preço homologado agregado e anônimo + atas que vencem (recompra prevista). */
 function PricePanel({ lo }: { lo: LO }) {
-  const groups = priceGroups(lo).filter((g) => g.n >= 2);
+  const all = priceGroups(lo).filter((g) => g.n >= 2), groups = all.filter((g) => !g.wide), wide = all.filter((g) => g.wide);
+  const [more, setMore] = useState(false);
   const t = today();
   const atas = lo.buys.filter((b) => b.valid_until && b.valid_until >= t).sort((a, b) => (a.valid_until || "").localeCompare(b.valid_until || "")).slice(0, 8);
   if (!groups.length && !atas.length) return null;
@@ -991,7 +1000,7 @@ function PricePanel({ lo }: { lo: LO }) {
     <div className="ix-grid2" style={{ marginTop: 0, marginBottom: 16 }}>
       <div className="ix-box">
         <div className="ix-box-h">Preço homologado · dado público agregado</div>
-        {groups.length ? groups.map((g) => (
+        {groups.length ? (more ? groups : groups.slice(0, 6)).map((g) => (
           <div key={g.label} className="lo-pr">
             {(() => { const span = Math.max(1, g.max - g.min), at = (v: number) => `${Math.max(0, Math.min(100, ((v - g.min) / span) * 100))}%`; return (<>
             <div className="lo-pr-h"><b>{g.label}</b><span><em>{brl(g.med)}</em>preço do meio</span></div>
@@ -1002,13 +1011,15 @@ function PricePanel({ lo }: { lo: LO }) {
             </>); })()}
           </div>
         )) : <p className="ix-empty">Os preços homologados aparecem quando os editais têm resultado publicado.</p>}
+        {groups.length > 6 ? <button className="lo-more" onClick={() => setMore(!more)}>{more ? "Mostrar menos" : `Ver os ${groups.length} itens`}</button> : null}
+        {wide.length ? <p className="lo-evid">Sem preço de referência, porque o mesmo nome reúne produtos muito diferentes: {wide.map((g) => g.label.toLowerCase()).join(", ")}.</p> : null}
         <p className="ix-note">Mediana dos preços homologados no Portal Nacional de Contratações Públicas (PNCP), um voto por edital. Fora da conta: serviço, lote, kit, pacote, item externo ou temporário e valores fora da faixa central. Sem nome de fornecedor e sem marca.</p>
       </div>
       <div className="ix-box">
         <div className="ix-box-h">Vigência de atas de registro de preços</div>
         {atas.length ? atas.map((b) => { const d = Math.round((Date.parse(b.valid_until!) - Date.parse(t)) / 864e5); return (
           <a key={b.id} className="ix-li" href={safeHref(b.url) || undefined} target="_blank" rel="noreferrer"><b>{b.orgao_name}</b><small>{b.city ? `${b.city}/${b.uf} · ` : ""}vigência até ~{new Date(b.valid_until!).toLocaleDateString("pt-BR")} ({d} dia{d === 1 ? "" : "s"})</small></a>
-        ); }) : <p className="ix-empty">Nenhuma ata de registro de preços com vencimento à frente.</p>}
+        ); }) : <p className="ix-empty">As atas lidas já venceram. Novas atas entram aqui no dia em que o resultado é homologado.</p>}
         <p className="ix-note">Ata de registro de preços vale até 1 ano (Lei 14.133, art. 84). Data estimada a partir da homologação.</p>
       </div>
     </div>
@@ -1082,7 +1093,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const med = vols.length ? vols[Math.floor(vols.length / 2)] : 0;
   const hs = lo.hospitals.filter((h) => h.q12 > 0 && inT(h.uf));
   type Row = { id: string; t: string; s: string; k: string; go: () => void };
-  const H = (h: Hospital, k: string, s: string): Row => ({ id: h.cnes, t: h.name, s: `${h.city || "—"}/${h.uf || "—"} · ${s}`, k, go: () => nav.go("hospitais", h.cnes) });
+  const H = (h: Hospital, k: string, s: string): Row => ({ id: h.cnes, t: h.name, s: `${place(h.city, h.uf)} · ${s}`, k, go: () => nav.go("hospitais", h.cnes) });
   // 1. crescem acima do Brasil, com base de comparação mínima — ordenadas pelo acréscimo real (não só o %)
   const grow = lo.full ? hs.filter((h) => h.qprev >= MIN_PREV && h.growth != null && h.growth >= nat + 0.1).sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)).map((h) => H(h, `+${fmtN(h.q12 - h.qprev)}`, `${pct(h.growth)} em 12 meses (Brasil ${pct(nat)})`)) : [];
   // 2. edital aberto ou ata que vence em até 120 dias
@@ -1102,10 +1113,10 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const stage = [...byUf].filter(([u, v]) => v / tot >= 0.02 && !(S.nextByUf.get(u) || []).length && (!uf || u === uf)).sort((a, b) => b[1] - a[1])
     .map(([u, v]): Row => { const pr = (predUf.get(u) || []).sort()[0]; return { id: u, t: ufName(u), s: `${fmtN(v)} ${lo.fam?.proc} em 12 meses · ${((v / tot) * 100).toFixed(1).replace(".", ",")}% do Brasil${pr ? ` · edição prevista ~${compLabel(pr.slice(0, 4) + pr.slice(5, 7))}, ainda não anunciada` : ""}`, k: pr ? "só previsto" : "sem congresso", go: () => nav.go("mapa", u) }; });
   const Q = [
-    { id: "grow", c: "aqua", q: "Onde o volume cresce acima do Brasil?", d: `Hospitais com ${lo.fam?.proc} subindo pelo menos 10 pontos acima do país, ordenados pelo acréscimo real.`, rows: grow, empty: lo.full ? "Nenhuma conta do recorte cresce acima do Brasil agora." : "A comparação precisa de 24 meses de série, ainda em carga." },
-    { id: "bids", c: "steel", q: "Onde há edital agora ou em breve?", d: `Edital público aberto com ${lo.fam?.device}, ou ata de registro de preços que vence em até 120 dias.`, rows: bids, empty: "Nenhum edital aberto nem ata vencendo nas contas do recorte." },
-    { id: "room", c: "lav", q: "Onde há estrutura e pouco volume?", d: `Habilitados e equipados para a linha no CNES, mas abaixo da metade dos hospitais em volume. Espaço para crescer.`, rows: room, empty: "Nenhuma conta habilitada e equipada com volume baixo no recorte." },
-    { id: "stage", c: "slate", q: "Onde não há congresso da especialidade?", d: `Estados com pelo menos 2% do volume do Brasil e nenhum congresso anunciado para os próximos 12 meses (edição só prevista aparece marcada).`, rows: stage, empty: "Todos os estados com peso têm congresso anunciado." },
+    { id: "grow", c: "aqua", q: "Onde o volume cresce acima do Brasil?", d: `Hospitais com ${lo.fam?.proc} subindo pelo menos 10 pontos acima do país, ordenados pelo acréscimo real.`, rows: grow, empty: lo.full ? `As contas do recorte seguem o ritmo do país (${pct(nat)} em 12 meses).` : "A comparação precisa de 24 meses de série, ainda em carga." },
+    { id: "bids", c: "steel", q: "Onde há edital agora ou em breve?", d: `Edital público aberto com ${lo.fam?.device}, ou ata de registro de preços que vence em até 120 dias.`, rows: bids, empty: "Sem prazo correndo nas contas do recorte. O motor confere os editais todo dia às 08:30." },
+    { id: "room", c: "lav", q: "Onde há estrutura e pouco volume?", d: `Habilitados e equipados para a linha no CNES, mas abaixo da metade dos hospitais em volume. Espaço para crescer.`, rows: room, empty: "As contas habilitadas e equipadas do recorte já operam acima da metade do mercado." },
+    { id: "stage", c: "slate", q: "Onde não há congresso da especialidade?", d: `Estados com pelo menos 2% do volume do Brasil e sem congresso anunciado para os próximos 12 meses (edição só prevista aparece marcada).`, rows: stage, empty: "Todos os estados com peso têm congresso anunciado." },
   ];
   const ufs = [...byUf.keys()].sort();
   const rank = S.ranked.filter((x) => inT(x.h.uf));
@@ -1114,22 +1125,22 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <Head ls={ls} lo={lo} title="Oportunidades" sub={<>Quatro perguntas que a sua equipe faz toda semana, respondidas com fatos públicos. Cada resposta diz por que a conta está ali.</>}
         right={<select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}>{mine.length ? <option value="">Meu território ({mine.length <= 3 ? mine.join(", ") : `${mine.length} estados`})</option> : <option value="">Todo o Brasil</option>}{ufs.map((u) => <option key={u} value={u}>{ufName(u)}</option>)}</select>} />
       <div className="lo-oq">
-        {Q.map((x) => { const open = openQ === x.id; const rows = open ? x.rows : x.rows.slice(0, 5); return (
+        {Q.filter((x) => x.rows.length).map((x) => { const open = openQ === x.id; const rows = open ? x.rows : x.rows.slice(0, 5); return (
           <section key={x.id} className={`lo-oq-c c-${x.c}`}>
             <header><i /><span>{x.q}</span><b>{fmtN(x.rows.length)}</b></header>
             <p>{x.d}</p>
             <div className="lo-oq-l">
               {rows.map((r) => <button key={r.id} onClick={r.go}><span><b>{r.t}</b><small>{r.s}</small></span><em>{r.k}</em></button>)}
-              {!x.rows.length ? <p className="lo-oq-e">{x.empty}</p> : null}
             </div>
             {x.rows.length > 5 ? <button className="lo-oq-more" onClick={() => setOpenQ(open ? null : x.id)}>{open ? "Mostrar menos" : `Ver as ${fmtN(x.rows.length)}`}</button> : null}
           </section>
         ); })}
       </div>
+      {Q.some((x) => !x.rows.length) ? <div className="lo-oq-ok">{Q.filter((x) => !x.rows.length).map((x) => <Instead key={x.id} tone="agua"><b>{x.q}</b> {x.empty}</Instead>)}</div> : null}
       <section className="lo-oq-all">
         <button className="lo-oq-tg" onClick={() => setAll(!all)}><span>Todas as contas pelo índice da conta</span><small>Volume, crescimento, editais e agenda científica no estado, somados de 0 a 100 · {fmtN(rank.length)} contas</small><em>{all ? "Fechar" : "Abrir"}</em></button>
         {all ? <div className="lo-oq-rank">
-          {rank.slice(0, 150).map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><b>{x.total}</b><span><strong>{x.h.name}</strong><small>{x.h.city || "—"}/{x.h.uf} · {x.s.filter((y) => y.pts).map((y) => y.k.toLowerCase()).join(" · ") || "poucos sinais"}</small></span></button>)}
+          {rank.slice(0, 150).map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><b>{x.total}</b><span><strong>{x.h.name}</strong><small>{place(x.h.city, x.h.uf)} · {x.s.filter((y) => y.pts).map((y) => y.k.toLowerCase()).join(" · ") || "poucos sinais"}</small></span></button>)}
           <div className="lo-oq-exp"><Xls n={rank.length} onClick={() => exportCsv(`Oportunidades · ${lo.fam?.short}`, ["Hospital", "Cidade", "UF", "Índice da conta", ...(S.ranked[0]?.s.map((x) => x.k) || []), "Motivos"], rank.map((x) => [x.h.name, x.h.city, x.h.uf, x.total, ...x.s.map((y) => y.pts), x.s.map((y) => y.fact).join(" | ")]))} /></div>
         </div> : null}
       </section>
@@ -1140,19 +1151,19 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 
 /* ───────────── 6. Motores (mapa vivo, com dados reais) ───────────── */
 const MOTORS = [
-  { k: "M01 Taxonomia · SIGTAP", t: "M01", n: "Taxonomia", src: "SIGTAP / DATASUS", freq: "semanal" },
-  { k: "M02 Produção SUS · SIH", t: "M02", n: "Produção SUS", src: "SIH / DATASUS", freq: "semanal" },
-  { k: "M03 Hospitais · CNES", t: "M03", n: "Hospitais", src: "CNES + IBGE", freq: "semanal" },
-  { k: "M04 Capacidade e especialistas · CNES", t: "M04", n: "Capacidade e especialistas", src: "CNES (HB, EQ, LT, PF)", freq: "semanal" },
-  { k: "M05 Compras públicas · PNCP", t: "M05", n: "Compras e preços", src: "PNCP", freq: "diário" },
-  { k: "M09 Ciência · OpenAlex", t: "M09", n: "Ciência", src: "OpenAlex", freq: "semanal" },
-  { k: "M10 Estudos clínicos · ClinicalTrials.gov", t: "M10", n: "Estudos clínicos", src: "ClinicalTrials.gov", freq: "semanal" },
+  { k: "M01 Taxonomia · SIGTAP", t: "M01", n: "Motor que classifica os procedimentos", src: "SIGTAP / DATASUS", freq: "semanal" },
+  { k: "M02 Produção SUS · SIH", t: "M02", n: "Motor que lê a produção do SUS", src: "SIH / DATASUS", freq: "semanal" },
+  { k: "M03 Hospitais · CNES", t: "M03", n: "Motor que identifica os hospitais", src: "CNES + IBGE", freq: "semanal" },
+  { k: "M04 Capacidade e especialistas · CNES", t: "M04", n: "Motor que lê estrutura e especialistas", src: "CNES (HB, EQ, LT, PF)", freq: "semanal" },
+  { k: "M05 Compras públicas · PNCP", t: "M05", n: "Motor que lê compras públicas e preços", src: "PNCP", freq: "diário" },
+  { k: "M09 Ciência · OpenAlex", t: "M09", n: "Motor que lê publicações científicas", src: "OpenAlex", freq: "semanal" },
+  { k: "M10 Estudos clínicos · ClinicalTrials.gov", t: "M10", n: "Motor que lê estudos clínicos", src: "ClinicalTrials.gov", freq: "semanal" },
 ];
 export function LoMotors({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const { isOwner } = useMe();
   if (!lo.ready) return <Wait lo={lo} />;
   const last = (k: string) => lo.runs.find((r) => r.motor === k);
-  const lastOk = (k: string) => lo.runs.find((r) => r.motor === k && r.status === "ok");
+  const lastOk = (k: string) => lo.runs.find((r) => r.motor === k && (r.status === "ok" || r.status === "parcial"));
   const crawl = ls.runs.find((r) => r.status !== "running");
   const inc = lo.procs.filter((p) => p.include), exc = lo.procs.filter((p) => !p.include);
   return (
@@ -1162,8 +1173,8 @@ export function LoMotors({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-flow-col"><span className="lo-flow-h">Fontes</span>{MOTORS.map((m) => <div key={m.t} className="lo-node src">{m.src}</div>)}<div className="lo-node src">Sites de congressos</div></div>
         <div className="lo-flow-arrow" />
         <div className="lo-flow-col"><span className="lo-flow-h">Motores</span>
-          {MOTORS.map((m) => { const r = last(m.k); return <div key={m.t} className={`lo-node eng ${r?.status || "nunca"}`}><b>{m.t}</b>{m.n}<small>{r ? (r.status === "running" ? "rodando agora" : r.status === "erro" ? "erro na última execução" : `${fmtN(r.accepted)} aceitos`) : "aguardando 1ª execução"}</small></div>; })}
-          <div className={`lo-node eng ${crawl?.status === "error" ? "erro" : "ok"}`}><b>M08</b>Congressos<small>{crawl ? `${fmtN(ls.congresses.length)} edições` : "—"}</small></div>
+          {MOTORS.map((m) => { const r = last(m.k); return <div key={m.t} className={`lo-node eng ${r?.status || "nunca"}`}>{m.n}<small>{r ? (r.status === "running" ? "rodando agora" : r.status === "erro" ? "tenta de novo no próximo ciclo" : `${fmtN(r.accepted)} aceitos`) : "aguardando 1ª execução"}</small></div>; })}
+          <div className={`lo-node eng ${crawl?.status === "error" ? "erro" : "ok"}`}>Motor que encontra congressos<small>{fmtN(ls.congresses.length)} edições</small></div>
         </div>
         <div className="lo-flow-arrow" />
         <div className="lo-flow-col mid"><div className="lo-node gate"><b>Portão de qualidade</b><small>chaves, duplicidade, família, completude</small><em>{fmtN(lo.runs.slice(0, 20).reduce((a, r) => a + r.rejected, 0))} retidos nas últimas execuções</em></div><div className="lo-node db"><b>Banco Lonora</b><small>origem · data · competência · versão</small></div></div>
@@ -1175,9 +1186,9 @@ export function LoMotors({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           const r = last(m.k), ok = lastOk(m.k);
           return (
             <div key={m.t} className="ix-box">
-              <div className="lo-buy-h"><span className={`lo-pill ${r?.status === "ok" ? "ok" : r?.status === "erro" ? "err" : ""}`}>{r ? (r.status === "ok" ? "OK" : r.status === "running" ? "Rodando" : "Erro") : "Aguardando"}</span><b>{m.t} · {m.n}</b><small className="lo-dim">{m.freq}</small></div>
+              <div className="lo-buy-h"><span className={`lo-pill ${r?.status === "ok" || r?.status === "parcial" ? "ok" : r?.status === "erro" ? "err" : ""}`}>{r ? (r.status === "ok" ? "Em dia" : r.status === "parcial" ? "Em dia, continua no próximo ciclo" : r.status === "running" ? "Rodando" : "Tenta de novo no próximo ciclo") : "Aguardando"}</span><b>{m.n}</b><small className="lo-dim">{m.freq}</small></div>
               <p className="ix-mini">{m.src}{ok ? ` · última carga ${new Date(ok.finished_at || ok.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : ""}</p>
-              {r ? <div className="lx-kpis ix-kpis"><span><b>{fmtN(r.accepted)}</b>aceitos</span><span><b>{fmtN(r.rejected)}</b>retidos</span></div> : null}
+              {r ? <div className="lx-kpis ix-kpis">{r.accepted ? <span><b>{fmtN(r.accepted)}</b>registros aceitos</span> : <span><b>em dia</b>nada mudou na fonte</span>}{r.rejected ? <span><b>{fmtN(r.rejected)}</b>retidos em conferência</span> : null}</div> : null}
               {r?.status === "erro" && r.notes?.erro ? <p className="ix-note">Motivo: {String(r.notes.erro)}</p> : null}
               {isOwner ? lo.quar.filter((q) => q.motor === m.k).slice(0, 4).map((q) => <p key={q.id} className="lo-q-item"><b>{q.ref}</b> {q.reason}</p>) : null}
             </div>
@@ -1238,7 +1249,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ufs = [...new Set(ins.map((x) => x.uf).filter(Boolean) as string[])].sort();
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Sinais de mercado" sub={<>{ins.length} sinais de inteligência sobre {lo.fam?.label.toLowerCase()}, gerados pelo cruzamento das bases. Primeiro o que pede ação. Peso só para instituições, territórios e eventos — nunca para pessoas.</>}
+      <Head ls={ls} lo={lo} title="Sinais de mercado" sub={<>{ins.length ? `${ins.length} sinais` : "Sinais"} de inteligência sobre {lo.fam?.label.toLowerCase()}, gerados pelo cruzamento das bases. Primeiro o que pede ação. Peso só para instituições, territórios e eventos — nunca para pessoas.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Sinais de mercado · ${lo.fam?.short}`, ["Tipo", "Sinal", "Detalhe", "Fontes", "UF"], list.map((x) => [TONE[x.tone].l, x.title, x.body, x.chips.map((c) => `${c.s}: ${c.t}`).join(" | "), x.uf]))} />} />
       <div className="lx-bar">
         <div className="lx-filters">
@@ -1319,7 +1330,7 @@ function BrazilMap({ lo, val, color, show, sel, layer, max, diverging, onPick, o
         <span className="lo-br-l">{layer}</span>
         <span className={`lo-br-ramp ${diverging ? "div" : ""}`} />
         <span className="lo-br-mm"><small>{diverging ? "queda" : "menor"}</small><small>{diverging ? "alta" : "maior"}</small></span>
-        <button className={`lo-br-toggle ${dots ? "on" : ""}`} onClick={() => setDots(!dots)}><i />Hospitais · {pts.length}</button>
+        <button className={`lo-br-toggle ${dots ? "on" : ""}`} onClick={() => setDots(!dots)}><i />Hospitais · {fmtN(pts.length)}</button>
       </div>
     </div>
   );
@@ -1369,7 +1380,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     if (layer === "cresc") return x >= 0 ? `rgba(31,200,176,${0.16 + 0.66 * Math.min(1, x / max)})` : `rgba(245,154,74,${0.16 + 0.66 * Math.min(1, -x / max)})`;
     return `rgba(18,136,190,${0.07 + 0.78 * Math.sqrt(x / max)})`;
   };
-  const show = (x: number | null) => (x == null ? "—" : layer === "cresc" ? pct(x) : fmtN(Math.round(x)));
+  const show = (x: number | null) => (x == null ? "sem registro" : layer === "cresc" ? pct(x) : fmtN(Math.round(x)));
   if (!lo.ready) return <Wait lo={lo} />;
   const unit: Record<LayerK, string> = { vol: `${lo.fam?.proc} pagos pelo SUS em 12 meses`, cresc: "variação de 12 meses contra os 12 anteriores", spec: "especialistas da área (pessoas distintas) no cadastro de estabelecimentos", pncp: `editais de ${lo.fam?.device} nos últimos 2 anos`, cong: `palestras sobre ${lo.fam?.short.toLowerCase()} nos congressos do estado (programações lidas)`, trial: "estudos clínicos com centro no estado", ins: "sinais de mercado ativos", priv: `internações pagas por planos (ANS, ${compLabel(lo.ans?.from)} a ${compLabel(lo.ans?.to)})` };
   const ranked = ufsAll.map((u) => ({ u, v: val(u) })).filter((x): x is { u: string; v: number } => x.v != null && x.v !== 0).sort((a, b) => b.v - a.v);
@@ -1377,8 +1388,8 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const total = layer === "cresc" ? 0 : layer === "spec" ? lo.peopleBR.n || ranked.reduce((a, x) => a + x.v, 0) : ranked.reduce((a, x) => a + x.v, 0);
   const share = (v: number) => (total ? ` (${Math.round((v / total) * 100)}%)` : "");
   const answer = !ranked.length ? (layer === "cresc" && !lo.full ? "A comparação de crescimento precisa de 24 meses de série, ainda em carga." : "Ainda sem dados nesta lente: as bases estão sendo carregadas.")
-    : layer === "cresc" && ranked[0].v < 0 ? <>Nenhum estado em alta. Menor queda: <b>{ufName(ranked[0].u)}</b> ({pct(ranked[0].v)}); maior queda: <b>{ufName(ranked[ranked.length - 1].u)}</b> ({pct(ranked[ranked.length - 1].v)}).</>
-    : layer === "cresc" ? <>Maior alta: <b>{ufName(ranked[0].u)}</b> ({pct(ranked[0].v)}).{ranked[ranked.length - 1].v < 0 ? <> Maior queda: <b>{ufName(ranked[ranked.length - 1].u)}</b> ({pct(ranked[ranked.length - 1].v)}).</> : " Nenhum estado em queda."}</>
+    : layer === "cresc" && ranked[0].v < 0 ? <>Estados comparáveis em queda. Menor: <b>{ufName(ranked[0].u)}</b> ({pct(ranked[0].v)}); maior queda: <b>{ufName(ranked[ranked.length - 1].u)}</b> ({pct(ranked[ranked.length - 1].v)}).</>
+    : layer === "cresc" ? <>Maior alta: <b>{ufName(ranked[0].u)}</b> ({pct(ranked[0].v)}).{ranked[ranked.length - 1].v < 0 ? <> Maior queda: <b>{ufName(ranked[ranked.length - 1].u)}</b> ({pct(ranked[ranked.length - 1].v)}).</> : " Todos os comparáveis em alta."}</>
     : <><b>{ufName(ranked[0].u)}</b> lidera com {show(ranked[0].v)}{share(ranked[0].v)}{ranked[1] ? <>, seguido de <b>{ufName(ranked[1].u)}</b>{ranked[2] ? <> e <b>{ufName(ranked[2].u)}</b></> : null}</> : null}. {ranked.length} estado{ranked.length === 1 ? "" : "s"} com presença.</>;
   const sel = nav.sel && BR_PATHS[nav.sel] ? nav.sel : undefined;
   const d = sel ? data.get(sel) : undefined;
@@ -1438,7 +1449,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 const hs = lo.hospitals.filter((h) => h.uf === sel).map((h) => ({ h, dd: h.q12 - h.qprev })).filter((x) => (delta > 0 ? x.dd > 0 : x.dd < 0)).sort((a, b) => (delta > 0 ? b.dd - a.dd : a.dd - b.dd)).slice(0, 4);
                 if (!hs.length) return null;
                 return <div className="ix-box" style={{ marginTop: 12 }}><div className="ix-box-h">{delta > 0 ? `Quem puxou o crescimento (+${fmtN(delta)} no estado)` : `Onde está a queda (${fmtN(delta)} no estado)`}</div>
-                  {hs.map(({ h, dd }) => <a key={h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", h.cnes)}><span><b>{h.name}</b><small>{h.city || "—"} · {dd > 0 ? "+" : ""}{fmtN(dd)} procedimentos</small></span><b>{Math.round((dd / delta) * 100)}%</b></a>)}
+                  {hs.map(({ h, dd }) => <a key={h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", h.cnes)}><span><b>{h.name}</b><small>{place(h.city, null)} · {dd > 0 ? "+" : ""}{fmtN(dd)} procedimentos</small></span><b>{Math.round((dd / delta) * 100)}%</b></a>)}
                   <p className="ix-note">Parte de cada hospital na variação do estado em 12 meses. Somas acima de 100% acontecem quando outros hospitais andaram no sentido contrário.</p>
                 </div>;
               })() : null}
@@ -1538,7 +1549,7 @@ function CongressCross({ ls, lo, x, nav }: { ls: LS; lo: LO; x: CI; nav: Nav }) 
         <div className="ix-box-h"><Gem />Cruzamentos desta programação</div>
         {why.length ? why.map((w, i) => <div key={i} className="lo-why-r"><i style={{ background: SRC_COLOR[w.s] }} /><span>{w.t}</span><u title={SRC_HINT[w.s]}>{SRC_LABEL[w.s]}</u></div>) : <p className="ix-empty">Os cruzamentos aparecem quando a programação (desta ou da última edição) for lida.</p>}
       </div>
-      <div className="ix-box">
+      {x.base ? <div className="ix-box">
         <div className="ix-box-h">Quem palestra e onde atua{x.prevBase ? ` · programação de ${(x.base?.start_date || "").slice(0, 4)} (realizada)` : ""}</div>
         {rows.length ? (
           <div className="lo-net">
@@ -1550,15 +1561,15 @@ function CongressCross({ ls, lo, x, nav }: { ls: LS; lo: LO; x: CI; nav: Nav }) 
                   <a onClick={() => nav.go(THEMES[ls.area] ? "perfis" : "medicos", r.pid)}><b>{r.name}</b>{r.famHere ? <small>{r.famHere} palestra{r.famHere === 1 ? "" : "s"} do tema</small> : null}</a>
                   <a onClick={() => f.h && nav.go("hospitais", f.h.cnes)}>{f.h?.name || "Estabelecimento CNES"}<small>{f.h?.city ? `${f.h.city}/${f.h.uf}` : ""}{r.cn.length > 1 ? ` · +${r.cn.length - 1}` : ""}</small></a>
                   <FactChips f={f} />
-                  <span>{r.nextOther ? <a onClick={() => nav.go("eventos", r.nextOther!.congress_id)}>{r.nextOther.c.name}<small>{fmtD(r.nextOther.c.start_date)}</small></a> : <small className="lo-dim">{r.others ? `${r.others} outro${r.others === 1 ? "" : "s"} (realizados)` : "—"}</small>}</span>
+                  <span>{r.nextOther ? <a onClick={() => nav.go("eventos", r.nextOther!.congress_id)}>{r.nextOther.c.name}<small>{fmtD(r.nextOther.c.start_date)}</small></a> : <small className="lo-dim">{r.others ? `${r.others} já realizado${r.others === 1 ? "" : "s"}` : "só este, até aqui"}</small>}</span>
                 </div>
               );
             })}
             {rows.length > 12 ? <button className="lo-more" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver os ${rows.length} (A–Z)`}</button> : null}
           </div>
-        ) : <p className="ix-empty">Nenhum palestrante desta programação ligado ao cadastro de hospitais ainda.</p>}
+        ) : <Instead>Os palestrantes desta programação ainda não têm vínculo único no cadastro de hospitais. A ligação só é feita quando não há dúvida de quem é a pessoa.</Instead>}
         <p className="ix-note">Fatos públicos em ordem A–Z: programação do congresso, cadastro do CNES, SIH/SUS, PNCP e ClinicalTrials.gov. Ligação palestrante ↔ hospital feita automaticamente por nome e especialidade (pode conter erro). Sem nota ou ranking de médicos.</p>
-      </div>
+      </div> : null}
     </>
   );
 }
@@ -1593,14 +1604,14 @@ function HospitalStages({ ls, lo, h, nav }: { ls: LS; lo: LO; h: Hospital; nav: 
           <small>Na edição de {(ev.c.start_date || "").slice(0, 4)}, {ev.p.size} especialista{ev.p.size === 1 ? "" : "s"} desta conta {ev.p.size === 1 ? "palestrou" : "palestraram"}{ev.fam ? ` (${ev.fam} palestra${ev.fam === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()})` : ""}</small>
         </a>
       ))}
-      {!rows.length ? <p className="ix-empty">A equipe palestrou em {past.length} congresso{past.length === 1 ? "" : "s"} realizado{past.length === 1 ? "" : "s"}; nenhuma próxima edição anunciada ainda.</p> : rest > 0 ? <p className="lo-evid">E em mais {rest} congresso{rest === 1 ? "" : "s"} realizado{rest === 1 ? "" : "s"} sem próxima edição anunciada.</p> : null}
+      {!rows.length ? <p className="ix-empty">A equipe palestrou em {past.length} congresso{past.length === 1 ? "" : "s"} realizado{past.length === 1 ? "" : "s"}; a próxima edição de cada um aparece aqui quando for anunciada.</p> : rest > 0 ? <p className="lo-evid">E em mais {rest} congresso{rest === 1 ? "" : "s"} realizado{rest === 1 ? "" : "s"} sem próxima edição anunciada.</p> : null}
       <p className="ix-note">Onde a indústria encontra o corpo clínico desta conta. Fonte: programações públicas × cadastro do CNES.</p>
     </div>
   );
 }
 
 /* ───────────── 10. Congressos (fatos das programações — a Lonora não avalia nem recomenda congressos) ───────────── */
-const fmtD = (d?: string | null) => (d ? new Date(d + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") : "—");
+const fmtD = (d?: string | null) => (d && !isNaN(Date.parse(d + "T12:00")) ? new Date(d + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "").replace(" de ", " ") : "data a confirmar");
 const yr = (x: CI) => (x.base?.start_date || "").slice(0, 4);
 /** Aviso fixo: descrever, nunca indicar. */
 function NeutralNote() {
@@ -1627,13 +1638,13 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
     <div className="lo-gf">
       <div className="lo-gf-c">
         <span className="lo-gf-k">Densidade da grade</span>
-        <b>{x.famTalks}<small> de {x.talks} palestras · {pc(x.famShare)}</small></b>
-        <small>{x.famDirect} com o tema no título · {x.famRelated} pelo tema da sessão</small>
+        {x.famTalks ? <b>{x.famTalks}<small> de {x.talks} palestras · {pc(x.famShare)}</small></b> : <b>{x.talks}<small> palestras lidas, nenhuma sobre o tema</small></b>}
+        <small>{facts(x.famDirect ? `${x.famDirect} com o tema no título` : null, x.famRelated ? `${x.famRelated} pelo tema da sessão` : null)}</small>
       </div>
       {x.yearShare || x.prevShare != null ? (
         <div className="lo-gf-c">
           <span className="lo-gf-k">Ritmo do tema</span>
-          <b>{x.yearShare ? <>{(x.famShare / x.yearShare).toFixed(1).replace(".", ",")}×<small> a média de {y}</small></> : <>{pc(x.famShare)}</>}</b>
+          <b>{!x.famTalks ? <small>fora desta grade</small> : x.yearShare ? <>{(x.famShare / x.yearShare).toFixed(1).replace(".", ",")}×<small> a média de {y}</small></> : <>{pc(x.famShare)}</>}</b>
           <small>{x.yearShare ? `média das programações de ${y}: ${pc(x.yearShare)}` : ""}{x.yearShare && x.prevShare != null ? " · " : ""}{x.prevShare != null ? `${pp(x.famShare - x.prevShare)} sobre a edição anterior` : ""}</small>
         </div>
       ) : null}
@@ -1641,8 +1652,8 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
         <span className="lo-gf-k">Equipe no evento</span>
         {c.timed >= 2 ? <>
           <b>{c.attend}<small> de {c.timed} palestras para 1 pessoa</small></b>
-          <small>{c.peak > 1 ? `até ${c.peak} palestras do tema ao mesmo tempo: cobertura integral pede ${c.peak} pessoas` : "nenhuma palestra do tema ao mesmo tempo que outra"}{c.timed < c.total ? ` · ${c.total - c.timed} sem horário completo` : ""}</small>
-        </> : <><b className="na">—</b><small>a programação não traz início e fim das palestras do tema</small></>}
+          <small>{c.peak > 1 ? `até ${c.peak} palestras do tema ao mesmo tempo: cobertura integral pede ${c.peak} pessoas` : "as palestras do tema não se sobrepõem: uma pessoa acompanha todas"}{c.timed < c.total ? ` · ${c.total - c.timed} sem horário completo` : ""}</small>
+        </> : <><b>{x.famPeople.length || x.speakers}<small> palestrante{(x.famPeople.length || x.speakers) === 1 ? "" : "s"}{x.famPeople.length ? " do tema" : ""}</small></b><small>a programação não traz o horário de fim; a sobreposição aparece quando trouxer</small></>}
       </div>
       {x.cooc.length ? (
         <div className="lo-gf-c">
@@ -1654,7 +1665,7 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
       {me?.role === "cliente" && acc ? (
         <div className="lo-gf-c">
           <span className="lo-gf-k">Sua carteira</span>
-          {mine.length ? <><b>{inGrid.length}<small> de {mine.length} contas</small></b><small>com especialistas palestrando nesta programação</small></> : <><b className="na">—</b><small>cadastre a carteira em Portfólio e carteira</small></>}
+          {mine.length ? (inGrid.length ? <><b>{inGrid.length}<small> de {mine.length} contas</small></b><small>com especialistas palestrando nesta programação</small></> : <><b style={{ fontSize: 15 }}>{mine.length} conta{mine.length === 1 ? "" : "s"} acompanhada{mine.length === 1 ? "" : "s"}</b><small>os especialistas delas ainda não estão nesta programação</small></>) : <><b style={{ fontSize: 15 }}>Cadastre a carteira</b><small>em Portfólio e carteira, e veja quais contas palestram aqui</small></>}
         </div>
       ) : null}
     </div>
@@ -1662,13 +1673,13 @@ function GridFacts({ x, lo }: { x: CI; lo: LO }) {
 }
 function CgRings({ x, lo, small }: { x: CI; lo: LO; small?: boolean }) {
   const sz = small ? 62 : 78, y = x.prevBase ? ` · ${yr(x)}` : "";
-  if (!x.base) return <div className="lo-rings one"><ShareRing size={sz} v={x.ufShare} label={`Peso de ${x.c.state ? ufName(x.c.state) : "—"}`} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} /></div>;
+  if (!x.base) return <div className="lo-rings one"><ShareRing size={sz} v={x.ufShare} label={x.c.state ? `Peso de ${ufName(x.c.state)}` : "Peso do estado"} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} /></div>;
   return (
     <div className={`lo-rings ${small ? "sm" : ""}`}>
       <ShareRing size={sz} v={x.famShare} label={`Programação sobre ${lo.fam?.short.toLowerCase()}`} sub={`${x.famTalks} de ${x.talks} palestras${y}`} />
       <ShareRing size={sz} v={x.reachShare} label="Volume SUS onde os palestrantes atuam" sub={`${x.reachHosp.length} hospita${x.reachHosp.length === 1 ? "l" : "is"}${y}`} />
       <ShareRing size={sz} v={x.speakers ? x.inCnes / x.speakers : 0} label="Palestrantes com vínculo hospitalar" sub={`${x.inCnes} de ${x.speakers}${y}`} />
-      <ShareRing size={sz} v={x.ufShare} label={`Peso de ${x.c.state ? ufName(x.c.state) : "—"}`} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} />
+      <ShareRing size={sz} v={x.ufShare} label={x.c.state ? `Peso de ${ufName(x.c.state)}` : "Peso do estado"} sub={`no volume SUS de ${lo.fam?.short.toLowerCase()}`} />
     </div>
   );
 }
@@ -1688,7 +1699,7 @@ function StrategicStrip({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <b className="lo-cg-n">{x.c.name}</b>
             <small className="lo-cg-l">{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small>
             <EdBadge x={x} />
-            <small className="lo-cg-f"><b>{x.famTalks}</b> palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()} · <b>{x.reachHosp.length}</b> hospita{x.reachHosp.length === 1 ? "l" : "is"} na rede{x.prevBase ? ` (${yr(x)})` : ""}</small>
+            <small className="lo-cg-f"><b>{x.famTalks}</b> palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}{x.reachHosp.length ? <> · <b>{x.reachHosp.length}</b> hospita{x.reachHosp.length === 1 ? "l" : "is"} na rede</> : null}{x.prevBase ? ` (${yr(x)})` : ""}</small>
           </button>
         ))}
       </div>
@@ -1711,7 +1722,7 @@ function ThemeSessions({ ls, lo, x }: { ls: LS; lo: LO; x: CI }) {
     <div className="ix-box">
       <div className="ix-box-h"><Gem />Sessões sobre {lo.fam?.short.toLowerCase()} na programação{x.prevBase ? ` (programação de ${yr(x)})` : ""}</div>
       <div className="lo-sess">
-        {(all ? list : list.slice(0, 10)).map((r, i) => <div key={i} className="lo-sess-r"><span className="t">{r.day ? new Date(r.day + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") : "—"}{r.start ? ` · ${r.start.slice(0, 5)}` : ""}</span><span><b>{r.talk}</b>{r.who.length ? <small>{[...r.who].sort((a, b) => a.localeCompare(b, "pt-BR")).join(" · ")}</small> : null}</span></div>)}
+        {(all ? list : list.slice(0, 10)).map((r, i) => <div key={i} className="lo-sess-r"><span className="t">{facts(dayLabel(r.day), r.start ? r.start.slice(0, 5) : null) || "horário na programação"}</span><span><b>{r.talk}</b>{r.who.length ? <small>{[...r.who].sort((a, b) => a.localeCompare(b, "pt-BR")).join(" · ")}</small> : null}</span></div>)}
       </div>
       {list.length > 10 ? <button className="lo-more" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver as ${list.length} sessões`}</button> : null}
       <p className="ix-note">Na ordem da programação. Nomes como publicados pelo congresso; sem avaliação de pessoas.</p>
@@ -1755,17 +1766,17 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="ix-box lo-cmp">
           <div className="ix-box-h"><Gem />Lado a lado · só fatos<button className="lo-cmp-x" onClick={() => setShowCmp(false)}>Fechar</button></div>
           <div className="lo-cmp-grid" style={{ gridTemplateColumns: `170px repeat(${comp.length}, minmax(0, 1fr))` }}>
-            <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {x.c.city || "—"}/{x.c.state || "—"}</small><EdBadge x={x} /></b>)}
-            <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> palestras</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}{x.prevBase ? ` · ${yr(x)}` : ""}</> : <b className="na">—</b>}</span>)}
-            <span className="lo-cmp-k">Tema</span>{comp.map((x) => <span key={x.c.id + "t"} className="lo-cmp-v">{x.base ? <><b>{x.famTalks}<small> palestras</small></b>{Math.round(x.famShare * 1000) / 10}% da programação</> : <b className="na">—</b>}</span>)}
-            <span className="lo-cmp-k">Rede de hospitais</span>{comp.map((x) => <span key={x.c.id + "r"} className="lo-cmp-v">{x.base ? <><b>{x.reachHosp.length}<small> hospitais</small></b>{Math.round(x.reachShare * 1000) / 10}% do volume SUS</> : <b className="na">—</b>}</span>)}
+            <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {place(x.c.city, x.c.state)}</small><EdBadge x={x} /></b>)}
+            <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> palestras</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}{x.prevBase ? ` · ${yr(x)}` : ""}</> : <b className="na">ainda não publicada</b>}</span>)}
+            <span className="lo-cmp-k">Tema</span>{comp.map((x) => <span key={x.c.id + "t"} className="lo-cmp-v">{x.base ? (x.famTalks ? <><b>{x.famTalks}<small> palestras</small></b>{p1(x.famShare)}% da programação</> : <b className="na">fora da grade lida</b>) : <b className="na">ainda não publicada</b>}</span>)}
+            <span className="lo-cmp-k">Rede de hospitais</span>{comp.map((x) => <span key={x.c.id + "r"} className="lo-cmp-v">{x.base ? (x.reachHosp.length ? <><b>{x.reachHosp.length}<small> hospitais</small></b>{p1(x.reachShare)}% do volume SUS</> : <b className="na">sem vínculo confirmado</b>) : <b className="na">ainda não publicada</b>}</span>)}
             <span className="lo-cmp-k">Hospitais novos na rede</span>{(() => {
               // quanto de rede NOVA cada congresso soma aos que estão à esquerda (hospital já contado não conta de novo)
               const tot = lo.hospitals.reduce((a, h) => a + h.q12, 0) || 1, seen = new Set<string>();
               return comp.map((x, i) => {
                 const extra = x.reachHosp.filter((c) => !seen.has(c)); const vol = extra.reduce((a, c) => a + (hBy.get(c)?.q12 || 0), 0);
                 x.reachHosp.forEach((c) => seen.add(c));
-                return <span key={x.c.id + "ad"} className="lo-cmp-v">{i ? <><b>+{extra.length}<small> hospitais</small></b>+{Math.round((vol / tot) * 1000) / 10}% do volume, somados aos congressos à esquerda</> : <><b>{x.reachHosp.length}<small> hospitais</small></b>ponto de partida da comparação</>}</span>;
+                return <span key={x.c.id + "ad"} className="lo-cmp-v">{i ? <><b>+{extra.length}<small> hospitais</small></b>+{p1((vol / tot))}% do volume, somados aos congressos à esquerda</> : <><b>{x.reachHosp.length}<small> hospitais</small></b>ponto de partida da comparação</>}</span>;
               });
             })()}
             <span className="lo-cmp-k">Palestrantes novos</span>{(() => {
@@ -1773,11 +1784,11 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               const seen = new Set<string>();
               return comp.map((x, i) => {
                 const extra = x.famPeople.filter((p) => !seen.has(p)); x.famPeople.forEach((p) => seen.add(p));
-                return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">—</b>}</span>;
+                return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">ainda não publicada</b>}</span>;
               });
             })()}
-            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>palestras do tema que uma pessoa assiste inteiras</> : <b className="na">—</b>}</span>)}
-            <span className="lo-cmp-k">Território</span>{comp.map((x) => <span key={x.c.id + "u"} className="lo-cmp-v"><b>{Math.round(x.ufShare * 1000) / 10}%<small> do volume</small></b>{x.c.state ? ufName(x.c.state) : "—"}</span>)}
+            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>palestras do tema que uma pessoa assiste inteiras</> : <b className="na">ainda não publicada</b>}</span>)}
+            <span className="lo-cmp-k">Território</span>{comp.map((x) => <span key={x.c.id + "u"} className="lo-cmp-v"><b>{p1(x.ufShare)}%<small> do volume</small></b>{x.c.state ? ufName(x.c.state) : "local a confirmar"}</span>)}
           </div>
           <p className="ix-note">A ordem das colunas é a ordem em que você marcou; "hospitais novos" e "palestrantes novos" somam só o que cada congresso acrescenta aos anteriores. Palestra com vários palestrantes conta uma vez.</p>
         </div>
@@ -1787,11 +1798,11 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {list.map((x) => (
             <div key={x.c.id} className={`lx-doc lo-ev ${x.c.id === sel?.c.id ? "on" : ""}`} role="button" tabIndex={0} onClick={() => nav.go("eventos", x.c.id)}>
               <span className={`lo-ev-d s-${x.status} ${x.predicted ? "pred" : ""}`}><b>{x.predicted ? "~" : (x.c.start_date || "").slice(8, 10)}</b><small>{["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number((x.c.start_date || "").slice(5, 7)) - 1]}{x.c.start_date!.slice(0, 4) !== today().slice(0, 4) ? ` ${x.c.start_date!.slice(2, 4)}` : ""}</small></span>
-              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="lo-ev-fact">{x.base ? <>{x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} do tema · {x.reachHosp.length} hospita{x.reachHosp.length === 1 ? "l" : "is"}</> : null}<Base x={x} lead={x.base ? " · " : ""} /></small></span>
+              <span className="lx-doc-n">{x.c.name}<small>{x.predicted ? "Edição prevista · " : x.status === "acontecendo" ? "Acontecendo agora · " : ""}{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small><small className="lo-ev-fact">{x.base ? facts(x.famTalks ? `${x.famTalks} palestra${x.famTalks === 1 ? "" : "s"} do tema` : `${x.talks} palestras, tema fora da grade`, x.reachHosp.length ? `${x.reachHosp.length} hospita${x.reachHosp.length === 1 ? "l" : "is"}` : null) : null}<Base x={x} lead={x.base ? " · " : ""} /></small></span>
               {cmp.includes(x.c.id) ? <span className="lo-ev-in" title="Na comparação">✓</span> : null}
             </div>
           ))}
-          {!list.length ? <div className="lx-empty">Nenhum congresso com esses filtros.</div> : null}
+          {!list.length ? <div className="lx-empty">Esse filtro não encontra congresso. Limpe a busca ou troque o período.</div> : null}
         </div></div>
         <div className="lx-md-detail">
           {!sel ? <div className="lx-empty">Escolha um congresso.</div> : (
@@ -1807,23 +1818,23 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               </div>
               <div className="lo-facts">
                 <div className="lo-facts-k"><Gem />{sel.base ? (sel.prevBase ? `Fatos da programação de ${yr(sel)} (edição realizada da mesma marca)` : "Fatos da programação desta edição") : "Programação ainda não publicada"}</div>
-                <p>{sel.base ? <><b>{sel.talks}</b> palestras · <b>{sel.speakers}</b> palestrantes · <b>{sel.days}</b> dia{sel.days === 1 ? "" : "s"}. <b>{sel.famTalks}</b> palestra{sel.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}; os palestrantes atuam em <b>{sel.reachHosp.length}</b> hospita{sel.reachHosp.length === 1 ? "l" : "is"} que somam <b>{Math.round(sel.reachShare * 1000) / 10}%</b> dos {lo.fam?.proc} do SUS.</> : <>Quando a programação sair, a Lonora lê e mostra os fatos dela. {sel.c.state ? <>{ufName(sel.c.state)} concentra <b>{Math.round(sel.ufShare * 1000) / 10}%</b> dos {lo.fam?.proc} do SUS.</> : null}</>}{sel.prevBase && sel.baseGap ? ` Edições de ${sel.baseGap} sem programação na base.` : ""}{sel.prevBase ? " Quando a programação desta edição sair, os fatos passam a ser dela." : ""}</p>
+                <p>{sel.base ? <><b>{sel.talks}</b> palestras · <b>{sel.speakers}</b> palestrantes · <b>{sel.days}</b> dia{sel.days === 1 ? "" : "s"}. {sel.famTalks ? <><b>{sel.famTalks}</b> palestra{sel.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}</> : <>{lo.fam?.short} ficou fora desta grade</>}{sel.reachHosp.length ? <>; os palestrantes atuam em <b>{sel.reachHosp.length}</b> hospita{sel.reachHosp.length === 1 ? "l" : "is"} que soma{sel.reachHosp.length === 1 ? "" : "m"} <b>{sel.reachShare < 0.0005 ? "menos de 0,1" : p1(sel.reachShare)}%</b> dos {lo.fam?.proc} do SUS</> : null}.</> : <>Quando a programação sair, a Lonora lê e mostra os fatos dela. {sel.c.state ? <>{ufName(sel.c.state)} concentra <b>{p1(sel.ufShare)}%</b> dos {lo.fam?.proc} do SUS.</> : null}</>}{sel.prevBase && sel.baseGap ? ` Edições de ${sel.baseGap} sem programação na base.` : ""}{sel.prevBase ? " Quando a programação desta edição sair, os fatos passam a ser dela." : ""}</p>
               </div>
               <CgRings x={sel} lo={lo} />
               <GridFacts x={sel} lo={lo} />
               <CongressCross ls={ls} lo={lo} x={sel} nav={nav} />
               <ThemeSessions ls={ls} lo={lo} x={sel} />
               <div className="ix-grid2">
-                <div className="ix-box">
+                {sel.base ? <div className="ix-box">
                   <div className="ix-box-h">Onde atuam os palestrantes{sel.prevBase ? ` da edição de ${yr(sel)}` : ""} · instituições</div>
                   {sel.reachHosp.slice(0, 8).map((c) => { const h = hBy.get(c)!; return <a key={c} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", c)}><span><b>{h.name}</b><small>{h.city}/{h.uf}</small></span><Bar v={h.q12} max={hBy.get(sel.reachHosp[0])!.q12} /><b>{fmtN(h.q12)}</b></a>; })}
                   {!sel.reachHosp.length ? <p className="ix-empty">{sel.inCnes ? `${sel.inCnes} palestrantes no CNES, em hospitais sem volume de ${lo.fam?.short.toLowerCase()}.` : "Palestrantes ainda não ligados ao cadastro dos hospitais."}</p> : null}
                   <p className="ix-note">Instituições (CNES) e volume SUS de {lo.fam?.proc} em 12 meses. Sem avaliação de pessoas.</p>
-                </div>
+                </div> : null}
                 <div className="ix-box">
                   <div className="ix-box-h">Edições da marca</div>
-                  {(() => { const eds = sel.editions.filter((e) => (tcount.get(e.id) || 0) > 0); return eds.length >= 2 ? <LineChart values={eds.map((e) => tcount.get(e.id) || 0)} labels={eds.map((e) => (e.start_date || "").slice(0, 4))} height={120} head={<div className="lo-line-head"><b>{sel.editions.length}</b><small>edições na base · palestras por edição</small></div>} /> : <p className="ix-empty">{sel.editions.length} edição{sel.editions.length === 1 ? "" : "ões"} na base; a série aparece com 2 programações lidas.</p>; })()}
-                  {sel.overlap.length ? <><div className="ix-box-h" style={{ marginTop: 14 }}>Na mesma data</div>{sel.overlap.slice(0, 4).map((o) => <a key={o.id} className="ix-li" onClick={() => nav.go("eventos", o.id)}><b>{o.name}</b><small>{fmtRange(o.start_date, o.end_date)} · {o.city || "—"}/{o.state || "—"}</small></a>)}</> : null}
+                  {(() => { const eds = sel.editions.filter((e) => (tcount.get(e.id) || 0) > 0); return eds.length >= 2 ? <LineChart values={eds.map((e) => tcount.get(e.id) || 0)} labels={eds.map((e) => (e.start_date || "").slice(0, 4))} height={120} head={<div className="lo-line-head"><b>{sel.editions.length}</b><small>edições na base · palestras por edição</small></div>} /> : <p className="ix-empty">{sel.editions.length} ediç{sel.editions.length === 1 ? "ão" : "ões"} na base; a série aparece com 2 programações lidas.</p>; })()}
+                  {sel.overlap.length ? <><div className="ix-box-h" style={{ marginTop: 14 }}>Na mesma data</div>{sel.overlap.slice(0, 4).map((o) => <a key={o.id} className="ix-li" onClick={() => nav.go("eventos", o.id)}><b>{o.name}</b><small>{fmtRange(o.start_date, o.end_date)} · {place(o.city, o.state)}</small></a>)}</> : null}
                 </div>
               </div>
               {sel.c.state ? <Pulse lo={lo} uf={sel.c.state} compact /> : null}
@@ -1846,6 +1857,23 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 }
 
 
+/** Com várias linhas, o boletim abre como banca: uma edição por linha, a mais recente de cada. */
+function BulletinIndex({ lo }: { lo: LO }) {
+  const { fams, setSel } = useContext(FamCtx);
+  const ids = famIds(lo.fam).join(",");
+  const [rows, setRows] = useState<{ family: string; edition: number; week_start: string; stats: any; items: any }[] | null>(null);
+  useEffect(() => { let on = true; const l = ids.split(","); supa().from("lo_digests").select("family,edition,week_start,stats,items").in("family", l.slice(0, 40)).order("week_start", { ascending: false }).order("family").limit(120).then(({ data }) => { if (!on) return; const m = new Map<string, any>(); for (const d of data || []) if (!m.has(d.family)) m.set(d.family, d); setRows([...m.values()]); }, () => on && setRows([])); return () => { on = false; }; }, [ids]);
+  if (!rows) return <div className="ix-box"><p className="ix-empty">Abrindo as edições da semana…</p></div>;
+  if (!rows.length) return <div className="ix-box"><Instead tone="agua">A próxima edição sai na segunda-feira, depois da leitura completa das fontes.</Instead></div>;
+  const mx = Math.max(1, ...rows.map((r) => r.stats?.ativos || 0));
+  return <div className="lo-bidx">{rows.sort((a, b) => (b.stats?.ativos || 0) - (a.stats?.ativos || 0)).map((r) => { const f = fams.find((x) => x.id === r.family), t = r.items?.top?.[0]; if (!f) return null; return (
+    <button key={r.family} onClick={() => setSel([r.family])}>
+      <header><b>{f.short}</b><small>edição nº {r.edition} · {fmtD(r.week_start)}</small></header>
+      <p>{t?.title || "Agenda e mercado da semana"}</p>
+      <footer>{r.stats?.ativos ? <><Arc v={(r.stats.ativos / mx) * 100} size={34} tone="mix"><b style={{ fontSize: 11 }}>{r.stats.ativos}</b></Arc><span>{facts(r.stats.ativos === 1 ? "sinal ativo" : "sinais ativos", r.stats.novos ? `${r.stats.novos} novos` : null, r.stats.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras` : null)}</span></> : <span>{facts(r.stats?.palestras_tema ? `${fmtN(r.stats.palestras_tema)} palestras do tema` : null, r.stats?.hospitais ? `${fmtN(r.stats.hospitais)} hospitais` : null)}</span>}</footer>
+    </button>); })}</div>;
+}
+
 /* ───────────── 11. Boletim de Inteligência (edição semanal numerada) ───────────── */
 export function LoBulletin({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [i, setI] = useState(0);
@@ -1858,7 +1886,7 @@ export function LoBulletin({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Boletim de Inteligência" sub="Toda segunda a edição da semana é congelada: o que nasceu, o que mudou e a agenda de congressos com o tema. As edições anteriores ficam no arquivo." right={ed ? <button className="lx-xls no-print" onClick={() => window.print()}><span className="lx-kind" style={{ background: "#0e1116" }}>PDF</span>Baixar edição</button> : null} />
-      {!ed ? <div className="lo-empty"><b>A primeira edição sai no próximo ciclo do motor de sinais.</b><span>Os sinais são recalculados todo dia; a edição da semana congela na primeira execução de cada semana.</span></div> : (
+      {!ed ? (lo.fam?.members ? <BulletinIndex lo={lo} /> : <div className="ix-box"><Instead tone="agua">A primeira edição desta linha sai no próximo ciclo dos sinais. Eles são recalculados todo dia, e a edição da semana congela na primeira execução.</Instead></div>) : (
         <>
           {lo.digests.length > 1 ? <div className="lo-lens no-print">{lo.digests.map((d, k) => <button key={d.id} className={k === i ? "on" : ""} onClick={() => setI(k)}>Nº {d.edition} · {new Date(d.week_start + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</button>)}</div> : null}
           <section className="lo-bull">
@@ -1868,12 +1896,7 @@ export function LoBulletin({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               <p>{lo.fam?.label} · semana de {wk}</p>
             </div>
             <div className="lo-bull-n">
-              <span><b>{fmtN(st.ativos || 0)}</b>sinais ativos</span>
-              <span><b>{fmtN(st.novos || 0)}</b>novos na semana</span>
-              <span><b>{fmtN(st.encerrados || 0)}</b>encerrados</span>
-              <span><b>{fmtN(st.q12 || 0)}</b>{lo.fam?.proc} em 12 meses</span>
-              <span><b>{fmtN(st.palestras_tema || 0)}</b>palestras do tema nas programações</span>
-              <span><b>{fmtN(st.editais || 0)}</b>editais públicos</span>
+              {([[st.ativos, "sinais ativos"], [st.novos, "novos na semana"], [st.encerrados, "encerrados"], [st.q12, `${lo.fam?.proc} em 12 meses`], [st.palestras_tema, "palestras do tema nas programações"], [st.editais, "editais públicos"], [st.hospitais, "hospitais com produção"], [st.publicacoes, "publicações com autor no Brasil"]] as [number, string][]).filter(([v]) => v > 0).slice(0, 6).map(([v, l]) => <span key={l}><b>{fmtN(v)}</b>{l}</span>)}
             </div>
           </section>
           <h2 className="lo-h2">Os sinais da semana</h2>
@@ -1881,7 +1904,7 @@ export function LoBulletin({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {cg.length ? (
             <>
               <h2 className="lo-h2"><Gem size={15} />Próximos congressos com o tema na programação</h2>
-              <div className="lo-cg-grid">{cg.map((c) => <button key={c.id} className="lo-cg" onClick={() => nav.go("eventos", c.id)}><div className="lo-cg-top"><span className="lo-cg-date"><b>{c.status === "prevista" ? `~${new Date(c.start + "T12:00:00").toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(". de ", "/").replace(".", "")}` : fmtD(c.start)}</b><small>{c.uf || "—"}</small></span></div><b className="lo-cg-n">{c.name}</b>{c.famTalks != null ? <small className="lo-cg-f"><b>{c.famTalks}</b> palestras do tema · <b>{c.hosp}</b> hospitais na rede{c.base ? ` (programação de ${c.base})` : ""}</small> : <small className="lo-cg-l">{c.status === "prevista" ? "edição prevista" : ""}</small>}</button>)}</div>
+              <div className="lo-cg-grid">{cg.map((c) => <button key={c.id} className="lo-cg" onClick={() => nav.go("eventos", c.id)}><div className="lo-cg-top"><span className="lo-cg-date"><b>{c.status === "prevista" ? `~${new Date(c.start + "T12:00:00").toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).replace(". de ", "/").replace(".", "")}` : fmtD(c.start)}</b>{c.uf ? <small>{c.uf}</small> : null}</span></div><b className="lo-cg-n">{c.name}</b>{c.famTalks ? <small className="lo-cg-f"><b>{c.famTalks}</b> palestra{c.famTalks === 1 ? "" : "s"} do tema{c.hosp ? <> · <b>{c.hosp}</b> hospita{c.hosp === 1 ? "l" : "is"} na rede</> : null}{c.base ? ` (programação de ${c.base})` : ""}</small> : <small className="lo-cg-l">{c.status === "prevista" ? "edição prevista" : "programação em acompanhamento"}</small>}</button>)}</div>
             </>
           ) : null}
           <Src>Edição gerada automaticamente pelo motor de sinais (regras fixas, sem IA) em {new Date(ed.created_at).toLocaleString("pt-BR")}. Os números são a foto daquele dia.</Src>
@@ -1949,7 +1972,9 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const pctl = (q: number) => { let i = 0; while (i < qs.length && qs[i] < q) i++; return qs.length ? i / qs.length : 0; };
   // congressos dos próximos 12 meses com o tema na programação, por DATA: a Lonora descreve, não indica
   const fut = ci.filter((x) => x.future && x.base && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
-  const futAll = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 365);
+  const futAll = ci.filter((x) => x.future && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
+  // a lista mistura os 3 mais próximos no calendário com os que já têm o tema na programação lida (sempre por data)
+  const bfRows = [...new Map([...fut.slice(0, 3), ...futAll.slice(0, 3)].map((x) => [x.c.id, x])).values()].sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 5);
   const contas = S.ranked.filter((r) => inT(r.h.uf)).slice(0, 5);
   // estados que mais crescem em %, só entre os que pesam no mercado (≥ 3% do volume nacional): sem exagero de base pequena
   const terr = T.rows.filter((r) => inT(r.uf) && r.g != null && (r.share >= 0.03 || p.ufs.length)).sort((a, b) => b.g! - a.g!).slice(0, 3);
@@ -1963,17 +1988,17 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ed = lo.digests[0]?.edition;
   const date = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
   const proc = lo.fam?.proc || "procedimentos";
-  const topUF = terr[0], topC = fut[0];
+  const topUF = terr[0], topC = futAll.find((x) => !x.predicted) || futAll[0];
   const scope = p.ufs.length ? (p.ufs.length <= 3 ? p.ufs.map(ufName).join(", ") : `${p.ufs.length} estados`) : "Brasil";
   const sec = {
     congressos: (
       <section key="c" className="lo-bf-sec s-cong">
         <div className="lo-bf-k"><Gem />Congressos · próximos 12 meses</div>
-        {futAll.length ? <h3>{futAll.length} congresso{futAll.length === 1 ? "" : "s"} da área nos próximos 12 meses; {fut.length ? <>{fut.length} já {fut.length === 1 ? "tem" : "têm"} {lo.fam?.members ? "palestras dessas linhas" : lo.fam?.short.toLowerCase()} na programação lida. O próximo: {short(fut[0].c.name)}, {fut[0].predicted ? "com data prevista" : fut[0].status === "acontecendo" ? "acontecendo agora" : `${emDias(fut[0].daysTo)}`}.</> : <>nenhum com programação lida sobre {lo.fam?.short.toLowerCase()} ainda.</>}</h3> : <h3>Nenhum congresso da área nos próximos 12 meses na base.</h3>}
+        {futAll.length ? <h3>{futAll.length} congresso{futAll.length === 1 ? "" : "s"} da área nos próximos 12 meses; {fut.length ? <>{fut.length} já {fut.length === 1 ? "tem" : "têm"} {lo.fam?.members ? "palestras dessas linhas" : lo.fam?.short.toLowerCase()} na programação lida. O mais próximo: {short(topC.c.name)}, {topC.predicted ? "com data prevista" : topC.status === "acontecendo" ? "acontecendo agora" : `${emDias(topC.daysTo)}`}.</> : <>o mais próximo é {short(topC.c.name)}. {lo.fam?.short} aparece aqui assim que uma programação trouxer o tema.</>}</h3> : <h3>O robô procura as próximas datas todo dia; a última edição de cada marca está em Congressos.</h3>}
         {futAll.length ? <div className="lo-bf-rings">
-          {(() => { const pub = futAll.filter((x) => x.base && !x.prevBase).length; return pub
+          {(() => { const pub = futAll.filter((x) => x.base && !x.prevBase).length; if (!pub && futAll.filter((x) => x.base && x.prevBase).length === fut.length) return null; return pub
             ? <ShareRing size={62} v={pub / futAll.length} label="Com programação desta edição publicada" sub={`${pub} de ${futAll.length} congressos`} />
-            : <div className="lo-ring-txt"><b>Nenhuma edição</b><span>dos próximos 12 meses publicou a programação ainda. Usamos a da edição anterior de cada um, com o ano.</span></div>; })()}
+            : (() => { const pv = futAll.filter((x) => x.base && x.prevBase).length; return pv ? <ShareRing size={62} v={pv / futAll.length} label="Com a programação da edição anterior lida" sub={`${pv} de ${futAll.length} · a desta edição ainda vai sair`} /> : null; })(); })()}
           <ShareRing size={62} v={fut.length / futAll.length} label={lo.fam?.members ? "Com palestras dessas linhas na programação lida" : `Com ${lo.fam?.short.toLowerCase()} na programação lida`} sub={`${fut.length} de ${futAll.length} congressos`} />
           {(() => {
             // a relação que só a Lonora faz: palestrantes do tema → hospitais onde atuam (CNES) → peso no SUS (contagem distinta)
@@ -1982,10 +2007,10 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             return hs.size && tot ? <ShareRing size={62} v={vol / tot} label="Do volume SUS está nos hospitais dos palestrantes" sub={`${fmtN(spk.size)} palestrantes do tema · ${fmtN(hs.size)} hospitais`} /> : null;
           })()}
         </div> : null}
-        {fut.slice(0, 4).map((x) => (
+        {bfRows.map((x) => (
           <a key={x.c.id} className="lo-bf-row" onClick={() => nav.go("eventos", x.c.id)}>
-            <span className="lo-bf-n">{x.predicted ? (x.c.start_date ? `~${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.c.start_date.slice(5, 7)) - 1]}` : "~") : fmtD(x.c.start_date)}<small>{x.predicted ? "edição prevista" : x.status === "acontecendo" ? "agora" : emDias(x.daysTo)}</small></span>
-            <span><b>{x.c.name}</b><small>{x.c.state ? `${ufName(x.c.state)} · ` : ""}{x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} {lo.fam?.members ? (lo.fam.members.length === lo.fams.length ? "das linhas da área" : "das linhas do recorte") : `sobre ${lo.fam?.short.toLowerCase()}`} · {x.reachHosp.length} hospita{x.reachHosp.length === 1 ? "l" : "is"} na rede<Base x={x} /></small></span>
+            <span className="lo-bf-n">{x.predicted ? (x.c.start_date ? `~${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(x.c.start_date.slice(5, 7)) - 1]}` : "~") : fmtD(x.c.start_date)}<small>{x.predicted ? "prevista" : x.status === "acontecendo" ? "agora" : emDias(x.daysTo)}</small></span>
+            <span><b>{x.c.name}</b><small>{facts(x.c.state ? ufName(x.c.state) : null, x.famTalks ? `${x.famTalks} palestra${x.famTalks === 1 ? "" : "s"} ${lo.fam?.members ? (lo.fam.members.length === lo.fams.length ? "das linhas da área" : "das linhas do recorte") : `sobre ${lo.fam?.short.toLowerCase()}`}` : null, x.famTalks && x.reachHosp.length ? `${x.reachHosp.length} hospita${x.reachHosp.length === 1 ? "l" : "is"} na rede` : null)}<Base x={x} /></small></span>
           </a>
         ))}
         <div className="lo-bf-src">Bases: produção SUS · hospitais e especialistas · programações · <a onClick={() => nav.go("eventos")}>Ver todos os congressos →</a></div>
@@ -1994,7 +2019,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     contas: (
       <section key="a" className="lo-bf-sec s-acc">
         <div className="lo-bf-k">Contas-chave · {scope}</div>
-        {contas[0] ? <h3>{contas[0].h.name} lidera: {decap1(thesisOf(lo, contas[0].h, pctl(contas[0].h.q12)).t)}.</h3> : <h3>Nenhuma conta com sinais no recorte escolhido.</h3>}
+        {contas[0] ? <h3>{contas[0].h.name} lidera: {decap1(thesisOf(lo, contas[0].h, pctl(contas[0].h.q12)).t)}.</h3> : <h3>Amplie o recorte: nestes estados o SUS ainda não registrou {proc} no período.</h3>}
         {contas.length ? <div className="lo-bf-rings">
           <ShareRing size={62} v={contas.reduce((x, r) => x + r.h.q12, 0) / Math.max(1, recV)} label={`${contas.length} contas no volume ${p.ufs.length ? "do recorte" : "do Brasil"}`} sub={`${fmtN(contas.reduce((x, r) => x + r.h.q12, 0))} ${proc}`} />
           <ShareRing size={62} v={contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length / contas.length} label="Com especialistas que palestram" sub={`${contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length} de ${contas.length} contas`} />
@@ -2011,7 +2036,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     territorio: (
       <section key="t" className="lo-bf-sec s-ter">
         <div className="lo-bf-k">Território · onde o mercado se move</div>
-        {topUF ? <h3>{p.ufs.length ? (terr.length > 1 ? <>No seu recorte, {ufName(topUF.uf)} {topUF.g! >= 0 ? "é o que mais cresce" : "é o que menos cai"}: {pct(topUF.g!)} em 12 meses</> : <>{ufName(topUF.uf)}: {pct(topUF.g!)} em 12 meses{topUF.g! < 0 ? `, enquanto o Brasil faz ${pct(T.g)}` : ""}</>) : topUF.g! > 0 ? <>{ufName(topUF.uf)} é onde {proc} mais crescem entre os estados de peso: {pct(topUF.g!)} em 12 meses</> : <>Nenhum estado de peso em alta: {ufName(topUF.uf)} tem a menor queda ({pct(topUF.g!)})</>}{topUF.next ? `, com ${topUF.next} congresso${topUF.next === 1 ? "" : "s"} da especialidade previsto${topUF.next === 1 ? "" : "s"}` : ", sem congresso da especialidade previsto"}.</h3> : <h3>Série de 24 meses ainda incompleta para comparar estados.</h3>}
+        {topUF ? <h3>{p.ufs.length ? (terr.length > 1 ? <>No seu recorte, {ufName(topUF.uf)} {topUF.g! >= 0 ? "é o que mais cresce" : "é o que menos cai"}: {pct(topUF.g!)} em 12 meses</> : <>{ufName(topUF.uf)}: {pct(topUF.g!)} em 12 meses{topUF.g! < 0 ? `, enquanto o Brasil faz ${pct(T.g)}` : ""}</>) : topUF.g! > 0 ? <>{ufName(topUF.uf)} é onde {proc} mais crescem entre os estados de peso: {pct(topUF.g!)} em 12 meses</> : <>Estados de peso em queda: {ufName(topUF.uf)} tem a menor ({pct(topUF.g!)})</>}{topUF.next ? `, com ${topUF.next} congresso${topUF.next === 1 ? "" : "s"} da especialidade previsto${topUF.next === 1 ? "" : "s"}` : ", sem congresso da especialidade previsto"}.</h3> : <h3>Série de 24 meses ainda incompleta para comparar estados.</h3>}
         <div className="lo-bf-rings">
           <ShareRing size={62} v={p.ufs.length ? recV / (T.tot || 1) : terr.reduce((a, r) => a + r.share, 0)} label={p.ufs.length ? `Recorte no volume do Brasil` : "Os 3 estados no volume do Brasil"} sub={`${fmtN(p.ufs.length ? recV : terr.reduce((a, r) => a + r.q12, 0))} ${proc}`} />
           {p.ufs.length && lo.peopleBR.n ? <ShareRing size={62} v={recSpec / lo.peopleBR.n} label={`Especialistas · ${scope}`} sub={`${fmtN(recSpec)} de ${fmtN(lo.peopleBR.n)} no Brasil`} /> : <ShareRing size={62} v={T.rows.filter((r) => r.g != null && r.g > 0).length / Math.max(1, T.rows.filter((r) => r.g != null).length)} label="Estados em alta" sub={`${T.rows.filter((r) => r.g != null && r.g > 0).length} de ${T.rows.filter((r) => r.g != null).length} com base de comparação`} />}
@@ -2019,7 +2044,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {terr.map((r) => (
           <a key={r.uf} className="lo-bf-row" onClick={() => nav.go("mapa", r.uf)}>
             <span className={`lo-bf-n ${r.g! >= 0 ? "up" : "down"}`}>{pct(r.g!)}<small>12 meses</small></span>
-            <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional · {r.next ? `${r.next} congresso${r.next === 1 ? "" : "s"} em 12 meses` : "sem congresso previsto"}</small></span>
+            <span><b>{ufName(r.uf)}</b><small>{fmtN(r.q12)} {proc} · {(r.share * 100).toFixed(1).replace(".", ",")}% do volume nacional · {r.next ? `${r.next} congresso${r.next === 1 ? "" : "s"} em 12 meses` : "sem data anunciada no estado"}</small></span>
           </a>
         ))}
         {ref.length ? <div className="lo-bf-sub-k">Referência nacional · maiores altas</div> : null}
@@ -2066,7 +2091,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="k c-steel"><span><KI n="sus" />Pagos pelo SUS{p.ufs.length ? " no recorte" : ""} · até {compLabel(lo.hospitals[0]?.ref_comp)}</span><b>{brlShort(recR)}</b></div>
         {lo.ans?.ready ? <div className="k c-lav"><span><KI n="plan" />Pagos por planos de saúde · {compLabel(lo.ans.from)} a {compLabel(lo.ans.to)}</span><b>{brlShort(ansR)}</b></div> : null}
         {p.perfil === "vendas" && contas[0] ? <div className="k c-aqua k-name" onClick={() => nav.go("hospitais", contas[0].h.cnes)}><span><KI n="target" />{contas[0].h.name}</span><b>{contas[0].total}<small>/100</small></b></div>
-          : topC ? <div className="k c-aqua k-name" onClick={() => nav.go("eventos", topC.c.id)}><span><KI n="cal" />Até {short(topC.c.name)}</span><b>{topC.predicted ? "~" : ""}{topC.daysTo ?? "—"}<small> dias</small></b></div> : null}
+          : topC ? <div className="k c-aqua k-name" onClick={() => nav.go("eventos", topC.c.id)}><span><KI n="cal" />Até {short(topC.c.name)}</span><b>{topC.predicted ? "~" : ""}{topC.daysTo ? <>{topC.daysTo}<small> dia{topC.daysTo === 1 ? "" : "s"}</small></> : "agora"}</b></div> : null}
       </div>
       <p className="lo-bf-note">Valores de reembolso pagos aos hospitais, não o faturamento da indústria. Fontes: DATASUS e ANS.</p>
       <LinesStrip ls={ls} nav={nav} />
@@ -2179,7 +2204,7 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const atas = f.buys.filter((b) => b.valid_until && b.valid_until >= t).sort((a, b) => (a.valid_until || "").localeCompare(b.valid_until || ""));
   const recent = f.buys.filter((b) => !isOpen(b)).sort((a, b) => (b.published_at || "").localeCompare(a.published_at || "")).slice(0, 3);
   const date = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric", timeZone: "America/Sao_Paulo" });
-  const dd = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("pt-BR") : "—");
+  const dd = (d?: string | null) => (d ? new Date(d.length === 10 ? d + "T12:00" : d).toLocaleDateString("pt-BR") : "sem data");
   // pontos de conferência: só fatos que valem confirmar pessoalmente (nunca sugestão de compra)
   const check: string[] = [];
   if (f.open[0]) check.push(`Edital de ${f.open[0].orgao_name || "órgão público"} com item de ${lo.fam?.device}, prazo até ${dd(f.open[0].closes_at)}.`);
@@ -2214,15 +2239,15 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <h3>Estrutura · CNES {cap ? compLabel(cap.comp) : ""}</h3>
             <ul>
               <li><b>Leitos</b>{cap?.beds?.total ? `${fmtN(cap.beds.total)} (${fmtN(cap.beds.sus || 0)} SUS · ${fmtN(cap.beds.uti || 0)} UTI)` : "não informado"}</li>
-              <li><b>Habilitação da linha</b>{f.habs.length ? f.habs.map((x) => capF(x.d)).join(" · ") : "nenhuma específica"}</li>
-              <li><b>Equipamento-chave</b>{eq.length ? eq.map((e) => `${e.n} ${capF(e.d)}`).join(" · ") : `nenhum de ${equipOf(lo.fam).label} cadastrado`}</li>
+              {f.habs.length ? <li><b>Habilitação da linha</b>{f.habs.map((x) => capF(x.d)).join(" · ")}</li> : null}
+              <li><b>Equipamento-chave</b>{eq.length ? eq.map((e) => `${e.n} ${capF(e.d)}`).join(" · ") : `confirmar na visita: ${equipOf(lo.fam).label} não consta no cadastro`}</li>
             </ul>
           </section>
           <section>
             <h3>Equipe · CNES</h3>
             <ul>
-              <li><b>Especialistas da área</b>{ppl?.n ? `${fmtN(ppl.n)} (${fmtN(ppl.n_sus)} atendem SUS)` : "nenhum cadastrado"}</li>
-              <li><b>Palestram em congressos</b>{spk.length ? `${spk.length} da equipe` : "nenhum identificado"}</li>
+              <li><b>Especialistas da área</b>{ppl?.n ? `${fmtN(ppl.n)}${ppl.n_sus ? ` (${fmtN(ppl.n_sus)} atendem SUS)` : ""}` : "confirmar na visita"}</li>
+              {spk.length ? <li><b>Palestram em congressos</b>{spk.length} da equipe</li> : null}
             </ul>
             <p className="lo-vs-dim">Ficha impressa sem nomes de pessoas. Os nomes, com a fonte, ficam na conta dentro da Lonora.</p>
           </section>
@@ -2231,12 +2256,12 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             {f.open.map((b) => <p key={b.id} className="lo-vs-li"><span className="lo-pill ok">Aberto</span>{b.orgao_name || b.unit_name} · prazo {dd(b.closes_at)}{itemsValue(b) ? ` · itens da linha ${brl(itemsValue(b))} estimados` : ""}</p>)}
             {atas.slice(0, 2).map((b) => <p key={b.id} className="lo-vs-li"><span className="lo-pill">Ata</span>{b.orgao_name || b.unit_name} · vigência estimada até {dd(b.valid_until)}</p>)}
             {recent.map((b) => <p key={b.id} className="lo-vs-li"><span className="lo-pill">{dd(b.published_at)}</span>{(b.title || "").slice(0, 110)}</p>)}
-            {!f.buys.length ? <p className="lo-vs-dim">Nenhum edital público de {lo.fam?.device} ligado a este CNPJ nos últimos 2 anos.</p> : null}
+            {!f.buys.length ? <p className="lo-vs-dim">Compra de {lo.fam?.device} fora do portal público ou por outro CNPJ: perguntar como o hospital compra.</p> : null}
           </section>
           <section>
             <h3>Agenda e ciência</h3>
-            {sc.next.slice(0, 3).map((c) => <p key={c.id} className="lo-vs-li"><span className="lo-pill">{c.start_date ? new Date(c.start_date + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "").replace(/ de /g, " ") : "—"}</span>{c.name}{c.city ? ` · ${c.city}` : ""}</p>)}
-            {!sc.next.length ? <p className="lo-vs-dim">Nenhum congresso da especialidade previsto em {ufName(h.uf)} nos próximos 12 meses.</p> : null}
+            {sc.next.slice(0, 3).map((c) => <p key={c.id} className="lo-vs-li"><span className="lo-pill">{c.start_date ? new Date(c.start_date + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" }).replace(/\./g, "").replace(/ de /g, " ") : "a confirmar"}</span>{c.name}{c.city ? ` · ${c.city}` : ""}</p>)}
+            {!sc.next.length ? <p className="lo-vs-dim">Sem data anunciada em {ufName(h.uf)}: ver a agenda nacional em Congressos.</p> : null}
             {f.trials.slice(0, 2).map((x) => <p key={x.id} className="lo-vs-li"><span className="lo-pill">Estudo</span>{x.title.slice(0, 100)}{x.title.length > 100 ? "…" : ""}</p>)}
           </section>
         </div>
@@ -2295,12 +2320,12 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const days = [...evs.reduce((m, e) => { const d = e.at.slice(0, 10); (m.get(d) || m.set(d, []).get(d)!).push(e); return m; }, new Map<string, Ev[]>())];
   const dayL = (d: string) => { const x = new Date(d + "T12:00"); const diff = Math.round((Date.parse(t + "T12:00") - x.getTime()) / 864e5); return diff === 0 ? "Hoje" : diff === 1 ? "Ontem" : cap1(x.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })); };
   // o que vem aí: prazos, atas e congressos dos próximos dias (não é mudança; é agenda)
-  const in30 = new Date(Date.parse(t + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10), in60c = new Date(Date.parse(t + "T12:00:00Z") + 60 * 864e5).toISOString().slice(0, 10);
+  const in30 = new Date(Date.parse(t + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10);
   const soon = [
     ...lo.buys.filter((b) => isOpen(b) && b.closes_at && b.closes_at.slice(0, 10) <= in30).map((b) => ({ id: "x" + b.id, d: b.closes_at!.slice(0, 10), c: "steel", tag: "Prazo de edital", t: b.orgao_name || "Órgão público", go: () => nav.go("compras") })),
     ...atas.map((b) => ({ id: "a" + b.id, d: b.valid_until!.slice(0, 10), c: "steel", tag: "Fim de vigência de ata", t: b.orgao_name || "Órgão público", go: () => nav.go("compras") })),
-    ...ls.congresses.filter((c) => c.status !== "descartado" && (c.start_date || "") >= t && (c.start_date || "") <= in60c).map((c) => ({ id: "g" + c.id, d: c.start_date!, c: "lav", tag: "Congresso", t: c.name, go: () => nav.go("eventos", c.id) })),
-  ].sort((x, y) => x.d.localeCompare(y.d)).slice(0, 9);
+  ].sort((x, y) => x.d.localeCompare(y.d)).slice(0, 6);
+  soon.unshift(...ls.congresses.filter((c) => c.status !== "descartado" && (c.start_date || "") >= t).sort((a, b) => a.start_date!.localeCompare(b.start_date!)).slice(0, 3).map((c) => ({ id: "g" + c.id, d: c.start_date!, c: "lav", tag: "Congresso", t: c.name, go: () => nav.go("eventos", c.id) })));
   const nS = born.length, nB = newB.length, nC = new Set([...newC, ...progIds].map((c) => c.id)).size;
   const total = nS + ended.length + nB + nC;
   const since2 = win === "visita" && since ? `desde a sua última visita, ${new Date(since).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}` : `nos últimos ${win} dias`;
@@ -2309,8 +2334,8 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <Head ls={ls} lo={lo} title="O que mudou" sub={<>Em {lo.fam?.short.toLowerCase()}, {since2}.</>}
         right={<div className="seg"><button className={win === "30" ? "on" : ""} onClick={() => setWin("30")}>30 dias</button><button className={win === "7" ? "on" : ""} onClick={() => setWin("7")}>7 dias</button>{since ? <button className={win === "visita" ? "on" : ""} onClick={() => setWin("visita")}>Desde a última visita</button> : null}</div>} />
       <section className="lo-al-hero">
-        <p>{total ? <>{nS ? <><b>{fmtN(nS)}</b> sina{nS === 1 ? "l nasceu" : "is nasceram"}, </> : null}<b>{fmtN(nB)}</b> edita{nB === 1 ? "l foi publicado" : "is foram publicados"} e <b>{fmtN(nC)}</b> congresso{nC === 1 ? " anunciou ou publicou" : "s anunciaram ou publicaram"} programação.</> : <>Semana calma: nada mudou {since2}. Veja ao lado o que vem aí.</>}</p>
-        <div className="lo-al-k"><span className="c-aqua"><i /><b>{fmtN(nS)}</b>sinais novos</span><span className="c-steel"><i /><b>{fmtN(nB)}</b>editais publicados</span><span className="c-lav"><i /><b>{fmtN(nC)}</b>congressos e programações</span>{ended.length ? <span className="c-slate"><i /><b>{fmtN(ended.length)}</b>sinais encerrados</span> : null}</div>
+        <p>{total ? <>{(() => { const parts = [nS ? <Fragment key="s"><b>{fmtN(nS)}</b> sina{nS === 1 ? "l nasceu" : "is nasceram"}</Fragment> : null, nB ? <Fragment key="b"><b>{fmtN(nB)}</b> edita{nB === 1 ? "l foi publicado" : "is foram publicados"}</Fragment> : null, nC ? <Fragment key="c"><b>{fmtN(nC)}</b> congresso{nC === 1 ? " anunciou data ou programação" : "s anunciaram data ou programação"}</Fragment> : null, !nS && !nB && !nC ? <Fragment key="e"><b>{fmtN(ended.length)}</b> sina{ended.length === 1 ? "l deixou" : "is deixaram"} de valer com os dados novos</Fragment> : null].filter(Boolean); return parts.map((x, i) => <Fragment key={i}>{i ? (i === parts.length - 1 ? " e " : ", ") : ""}{x}</Fragment>); })()}.</> : <>As fontes foram conferidas e seguem iguais {since2}. O que está valendo e o que vem aí estão abaixo.</>}</p>
+        <Facts list={[{ v: nS, l: nS === 1 ? "sinal novo" : "sinais novos", tone: "agua" }, { v: nB, l: nB === 1 ? "edital publicado" : "editais publicados", tone: "piscina" }, { v: nC, l: "congressos e programações", tone: "roxo" }, { v: ended.length, l: ended.length === 1 ? "sinal encerrado" : "sinais encerrados", tone: "laranja" }, { v: ins.length, l: "sinais valendo agora", tone: "agua", go: () => nav.go("descobertas") }, { v: soon.length, l: "datas à frente", tone: "roxo" }]} />
       </section>
       <div className="lo-al-cols">
         <section className="lo-al-tl">
@@ -2322,13 +2347,13 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               {l.slice(0, 12).map((e) => <button key={e.id} className={`lo-al-ev c-${e.c}`} onClick={e.go}><i /><span><em>{e.tag}</em><b>{e.t}</b><small>{e.s}</small></span></button>)}
               {l.length > 12 ? <p className="lo-al-more">e mais {l.length - 12} neste dia</p> : null}
             </div>
-          )) : <div className="lo-al-calm"><span className="lo-al-orb" /><b>Nada novo {since2}.</b><small>A Lonora confere as fontes todo dia às 08:30. Quando algo mudar, aparece aqui com data e fonte.</small></div>}
+          )) : <div className="lo-al-calm"><span className="lo-al-orb" /><b>Fontes conferidas, sem mudança {since2}.</b><small>A Lonora confere todo dia às 08:30. Quando algo mudar, aparece aqui com data e fonte.</small></div>}
         </section>
         <aside className="lo-al-next">
           <div className="lo-al-h">O que vem aí</div>
           {soon.length ? soon.map((x) => { const n = Math.round((Date.parse(x.d + "T12:00") - Date.parse(t + "T12:00")) / 864e5); return (
             <button key={x.id} className={`lo-al-nx c-${x.c}`} onClick={x.go}><span className="lo-al-when"><b>{n <= 0 ? "hoje" : n === 1 ? "amanhã" : n}</b>{n > 1 ? <small>dias</small> : null}</span><span><em>{x.tag}</em><b>{x.t}</b><small>{new Date(x.d + "T12:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}</small></span></button>
-          ); }) : <p className="lo-al-empty">Nenhum prazo, vigência ou congresso nos próximos 30 dias.</p>}
+          ); }) : <p className="lo-al-empty">Os próximos prazos e congressos estão a mais de 30 dias. A agenda completa fica em Congressos.</p>}
         </aside>
       </div>
       <Src>Sinais recalculados depois de cada ciclo dos motores, com a mesma regra das telas. Editais: data de publicação no PNCP. Congressos e programações: robô diário.</Src>

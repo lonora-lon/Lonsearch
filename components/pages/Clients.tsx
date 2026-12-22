@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { AREA_META } from "./Home";
 import type { Area } from "../store";
+import { Facts, Instead, facts } from "../Live";
+import { safeHref } from "../ui";
 
 type Org = { id: string; name: string; plan: string; areas: Area[]; family: string | null; active: boolean; notes: string | null; created_at: string; cnpjs?: string[] | null };
 const fmtCnpj = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
@@ -12,12 +14,16 @@ function cnpjOk(c: string) {
   return dv(12) === Number(c[12]) && dv(13) === Number(c[13]);
 }
 type User = { id: string; org_id: string | null; email: string; name: string | null; role: string; active: boolean; created_at: string; last_login_at: string | null };
+type Lead = { id: string; created_at: string; nome: string; email: string; empresa: string; cargo: string | null; telefone: string | null; segmento: string | null; interesse: string | null; area: string | null; linha: string | null; uf: string | null; origem: string | null; status: string };
+const LEAD_ST: [string, string][] = [["novo", "Novo"], ["em_contato", "Em contato"], ["enviado", "Raio-X enviado"], ["descartado", "Descartado"]];
+/** prazo prometido na página pública: até 2 dias úteis */
+const due = (iso: string) => { const d = new Date(iso); let n = 2; while (n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return d; };
 const PLANS = [["piloto", "Piloto · R$ 2.990"], ["professional", "Professional · R$ 4.990"], ["advanced", "Advanced · R$ 7.490"], ["enterprise", "Enterprise"], ["demo", "Demonstração"]];
 const AREAS = Object.keys(AREA_META) as Area[];
 
 /** Clientes e acessos — só o dono. Cada empresa só enxerga a si mesma; aqui é o único lugar com a lista completa. */
 export default function Clients() {
-  const [data, setData] = useState<{ orgs: Org[]; users: User[] } | null>(null);
+  const [data, setData] = useState<{ orgs: Org[]; users: User[]; leads?: Lead[] } | null>(null);
   const [err, setErr] = useState("");
   const [temp, setTemp] = useState<{ email: string; pass: string } | null>(null);
   const [form, setForm] = useState<{ name: string; plan: string; areas: Area[]; family: string; cnpj: string }>({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta", cnpj: "" });
@@ -70,13 +76,29 @@ export default function Clients() {
     if (j?.temp_password) setTemp({ email, pass: j.temp_password });
   };
   if (err) return <div className="page"><div className="lo-empty"><b>{err}</b></div></div>;
-  if (!data) return <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>;
+  if (!data) return <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Abrindo clientes e pedidos…</span></div>;
   return (
     <div className="page fade-in">
       <div className="page-head"><div><div className="lx-eyebrow lo-eyebrow">Lonora · Administração</div><h1>Clientes e acessos</h1><p>Cada empresa vê só os próprios salvos e nunca sabe quem mais é cliente. Senhas ficam cifradas; a provisória aparece uma única vez.</p></div></div>
       {temp ? (
         <div className="lo-temp"><b>Acesso criado para {temp.email}</b><span>Senha provisória (copie agora, não aparece de novo): <code>{temp.pass}</code></span><small>Envie por um canal seguro e peça para a pessoa trocar a senha no primeiro acesso.</small><button className="btn" onClick={() => setTemp(null)}>Ok, copiei</button></div>
       ) : null}
+      {(() => {
+        const all = data.leads || [], open = all.filter((l) => l.status !== "descartado"), novos = open.filter((l) => l.status === "novo");
+        const late = novos.filter((l) => due(l.created_at).getTime() < Date.now()), month = open.filter((l) => Date.now() - Date.parse(l.created_at) < 30 * 864e5);
+        return <>
+          <Facts list={[{ v: novos.length, l: novos.length === 1 ? "pedido de Raio-X esperando resposta" : "pedidos de Raio-X esperando resposta", tone: "roxo" }, { v: late.length, l: "fora do prazo de 2 dias úteis", tone: "laranja" }, { v: month.length, l: "pedidos nos últimos 30 dias", tone: "agua" }, { v: data.orgs.filter((o) => o.active).length, l: data.orgs.filter((o) => o.active).length === 1 ? "empresa ativa" : "empresas ativas", tone: "piscina" }, { v: data.users.filter((u) => u.active).length, l: "acessos liberados", tone: "piscina" }]} />
+          <div className="ix-box" style={{ margin: "14px 0 16px" }}>
+            <div className="ix-box-h">Pedidos de Raio-X{open.length ? ` · ${open.length}` : ""}</div>
+            {open.length ? open.map((l) => <div key={l.id} className="cl-lead">
+              <div><b>{l.empresa}</b><small>{facts(l.nome, l.cargo, l.segmento)}</small></div>
+              <div><span>{facts(l.interesse, l.linha || l.area, l.uf) || "Raio-X"}</span><small>pedido em {new Date(l.created_at).toLocaleDateString("pt-BR")}{l.status === "novo" ? ` · responder até ${due(l.created_at).toLocaleDateString("pt-BR")}` : ""}</small></div>
+              <div className="cl-lead-a"><a className="btn" href={`mailto:${encodeURIComponent(l.email)}`}>E-mail</a>{l.telefone && l.telefone.replace(/\D/g, "").length >= 10 ? <a className="btn" href={safeHref(`https://wa.me/${(() => { const d = l.telefone!.replace(/\D/g, ""); return d.length <= 11 ? "55" + d : d; })()}`)} target="_blank" rel="noreferrer">WhatsApp</a> : null}
+                <select className="lx-select" value={l.status} aria-label={`Situação do pedido de ${l.empresa}`} onChange={(e) => post({ lead: { id: l.id, status: e.target.value } })}>{LEAD_ST.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></div>
+            </div>) : <Instead tone="agua" act={{ l: "Abrir a página de captura", go: () => window.open("/raio-x", "_blank", "noopener") }}>A página de captura está no ar. Cada pedido cai aqui na hora, com o prazo de resposta de 2 dias úteis.</Instead>}
+          </div>
+        </>;
+      })()}
       <div className="ix-box" style={{ marginBottom: 16 }}>
         <div className="ix-box-h">Nova empresa</div>
         <div className="lo-form">
@@ -88,7 +110,7 @@ export default function Clients() {
           <button className="btn btn-black" disabled={!form.name.trim() || !form.areas.length} onClick={createOrg}>Criar empresa</button>
         </div>
       </div>
-      {!data.orgs.length ? <div className="lo-empty"><b>Nenhuma empresa cadastrada.</b><span>Crie a primeira acima — por exemplo, uma empresa de demonstração para apresentar aos pilotos.</span></div> : null}
+      {!data.orgs.length ? <div className="lo-empty"><b>Cadastre a primeira empresa.</b><span>Crie a primeira acima — por exemplo, uma empresa de demonstração para apresentar aos pilotos.</span></div> : null}
       <div className="lo-orgs">
         {data.orgs.map((o) => {
           const us = data.users.filter((u) => u.org_id === o.id);
@@ -97,7 +119,7 @@ export default function Clients() {
               <div className="lo-buy-h"><span className={`lo-pill ${o.active ? "ok" : ""}`}>{o.active ? "Ativa" : "Suspensa"}</span><b>{o.name}</b><small className="lo-dim">{PLANS.find((p) => p[0] === o.plan)?.[1]} · {o.areas.map((a) => AREA_META[a]?.label).join(", ")}{o.family ? ` · ${o.family}` : ""}</small></div>
               {us.map((u) => (
                 <div key={u.id} className="ix-row lo-user">
-                  <span>{u.name ? `${u.name} · ` : ""}{u.email}<small className="lo-dim"> · {u.last_login_at ? `último acesso ${new Date(u.last_login_at).toLocaleDateString("pt-BR")}` : "nunca entrou"}</small></span>
+                  <span>{u.name ? `${u.name} · ` : ""}{u.email}<small className="lo-dim"> · {u.last_login_at ? `último acesso ${new Date(u.last_login_at).toLocaleDateString("pt-BR")}` : "ainda não entrou"}</small></span>
                   <button className="btn" onClick={async () => { if (confirm(`Gerar nova senha provisória para ${u.email}?`)) { const j = await post({ user: { id: u.id, name: u.name, active: u.active, reset: true } }); if (j?.temp_password) setTemp({ email: u.email, pass: j.temp_password }); } }}>Nova senha</button>
                   <button className="btn" onClick={() => post({ user: { id: u.id, name: u.name, active: !u.active } })}>{u.active ? "Bloquear" : "Liberar"}</button>
                 </div>

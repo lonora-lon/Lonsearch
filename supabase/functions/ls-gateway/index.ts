@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
+import ITENS from "./itens-fora.json" with { type: "json" }; // cópia de lib/intel/itens-fora.json (a auditoria confere se são iguais)
 
 // Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -11,6 +12,17 @@ const GH_REPO = "lonora-lon/lonsearch";
 const FAM_AREA: Record<string, string> = { aorta: "vascular", dap: "vascular", varizes: "vascular", coronaria: "cardiologia", valvas: "cardiologia", ritmo: "cardiologia", litiase: "urologia", prostata: "urologia", quadril: "ortopedia", joelho: "ortopedia", coluna: "ortopedia",
   acesso: "vascular", trombose: "vascular", venoso: "vascular", carotidas: "vascular", malformacoes: "vascular", embolizacao: "vascular", visceral: "vascular", trauma_vasc: "vascular", linfedema: "vascular", lipedema: "vascular", feridas: "vascular", diag_vasc: "vascular",
   congenitas: "cardiologia", ic: "cardiologia", diag_cardio: "cardiologia", uroonco: "urologia", incontinencia: "urologia", andrologia: "urologia", reconstrucao: "urologia", ombro: "ortopedia", esporte: "ortopedia", trauma_orto: "ortopedia", pe: "ortopedia" };
+/** Mesma peneira do motor de editais e das telas (itemOk em components/lonora.ts): item fora da linha não entra na participação. */
+const RX = { nunca: new RegExp(ITENS.nunca), salvo: new RegExp(ITENS.salvo), todas: new RegExp(ITENS.todas) };
+const LINHA = ITENS.linha as Record<string, { fora?: string; tem?: string }>;
+function itemOk(fam: string, desc?: string | null) {
+  const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()
+    .replace(/^((BR ?\d+|CATMAT \d+|CODIGO GHC: ?\d+|ESPECIFICACAO:|ITEM \d*|COTA \w+|[\d.\-–:() /])+)/, "");
+  const h = d.slice(0, 90), f = LINHA[fam] || {};
+  if (!d || RX.nunca.test(h) || (f.fora && new RegExp(f.fora).test(h))) return false;
+  if (RX.salvo.test(d)) return true;
+  return !RX.todas.test(h) && (!f.tem || new RegExp(f.tem).test(d));
+}
 const SHARE_CACHE = new Map<string, { t: number; v: unknown }>();
 const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
@@ -191,13 +203,21 @@ Deno.serve(async (req) => {
     const ck = `${orgId}:${fam}:${until}:${[...roots].sort().join(",")}`;
     const hit = SHARE_CACHE.get(ck);
     if (hit && Date.now() - hit.t < 3600e3) return json(hit.v);
+    // itens que são mesmo da linha (pela descrição) e com preço de verdade: o resto do edital não entra na conta
+    const good = new Set<string>();
+    for (let off = 0; off < 50000; off += 500) {
+      const { data, error } = await db.from("lo_purchases").select("id,prices").eq("family", fam).not("prices", "is", null).order("id").range(off, off + 499);
+      if (error) return json({ error: "falha na leitura" }, 400);
+      for (const p of data || []) for (const x of (p.prices as { n?: number; unit?: number; descricao?: string }[]) || []) if (Number(x.unit) >= 5 && itemOk(fam, x.descricao)) good.add(`${p.id}|${x.n}`);
+      if (!data || data.length < 500) break;
+    }
     let tv = 0, mv = 0; const ed = new Set<string>(), edm = new Set<string>(), other = new Map<string, number>();
     for (let off = 0; off < 200000; off += 1000) {
-      const { data, error } = await db.from("lo_purchase_results").select("id,purchase_id,supplier_cnpj,qty,unit").eq("family", fam).gte("at", since).lt("at", until).order("id").range(off, off + 999);
+      const { data, error } = await db.from("lo_purchase_results").select("id,purchase_id,n,supplier_cnpj,qty,unit").eq("family", fam).gte("at", since).lt("at", until).order("id").range(off, off + 999);
       if (error) return json({ error: "falha na leitura" }, 400);
       for (const r of data || []) {
         const v = (Number(r.qty) > 0 ? Number(r.qty) : 1) * (Number(r.unit) || 0);
-        if (!(v > 0)) continue;
+        if (!(v > 0) || !good.has(`${r.purchase_id}|${r.n}`)) continue;
         const root = String(r.supplier_cnpj || "").slice(0, 8);
         tv += v; ed.add(r.purchase_id);
         if (roots.has(root)) { mv += v; edm.add(r.purchase_id); } else other.set(root, (other.get(root) || 0) + v);
@@ -333,6 +353,18 @@ Deno.serve(async (req) => {
       db.from("lo_users").select("id,org_id,email,name,role,active,created_at,last_login_at").order("email"),
     ]);
     return json({ orgs: orgs ?? [], users: users ?? [] });
+  }
+  if (action === "admin_leads" || action === "admin_lead_status") {
+    // pedidos de Raio-X da página pública: dado pessoal com consentimento, só o dono vê
+    if (role !== "dono") return json({ error: "sem permissão" }, 403);
+    if (action === "admin_lead_status") {
+      const st = String(body.status || "");
+      if (!["novo", "em_contato", "enviado", "descartado"].includes(st)) return json({ error: "situação inválida" }, 400);
+      const { error } = await db.from("lo_leads").update({ status: st }).eq("id", String(body.id || ""));
+      return error ? json({ error: error.message }, 400) : json({ ok: true });
+    }
+    const { data, error } = await db.from("lo_leads").select("id,created_at,nome,email,empresa,cargo,telefone,segmento,interesse,area,linha,uf,origem,status").order("created_at", { ascending: false }).limit(500);
+    return error ? json({ error: error.message }, 400) : json({ leads: data ?? [] });
   }
   if (action === "admin_system") {
     // Sala de Controle: estado vivo do sistema (só o dono)

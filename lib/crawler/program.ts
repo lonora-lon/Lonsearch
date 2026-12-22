@@ -75,6 +75,8 @@ export function parseProgram(lines: string[]): { items: Item[]; days: string[]; 
   const strict = (sample.match(/ the | and | of /g) || []).length > (sample.match(/ de | da | do | e /g) || []).length;
   const items: Item[] = [];
   const days: string[] = [];
+  let bar: string[] = [], barAt = 0;
+  const dayNum = (s: string) => s.match(/(?<!\d)(\d{1,2})(?!\d)/)?.[1]?.replace(/^0/, "") ?? null;
   let day: string | undefined, session: string | undefined, cur: Item | null = null, role = "Palestrante";
 
   const pushSpeakers = (text: string, r: string) => {
@@ -93,8 +95,17 @@ export function parseProgram(lines: string[]): { items: Item[]; days: string[]; 
       .replace(/\s*\|\s*/g, " | ").trim();
     if (!line || line.length > 400) continue;
     if (line.length <= 60 && DAY_RE.some((re) => re.test(line))) {
-      day = line.replace(/\s*\|\s*/g, " ").trim();
-      if (!days.includes(day)) days.push(day);
+      const d = line.replace(/\s*\|\s*/g, " ").trim(), num = dayNum(d);
+      if (!days.includes(d)) days.push(d);
+      if (bar.length && items.length === barAt) {
+        // títulos de dia em sequência, sem atividade entre eles: ou é o mesmo dia em duas linhas ("Quinta-feira" / "13/06"),
+        // ou é uma barra de abas — e aí ninguém sabe de que dia é o que vem depois, a não ser que um dia da barra se repita
+        const prev = bar[bar.length - 1];
+        const samePair = bar.length === 1 && (num == null) !== (dayNum(prev) == null);
+        const repeated = num != null && bar.some((x) => dayNum(x) === num);
+        day = samePair ? `${prev} ${d}` : repeated ? d : undefined;
+        bar.push(d);
+      } else { day = d; bar = [d]; barAt = items.length; }
       continue;
     }
     const t = line.match(TIME_RE);
@@ -178,6 +189,9 @@ export function parseProgram(lines: string[]): { items: Item[]; days: string[]; 
   if (real.length >= 6) {
     quality = 40 + Math.round((withSp / Math.max(1, real.length)) * 35) + (days.length ? 15 : 0) + (real.length >= 30 ? 10 : 0);
   }
+  // a grade anuncia vários dias, mas tudo caiu num só: o dia não foi lido de verdade → fica sem dia (nunca o último da lista)
+  const nums = new Set(days.map(dayNum).filter(Boolean)), used = new Set(items.map((i) => i.day));
+  if (nums.size > 1 && items.length >= 15 && used.size === 1) for (const i of items) i.day = undefined;
   return { items: items.filter((i) => i.title), days, quality: Math.min(100, quality) };
 }
 

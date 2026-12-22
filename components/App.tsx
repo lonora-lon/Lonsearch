@@ -20,7 +20,8 @@ import { LoRegulation, LoPortfolio, LoAcervo } from "./pages/Lonora2";
 import { LoLines } from "./pages/Lines";
 import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
-import { useLonora, FAMILIES, FamCtx, LoCtx, isOpen, combineFams } from "./lonora";
+import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isOpen, combineFams } from "./lonora";
+import { LiveLoading } from "./Live";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import Runs from "./pages/Runs";
@@ -114,7 +115,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   // a ficha antiga tem outra nota para o mesmo congresso: o cliente vai sempre para a inteligência do congresso
   if (page === "ficha" && me?.role === "cliente" && fam) page = "eventos";
   const ls = useLS(area);
-  const lo = useLonora(area, selIds);
+  const lo = useLonora(area, selIds, !["sistema", "clientes", "buscas", "fontes", "nomes", "radar"].includes(asked));
   const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
   const go = useCallback((p: string, s?: string) => {
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
@@ -183,6 +184,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   if (me?.role === "cliente") for (let i = items.length - 1; i >= 0; i--) if (CLIENT_HIDE.includes(items[i].p)) items.splice(i, 1);
 
   const last = ls.runs.find((r) => r.status !== "running");
+  // enquanto as bases chegam, a tela mostra a carga ao vivo: antes, "0 editais" e "0 hospitais" apareciam como se fossem fato
+  const waitLo = !!fam && !lo.error && (LONORA_PAGES.includes(page) || page === "salvos") && page !== "metodo" && (!lo.done || !ls.peopleReady);
 
   return (
     <LoCtx.Provider value={lo}><FamCtx.Provider value={{ fams, fam, pick: pickFam, sel: selIds, setSel }}>
@@ -243,7 +246,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
-          ) : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />
+          ) : waitLo ? <LiveLoading steps={lo.steps || {}} bases={LOAD_BASES} title={`Abrindo ${AREA_META[area].label.toLowerCase()}`} />
+            : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />
             : page === "hospitais" ? <LoHospitals ls={ls} lo={lo} nav={nav} />
             : page === "compras" ? <LoPurchases ls={ls} lo={lo} nav={nav} />
             : page === "ciencia" ? <LoScience ls={ls} lo={lo} nav={nav} />

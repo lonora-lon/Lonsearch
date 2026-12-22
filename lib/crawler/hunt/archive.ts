@@ -1,6 +1,6 @@
 // Recuperação histórica: Internet Archive (índice CDX completo) e Common Crawl (índice + trecho do WARC).
 import { gunzipSync } from "node:zlib";
-import { fetchDoc } from "./net";
+import { fetchDoc, netLeft } from "./net";
 
 export type Capture = { url: string; ts: string; mime: string; length: number; raw: string; source: "wayback" | "commoncrawl"; cc?: { filename: string; offset: number; length: number } };
 
@@ -75,7 +75,7 @@ export async function commonCrawlList(host: string, from: Date, to: Date, maxCra
 export async function commonCrawlFetch(cap: Capture): Promise<{ ok: boolean; buf?: Uint8Array; mime?: string; truncated?: boolean }> {
   if (!cap.cc) return { ok: false };
   const end = cap.cc.offset + cap.cc.length - 1;
-  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 45000);
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), Math.min(45000, Math.max(1, netLeft())));
   try {
     const r = await fetch(`https://data.commoncrawl.org/${cap.cc.filename}`, { headers: { range: `bytes=${cap.cc.offset}-${end}` }, signal: ctrl.signal });
     if (r.status !== 206 && r.status !== 200) return { ok: false };

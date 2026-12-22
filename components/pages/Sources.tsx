@@ -26,7 +26,7 @@ export default function Sources({ ls }: { ls: LS; nav: Nav }) {
   return (
     <div className="page fade-in">
       <div className="page-head">
-        <div><h1>Fontes</h1><p>{ls.sources.filter((s) => s.enabled).length} fontes ativas em 6 camadas · nenhuma usa IA</p></div>
+        <div><h1>Fontes</h1><p>{ls.sources.filter((s) => s.enabled).length} fontes ativas em 6 camadas · leitura por regras, sem IA</p></div>
         <button className="btn btn-black" style={{ height: 38, padding: "0 18px", fontSize: 13 }} onClick={() => setAdding(!adding)}>{adding ? "Fechar" : "Adicionar fonte"}</button>
       </div>
       {adding && <AddSource area={ls.area} onDone={() => setAdding(false)} />}
@@ -62,7 +62,7 @@ function SourceItem({ s }: { s: SourceRow }) {
       <div className="grow">
         <div className="row" style={{ gap: 8 }}>
           <b>{s.name}</b>
-          {st && <span className={`pill ${st === "ok" ? "ok" : st === "erro" ? "err" : st === "vazio" ? "" : "warn"}`}>{st === "ok" ? "OK" : st === "erro" ? "Erro" : st === "vazio" ? "Sem resultados" : st}</span>}
+          {st && <span className={`pill ${st === "ok" ? "ok" : st === "erro" ? "err" : st === "vazio" ? "" : "warn"}`}>{st === "ok" ? "OK" : st === "erro" ? "Erro" : st === "vazio" ? "Sem novidade" : st}</span>}
         </div>
         {edit ? (
           <div className="row" style={{ marginTop: 8 }}>
@@ -77,7 +77,7 @@ function SourceItem({ s }: { s: SourceRow }) {
       </div>
       <div style={{ textAlign: "right", fontSize: 11.5 }} className="muted">
         <div>{s.last_run_at ? ago(s.last_run_at) : "nunca rodou"}</div>
-        <div className="faint">{s.last_found} achados{s.last_ms ? ` · ${(s.last_ms / 1000).toFixed(1)}s` : ""}</div>
+        <div className="faint">{s.last_found ? `${s.last_found} ${s.last_found === 1 ? "achado" : "achados"}` : s.last_status === "erro" ? "nova tentativa amanhã" : "conferida, sem evento novo"}{s.last_ms ? ` · ${(s.last_ms / 1000).toFixed(1).replace(".", ",")}s` : ""}</div>
       </div>
       <div className="row" style={{ gap: 4 }}>
         {s.url && <a className="btn btn-sm btn-ghost" href={safeHref(s.url)} target="_blank" rel="noreferrer">{Icon.ext}</a>}

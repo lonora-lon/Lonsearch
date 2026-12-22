@@ -55,7 +55,7 @@ export function supa(): SupabaseClient {
  * páginas: a leitura em páginas podia repetir e pular linhas, e o mesmo número mudava de uma carga para outra.
  */
 const ORDER: Record<string, string[]> = {
-  lo_capacity: ["cnes", "comp"], lo_digests: ["id"], lo_procedures: ["code"], lo_pulse: ["family", "day"], lo_purchases: ["id"],
+  lo_capacity: ["cnes", "comp"], lo_r_capacity: ["cnes"], lo_r_ans_uf: ["family", "comp", "uf", "rule"], lo_digests: ["id"], lo_procedures: ["code"], lo_pulse: ["family", "day"], lo_purchases: ["id"],
   lo_r_est_linked: ["area", "cnes"], lo_r_est_prod: ["cnes"], lo_r_hospital: ["family", "cnes"], lo_r_month: ["family", "comp", "uf", "rule"],
   lo_r_staff_count: ["cnes", "cbo"], lo_r_staff_hosp: ["area", "cnes"], lo_r_staff_people: ["area", "uf"], lo_signals: ["id"], lo_staff: ["cnes", "pkey"],
   lo_trials: ["id"], lo_works: ["id"], lo_establishments: ["cnes"], lo_sus_production: ["cnes", "comp", "proc"], lo_v_hospital: ["family", "cnes"],

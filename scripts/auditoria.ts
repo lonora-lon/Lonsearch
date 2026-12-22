@@ -122,6 +122,12 @@ function rules() {
   // A13 CSV
   const csv = grep(/text\/csv|\.csv["`]/, files("components"), /exportCsv|function exportCsv|a\.download|createObjectURL/);
   add("A13 CSV fora do exportCsv", "S1", csv.length === 0, csv.length ? csv.join(" | ") : "ok");
+  // A15 peneira de itens de edital: motor, telas e gateway usam o MESMO arquivo
+  const same = read("lib/intel/itens-fora.json") === read("supabase/functions/ls-gateway/itens-fora.json");
+  add("A15 peneira de itens igual no gateway", "S1", same, same ? "ok" : "lib/intel/itens-fora.json mudou: copie para supabase/functions/ls-gateway e publique o gateway");
+  // A16 código interno de motor na tela
+  const codes = grep(/>[^<{]*\bM\d\d[a-z]?\b[^<{]*</, files("components"));
+  add("A16 código interno de motor na tela", "S2", codes.length === 0, codes.length ? codes.slice(0, 4).join(" | ") : "ok");
   // A14 promessas soltas mais comuns
   const loose = grep(/forEach\(async/);
   add("A14 forEach(async)", "S1", loose.length === 0, loose.length ? loose.join(" | ") : "ok");

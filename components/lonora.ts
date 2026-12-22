@@ -1,4 +1,5 @@
 "use client";
+import ITENS from "@/lib/intel/itens-fora.json";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, supa } from "@/lib/supa";
 import type { Area } from "./store";
@@ -102,11 +103,46 @@ export function talkOf(fam: Family | undefined, talk: string | null | undefined,
   return !!session && fam.talk.test(session);
 }
 
+/**
+ * Peneira de itens de edital (regra única, a mesma do motor M05): "endovenosa" já trouxe soro, scalp e água para injeção
+ * como se fossem material de varizes; prótese externa de amputação não é artroplastia; desfibrilador de parede não é CDI.
+ */
+const RX = { nunca: new RegExp(ITENS.nunca), salvo: new RegExp(ITENS.salvo), todas: new RegExp(ITENS.todas) };
+const RXF: Record<string, { fora?: RegExp; tem?: RegExp }> = Object.fromEntries(Object.entries(ITENS.linha as Record<string, { fora?: string; tem?: string }>).map(([k, v]) => [k, { fora: v.fora ? new RegExp(v.fora) : undefined, tem: v.tem ? new RegExp(v.tem) : undefined }]));
+export function itemOk(fam: string, desc?: string | null): boolean {
+  const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim()
+    .replace(/^((BR ?\d+|CATMAT \d+|CODIGO GHC: ?\d+|ESPECIFICACAO:|ITEM \d*|COTA \w+|[\d.\-–:() /])+)/, "");
+  const h = d.slice(0, 90), f = RXF[fam];
+  if (RX.nunca.test(h) || f?.fora?.test(h)) return false;
+  if (RX.salvo.test(d)) return true;
+  return !RX.todas.test(h) && (!f?.tem || f.tem.test(d));
+}
+/** Deixa no edital só o que é da linha; sem nenhum item da linha, o edital não existe para a Lonora. */
+export function cleanBuy(b: Purchase): Purchase | null {
+  const f = b.id.split(":")[0];
+  const items = (b.items || []).filter((i) => itemOk(f, i.descricao)).map((i) => ({ ...i, f }));
+  if ((b.items || []).length && !items.length) return null;
+  // lance simbólico (centavos, R$ 1) não é preço de dispositivo
+  const prices = (b.prices || []).filter((p) => Number(p.unit) >= 5 && itemOk(f, p.descricao)).map((p) => ({ ...p, f }));
+  return { ...b, items, prices: prices.length ? prices : null };
+}
+/** O mesmo edital em duas linhas = um edital só, com os itens das duas (cada item lembra a sua linha). */
+function mergeBuys(l: Purchase[]): Purchase[] {
+  const m = new Map<string, Purchase>();
+  for (const b of l) {
+    const k = b.id.split(":").slice(1).join(":") || b.id, o = m.get(k);
+    if (!o) { m.set(k, b); continue; }
+    const seen = new Set((o.items || []).map((i: any) => i.n)); const ps = new Set((o.prices || []).map((p) => `${p.n}|${p.unit}|${p.at}`));
+    m.set(k, { ...o, items: [...(o.items || []), ...(b.items || []).filter((i: any) => !seen.has(i.n))], prices: [...(o.prices || []), ...(b.prices || []).filter((p) => !ps.has(`${p.n}|${p.unit}|${p.at}`))] });
+  }
+  return [...m.values()].map((b) => ({ ...b, prices: b.prices?.length ? b.prices : null }));
+}
+
 export type HospRow = { cnes: string; uf: string | null; munic: string | null; q12: number; qprev: number; v12: number; endo12: number; open12: number; last_comp: string; ref_comp: string };
 export type Est = { cnes: string; name: string | null; legal_name: string | null; cnpj: string | null; owner_cnpj: string | null; uf: string | null; city: string | null; kind: string | null; management: string | null; raw?: { lat?: number | null; lng?: number | null; bairro?: string | null } | null };
 export type MonthRow = { comp: string; uf: string | null; rule: string; qty: number; value: number };
 export type Proc = { code: string; name: string; include: boolean; rule: string | null; competence: string | null };
-export type PriceRow = { n?: number; unit: number; qty?: number | null; at?: string | null; descricao?: string; unidade?: string };
+export type PriceRow = { n?: number; unit: number; qty?: number | null; at?: string | null; descricao?: string; unidade?: string; /** linha do item */ f?: string };
 export type Purchase = { prices?: PriceRow[] | null; result_at?: string | null; valid_until?: string | null; id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
 export type Work = { id: string; doi: string | null; pmid: string | null; title: string | null; year: number | null; venue: string | null; type: string | null; cited_by: number | null; institutions: { name: string; ror?: string }[] | null; authors: { name: string; br?: boolean; inst?: string[] }[] | null; url: string | null };
 export type Capacity = { cnes: string; comp: string; habs: { c: string; d: string }[]; equip: Record<string, { n: number; sus: number; d: string }>; beds: { total?: number; sus?: number; uti?: number; by?: Record<string, number> } };
@@ -122,7 +158,7 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean };
+export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean; /** bases que não responderam: a tela avisa, nunca mostra zero */ miss?: string[] };
 export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
@@ -146,7 +182,7 @@ export function niceName(s?: string | null): string {
 }
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
-export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoRaw) => void): Promise<LoRaw> {
+export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoRaw) => void, onStep?: (base: string, n: number) => void): Promise<LoRaw> {
   const ids = famIds(fam), multi = ids.length > 1;
   const f = (q: any) => (multi ? q.in("family", ids) /* AUDIT-OK: até 15 linhas da área */ : q.eq("family", fam.id));
   const cbos = Object.keys(AREA_CBO[area] || {});
@@ -156,40 +192,50 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     readAll<Digest>("lo_digests", "id,edition,week_start,stats,items,created_at", (q: any) => q.eq("family", fam.id).order("week_start", { ascending: false })).catch(() => [] as Digest[]),
     readAll<PulseRow>("lo_pulse", "day,stats", (q: any) => q.eq("family", fam.id).gte("day", since).order("day")).catch(() => [] as PulseRow[]),
   ]);
-  // bases principais primeiro (com nova tentativa no hook); as secundárias nunca travam a tela: se demorarem, entram vazias
-  const soft = <T,>(p: PromiseLike<T[]>) => Promise.resolve(p).catch(() => [] as T[]);
+  // bases secundárias: tentam 3 vezes; se ainda assim falharem, o nome da base vai para `miss` e a tela diz que ela não
+  // respondeu — base sem resposta NUNCA vira "zero"
+  const miss: string[] = [];
+  const soft = async <T,>(p: () => PromiseLike<T[]>, name = ""): Promise<T[]> => {
+    for (let i = 0; i < 3; i++) {
+      try { const r = await p(); if (name) onStep?.(name, r.length); return r; }
+      catch { if (i < 2) await new Promise((r) => setTimeout(r, 900 * (i + 1))); }
+    }
+    if (name) { miss.push(name); onStep?.(name, -1); }
+    return [];
+  };
+  const step = <T,>(name: string, p: Promise<T[]>) => p.then((r) => { onStep?.(name, r.length); return r; });
   const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
-    readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f),
+    step("Hospitais", readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f)),
     readAll<Est>("lo_r_est_prod", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
-    readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f),
+    step("Produção SUS", readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f)),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
   const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
   onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, hosp: hospM, est, month: monthM, procs });
   const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked, ans, ansFiles] = await Promise.all([
-    soft(readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f)),
-    soft(readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f)),
-    soft(supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
-    soft(supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
-    soft(readAll<Capacity>("lo_capacity", "cnes,comp,habs,equip,beds")),
-    cbos.length ? soft(readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
-    cbos.length ? soft(readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
-    soft(readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f)),
+    soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
+    soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f), "Ciência"),
+    soft(() => supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
+    soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
+    soft(() => readAll<Capacity>("lo_r_capacity", "cnes,comp,habs,equip,beds"), "Capacidade"),
+    cbos.length ? soft(() => readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
+    cbos.length ? soft(() => readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)), "Vínculos") /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
+    soft(() => readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f), "Estudos clínicos"),
     // pessoas distintas (uma pessoa em 3 hospitais conta 1): Brasil, UF e hospital
-    soft(readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area))),
-    soft(readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
+    soft(() => readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area)), "Especialistas"),
+    soft(() => readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
     // onde atuam palestrantes ligados fora dos hospitais com produção SUS (para a rede palestrante → hospital)
-    soft(readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
+    soft(() => readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
     // mercado privado (ANS · D-TISS): por estado e mês, e quais arquivos UF_mês já foram lidos (para só mostrar janela completa)
-    soft(readAll<AnsRow>("lo_v_ans_uf", "uf,comp,rule,events,value", f)),
-    soft(readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
+    multi ? Promise.resolve([] as AnsRow[]) : soft(() => readAll<AnsRow>("lo_r_ans_uf", "uf,comp,rule,events,value", f), "Planos de saúde"),
+    soft(() => readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
   ]);
 
-  const buysU = multi ? uniqBy(buys, (b) => b.id.split(":").slice(1).join(":") || b.id) : buys;
+  const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
   return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked], month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
     works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
-    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true };
+    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, miss };
 }
 const uniqBy = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T>(); for (const x of l) if (!m.has(k(x))) m.set(k(x), x); return [...m.values()]; };
 /** hospital em várias linhas = uma conta só (soma dos procedimentos; códigos não se repetem entre linhas) */
@@ -288,21 +334,24 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)
 const CACHE = new Map<string, LoRaw>();
-export function useLonora(area: Area, famSel?: string | string[]) {
+export function useLonora(area: Area, famSel?: string | string[], on = true) {
   const fams = FAMILIES[area] || [];
   const want = (Array.isArray(famSel) ? famSel : famSel ? [famSel] : []).filter((id) => fams.some((f) => f.id === id));
   const fam = combineFams(area, want.length ? fams.filter((f) => want.includes(f.id)) : fams.slice(0, 1));
   const ck = `${area}:${fam?.id || "-"}`;
   const [state, setState] = useState<LoRaw>(() => CACHE.get(ck) || EMPTY);
+  const [steps, setSteps] = useState<Record<string, number>>({});
   useEffect(() => {
     if (!fam) { setState((s) => ({ ...s, ready: true })); return; }
     const hit = CACHE.get(ck);
-    setState(hit || EMPTY);
+    // telas de operação (sala de controle, clientes, logs) não usam estas bases: não disputam o banco com elas
+    if (!on && !hit) return;
+    setState(hit || EMPTY); setSteps({});
     let alive = true;
     const load = async (attempt = 0): Promise<void> => {
       try {
         // a tela aparece assim que as bases principais chegam; o resto completa em segundo plano
-        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive && !CACHE.has(ck)) setState((s) => (s.ready && s.hosp.length ? s : core)); });
+        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive && !CACHE.has(ck)) setState((s) => (s.ready && s.hosp.length ? s : core)); }, (b, n) => { if (alive) setSteps((x) => ({ ...x, [b]: n })); });
         CACHE.set(ck, raw);
         if (alive) setState(raw);
       } catch (e: any) {
@@ -313,10 +362,14 @@ export function useLonora(area: Area, famSel?: string | string[]) {
     };
     load();
     return () => { alive = false; };
-  }, [fam?.id]);
-  return useMemo(() => deriveLonora(state, area, fam, fams), [state, area, fam?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fam?.id, on]);
+  const lo = useMemo(() => deriveLonora(state, area, fam, fams), [state, area, fam?.id]);
+  return useMemo(() => ({ ...lo, steps }), [lo, steps]);
 }
-export type LO = ReturnType<typeof deriveLonora>;
+/** bases que a carga ao vivo mostra chegando (mesmos nomes de loadLonoraRaw) */
+export const LOAD_BASES = ["Hospitais", "Produção SUS", "Compras públicas", "Ciência", "Capacidade", "Especialistas", "Vínculos", "Estudos clínicos"];
+export type LO = ReturnType<typeof deriveLonora> & { steps?: Record<string, number> };
 
 /** equipamento-chave do CNES por família (o que mede capacidade instalada para AQUELE procedimento) */
 export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {
@@ -339,9 +392,12 @@ export const itemsValue = (b: Purchase) => (b.items || []).reduce((a, it: any) =
 /** credenciamento fica aberto por anos (janela contínua): o "prazo" não é de proposta */
 export const isCred = (b: Purchase) => /credenciamento/i.test(b.modality || "");
 export const isOpen = (b: Purchase) => !!b.closes_at && b.closes_at.slice(0, 10) >= todayBR() && !/encerr|revog|anul|suspen|desert|fracass|homolog/i.test(b.status || "") && !(b.prices && b.prices.length);
-export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "—");
-export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
-export const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
+export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "a próxima carga");
+export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valor não informado" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
+/** Fração em % com uma casa e vírgula: 0,054 → "5,4". */
+export const p1 = (v: number) => (Math.round(v * 1000) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+/** Variação em texto. Nunca "0%" nem "+1.689%": perto de zero é "estável"; acima de 300% vira "18×" (base pequena, quem mostra diz de quanto para quanto). */
+export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
 
 /** Troca de família (seletor no topo das telas Lonora). */
 /** Dados Lonora da área/família aberta (para cruzar em telas fora do Lonora.tsx, ex.: perfis). */

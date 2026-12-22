@@ -1,4 +1,4 @@
-import { safeFetch } from "./hunt/net";
+import { safeFetch, netLeft } from "./hunt/net";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 LonSearch/1.0";
 
 export const stats = { requests: 0 };
@@ -19,7 +19,7 @@ export type Res = { ok: boolean; status: number; url: string; type: string; text
 
 export async function get(url: string, opts: { timeout?: number; binary?: boolean; headers?: Record<string, string>; retry?: number } = {}): Promise<Res> {
   const r = await get1(url, opts);
-  if ((r.status === 0 || r.status === 429 || r.status >= 500) && (opts.retry ?? 1) > 0) {
+  if ((r.status === 0 || r.status === 429 || r.status >= 500) && (opts.retry ?? 1) > 0 && netLeft() > 5000) {
     await new Promise((res) => setTimeout(res, r.status === 429 ? 3000 : 1200));
     return get1(url, { ...opts, timeout: (opts.timeout ?? 15000) * 1.5 });
   }
@@ -28,9 +28,10 @@ export async function get(url: string, opts: { timeout?: number; binary?: boolea
 
 async function get1(url: string, opts: { timeout?: number; binary?: boolean; headers?: Record<string, string> } = {}): Promise<Res> {
   const t0 = Date.now();
+  if (netLeft() < 1000) return { ok: false, status: 0, url, type: "", text: "prazo da busca atingido", ms: 0 };
   stats.requests++;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), opts.timeout ?? 15000);
+  const timer = setTimeout(() => ctrl.abort(), Math.min(opts.timeout ?? 15000, netLeft()));
   try {
     // endereço público + redirecionamentos conferidos um a um (sem acesso a rede interna)
     const sf = await safeFetch(url, {

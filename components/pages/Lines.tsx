@@ -80,7 +80,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const years = [...new Set(counted.map((t) => (t.congress.start_date || "").slice(0, 4)).filter(Boolean))].sort();
   const yVals = years.map((y) => counted.filter((t) => (t.congress.start_date || "").startsWith(y)).length);
   const yShare = years.map((y) => { const cs = [...new Set(ls.apps.filter((a) => (ls.byId.get(a.congress_id)?.start_date || "").startsWith(y)).map((a) => a.congress_id))]; const den = cs.reduce((a, c) => a + (grid.get(c) || 0), 0); return den ? counted.filter((t) => (t.congress.start_date || "").startsWith(y)).length / den : 0; });
-  const byUf = new Map<string, number>(); for (const t of counted) { const u = t.congress.state || "—"; byUf.set(u, (byUf.get(u) || 0) + 1); }
+  const byUf = new Map<string, number>(); for (const t of counted) { const u = t.congress.state; if (u) byUf.set(u, (byUf.get(u) || 0) + 1); }
   const ufRows = [...byUf.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8); const maxU = Math.max(1, ...ufRows.map((x) => x[1]));
   const ev = new Map<string, number>(); for (const t of counted) if (t.klass !== "revisao") ev.set(t.ev, (ev.get(t.ev) || 0) + 1);
   const evRows = [...ev.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8); const maxE = Math.max(1, ...evRows.map((x) => x[1]));
@@ -127,7 +127,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       ) : (
         <>
           <div className="ln-tabs">
-            <button className={sel === "todas" ? "on" : ""} onClick={() => setSel("todas")}>Todas as linhas<em>{mine.length}</em></button>
+            <button className={sel === "todas" ? "on" : ""} onClick={() => setSel("todas")}>Todas as linhas{mine.length ? <em>{mine.length}</em> : null}</button>
             {mine.map((l) => <button key={l.id} className={sel === l.id ? "on" : ""} onClick={() => setSel(l.id)}>{l.name}<em>{(per.get(l.id) || []).filter((t) => t.counted).length}</em></button>)}
             <button className="add" onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>+ Nova linha</button>
             {cur ? <button className="add" onClick={() => setEdit({ ...cur, terms: cur.terms.join(", ") as any, apps: cur.apps.join(", ") as any, excl: cur.excl.join(", ") as any })}>Editar critério</button> : null}
@@ -138,7 +138,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               <div className="ix-box-h">{edit.id ? "Editar linha" : "Nova linha"} · critério de classificação</div>
               <div className="ln-form">
                 <label>Nome da linha<input value={edit.name || ""} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Ex.: Endopróteses aórticas" /></label>
-                {fams.length ? <label>Família de produto<select value={edit.family || ""} onChange={(e) => setEdit({ ...edit, family: e.target.value || null })}><option value="">Nenhuma</option>{fams.map((f) => <option key={f.id} value={f.id}>{f.short}</option>)}</select></label> : null}
+                {fams.length ? <label>Família de produto<select value={edit.family || ""} onChange={(e) => setEdit({ ...edit, family: e.target.value || null })}><option value="">Sem linha</option>{fams.map((f) => <option key={f.id} value={f.id}>{f.short}</option>)}</select></label> : null}
                 <label className="w2">Termos da tecnologia <small>(o título cita → menção direta)</small><input value={String(edit.terms || "")} onChange={(e) => setEdit({ ...edit, terms: e.target.value as any })} placeholder="endoprótese, evar, tevar, stent graft" /></label>
                 <label className="w2">Aplicações <small>(o título cita a aplicação → relacionada)</small><input value={String(edit.apps || "")} onChange={(e) => setEdit({ ...edit, apps: e.target.value as any })} placeholder="aneurisma de aorta, dissecção, endoleak" /></label>
                 <label className="w2">Exclusões <small>(nunca entra)</small><input value={String(edit.excl || "")} onChange={(e) => setEdit({ ...edit, excl: e.target.value as any })} placeholder="carótida, intracraniano" /></label>
@@ -152,7 +152,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           ) : null}
 
           {!lines ? <div className="ix-box"><p className="ix-empty">Carregando…</p></div> : !mine.length && !edit ? (
-            <div className="ix-box ln-empty"><b>Nenhuma linha cadastrada nesta área.</b><p>Cadastre a primeira: nome, os termos que identificam a tecnologia e as aplicações. A Lonora mostra na hora quantas aulas das programações citam a linha.</p><button className="lo-btn" onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>Cadastrar linha</button></div>
+            <div className="ix-box ln-empty"><b>Cadastre a sua primeira linha.</b><p>Cadastre a primeira: nome, os termos que identificam a tecnologia e as aplicações. A Lonora mostra na hora quantas aulas das programações citam a linha.</p><button className="lo-btn" onClick={() => setEdit({ name: "", terms: [], apps: [], excl: [], mode: "direta", family: fams[0]?.id || null })}>Cadastrar linha</button></div>
           ) : mine.length ? (
             <>
               <div className="lo-bf-kpis">
@@ -193,7 +193,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                     <div key={x.c.id} className="ln-cg" onClick={() => nav.go("eventos", x.c.id)}>
                       <span><b>{x.c.name}</b><small>{[(x.c.start_date || "").slice(0, 4), x.c.city && `${x.c.city}/${x.c.state || ""}`].filter(Boolean).join(" · ")}</small></span>
                       <span className="ln-cg-bar"><i style={{ width: `${(x.n / maxN) * 100}%` }} /></span>
-                      <b>{fmtN(x.n)}</b><em>{x.g ? `${pctS(x.f)} de ${fmtN(x.g)}` : "—"}</em>
+                      <b>{fmtN(x.n)}</b><em>{x.g ? `${pctS(x.f)} de ${fmtN(x.g)}` : ""}</em>
                     </div>
                   ))}
                   <p className="ix-note">Número absoluto e fração da grade calculados à parte. A programação não mede público, vendas ou retorno; não é recomendação de congresso.</p>
