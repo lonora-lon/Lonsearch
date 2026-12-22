@@ -349,3 +349,8 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Linha feita só no ambulatório** (acesso, diag_cardio, diag_vasc): `components/Ambulatorio.tsx` lê o SIA/SUS. Enquanto o motor não leu os 27 estados, o texto diz "nos N estados já lidos", nunca "no Brasil".
 - **Texto de edital**: "com itens da linha", nunca o nome de um produto que pode não estar no item. **Contagem única**: palestrantes e temas contam os mesmos congressos (aula, sem mesa).
 - Nomes oficiais sem acento passam por `lib/intel/acentos.ts`. Produto com ® em simpósio patrocinado sai do título (`semMarca`).
+
+## Site: a plataforma aberta em camadas (22/12/2026) — não quebrar
+- A parte `#plataforma` do `/conheca` não é mais print com descrição (o Thiago reprovou: "parece só um print"). É a própria interface em HTML, com profundidade 3D, que se abre conforme a rolagem: Congressos → Território (mapa deitado com torres de volume) → Personal (com celular). Estilos `pl-*`, tudo comandado por `--o` (abre), `--i` (entra), `--e` (sai), `--x/--y` (cursor).
+- Estilo da lista de capítulos sempre com filho direto (`.pl-caps>li`): as cenas têm listas dentro. No celular cada cena entra no seu capítulo; quem prefere menos movimento vê tudo parado.
+- Nome de médico nunca aparece no site: barra desfocada. `tela1–3.webp` e `tela-fone.webp` = telas reais com nomes desfocados.
