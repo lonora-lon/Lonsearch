@@ -76,7 +76,7 @@ export function Edital({ b, max = 2 }: { b: Purchase; max?: number }) {
   const cap = (s: string) => { const t = acentos(s).replace(/^\s*(c[óo]digo ghc:?\s*\d+\s*)?(especifica[çc][ãa]o:\s*)?/i, "").replace(/\s+/g, " ").trim(); const up = (t.match(/[A-ZÀ-Ý]/g) || []).length, lw = (t.match(/[a-zà-ý]/g) || []).length; const l = up > lw * 1.5 ? t.charAt(0) + t.slice(1).toLowerCase() : t; return l.length > 150 ? l.slice(0, 147).replace(/\s\S*$/, "") + "…" : l; };
   return (
     <div className="qm">
-      <ul>{(all ? it : it.slice(0, max)).map((x, i) => <li key={i}><b>{cap(x.descricao || "")}</b><span>{[x.qtd ? `${Number(x.qtd).toLocaleString("pt-BR")} ${un(x.unidade, Number(x.qtd))}` : "", x.valor_unit_est ? `${brl(x.valor_unit_est)} cada, estimado` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>
+      <ul>{(all ? it : it.slice(0, max)).map((x, i) => <li key={i}><b>{cap(x.descricao || "")}</b><span>{[x.qtd ? `${Number(x.qtd).toLocaleString("pt-BR")} ${un(x.unidade, Number(x.qtd))}` : "", x.valor_unit_est ? `${brl(x.valor_unit_est)}${Number(x.qtd) === 1 ? "" : " cada"}, estimado` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>
       <div className="ac">{it.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${it.length - max} ${it.length - max === 1 ? "item" : "itens"}`}</button> : null}{u ? <a href={safeHref(u)} target="_blank" rel="noreferrer">Abrir o edital no portal oficial ↗</a> : null}</div>
     </div>
   );

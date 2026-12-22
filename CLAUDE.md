@@ -359,3 +359,10 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - "Ver plataforma", na capa do `/conheca`, abre o filme (3min43) na janela `<dialog id="filme">`. Arquivos em `public/conheca/filme/` (1080p, 720p para celular e internet lenta, capa e legenda). Capa e texto do herói não mudaram.
 - Filme sem preço, sem nome de médico (telas reais com nomes desfocados), sem nota de médico e sem indicação de congresso. Trilha original. Narração Thalita, 100% português do Brasil.
 - A página do site agora se edita direto em `public/conheca/index.html`.
+
+## Lógica fina depois da leitura dos 30 usuários (22/12/2026) — não quebrar
+- **O que não é aula** (`lib/intel/naoAula.ts`): cerimônia, intervalo, rótulo ("Debatedores"), número de pôster ou cidade não conta como aula, em nenhuma tela. Só quando o título inteiro é isso.
+- **"Do mais urgente"** = o que tem prazo vem primeiro, pela data (`due` em `Insight`); o resto, pela força do sinal.
+- **Credenciamento contínuo** nunca conta como edital com prazo (Oportunidades diz à parte quem mantém).
+- **Tendência de tema** só vira manchete com 3+ congressos lidos nos dois anos.
+- Contagem ao lado de filtro respeita o recorte. Sigla repetida no fim do nome do hospital sai em `nomeHosp`. Artigo já datado do ano que vem fica fora do gráfico por ano.

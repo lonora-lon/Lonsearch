@@ -171,9 +171,11 @@ export function nomeHosp(n?: string | null, city?: string | null): string {
   let t = String(siglas(n) || "").trim(); if (!t) return "";
   t = t.replace(/^(SMS|SMSA|SES|SESA)\s+(?:(?:AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\s+)?(?=\S)/i, "").replace(/^MS\s+(?:[A-Z]{2,5}\s+)?(?=Instituto|Hospital)/i, "").replace(/^Iecac\s+(?=Instituto)/i, "").replace(/^(?!HC )[A-Z]{2,6}\s+(?=Hospital|Instituto|Santa Casa)/, "")
     .replace(/^HC da FMUSP Hospital das Cl[íi]nicas.*$/i, "Hospital das Clínicas da FMUSP").replace(/^HC da FMUSP Instituto do Cora[çc][ãa]o.*$/i, "InCor, Instituto do Coração da FMUSP").replace(/^HC da FMUSP\s+/i, "Hospital das Clínicas da FMUSP, ")
-    .replace(/\bMun\b\.?/g, "Municipal").replace(/\bInstituto Est de\b/g, "Instituto Estadual de").replace(/\bHospital Est\b/g, "Hospital Estadual").replace(/\bdo Est de\b/g, "do Estado de").replace(/\bUniv Fed\b/g, "Universidade Federal").replace(/\bTransp\b/g, "Transplantes").replace(/\s+Ap\s?\d+$/i, "").replace(/\s+S\/?A$/, "").replace(/\s+Idpc\b/, "");
+    .replace(/\bInstituto Est Diabet\b( e)?/g, "Instituto Estadual de Diabetes e").replace(/\bServ Pub\b/g, "Servidor Público").replace(/\bGov(?=\s+[A-Z])/g, "Governador").replace(/\bMun\b\.?/g, "Municipal").replace(/\bInstituto Est de\b/g, "Instituto Estadual de").replace(/\bHospital Est\b/g, "Hospital Estadual").replace(/\bdo Est de\b/g, "do Estado de").replace(/\bUniv Fed\b/g, "Universidade Federal").replace(/\bTransp\b/g, "Transplantes").replace(/\s+Ap\s?\d+$/i, "").replace(/\s+S\/?A$/, "").replace(/\s+Idpc\b/, "").replace(/^(Procape|Imip|Hemope|Incor|Inca|Hupe|Hugol)$/i, (x) => x.toUpperCase());
   const c = (city || "").trim();
   if (c && t.length > c.length + 9 && t.toLowerCase().endsWith(" " + c.toLowerCase()) && !/\b(de|da|do|das|dos|e|santa casa|hospital)$/i.test(t.slice(0, -c.length).trim())) t = t.slice(0, -c.length).trim();
+  // sigla do próprio nome repetida no fim: "Hospital Universitário Getúlio Vargas Hugv"
+  { const w = t.split(/\s+/), f = w[w.length - 1], ini = w.slice(0, -1).filter((x) => !SMALL.has(x.toUpperCase())).map((x) => x.normalize("NFD")[0].toLowerCase()).join(""); if (w.length >= 4 && /^[A-Za-z]{3,6}$/.test(f) && f[0].toLowerCase() === ini[0]) { let i = 0; for (const c of f.toLowerCase()) { i = ini.indexOf(c, i) + 1; if (!i) break; } if (i) t = w.slice(0, -1).join(" "); } }
   t = acentos(t).replace(/(\S.*\S)\s+\((?:mantenedora|filial|matriz)\)$/i, "$1");
   return t || String(n);
 }

@@ -1,4 +1,5 @@
 "use client";
+import { naoAula } from "@/lib/intel/naoAula";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
 import { facts, cnt, dayLabel } from "../Live";
@@ -186,7 +187,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
     const m = new Map<string, { id: string; name: string; talks: number; lead: number; congs: Set<string>; last: string }>();
     for (const t of all) {
       const x = m.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), last: "" };
-      if (isLead(t.role)) x.lead++; else if (t.role !== "convidado") x.talks++;
+      if (isLead(t.role)) x.lead++; else if (t.role !== "convidado" && !naoAula(t.talk)) x.talks++;
       x.congs.add(t.congress_id);
       if ((t.c.start_date || "") > x.last) x.last = t.c.start_date || "";
       m.set(t.person_id, x);

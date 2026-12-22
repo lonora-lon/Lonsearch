@@ -1,4 +1,5 @@
 "use client";
+import { naoAula } from "@/lib/intel/naoAula";
 import { facts, cnt } from "../Live";
 import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useMemo, useState } from "react";
@@ -38,7 +39,7 @@ export function useIntel(ls: LS) {
     const docs = new Map<string, Doc>();
     for (const { t, th } of tagged) {
       const d = docs.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), themes: new Map(), ufs: new Map(), last: "" };
-      if (isLead(t.role)) d.lead++; else d.talks++;
+      if (isLead(t.role)) d.lead++; else if (!naoAula(t.talk)) d.talks++;
       d.congs.add(t.congress_id);
       const sd = t.c.start_date || "";
       if (sd > d.last) d.last = sd;
@@ -99,7 +100,7 @@ export function solidYears(years: string[], tot: (y: string) => number): string[
 function themeShift(I: ReturnType<typeof useIntel>) {
   const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
   for (const { t, th } of I.tagged) {
-    const y = (t.c.start_date || "").slice(0, 4); if (!y || isLead(t.role)) continue;
+    const y = (t.c.start_date || "").slice(0, 4); if (!y || isLead(t.role) || naoAula(t.talk)) continue;
     tot.set(y, (tot.get(y) || 0) + 1);
     for (const x of th) { const r = m.get(x) || new Map(); r.set(y, (r.get(y) || 0) + 1); m.set(x, r); }
   }
@@ -180,10 +181,11 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const years = d ? [...new Set(mine.map(({ t }) => (t.c.start_date || "").slice(0, 4)))].sort() : [];
   const perYear = (y: string) => mine.filter(({ t }) => (t.c.start_date || "").startsWith(y)).length;
   const themesList = THEMES[ls.area] || [];
+  const ufsCom = Object.keys(UF_NAMES).filter((u) => I.docs.some((x) => x.ufs.has(u))).sort((a, b) => UF_NAMES[a].localeCompare(UF_NAMES[b], "pt-BR")); // só estado com congresso lido
   const byCong = [...new Map(mine.map(({ t }) => [t.congress_id, t.c])).values()].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} title="Palestrantes" sub={<><b>{fmtN(list.length)} médicos</b> em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos: onde falaram, quando e sobre o quê. De A a Z, sem avaliação.</>}
+      <Head ls={ls} title="Palestrantes" sub={<><b>{fmtN(list.length)} {list.length === 1 ? "palestrante" : "palestrantes"}</b> em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos: onde falaram, quando e sobre o quê. De A a Z, sem avaliação.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]))} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar médico" /></label>
@@ -191,7 +193,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
           {owner ? <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div> : null}
           <div className="seg"><button className={!rec ? "on" : ""} onClick={() => setRec(false)}>Todos</button><button className={rec ? "on" : ""} onClick={() => setRec(true)}>Em {RECURRENT} ou mais congressos</button></div>
           <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
-          <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{Object.keys(UF_NAMES).sort().map((u) => <option key={u} value={u}>Congressos em {UF_NAMES[u]}</option>)}</select>
+          <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{ufsCom.map((u) => <option key={u} value={u}>Congressos {emUF(u)}</option>)}</select>
         </div>
       </div>
       <div className="lx-md ix-md">
@@ -265,7 +267,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   const byYear = useMemo(() => {
     const tot = new Map<string, number>(), m = new Map<string, Map<string, number>>();
     for (const { t, th } of I.tagged) {
-      const y = (t.c.start_date || "").slice(0, 4); if (!y || isLead(t.role)) continue;
+      const y = (t.c.start_date || "").slice(0, 4); if (!y || isLead(t.role) || naoAula(t.talk)) continue;
       tot.set(y, (tot.get(y) || 0) + 1);
       for (const x of th) { const r = m.get(x) || new Map(); r.set(y, (r.get(y) || 0) + 1); m.set(x, r); }
     }
@@ -301,8 +303,8 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
         {YEARS.map((y) => <button key={y} className={`${yf === y ? "on" : ""} ${byYear.tot.get(y) ? "" : "ix-dim"}`} onClick={() => setYf(y)} title={byYear.tot.get(y) ? `${byYear.tot.get(y)} palestras lidas` : "Ainda sem programação lida"}>{y}</button>)}
       </div></div></div>
-      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · % e variação de {lastY}{prevY ? ` comparado a ${prevY}, com ${nCg(lastY)} e ${nCg(prevY)} congressos lidos` : ""}. Poucos congressos no ano mudam muito o percentual.{yTalks < 300 ? <b className="ix-warn"> Base pequena: {fmtN(yTalks)} palestras lidas nesta área até agora. Use como primeira leitura.</b> : null}</>}</p>
-      {(() => { const vis = ranked.filter((x) => x.n > 0), up = [...vis].filter((x) => prevY && x.delta > 0.5).sort((a, b) => b.delta - a.delta)[0], top = [...vis].sort((a, b) => b.now - a.now)[0]; return top ? <Capa
+      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} palestras em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · {prevY ? "% e variação" : "%"} de {lastY}{prevY ? ` comparado a ${prevY}, com ${nCg(lastY)} e ${nCg(prevY)} congressos lidos` : ""}. Poucos congressos no ano mudam muito o percentual{prevY && (nCg(lastY) < 3 || nCg(prevY) < 3) ? ", por isso a Lonora ainda não aponta quem ganhou espaço" : ""}.{yTalks < 300 ? <b className="ix-warn"> Base pequena: {fmtN(yTalks)} palestras lidas nesta área até agora. Use como primeira leitura.</b> : null}</>}</p>
+      {(() => { const vis = ranked.filter((x) => x.n > 0), comBase = !!prevY && nCg(lastY) >= 3 && nCg(prevY) >= 3, up = [...vis].filter((x) => comBase && x.delta > 0.5).sort((a, b) => b.delta - a.delta)[0], top = [...vis].sort((a, b) => b.now - a.now)[0]; return top ? <Capa
         t={<><b className="r">{top.t.label}</b> é o tema mais presente{lastY ? ` em ${lastY}` : ""}: <b>{top.now.toFixed(0)}% das palestras</b>.{up && up.t.id !== top.t.id ? <> Quem mais ganhou espaço foi <b className="a">{up.t.label.toLowerCase()}</b>, de {(up.now - up.delta).toFixed(0)}% para {up.now.toFixed(0)}% em um ano.</> : up ? <> E é também o que mais ganhou espaço no ano.</> : null}</>}
         list={fatos({ k: yf ? `Lidas em ${yf}` : "Palestras lidas", v: yTalks, u: "palestras", s: "cada uma separada por assunto" }, { k: "Em quantos congressos", v: yCongs, u: yCongs === 1 ? "programação" : "programações", s: yf ? `de ${yf}` : years.length > 1 ? `de ${years[0]} a ${years[years.length - 1]}` : undefined }, { k: "Assuntos com palestra", v: vis.length, u: vis.length === 1 ? "tema" : "temas", s: `de ${themes.length} acompanhados` })} /> : null; })()}
       <div className="ix-themes">
@@ -616,7 +618,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
   const T = themeById(area);
   const th = T.get(cur)!;
   const color = th.color;
-  const talksOnly = useMemo(() => I.tagged.filter(({ t }) => !isLead(t.role)), [I.tagged]);
+  const talksOnly = useMemo(() => I.tagged.filter(({ t }) => !isLead(t.role) && !naoAula(t.talk)), [I.tagged]);
   const yTot = (y: string) => talksOnly.filter(({ t }) => (t.c.start_date || "").startsWith(y)).length;
   const solid = solidYears(years, yTot);
   const Y = yf || solid[solid.length - 1] || years[years.length - 1] || "";
@@ -751,7 +753,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <p className="ix-note">{congWith.size / Math.max(1, congAll.size) >= 0.7 ? "Assunto central: aparece em quase todo congresso." : congWith.size / Math.max(1, congAll.size) >= 0.4 ? "Presença média: aparece em boa parte dos congressos." : "Tema de nicho: concentrado em poucos congressos."}</p>
         </Q>
         <Q q={`${tn} já chegou aos congressos regionais?`} base={`${fmtN(scopeBase("Nacional e internacional"))} palestras nacionais · ${fmtN(scopeBase("Regional e estadual"))} regionais`}>
-          <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e só {sReg.toFixed(0)}% nos regionais: está chegando agora.</>}</p>
+          <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : !sNat && sReg ? <>Até aqui, só neles. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e ainda não apareceu nas programações nacionais lidas.</> : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e só {sReg.toFixed(0)}% nos regionais: está chegando agora.</>}</p>
           <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} /><b>{sNat.toFixed(0)}%</b></div>
           <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} /><b>{sReg.toFixed(0)}%</b></div>
         </Q>

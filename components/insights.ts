@@ -40,7 +40,7 @@ export const TONE: Record<Tone, { l: string; c: string }> = {
   alerta: { l: "Território em aberto", c: "#F59A4A" },
   preco: { l: "Inteligência de preço", c: "#F8BE8A" },
 };
-export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; /** ano da edição passada de onde vêm os números: é histórico, nunca "novo" */ past?: string; /** preenchidos só na tela */ who?: Pessoa[]; buy?: Purchase; trials?: Trial[]; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
+export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; /** ano da edição passada de onde vêm os números: é histórico, nunca "novo" */ past?: string; /** preenchidos só na tela */ who?: Pessoa[]; buy?: Purchase; trials?: Trial[]; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; /** dias até o prazo (edital ou ata): é o que manda na ordem */ due?: number; uf?: string | null; cnes?: string };
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -189,7 +189,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (!open.length) continue;
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
-    out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
+    out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000, due: d ?? undefined,
       k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da linha, estimado" : "edital aberto",
       title: `${h.name}: edital aberto com itens da linha`,
       body: `Edital aberto${d != null && d >= 0 ? `, ${d > 180 ? `com prazo até ${new Date(Date.now() + d * 864e5).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" })}` : d === 0 ? "encerra hoje" : `encerra em ${d} dia${d === 1 ? "" : "s"}`}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${p1(h.q12 / total)}% do Brasil).`,
@@ -201,7 +201,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const d = days(b.valid_until, today);
     if (d < 0 || d > 150) continue;
     const h = lo.hospitals.find((x) => x.est && lo.buysOf(x).includes(b));
-    out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d,
+    out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d, due: d,
       k: `${d}d`, kl: "fim estimado da vigência",
       title: `${b.orgao_name || "Órgão público"}: ata com itens da linha`,
       body: `Ata de registro de preços homologada em ${(b.result_at || (b.prices || []).map((x) => x.at || "").sort().pop() || "").slice(0, 10).split("-").reverse().join("/")}; a vigência legal é de até 1 ano (data estimada)${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
@@ -324,5 +324,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (x.go[0] === "eventos" && x.go[1]) perEvent.add(x.go[1]);
     if (x.cnes) perHosp.set(x.cnes, (perHosp.get(x.cnes) || 0) + 1);
     return true;
-  });
+  })
+    // "do mais urgente para o menos": o que tem prazo vem primeiro, pela data; o resto, pela força do sinal
+    .sort((a, b) => (a.due ?? 1e6) - (b.due ?? 1e6) || b.w - a.w);
 }

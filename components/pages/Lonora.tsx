@@ -847,7 +847,7 @@ export function BuyLine({ b }: { b: Purchase }) {
       <div className="lo-buy-h"><span className={`lo-pill ${open ? "ok" : ""}`}>{open ? "Aberta" : b.prices?.length ? "Com resultado" : /^abert/i.test(b.status || "") || !b.status ? "Prazo encerrado" : b.status}</span><b>{b.orgao_name || b.unit_name}</b><SaveBtn kind="compra" refId={b.id} label={b.orgao_name || b.title || b.id} /></div>
       <p>{b.title}</p>
       <small>{[b.city && `${b.city}/${b.uf}`, b.modality, b.published_at && `publicada em ${new Date(b.published_at).toLocaleDateString("pt-BR")}`, b.closes_at && (isCred(b) ? `credenciamento ${open ? "aberto" : "encerrado"} · janela até ${new Date(b.closes_at).getFullYear()}` : `${open ? "encerra" : "encerrou"} em ${new Date(b.closes_at).toLocaleDateString("pt-BR")}`), itemsValue(b) ? `itens da linha: ${brl(itemsValue(b))} estimados` : null, b.value_est && Math.abs(Number(b.value_est) - itemsValue(b)) > 1 ? `edital completo: ${brl(b.value_est)}` : null].filter(Boolean).join(" · ")}</small>
-      {b.items?.length ? <ul>{b.items.slice(0, 6).map((it, i) => { const hp = (b.prices || []).find((p) => p.n === it.n); return <li key={i}>{it.qtd ? <b>{fmtN(Number(it.qtd))} {it.unidade || "un"}</b> : null} {(it.descricao || "").replace(/\(\s*\)/g, "").trim()}{hp ? <em className="lo-hp"> · homologado {brl(hp.unit)} cada</em> : it.valor_unit_est ? <em> · {brl(it.valor_unit_est)} cada (estimado)</em> : null}</li>; })}</ul> : null}
+      {b.items?.length ? <ul>{b.items.slice(0, 6).map((it, i) => { const hp = (b.prices || []).find((p) => p.n === it.n); return <li key={i}>{it.qtd ? <b>{fmtN(Number(it.qtd))} {it.unidade || "un"}</b> : null} {(it.descricao || "").replace(/\(\s*\)/g, "").trim()}{hp ? <em className="lo-hp"> · homologado {brl(hp.unit)} cada</em> : it.valor_unit_est ? <em> · {brl(it.valor_unit_est)}{Number(it.qtd) === 1 ? " (estimado)" : " cada (estimado)"}</em> : null}</li>; })}</ul> : null}
       {b.valid_until ? <small className="lo-ata">Ata de registro de preços · vigência estimada até {new Date(b.valid_until).toLocaleDateString("pt-BR")}</small> : null}
       {safeHref(b.url) ? <a className="lo-link" href={safeHref(b.url)} target="_blank" rel="noreferrer">Abrir no PNCP ↗</a> : null}
     </div>
@@ -908,13 +908,15 @@ function HospitalCapacity({ lo, h, nav }: { lo: LO; h: Hospital; nav: Nav }) {
 }
 
 const STATUS_PT: Record<string, string> = { RECRUITING: "Recrutando", NOT_YET_RECRUITING: "Ainda não recruta", ACTIVE_NOT_RECRUITING: "Ativo, sem recrutar", ENROLLING_BY_INVITATION: "Por convite", COMPLETED: "Concluído", TERMINATED: "Encerrado", WITHDRAWN: "Retirado", SUSPENDED: "Suspenso", UNKNOWN: "Situação desconhecida" };
+/** centro que o estudo não nomeia ("Research Site", "Site BR01087") aparece como "centro em Salvador" */
+const centro = (x: { facility?: string; city?: string }) => (!x.facility || /^(research|investigational|clinical|study|local)?\s*(research |study |trial )?sites?\b.{0,24}$/i.test(x.facility) ? `centro em ${x.city || "cidade não informada"}` : [x.facility, x.city].filter(Boolean).join(", "));
 function TrialLine({ t }: { t: { id: string; nct: string; title: string; phase: string | null; status: string | null; start_date: string | null; completion_date: string | null; sites: { facility?: string; city?: string; state?: string }[] | null; url: string | null } }) {
   const live = /RECRUITING|NOT_YET|ENROLLING|ACTIVE/i.test(t.status || "") && !/COMPLETED/.test(t.status || "");
   return (
     <div className="lo-buy">
       <div className="lo-buy-h"><span className={`lo-pill ${live ? "ok" : ""}`}>{STATUS_PT[t.status || ""] || t.status}</span><b>{t.title}</b></div>
       <small>{[t.phase && t.phase.replace(/PHASE/g, "Fase ").replace(/EARLY_/g, "inicial ").replace(/NA/, "sem fase"), t.start_date && `começou em ${dBr(t.start_date)}`, t.completion_date && `previsto até ${dBr(t.completion_date)}`, `${(t.sites || []).length} centro${(t.sites || []).length === 1 ? "" : "s"} no Brasil`].filter(Boolean).join(" · ")}</small>
-      <p className="lo-dim" style={{ fontSize: 12 }}>{(t.sites || []).slice(0, 4).map((x) => [x.facility, x.city].filter(Boolean).join(", ")).join(" · ")}{(t.sites || []).length > 4 ? ` e mais ${(t.sites || []).length - 4}` : ""}</p>
+      <p className="lo-dim" style={{ fontSize: 12 }}>{(t.sites || []).slice(0, 4).map(centro).join(" · ")}{(t.sites || []).length > 4 ? ` e mais ${(t.sites || []).length - 4}` : ""}</p>
       {safeHref(t.url) ? <a className="lo-link" href={safeHref(t.url)} target="_blank" rel="noreferrer">{t.nct} no ClinicalTrials.gov ↗</a> : null}
     </div>
   );
@@ -1131,7 +1133,7 @@ export function LoScience({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const mo = useMore(lo.fam?.id || "");
   const [q, setQ] = useState(""), [y, setY] = useState(""), [trialsN, setTrialsN] = useState(6);
   if (!lo.ready) return <Wait lo={lo} />;
-  const years = [...new Set(lo.works.map((w) => w.year).filter(Boolean) as number[])].sort();
+  const years = [...new Set(lo.works.map((w) => w.year).filter((x) => x && x <= new Date().getFullYear()) as number[])].sort(); // artigo adiantado, já datado do ano que vem, fica na lista e fora do gráfico
   const perY = years.map((yy) => lo.works.filter((w) => w.year === yy).length);
   const inst = new Map<string, number>(); for (const w of lo.works) for (const i of w.institutions || []) if (i.name) inst.set(i.name, (inst.get(i.name) || 0) + 1);
   const insts = [...inst.entries()].sort((a, b) => b[1] - a[1]);
@@ -1208,9 +1210,10 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   // 1. crescem acima do Brasil, com base de comparação mínima — ordenadas pelo acréscimo real (não só o %)
   const grow = lo.full ? hs.filter((h) => h.qprev >= MIN_PREV && h.growth != null && h.growth >= nat + 0.1).sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)).map((h) => H(h, `+${fmtN(h.q12 - h.qprev)} procedimentos`, `${pct(h.growth)} em 12 meses: de ${fmtN(h.qprev)} para ${fmtN(h.q12)} (Brasil ${pct(nat)})`)) : [];
   // 2. edital aberto ou ata que vence em até 120 dias
-  const bids = hs.map((h) => { const b = lo.buysOf(h); const o = b.filter(isOpen); const at = b.filter((x) => x.valid_until && x.valid_until >= t && x.valid_until <= in120).sort((x, y) => (x.valid_until || "").localeCompare(y.valid_until || "")); return { h, o, at }; })
-    .filter((x) => x.o.length || x.at.length).sort((a, b) => b.o.length - a.o.length || (a.at[0]?.valid_until || "9").localeCompare(b.at[0]?.valid_until || "9"))
-    .map(({ h, o, at }) => H(h, o.length ? "edital aberto" : "ata a vencer", o.length ? (isCred(o[0]) ? `credenciamento aberto${o[0].closes_at ? ` até ${new Date(o[0].closes_at).getFullYear()}` : ""}` : `edital aberto${o[0].closes_at ? `, prazo ${new Date(o[0].closes_at).toLocaleDateString("pt-BR")}` : ""}`) : `ata vence em ${new Date(at[0].valid_until!).toLocaleDateString("pt-BR")}`));
+  const bids = hs.map((h) => { const b = lo.buysOf(h); const o = b.filter(isBid).sort((x, y) => x.closes_at!.localeCompare(y.closes_at!)); const at = b.filter((x) => x.valid_until && x.valid_until >= t && x.valid_until <= in120).sort((x, y) => (x.valid_until || "").localeCompare(y.valid_until || "")); return { h, o, at }; })
+    .filter((x) => x.o.length || x.at.length).sort((a, b) => Number(!!b.o.length) - Number(!!a.o.length) || (a.o[0]?.closes_at || "").localeCompare(b.o[0]?.closes_at || "") || (a.at[0]?.valid_until || "9").localeCompare(b.at[0]?.valid_until || "9"))
+    .map(({ h, o, at }) => H(h, o.length ? "edital aberto" : "ata a vencer", o.length ? `edital aberto, prazo ${new Date(o[0].closes_at!).toLocaleDateString("pt-BR")}` : `ata vence em ${new Date(at[0].valid_until!).toLocaleDateString("pt-BR")}`));
+  const creds = hs.filter((h) => { const b = lo.buysOf(h).filter(isOpen); return b.some(isCred) && !b.some(isBid); });
   // 3. estrutura pronta e volume abaixo da metade dos hospitais que fazem
   const room = hs.map((h) => ({ h, f: hospFacts(lo, h.cnes) })).filter(({ h, f }) => f.habs.length && f.eq > 0 && h.q12 < med).sort((a, b) => b.f.eq - a.f.eq)
     .map(({ h, f }) => H(h, `${f.eq} equipamento${f.eq === 1 ? "" : "s"}`, `habilitado no CNES; fez ${h.q12 === 1 ? "1 procedimento" : `${fmtN(h.q12)} ${lo.fam?.proc}`} em 12 meses, e metade dos hospitais faz mais de ${fmtN(med)}`));
@@ -1225,7 +1228,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     .map(([u, v]): Row => { const pr = (predUf.get(u) || []).sort()[0]; return { id: u, t: ufName(u), s: `${fmtN(v)} ${lo.fam?.proc} em 12 meses · ${((v / tot) * 100).toFixed(1).replace(".", ",")}% do Brasil${pr ? ` · edição prevista ~${compLabel(pr.slice(0, 4) + pr.slice(5, 7))}, ainda não anunciada` : ""}`, k: pr ? "só previsto" : "sem congresso", go: () => nav.go("mapa", u) }; });
   const Q = [
     { id: "grow", c: "aqua", q: "Onde o volume cresce acima do Brasil?", d: `Hospitais com ${lo.fam?.proc} subindo pelo menos 10 pontos acima do país, ordenados pelo acréscimo real.`, rows: grow, empty: lo.full ? `As contas do recorte seguem o ritmo do país (${pct(nat)} em 12 meses).` : "A comparação precisa de 24 meses de série, ainda em carga." },
-    { id: "bids", c: "steel", q: "Onde há edital agora ou em breve?", d: `Edital público aberto com itens da linha, ou ata de registro de preços que vence em até 120 dias.`, rows: bids, empty: "Sem prazo correndo nas contas do recorte. O motor confere os editais todo dia às 08:30." },
+    { id: "bids", c: "steel", q: "Onde há edital agora ou em breve?", d: `Edital público aberto com itens da linha, ou ata de registro de preços que vence em até 120 dias.${creds.length ? ` Fora desta conta, ${creds.length === 1 ? "um hospital mantém" : `${creds.length} hospitais mantêm`} credenciamento contínuo, sem data para disputar: ${creds.slice(0, 3).map((h) => h.name).join(", ")}${creds.length > 3 ? ` e mais ${creds.length - 3}` : ""}.` : ""}`, rows: bids, empty: "Sem prazo correndo nas contas do recorte. O motor confere os editais todo dia às 08:30." },
     { id: "room", c: "lav", q: "Onde há estrutura e pouco volume?", d: `Habilitados e equipados para a linha no CNES, mas abaixo da metade dos hospitais em volume. Espaço para crescer.`, rows: room, empty: "No recorte, nenhuma conta habilitada e equipada ficou abaixo da metade dos hospitais em volume." },
     { id: "stage", c: "slate", q: "Onde não há congresso da especialidade?", d: `Estados com pelo menos 2% do volume do Brasil e sem congresso anunciado para os próximos 12 meses (edição só prevista aparece marcada).`, rows: stage, empty: "Os estados do recorte com 2% ou mais do volume têm congresso anunciado." },
   ];
@@ -1305,7 +1308,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (!lo.ready) return <Wait lo={lo} />;
   // "já sabia" e "não serve para nós" saem da lista (continuam a um toque); o resto fica com a resposta à vista
   const fora = new Set(ret.filter((r) => r.verdict === "ja_sabia" || r.verdict === "irrelevante").map((r) => r.sig_id));
-  const todos = ins.filter((x) => (!tone || x.tone === tone) && (!x.uf || sc.inScope(x.uf))), list = todos.filter((x) => disp || !fora.has(x.id)), nd = todos.length - todos.filter((x) => !fora.has(x.id)).length;
+  const noRec = ins.filter((x) => !x.uf || sc.inScope(x.uf)), todos = noRec.filter((x) => !tone || x.tone === tone), list = todos.filter((x) => disp || !fora.has(x.id)), nd = todos.length - todos.filter((x) => !fora.has(x.id)).length;
   const ufs = [...new Set(ins.map((x) => x.uf).filter(Boolean) as string[])].sort();
   return (
     <div className="page fade-in">
@@ -1314,7 +1317,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {list[0] && !tone ? <Capa t={<><b>{fmtN(list.length)} {list.length === 1 ? "sinal ativo" : "sinais ativos"}</b> hoje. O mais urgente: {list[0].title}.</>} list={(Object.keys(TONE) as Tone[]).map((k) => ({ k, n: todos.filter((x) => x.tone === k).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 4).map((x) => ({ k: TONE[x.k].l, v: x.n, u: x.n === 1 ? "sinal" : "sinais", go: () => setTone(x.k) }))} fio={false} /> : null}
       <div className="lx-bar">
         <div className="lx-filters">
-          <div className="seg"><button className={!tone ? "on" : ""} onClick={() => setTone("")}>Todas · {ins.length}</button>{(Object.keys(TONE) as Tone[]).map((t) => { const n = ins.filter((x) => x.tone === t).length; return n ? <button key={t} className={tone === t ? "on" : ""} onClick={() => setTone(t)}>{TONE[t].l} · {n}</button> : null; })}</div>
+          <div className="seg"><button className={!tone ? "on" : ""} onClick={() => setTone("")}>Todas · {noRec.length}</button>{(Object.keys(TONE) as Tone[]).map((t) => { const n = noRec.filter((x) => x.tone === t).length; return n ? <button key={t} className={tone === t ? "on" : ""} onClick={() => setTone(t)}>{TONE[t].l} · {n}</button> : null; })}</div>
           <UfSelect s={sc} ufs={ufs} />
         </div>
       </div>
@@ -1630,7 +1633,10 @@ function thesisOf(lo: LO, h: Hospital, pctl?: number, who?: Pessoa[]): { t: stri
   if (h.growth != null && h.growth >= 0.2) parts.push({ t: `volume ${pct(h.growth)} em 12 meses`, s: "SUS" });
   // com nome: "3 especialistas" sozinho não diz nada a quem vai visitar a conta (a ficha impressa segue sem nomes)
   const spk = who ? who.length : (lo.linksBy.byCnes.get(h.cnes) || []).length;
-  if (spk) parts.push({ t: `${who ? nomes(who, 2) : `${spk} especialista${spk === 1 ? "" : "s"} da casa`} ${spk === 1 ? "já palestrou" : "já palestraram"} em congressos da área`, s: "Congressos" });
+  if (spk) {
+    const tema = who?.filter((x) => x.theme) || [];
+    parts.push(tema.length && !lo.fam?.members ? { t: `${nomes(tema, 2)} já ${tema.length === 1 ? "deu" : "deram"} aula sobre ${lo.fam!.short.toLowerCase()}`, s: "Congressos" } : { t: `${who ? nomes(who, 2) : `${spk} especialista${spk === 1 ? "" : "s"} da casa`} ${spk === 1 ? "já palestrou" : "já palestraram"} em congressos da área`, s: "Congressos" });
+  }
   if (f.trials.length) parts.push({ t: `centro de ${f.trials.length} estudo${f.trials.length === 1 ? "" : "s"} clínico${f.trials.length === 1 ? "" : "s"} ativo${f.trials.length === 1 ? "" : "s"}`, s: "Estudos" });
   if (f.habs.length && f.eq) parts.push({ t: "habilitado e equipado para a linha", s: "CNES" });
   if (parts.length < 2 && pctl != null && h.q12) parts.push(1 - pctl <= 0.25 ? { t: `entre os ${Math.max(1, Math.round((1 - pctl) * 100))}% maiores volumes de ${lo.fam?.proc} do SUS`, s: "SUS" } : { t: `${nProc(h.q12, lo.fam?.proc)} pelo SUS em 12 meses`, s: "SUS" });

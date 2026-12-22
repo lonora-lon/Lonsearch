@@ -110,7 +110,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
 
   /* o caminho do palco ao mercado: quatro fatos ligados */
   const passos: Fato[] = x.base ? fatos(
-    { k: "No palco", v: x.talks, u: "aulas", s: `com ${s1(x.speakers, "palestrante", "palestrantes")}, em ${s1(x.days, "dia", "dias")}` },
+    { k: "No palco", v: x.talks, u: x.speakers > x.talks * 1.5 ? "mesas e aulas" : "aulas", s: `com ${s1(x.speakers, "palestrante", "palestrantes")}, em ${s1(x.days, "dia", "dias")}` },
     x.famTalks ? { k: "Do seu tema", v: x.famTalks, u: x.famTalks === 1 ? "aula" : "aulas", s: `${tema}, com ${s1(x.famPeople.length, "médico", "médicos")}` } : { k: "Do seu tema", v: "Fora", s: `das ${x.talks} aulas, nenhuma ${tema}` },
     x.reachHosp.length ? { k: "Onde eles atendem", v: x.reachHosp.length, u: x.reachHosp.length === 1 ? "hospital" : "hospitais", s: `que ${x.reachHosp.length === 1 ? "faz" : "fazem"} ${proc} pelo SUS` } : x.inCnes ? { k: "Onde eles atendem", v: x.inCnes, u: x.inCnes === 1 ? "médico" : "médicos", s: "localizados em hospital ou clínica" } : null,
     x.reachVol ? { k: "O peso no mercado", v: x.reachShare < 0.0005 ? "menos de 0,1%" : x.reachShare * 100, dig: 1, suf: "%", s: `dos ${proc} do Brasil saem ${x.reachHosp.length === 1 ? "desse hospital" : "desses hospitais"}` } : null,
@@ -134,7 +134,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
     if (x.prevShare != null) { const d = (x.famShare - x.prevShare) * 100; grade.push({ k: "Contra a edição anterior dele", v: Math.abs(d) < 0.5 ? "igual" : d > 0 ? "cresceu" : "diminuiu", s: `de ${pc(x.prevShare)} para ${pc(x.famShare)} das aulas` }); }
     if (x.famDirect || x.famRelated) grade.push({ k: "Como o tema aparece", v: x.famDirect ? s1(x.famDirect, "título", "títulos") : "na sessão", s: facts(x.famDirect ? "citam o tema no nome da aula" : null, x.famRelated ? `${x.famRelated} pelo tema da sessão` : null) });
     if (c.timed >= 2) grade.push({ k: "Para assistir a tudo do tema", v: s1(Math.max(1, c.peak), "pessoa", "pessoas"), s: c.peak > 1 ? `até ${c.peak} aulas do tema ao mesmo tempo; sozinha, uma pessoa assiste a ${c.attend} de ${c.timed}` : `nenhuma aula do tema bate com outra: dá para ver as ${c.timed}` });
-    if (x.cooc.length) grade.push({ k: "Com quem divide a sessão", v: x.cooc[0][0], s: `em ${x.cooc[0][1]} de ${x.famSessions} sessões${x.cooc.length > 1 ? `; também com ${x.cooc.slice(1).map((k) => k[0].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}` });
+    if (x.cooc.length) grade.push({ k: "Com quem divide a sessão", v: x.cooc[0][0], s: `${x.famSessions === 1 ? "na única sessão do tema" : `em ${x.cooc[0][1]} de ${x.famSessions} sessões`}${x.cooc.length > 1 ? `; também com ${x.cooc.slice(1).map((k) => k[0].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}` });
   }
   if (mine.length && inGrid.length) grade.push({ k: "Da sua carteira", v: `${inGrid.length} de ${mine.length} contas`, s: `com especialista que ${deu ? "deu" : "dá"} aula ${edWhere(x)}` });
   const site = safeHref(x.c.official_url);

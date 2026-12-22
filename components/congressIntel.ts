@@ -5,6 +5,7 @@
  * A nota é do EVENTO (permitido); nunca de pessoas. Sem patrocinadores na tela.
  * Quando a edição ainda não tem programação, usa a última edição da mesma marca que tem (e diz isso).
  */
+import { naoAula } from "@/lib/intel/naoAula";
 import type { Congress } from "./store";
 import { type LO, talkOf } from "./lonora";
 import { sameBrand, buildSeries } from "./ui";
@@ -18,7 +19,7 @@ export type Lesson = { key: string; talk: string; session: string | null; day: s
 export function lessons(l: Talk[]): Lesson[] {
   const m = new Map<string, Lesson>();
   for (const t of l) {
-    if (!t.talk || LEAD.test(t.role || "")) continue;
+    if (!t.talk || LEAD.test(t.role || "") || naoAula(t.talk)) continue;
     const k = talkId(t), o = m.get(k);
     if (o) { if (!o.people.includes(t.person_id)) o.people.push(t.person_id); continue; }
     m.set(k, { key: k, talk: t.talk, session: t.session || null, day: t.day || null, start: t.start_time || null, end: t.end_time || null, people: [t.person_id] });

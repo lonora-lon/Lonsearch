@@ -11,6 +11,7 @@ globalThis.fetch = (async (u: any, i: any) => {
 }) as any;
 import { readAll } from "../lib/supa";
 import { FAMILIES, loadLonoraRaw, deriveLonora, isOpen, talkOf, combineFams, itemsValue } from "../components/lonora";
+import { naoAula } from "../lib/intel/naoAula";
 import { congressIntel, lessons, edYear } from "../components/congressIntel";
 import { buildInsights, priceGroups } from "../components/insights";
 import { uniqApps } from "../lib/intel/uniqApps";
@@ -63,7 +64,7 @@ async function main() {
       // 4 · congressos: aula distinta recontada do zero, base certa, passado nunca vira notícia
       const ci = congressIntel(cong, talks as any, lo, today), L = lessons(talks as any);
       const nk = (s: any) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      const mine = new Set(talks.filter((t: any) => t.talk && !["moderador", "coordenador", "presidente", "debatedor", "secret"].some((r) => (t.role || "").includes(r))).map((t: any) => [t.congress_id, nk(t.talk), t.day || "", t.start_time || ""].join("|")));
+      const mine = new Set(talks.filter((t: any) => t.talk && !["moderador", "coordenador", "presidente", "debatedor", "secret"].some((r) => (t.role || "").includes(r)) && !naoAula(t.talk)).map((t: any) => [t.congress_id, nk(t.talk), t.day || "", t.start_time || ""].join("|")));
       eq(`${tag} aulas distintas`, L.length, mine.size);
       for (const x of ci) {
         const n = `${tag} ${x.c.name.slice(0, 40)}`, bl = x.base ? L.filter((l) => l.key.startsWith(`${x.base!.id}|`)) : [];
@@ -83,6 +84,7 @@ async function main() {
         if (x && /^cg:/.test(i.id)) is(`${tag} sinal de congresso diz de quando é`, x.prevBase ? i.past === edYear(x) && i.kl.includes(`edição passada, de ${edYear(x)}`) && /ainda não saiu/.test(i.title) : !i.past && /desta edição/.test(i.kl), i.title);
         if (/^grade:/.test(i.id)) is(`${tag} “programação disponível” só da edição nova`, !!x && !x.prevBase && x.future, i.title);
       }
+      is(`${tag} sinais com prazo primeiro, pela data`, ins.every((i, k) => !k || (ins[k - 1].due ?? 1e6) <= (i.due ?? 1e6)));
       is(`${tag} sinais sem repetição`, new Set(ins.map((i) => i.id)).size === ins.length);
       out[tag] = { q12, qp, v12: Math.round(v12), h12: H.filter((h: any) => h.q12 > 0).length, esp: lo.peopleBR.n, obras: lo.works.length, estudos: lo.trials.length, abertos: op.length, natG: lo.natG, gap: [...lo.gapUF.keys()].join(",") };
       console.log(`${tag}: ${q12} · ${H.length} hospitais · ${ci.length} congressos · ${ins.length} sinais · falhas até aqui ${bad.length}`);

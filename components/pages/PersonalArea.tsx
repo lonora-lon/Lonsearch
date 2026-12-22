@@ -3,6 +3,7 @@
  * Personal das áreas sem linha de produto (oncologia, endocrinologia, hematologia): a farmacêutica também entra e já lê o dia.
  * Só o que a base tem para essas áreas: congressos, programações, quem falou e temas. Sem nota de médico e sem indicação de congresso.
  */
+import { naoAula } from "@/lib/intel/naoAula";
 import { useMemo } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -25,7 +26,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
     const fut = ok.filter((c) => (c.end_date || c.start_date!) >= t && c.start_date! <= lim).sort((a, b) => a.start_date!.localeCompare(b.start_date!));
     const prev = buildSeries(ls.congresses).filter((s) => s.predicted && s.predicted >= t && s.predicted <= lim).sort((a, b) => a.predicted!.localeCompare(b.predicted!));
     // aulas (mesa e moderação não contam) por tema, cada pessoa com a aula mais recente dela no tema
-    const aulas = I.tagged.filter(({ t: x }) => !isLead(x.role) && x.role !== "convidado"), T = themeById(ls.area);
+    const aulas = I.tagged.filter(({ t: x }) => !isLead(x.role) && x.role !== "convidado" && !naoAula(x.talk)), T = themeById(ls.area);
     const th = new Map<string, { n: number; who: Map<string, Pessoa> }>();
     const pes = (x: any, n: number): Pessoa => ({ id: x.person_id, name: x.medico, talk: tituloAula(x.talk), cid: x.congress_id, cong: short(x.c.name), year: (x.c.start_date || "").slice(0, 4), theme: false, n });
     for (const { t: x, th: ids } of aulas) for (const id of ids) { const o = th.get(id) || { n: 0, who: new Map() }; o.n++; const a = o.who.get(x.person_id); if (!a || a.year < (x.c.start_date || "").slice(0, 4)) o.who.set(x.person_id, pes(x, 1)); th.set(id, o); }
