@@ -6,3 +6,5 @@
 @container (max-width: 520px) { .qm li { grid-template-columns: minmax(0, 1fr); } }
 
 .qm-t { display: inline-block; margin-right: 8px; padding: 1px 9px; border-radius: 99px; background: rgba(139, 108, 240, .12); color: #5B3FC4; font-style: normal; font-size: 12px; white-space: nowrap; }
+
+.qm-n { line-height: 1.55; } .qm-n a { color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(10, 23, 51, .16); text-underline-offset: 3px; } .qm-n a:hover { color: #1478B0; } .qm-n button { padding: 0; border: 0; background: none; font: inherit; font-weight: 560; color: #1478B0; cursor: pointer; white-space: nowrap; }

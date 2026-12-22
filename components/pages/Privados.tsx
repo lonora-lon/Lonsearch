@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, compLabel, siglas } from "../lonora";
+import { type LO, compLabel, nomeHosp } from "../lonora";
 import { readAll, supa } from "@/lib/supa";
 import { Head, Src, Wait, useUfScope, UfSelect, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
@@ -43,7 +43,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const org = new Set(lo.buys.flatMap((b) => [b.orgao_cnpj]).filter(Boolean) as string[]), sus = new Map(lo.hospitals.map((h) => [h.cnes, h.q12]));
   const V = (r: R) => (quem === "part" ? r.part : quem === "plano" ? r.plano : r.part + r.plano);
   const vis = (r: R) => (quem === "tudo" ? mask(r.part + r.plano) : fmtN(V(r)));
-  const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: siglas(e?.name || e?.legal_name || `Hospital de cadastro ${r.cnes} (nome ainda não localizado)`), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
+  const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: nomeHosp(e?.name || e?.legal_name || `Hospital de cadastro ${r.cnes} (nome ainda não localizado)`, e?.city), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
   const sco = full.filter((r) => sc.inScope(r.uf) && V(r) > 0 && (quem === "tudo" || !junto(r))), list = sco.filter((r) => !fora || !r.edital).sort((a, b) => V(b) - V(a) || a.name.localeCompare(b.name, "pt-BR"));
   const tot = sco.reduce((a, r) => a + V(r), 0), sem = sco.filter((r) => !r.edital), semSus = sco.filter((r) => !r.sus);
   return (
