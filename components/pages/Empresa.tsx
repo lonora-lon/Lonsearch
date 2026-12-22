@@ -12,7 +12,6 @@ import { priceGroups } from "../insights";
 import { edYear } from "../congressIntel";
 import { usePrefs } from "../prefs";
 import { useMe } from "../me";
-import { usePats, SIT } from "../patrocinio";
 import { REGRAS } from "@/lib/intel/regras";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { Gem } from "../Gem";
@@ -22,17 +21,16 @@ const nome = (id: string) => AREA_META[id as keyof typeof AREA_META]?.label || i
 
 /* ───────────── Decisões: o que a empresa fez com o que viu ───────────── */
 export function LoDecisions({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
-  const { ret, ok } = useEmpresa(), pat = usePats().l.filter((x) => x.area === ls.area && (x.data.status === "vamos" || x.data.status === "nao" || x.data.motivo)), [v, setV] = useState<Verd | "">("");
+  const { ret, ok } = useEmpresa(), [v, setV] = useState<Verd | "">("");
   const m30 = Date.now() - 30 * 864e5, dec = ret.filter((r) => r.verdict === "decidi"), list = ret.filter((r) => !v || r.verdict === v);
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Decisões" sub="O que a sua empresa respondeu sobre cada sinal e as decisões que saíram dele. Privado: nenhuma outra empresa vê." right={<Xls n={list.length} onClick={() => exportCsv("Decisões", ["Data", "Resposta", "Sinal", "Decisão", "Área"], list.map((r) => [r.updated_at.slice(0, 10), VERD[r.verdict], r.title, r.decision, nome(r.area)]))} />} />
       <Facts list={[{ v: dec.filter((r) => Date.parse(r.updated_at) >= m30).length, l: "decisões nos últimos 30 dias", tone: "agua" }, { v: ret.filter((r) => r.verdict === "investigar").length, l: "sinais para investigar", tone: "roxo" }, { v: dec.length, l: "decisões registradas ao todo", tone: "piscina" }, { v: ret.filter((r) => r.verdict === "incorreto").length, l: "correções pedidas", tone: "laranja" }]} />
-      {pat.length ? <div className="ix-box" style={{ marginTop: 16 }}><div className="ix-box-h">Patrocínios</div>{pat.map((r) => <div key={r.id} className="ix-li ix-li-row em-dl"><div><b>{r.name}</b>{r.data.motivo ? <p>{r.data.motivo}</p> : null}<small>{SIT[r.data.status || "avaliando"]} · {dia(r.updated_at)}</small></div><div className="em-dl-a"><button className="lo-more" onClick={() => nav.go("patrocinio", r.ref)}>Abrir</button></div></div>)}</div> : null}
       {ret.length ? <>
         <div className="lx-bar" style={{ marginTop: 16 }}><div className="seg"><button className={!v ? "on" : ""} onClick={() => setV("")}>Todas · {ret.length}</button>{(Object.keys(VERD) as Verd[]).map((k) => { const n = ret.filter((r) => r.verdict === k).length; return n ? <button key={k} className={v === k ? "on" : ""} onClick={() => setV(k)}>{VERD[k]} · {n}</button> : null; })}</div></div>
         <div className="ix-box">{list.map((r) => <div key={r.id} className="ix-li ix-li-row em-dl"><div><b>{r.title}</b>{r.decision ? <p>{r.decision}</p> : null}<small>{VERD[r.verdict]} · {dia(r.updated_at)} · {nome(r.area)}</small></div><div className="em-dl-a">{r.cnes && r.area === ls.area ? <button className="lo-more" onClick={() => nav.go("hospitais", r.cnes!)}>Abrir a conta</button> : null}<button className="lo-more" onClick={() => desfazer(r.id)}>Limpar</button></div></div>)}</div>
-      </> : pat.length ? null : <Instead act={{ l: "Ver os sinais", go: () => nav.go(lo.fam ? "descobertas" : "congressos") }}>{ok ? <>Em cada sinal de mercado há o botão “Responder”. O que a sua equipe marcar aparece aqui, com a data e a decisão tomada.</> : "Abrindo as respostas da sua empresa…"}</Instead>}
+      </> : <Instead act={{ l: "Ver os sinais", go: () => nav.go(lo.fam ? "descobertas" : "congressos") }}>{ok ? <>Em cada sinal de mercado há o botão “Responder”. O que a sua equipe marcar aparece aqui, com a data e a decisão tomada.</> : "Abrindo as respostas da sua empresa…"}</Instead>}
     </div>
   );
 }

@@ -24,7 +24,7 @@ h1, h2, h3 { font-family: var(--font); }
 /* a marca é a única coisa que usa a letra do logotipo */
 .lo-word, .hq-logo, .lg-top > a { font-family: "Outfit Variable", var(--font); }
 /* superfícies de noite do sistema: mesma cor e mesma luz */
-.ps-cover, .pt-cena, .pt-cur, .hq-right { background: var(--noite) !important; }
+.ps-cover, .hq-right { background: var(--noite) !important; }
 ::selection { background: rgba(46, 128, 255, .22); }
 
 /* ───── nada cortado: nome e explicação aparecem inteiros ───── */

@@ -191,7 +191,6 @@ const ic = (c: React.ReactNode) => <svg width="20" height="20" viewBox="0 0 24 2
 type Q = { q: string; p: string; c?: string | null; f?: string };
 const GROUPS: { t: string; tone: string; i: React.ReactNode; qs: Q[] }[] = [
   { t: "Congressos", tone: "roxo", i: ic(<><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>), qs: [
-    { q: "Vou patrocinar um congresso. O que preciso saber?", p: "patrocinio" },
     { q: "Quais congressos vêm aí e quais já têm a minha linha na programação?", p: "eventos", f: "congressos" },
     { q: "Quanto da programação fala do meu tema?", p: "eventos" },
     { q: "Entre dois congressos, o que um acrescenta ao outro?", p: "eventos" },
