@@ -1,6 +1,7 @@
 "use client";
+import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
-import { Facts, facts, cnt, dayLabel } from "../Live";
+import { facts, cnt, dayLabel } from "../Live";
 import { safeHref } from "../ui";
 import { PersonHospitals, PersonWorks } from "./Lonora";
 import { PersonFocus } from "../PersonFocus";
@@ -207,7 +208,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestrantes</h1>
-          <p>{stats.length.toLocaleString("pt-BR")} médicos em {ls.gradeIds.size} programações lidas · {all.length.toLocaleString("pt-BR")} participações</p>
+          <p>{stats.length.toLocaleString("pt-BR")} médicos em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos · {all.length.toLocaleString("pt-BR")} participações</p>
         </div>
         <ExportBtn n={list.length} onClick={() => client ? exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Palestrante", "Último congresso"], list.map((x) => [x.name, x.last])) : exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]))} />
       </div>
@@ -230,14 +231,9 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-md-detail">
           {!me ? <div className="lx-empty">{!ls.peopleReady ? "Carregando médicos…" : "Ainda não há programações lidas nesta área."}</div> : (
             <>
-              <div className="lx-prof">
-                <div>
-                  <h2>{me.name}</h2>
-                  {(() => { const al = ls.people.find((p) => p.id === me.id)?.aliases; return al?.length ? <p className="lx-alias">Também citado como {al.join(", ")}</p> : null; })()}
-                  <Facts max={3} list={[{ v: me.congs.size, l: me.congs.size === 1 ? "congresso" : "congressos", tone: "roxo" }, { v: me.talks, l: me.talks === 1 ? "palestra" : "palestras", tone: "piscina", gauge: (me.talks / Math.max(1, me.talks + me.lead)) * 100 }, { v: me.lead, l: me.lead === 1 ? "mesa ou moderação" : "mesas e moderações", tone: "agua", gauge: (me.lead / Math.max(1, me.talks + me.lead)) * 100 }]} />
-                </div>
-                <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
-              </div>
+              <Capa nome k="Participações públicas em congressos" t={me.name} acts={<ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />}
+                p={(() => { const al = ls.people.find((p) => p.id === me.id)?.aliases; return al?.length ? <p>Também citado como {al.join(", ")}</p> : null; })()}
+                list={fatos({ k: "Esteve em", v: me.congs.size, u: me.congs.size === 1 ? "congresso" : "congressos" }, { k: "Deu", v: me.talks, u: me.talks === 1 ? "aula" : "aulas" }, { k: "Conduziu", v: me.lead, u: me.lead === 1 ? "mesa" : "mesas", s: "como moderador, debatedor ou presidente" }, byCong[0] ? { k: "Última participação", v: (byCong[0].start_date || "").slice(0, 4), s: byCong[0].name.split(/\s[–—-]\s/)[0] } : null)} />
               <div className="lx-md-scroll">
                 <div style={{ marginBottom: 12 }}><PersonFocus talks={mine} /><PersonHospitals id={me.id} /><PersonWorks name={me.name} /></div>
                 {byCong.map((c) => (

@@ -1,4 +1,5 @@
 "use client";
+import { Capa, fatos } from "../Folha";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -6,7 +7,7 @@ import { type LO, compLabel, nomeHosp } from "../lonora";
 import { readAll, supa } from "@/lib/supa";
 import { Head, Src, Wait, useUfScope, UfSelect, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
-import { Facts, Instead, Waiting } from "../Live";
+import { Instead, Waiting } from "../Live";
 import { Nature } from "../Nature";
 import { useMore, MoreBtn } from "../More";
 import { usePayerFlags } from "../payers";
@@ -50,8 +51,9 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Particular e planos" sub={<>Hospitais que informaram {lo.fam?.proc || "procedimentos"} fora do SUS, e quais não aparecem em edital público da linha. É o mínimo observado: só entra o que o hospital comunicou.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Particular e planos · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Particular (piso)", "Planos (piso)", "Total (piso)", "Edital público da linha"], list.map((r) => [r.name, r.cnes, r.city, r.uf, junto(r) ? "não separado" : fmtN(r.part), junto(r) ? "não separado" : fmtN(r.plano), mask(r.part + r.plano), r.edital ? "sim" : "não localizado"]))} />} />
-      {err ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>Esta base não respondeu agora.</Instead> : d?.key !== key && codes.length ? <Waiting>Lendo o que os hospitais informaram…</Waiting> : !full.length ? <Instead act={{ l: "Ver hospitais do SUS", go: () => nav.go("hospitais") }}>Nenhum hospital comunicou {lo.fam?.proc || "esta linha"} fora do SUS nos últimos 12 meses publicados. Isso não quer dizer que o procedimento não aconteça no particular: a comunicação é incompleta.</Instead> : <>
-        <Facts list={[{ v: sco.length, l: "hospitais informaram atendimento fora do SUS", tone: "agua" }, { v: sem.length, l: "sem edital público da linha localizado", tone: "roxo", gauge: (sem.length / Math.max(1, sco.length)) * 100 }, { v: tot, l: `procedimentos, no mínimo, de ${compLabel(d!.from)} a ${compLabel(d!.to)}`, tone: "piscina" }, { v: semSus.length, l: "não têm produção da linha no SUS", tone: "laranja" }]} />
+      {err ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>Esta base não respondeu agora.</Instead> : d?.key !== key && codes.length ? <Waiting>Lendo o que os hospitais informaram…</Waiting> : !full.length ? <Capa t={<>Nenhum hospital informou {lo.fam?.proc || "esta linha"} fora do SUS nos últimos 12 meses publicados.</>} p={<p>Isso não quer dizer que não aconteça no particular: o hospital é que comunica, e muitos não comunicam. Por isso a Lonora não estima esse número.</p>} acts={<button onClick={() => nav.go("hospitais")}>Ver hospitais do SUS</button>} /> : <>
+        <Capa t={sco.length ? <><b className="p">{sco.length === 1 ? "Um hospital" : `${fmtN(sco.length)} hospitais`}</b> {sco.length === 1 ? "informou" : "informaram"} atendimento particular ou por plano nesta linha.{sem.length ? <> <b className="r">{sem.length === sco.length ? (sem.length === 1 ? "Ele não aparece" : "Nenhum deles aparece") : `${fmtN(sem.length)} não ${sem.length === 1 ? "aparece" : "aparecem"}`}</b> em edital público.</> : null}</> : <>Nestes estados, nenhum hospital informou atendimento fora do SUS nesta linha.</>}
+          list={fatos({ k: "Fora do SUS", v: sco.length, u: sco.length === 1 ? "hospital" : "hospitais", s: "que comunicaram ao Ministério da Saúde" }, { k: "Sem edital da linha", v: sem.length, u: sem.length === 1 ? "hospital" : "hospitais", s: "a compra pode ser direta ou por outro CNPJ" }, { k: "No mínimo", v: tot, u: tot === 1 ? "procedimento" : "procedimentos", s: `de ${compLabel(d!.from)} a ${compLabel(d!.to)}; só o que foi informado` }, { k: "Só fora do SUS", v: semSus.length, u: semSus.length === 1 ? "hospital" : "hospitais", s: "sem produção da linha pelo SUS" })} />
         <div className="lx-bar" style={{ marginTop: 16 }}><div className="lx-filters"><div className="seg">{([["tudo", "Particular e planos"], ["part", "Particular"], ["plano", "Planos"]] as const).map(([k, l]) => <button key={k} className={quem === k ? "on" : ""} onClick={() => setQuem(k)}>{l}</button>)}</div><div className="seg"><button className={!fora ? "on" : ""} onClick={() => setFora(false)}>Todos</button><button className={fora ? "on" : ""} onClick={() => setFora(true)}>Sem edital público</button></div><UfSelect s={sc} ufs={[...new Set(full.map((r) => r.uf).filter(Boolean))].sort()} /></div></div>
         <div className="ix-box">
           <div className="ix-box-h">{fmtN(list.length)} hospitais por volume informado <Nature k="estimativa">piso</Nature></div>

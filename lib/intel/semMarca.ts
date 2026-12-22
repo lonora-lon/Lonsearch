@@ -20,7 +20,8 @@ export function conserta(t: string): string {
   }).replace(/\uFFFD/g, "");
 }
 export function semMarca(s?: string | null): string {
-  let t = conserta(s || "").replace(/[\u3164\u200b®™]/g, " ").replace(/\s+/g, " ").trim();
+  let t = conserta(s || "").replace(/\uFE0F/g, ""); if (SAT.test(t)) t = t.replace(/[:,–—-]?\s*[\p{L}\d-]+\s*[®™](\s+[A-Z][\p{L}]+)?/gu, ""); // nome registrado em simpósio patrocinado é anúncio, não tema
+  t = t.replace(/[\u3164\u200b®™]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^\W*\d{1,2}\s*[:h]\s*\d{2}(\s*\(\d+\s*min\))?\s*([—–-]\s*|$)/i, ""); // horário grudado no título
   if (!t) return "";
   if (/apoio( educacional| irrestrito|\s*:|\s*—|\s*\))/i.test(t)) t = t.replace(/\(\s*apoio\s*[:—–-]?[^)]*\)?:?/giu, " ").replace(APOIO, "");

@@ -340,3 +340,12 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - Números = foto da base em 22/12/2026 (706 edições, 11.108 participações, 4.241 hospitais com produção em 12 meses, 2.038 compras já sem repetição e sem item fora da linha, R$ 6,8 bi, 8,8 mil publicações, 537 estudos). Atualizar todos juntos e a data. O mesmo número não pode aparecer com dois valores na página.
 - Movimento respeita `prefers-reduced-motion`; a capa anda sozinha até alguém escolher.
 - **Dois degradês de título** (pedido do Thiago): fundo escuro = branco → lilás → azul; fundo claro = roxo #6E4FE0 → azul #1478B0 → verde #0E9E8A (`em.gc` em `app/fino.css`; no site, `h2 em` das seções claras). Só em parte de alguns títulos, nunca em todos.
+
+## A folha: um padrão em toda página (22/12/2026, 10ª rodada) — não quebrar
+- **`app/folha.css` é a última camada.** Toda página começa igual: `Head` (título, uma linha, ações e Recorte) e `Capa` (`components/Folha.tsx`): a resposta em uma frase no azul-noite e até quatro fatos ligados pelos fios. Embaixo, papel contínuo com linha fina: **nunca caixa dentro de caixa**. Sem cor nem letra nova.
+- `.page` é contêiner de tamanho (`container-type`): popup e tela cheia vão por portal; folha com largura própria (`.lo-visit`, `.em-rel`) e impressão ficam `normal`, senão encolhem até sumir.
+- **Congressos** mora em `components/pages/Congressos.tsx` (ano em meses, capa com quatro fatos, quem falou com aula e hospital). **Encontros** (`components/Encontros.tsx`) liga hospital e congresso. **Edição que ainda vai acontecer nunca é citada como passada**: o texto diz "edição de AAAA" (`dito`).
+- **Mapa vivo** (`components/system/WireMap.tsx`, `mapa.css`): tela inteira por portal, nada na frente, explicação só no rodapé.
+- **Linha feita só no ambulatório** (acesso, diag_cardio, diag_vasc): `components/Ambulatorio.tsx` lê o SIA/SUS. Enquanto o motor não leu os 27 estados, o texto diz "nos N estados já lidos", nunca "no Brasil".
+- **Texto de edital**: "com itens da linha", nunca o nome de um produto que pode não estar no item. **Contagem única**: palestrantes e temas contam os mesmos congressos (aula, sem mesa).
+- Nomes oficiais sem acento passam por `lib/intel/acentos.ts`. Produto com ® em simpósio patrocinado sai do título (`semMarca`).

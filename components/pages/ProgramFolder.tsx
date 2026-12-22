@@ -79,7 +79,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div>
                   <b>{c.name}</b>
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
-                  {!ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "inline-block" }}>Arquivo localizado · palestras ainda não lidas</span> : null}
+                  {!ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Arquivo localizado · palestras ainda não lidas</span> : null}
                   {nTalks.get(c.id) ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
                 </div>
               </div>

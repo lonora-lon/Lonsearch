@@ -191,7 +191,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const d = b.closes_at ? days(b.closes_at, today) : null;
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000,
       k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da linha, estimado" : "edital aberto",
-      title: `${h.name}: edital aberto de ${fam.device}`,
+      title: `${h.name}: edital aberto com itens da linha`,
       body: `Edital aberto${d != null && d >= 0 ? `, ${d > 180 ? `com prazo até ${new Date(Date.now() + d * 864e5).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" })}` : d === 0 ? "encerra hoje" : `encerra em ${d} dia${d === 1 ? "" : "s"}`}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${p1(h.q12 / total)}% do Brasil).`,
       chips: [{ s: "PNCP", t: `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"}${itemsValue(b) ? ` · itens ${brl(itemsValue(b))}` : ""}` }, ...hospChips(h)] });
   }
@@ -203,7 +203,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const h = lo.hospitals.find((x) => x.est && lo.buysOf(x).includes(b));
     out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d,
       k: `${d}d`, kl: "fim estimado da vigência",
-      title: `${b.orgao_name || "Órgão público"}: ata de ${fam.device}`,
+      title: `${b.orgao_name || "Órgão público"}: ata com itens da linha`,
       body: `Ata de registro de preços homologada em ${(b.result_at || (b.prices || []).map((x) => x.at || "").sort().pop() || "").slice(0, 10).split("-").reverse().join("/")}; a vigência legal é de até 1 ano (data estimada)${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
       chips: [{ s: "PNCP", t: `${(b.prices || []).length} preço${(b.prices || []).length === 1 ? "" : "s"} homologado${(b.prices || []).length === 1 ? "" : "s"}` }, ...(h ? hospChips(h).slice(0, 2) : [])] });
   }

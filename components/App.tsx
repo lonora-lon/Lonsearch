@@ -29,7 +29,7 @@ const LoOpportunities = T(() => lonora().then((m) => m.LoOpportunities));
 const LoSaved = T(() => lonora().then((m) => m.LoSaved));
 const LoDiscoveries = T(() => lonora().then((m) => m.LoDiscoveries));
 const LoMap = T(() => lonora().then((m) => m.LoMap));
-const LoEvents = T(() => lonora().then((m) => m.LoEvents));
+const LoEvents = T(() => import("./pages/Congressos").then((m) => m.LoEvents));
 const LoBulletin = T(() => lonora().then((m) => m.LoBulletin));
 const LoBriefing = T(() => lonora().then((m) => m.LoBriefing));
 const LoMethod = T(() => lonora().then((m) => m.LoMethod));

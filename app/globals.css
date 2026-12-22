@@ -1307,54 +1307,9 @@ body {
 .sys .dot { background: var(--c, var(--idle)); }
 .sys .dot.run { animation: sysRun 1.2s ease-in-out infinite; }
 @keyframes sysRun { 50% { opacity: .35; } }
-.sys-board { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 14px; align-items: start; }
-.sys-map { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 0 34px; background: rgba(255,255,255,.42); border-radius: 28px; padding: 18px 20px 22px; overflow: hidden; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset; }
-.sys-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.sys-wires .w { fill: none; stroke: #c4ccd6; stroke-width: 1; opacity: .7; }
-.sys-wires .w.ok, .sys-wires .w.run { stroke: #9aa6b4; stroke-dasharray: 3 7; animation: sysFlow 1.6s linear infinite; }
-.sys-wires .w.run { stroke: var(--run); opacity: .9; animation-duration: .7s; }
-.sys-wires .w.warn { stroke: var(--warn); opacity: .55; }
-.sys-wires .w.err { stroke: var(--err); opacity: .7; }
-.sys-wires .w.on { stroke: var(--ink); stroke-width: 1.5; opacity: 1; }
 @keyframes sysFlow { to { stroke-dashoffset: -20; } }
-.sys-col { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.sys-col-h { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); margin: 0 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sys-n { text-align: left; font: inherit; border: 0; cursor: pointer; background: rgba(255,255,255,.88); border-radius: 14px; padding: 9px 11px 10px; box-shadow: 0 1px 2px rgba(10, 23, 51,.05), 0 0 0 1px rgba(10, 23, 51,.03); display: flex; flex-direction: column; gap: 2px; min-width: 0; transition: transform .15s ease, box-shadow .15s ease; }
-.sys-n:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(10, 23, 51,.08); }
-.sys-n.sel { box-shadow: 0 0 0 1.5px var(--tinta), 0 8px 22px rgba(10, 23, 51,.10); }
-.sys-n-top { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.sys-n b { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sys-n small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 14px; }
-.sys-n em { font-style: normal; font-size: 12px; color: var(--ink-2); padding-left: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sys-n.err { background: #fff6f6; } .sys-n.warn { background: #fffaf2; }
-.sys-side { position: sticky; top: 10px; background: rgba(255,255,255,.78); border-radius: 22px; padding: 20px 20px 18px; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 10px 30px rgba(10, 23, 51,.06); }
-.sys-st { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--c); }
-.sys-st i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
-.sys-side h2 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin: 8px 0 2px; }
-.sys-sub { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-.sys-now { display: flex; flex-direction: column; gap: 3px; background: #f3f5f8; border-radius: 12px; padding: 10px 12px; font-size: 13px; color: var(--ink); margin-bottom: 12px; font-variant-numeric: tabular-nums; }
-.sys-side dl { margin: 0; }
-.sys-side dt { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); margin-top: 12px; }
-.sys-side dd { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
-.sys-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; align-items: center; }
-.sys-links span { width: 100%; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
-.sys-links button { font: inherit; font-size: 13px; border: 0; background: #eef1f5; color: var(--ink-2); border-radius: 999px; padding: 5px 10px; cursor: pointer; }
-.sys-links button:hover { background: var(--tinta); color: #fff; }
-.sys-foot { font-size: 13px; color: var(--muted); margin: 14px 2px 6px; }
-@media (max-width: 1400px) { .sys-board { grid-template-columns: 1fr; } .sys-side { position: static; } }
-@media (max-width: 1100px) { .sys-map { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px 24px; } .sys-wires { display: none; } }
-@media (max-width: 640px) { .sys-map { grid-template-columns: 1fr 1fr; padding: 14px; } .sys-top { padding: 8px 14px 0; } }
+@media (max-width: 640px) { .sys-top { padding: 8px 14px 0; } }
 /* sala: explicação em faixa fixa acima do mapa (mapa em largura total) */
-.sys-board { grid-template-columns: 1fr; gap: 12px; }
-.sys-side { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 6px 28px; padding: 18px 22px; backdrop-filter: blur(18px); background: rgba(255,255,255,.84); }
-.sys-side-l { min-width: 0; }
-.sys-side h2 { margin-top: 6px; }
-.sys-side .sys-now { margin-bottom: 0; }
-.sys-side dl { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 0 24px; align-content: start; }
-.sys-side dl > div > dt:first-child { margin-top: 2px; }
-.sys-side .sys-links { grid-column: 2; margin-top: 4px; }
-.sys-side .sys-links span { width: auto; margin-right: 4px; }
-.sys-map { gap: 0 44px; }
 @media (max-width: 1100px) { .sys-side { position: static; grid-template-columns: 1fr; } .sys-side dl { grid-template-columns: 1fr; } .sys-side .sys-links { grid-column: 1; } }
 
 /* ── Exportar (planilha e CRM) ── */
@@ -1444,7 +1399,6 @@ body {
 @media (max-width: 900px) { .lo-use-g { grid-template-columns: 1fr; } }
 @media print { .lo-use { display: none !important; } }
 @media (max-width: 1400px) { .sys-side { position: static; } }
-@media (max-width: 640px) { .sys-n b, .sys-n small, .sys-n em { white-space: normal; } }
 
 /* ── Cabeçalho enxuto (11/12): família de produto no canto, um selo de data, sem faixa extra ── */
 .lo-head .page-head { margin-bottom: 0; align-items: flex-start; }
@@ -1943,9 +1897,6 @@ body {
 /* Sala de controle v03: propostas sem coleta em lilás ("planejado") */
 .sys { --plan: #B9A6F7; }
 .sys .plan { --c: var(--plan); }
-.sys-n.plan { background: rgba(139,108,240,.06); box-shadow: 0 0 0 1px rgba(139,108,240,.28) inset; }
-.sys-n.plan b { color: #6E4FE0; }
-.sys-wires .w.plan { stroke: var(--plan); stroke-dasharray: 2 5; opacity: .6; }
 .lo-bf-kpis .k span.nat { height: 18px !important; min-height: 0 !important; padding: 0 7px !important; margin: 0 !important; display: inline-flex !important; align-items: center; vertical-align: middle; box-shadow: none !important; }
 .lo-pay-one > .ix-box { max-width: none; }
 .lo-pay-one .lo-pay-row { flex-wrap: nowrap; }
