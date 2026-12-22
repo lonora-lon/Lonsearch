@@ -144,7 +144,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestras</h1>
-          <p>{list.length} palestras · {nDoc} médicos · {nCong} congressos</p>
+          <p>{list.length.toLocaleString("pt-BR")} participações de {nDoc.toLocaleString("pt-BR")} médicos em {nCong.toLocaleString("pt-BR")} congressos, com quem falou, sobre o quê e onde</p>
         </div>
         <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
       </div>

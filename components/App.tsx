@@ -3,7 +3,7 @@ import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
 import { THEMES } from "@/lib/intel/themes";
@@ -70,6 +70,12 @@ const LONORA_PAGES: Page[] = ["patrocinio", "visao", "hospitais", "compras", "ci
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
+/** abas do lugar: a que está aberta sempre aparece inteira, mesmo no celular */
+function Abas({ l, tabs, page, go }: { l: string; tabs: [Page, string][]; page: Page; go: (p: Page) => void }) {
+  const el = useRef<HTMLElement>(null);
+  useEffect(() => { const n = el.current, b = n?.querySelector<HTMLElement>(".on"); if (n && b) n.scrollTo({ left: Math.max(0, b.offsetLeft - n.offsetLeft - (n.clientWidth - b.offsetWidth) / 2) }); }, [page]);
+  return <nav ref={el} className="cg-tabs" aria-label={l}>{tabs.map(([p, t]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>{t}</button>)}</nav>;
+}
 export type Nav = { go: (p: Page | (string & {}), sel?: string) => void; sel?: string };
 
 export async function triggerRun(area: Area = "vascular") {
@@ -233,7 +239,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
         </aside>
         <main className="main">
           <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} ask={!!THEMES[area]} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
-          {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label={here.l}>{here.tabs.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>{l}</button>)}</nav> : null}
+          {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <Abas l={here.l} tabs={here.tabs} page={page} go={go} /> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
             <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>

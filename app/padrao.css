@@ -15,7 +15,9 @@
   --line: #dde4f0; --field: rgba(255, 255, 255, .8);
 }
 html { background: var(--papel); }
-body { background: var(--fundo) fixed; font-family: var(--font); font-optical-sizing: auto; letter-spacing: -.008em; color: var(--ink); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--fundo); pointer-events: none; }
+@media print { body::before { display: none; } }
+body { background: transparent; font-family: var(--font); font-optical-sizing: auto; letter-spacing: -.008em; color: var(--ink); }
 /* títulos: mesma mão da capa */
 h1, h2, h3 { font-family: var(--font); }
 .page-head h1, .lo-head h1, .lo-bf-top h1 { font-weight: 560 !important; letter-spacing: -.045em !important; }
@@ -24,3 +26,10 @@ h1, h2, h3 { font-family: var(--font); }
 /* superfícies de noite do sistema: mesma cor e mesma luz */
 .ps-cover, .pt-cena, .pt-cur, .hq-right { background: var(--noite) !important; }
 ::selection { background: rgba(46, 128, 255, .22); }
+
+/* ───── nada cortado: nome e explicação aparecem inteiros ───── */
+.lo-oq-l b, .lo-oq-l small, .lo-hrow > span:first-child b, .ln-cg span:first-child b, .ix-row > span:first-child, .lo-rank-u, .ln-bar span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.lx-file-t small { white-space: normal; overflow-wrap: anywhere; }
+/* número grande nunca encosta no vizinho */
+.lo-bf-kpis b { font-size: clamp(19px, 1.75vw, 28px) !important; letter-spacing: -.045em !important; }
+@media (max-width: 640px) { .lo-bf-kpis b { font-size: 20px !important; } .page-head h1, .lo-head h1 { font-size: 30px !important; } }

@@ -16,7 +16,7 @@
 .lg-done { display: grid; gap: 4px; padding: 18px 20px; border-radius: 16px; background: rgba(31, 200, 176, .12); }
 /* aceite dos termos e conta */
 .tg { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 20px; background: rgba(236, 240, 244, .82); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); overflow: auto; }
-.tg-in { width: min(520px, 100%); background: #fff; border-radius: 28px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(20, 30, 45, .16); font-size: 15px; line-height: 1.6; color: var(--ink); }
+.tg-in { width: min(520px, 100%); background: #fff; border-radius: 28px; padding: 30px 30px 26px; box-shadow: 0 30px 80px rgba(10, 23, 51, .16); font-size: 15px; line-height: 1.6; color: var(--ink); }
 .tg-in h2 { font-size: 24px; font-weight: 640; letter-spacing: -.02em; margin: 0 0 8px; } .tg-in ul { padding-left: 18px; margin: 10px 0 16px; } .tg-in li { margin-bottom: 6px; }
 .tg-in label.ck { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 18px; cursor: pointer; } .tg-in label.ck input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
 .tg-f { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; } .tg-f button.no { border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; padding: 10px 4px; }
