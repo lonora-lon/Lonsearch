@@ -37,7 +37,7 @@ export default function Privacidade() {
       <p>Quando você pede o Raio-X, o calendário ou uma demonstração, guardamos o que você digitou (nome, e-mail, empresa, cargo, telefone opcional, segmento, linha e estado de interesse), a página de origem e o texto do consentimento. Nesse formulário o endereço de IP vira um código trocado todo dia, usado só para barrar envio em massa. Não vendemos nem repassamos esses contatos.</p>
 
       <h2 id="clientes">Clientes com acesso</h2>
-      <p>Guardamos nome, e-mail, empresa, a senha cifrada, o último acesso, o aceite dos termos e o registro de acesso exigido em lei. Carteira, portfólio, itens salvos, respostas aos sinais, decisões e relatórios guardados pertencem à empresa cliente, são visíveis só para ela e para a equipe da Lonora que presta o suporte, e nenhum cliente fica sabendo quem são os outros.</p>
+      <p>Guardamos nome, e-mail, empresa, a senha cifrada, o último acesso, o aceite dos termos e o registro de acesso exigido em lei. Carteira, portfólio, itens salvos, respostas aos sinais, decisões, patrocínios em preparação e relatórios guardados pertencem à empresa cliente, são visíveis só para ela e para a equipe da Lonora que presta o suporte, e nenhum cliente fica sabendo quem são os outros.</p>
 
       <h2 id="prazo">Por quanto tempo</h2>
       <table className="lg-t"><thead><tr><th>Dado</th><th>Prazo</th></tr></thead><tbody>

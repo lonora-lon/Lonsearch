@@ -25,7 +25,7 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
   const L: (Lugar | false)[] = [
     fam && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
     fam && { id: "briefing", l: "Novidades", i: IC.novo, g: "Início", tabs: [["briefing", "Resumo executivo"], ["alertas", "O que mudou"], ...(dono ? [["visao", "Radar"] as [Page, string]] : []), ["descobertas", "Sinais de mercado"]] },
-    { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O tema em cada congresso"] as [Page, string]] : []), ["congressos", "Agenda"], ["programacoes", "Programações"], ...(temas ? [["calendario", "Calendário"] as [Page, string]] : [])] },
+    { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O tema em cada congresso"], ["patrocinio", "Meus patrocínios"]] as [Page, string][] : []), ["congressos", "Agenda"], ["programacoes", "Programações"], ...(temas ? [["calendario", "Calendário"] as [Page, string]] : [])] },
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [...(temas ? [["perfis", "Em 3 ou mais congressos"] as [Page, string]] : []), ["medicos", "Todos os médicos"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },
     fam && { id: "hospitais", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["hospitais", "Contas-chave"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },

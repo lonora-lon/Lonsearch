@@ -48,6 +48,7 @@ const ProgramGrid = T(() => talks().then((m) => m.ProgramGrid));
 const TalksBase = T(() => talks().then((m) => m.TalksBase));
 const Doctors = T(() => talks().then((m) => m.Doctors));
 const LoDecisions = T(() => empresa().then((m) => m.LoDecisions));
+const LoPatrocinio = T(() => import("./pages/Patrocinio").then((m) => m.LoPatrocinio));
 const LoReports = T(() => empresa().then((m) => m.LoReports));
 const LoPersonal = T(() => import("./pages/Personal").then((m) => m.LoPersonal));
 const LoLines = T(() => import("./pages/Lines").then((m) => m.LoLines));
@@ -62,10 +63,10 @@ const SystemRoom = T(() => import("./pages/System").then((m) => m.default));
 const Runs = T(() => import("./pages/Runs").then((m) => m.default));
 const Sources = T(() => import("./pages/Sources").then((m) => m.default));
 
-export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
+export type Page = "patrocinio" | "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
   | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal" | "decisoes" | "relatorios" | "particular" | "pesquisadores";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores"];
+const PAGES: Page[] = ["patrocinio", "congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores"];
+const LONORA_PAGES: Page[] = ["patrocinio", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
@@ -256,6 +257,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "portfolio" ? <LoPortfolio ls={ls} lo={lo} nav={nav} />
             : page === "acervo" ? <LoAcervo ls={ls} lo={lo} nav={nav} />
             : page === "linhas" ? <LoLines ls={ls} lo={lo} nav={nav} />
+            : page === "patrocinio" ? <LoPatrocinio ls={ls} lo={lo} nav={nav} />
             : page === "decisoes" ? <LoDecisions ls={ls} lo={lo} nav={nav} />
             : page === "relatorios" ? <LoReports ls={ls} lo={lo} nav={nav} />
             : page === "particular" ? <LoPrivate ls={ls} lo={lo} nav={nav} />

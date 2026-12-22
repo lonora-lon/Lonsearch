@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { empresaSession } from "@/lib/empresa";
 export const dynamic = "force-dynamic";
 // Área da empresa. Só passam as ações e os campos desta lista; a empresa vem do token, nunca do pedido.
-const ACOES = new Set(["feedback_list", "feedback_set", "feedback_remove", "stage_list", "stage_set", "report_list", "report_get", "report_save", "report_remove", "admin_plans", "admin_plan_set"]);
-const CAMPOS = ["id", "area", "family", "sig_id", "title", "cnes", "verdict", "decision", "stage", "next_action", "next_at", "owner_name", "kind", "filters", "rules", "snapshot", "org_id", "max_users", "families", "focus_ufs", "ends_at"];
+const ACOES = new Set(["feedback_list", "feedback_set", "feedback_remove", "stage_list", "stage_set", "report_list", "report_get", "report_save", "report_remove", "pat_list", "pat_set", "pat_remove", "admin_plans", "admin_plan_set"]);
+const CAMPOS = ["id", "area", "family", "sig_id", "title", "cnes", "verdict", "decision", "stage", "next_action", "next_at", "owner_name", "kind", "filters", "rules", "snapshot", "ref", "name", "start_date", "patch", "facts", "org_id", "max_users", "families", "focus_ufs", "ends_at"];
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({})), action = String(b?.action || "");
   if (!ACOES.has(action)) return NextResponse.json({ error: "ação inválida" }, { status: 400 });

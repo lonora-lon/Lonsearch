@@ -11,6 +11,28 @@ const AREAS = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinolog
 /** acessos por plano quando o contrato não diz outro número */
 const PLAN_USERS: Record<string, number | null> = { piloto: 3, demo: 3, professional: 5, advanced: 10, enterprise: null };
 
+/** preparação de patrocínio: junta o que mudou ao que já estava salvo (dois colegas não apagam o campo um do outro) */
+const KEY = /^[a-z0-9_]{1,24}$/, SIT = ["avaliando", "vamos", "nao"];
+// deno-lint-ignore no-explicit-any
+function juntaPat(cur: any, p: any) {
+  const o: any = { ...(cur || {}) }, obj = (v: any) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  if (SIT.includes(p?.status)) o.status = p.status;
+  for (const k of ["objetivo", "motivo"]) if (typeof p?.[k] === "string") o[k] = S(p[k], 1500);
+  for (const k of ["cota", "quem"]) if (typeof p?.[k] === "string") o[k] = S(p[k], 200);
+  for (const g of ["perg", "plano"]) if (p?.[g]) {
+    const m = { ...obj(o[g]) };
+    for (const [k, v] of Object.entries(obj(p[g])) as [string, any][]) {
+      if (!KEY.test(k)) continue;
+      if (v === null) { delete m[k]; continue; }
+      if (!m[k] && Object.keys(m).length >= 40) continue;
+      m[k] = { ...obj(m[k]), ...(typeof v?.ok === "boolean" ? { ok: v.ok } : {}), ...(typeof v?.r === "string" ? { r: S(v.r, 800) } : {}), ...(typeof v?.q === "string" ? { q: S(v.q, 240) } : {}) };
+    }
+    o[g] = m;
+  }
+  if (p?.depois) { const d = { ...obj(o.depois) }; for (const k of ["aconteceu", "manter", "mudar"]) if (typeof p.depois[k] === "string") d[k] = S(p.depois[k], 1500); o.depois = d; }
+  return o;
+}
+
 let priv: { v: string; at: number } | null = null;
 async function robotSecret() {
   if (!priv || Date.now() - priv.at > 60_000) priv = { v: (await db.from("ls_private").select("v").eq("k", "secret").maybeSingle()).data?.v ?? "", at: Date.now() };
@@ -43,8 +65,8 @@ Deno.serve(async (req) => {
     const { data, error } = await db.from("lo_orgs").select("families,focus_ufs,ends_at").eq("id", org).maybeSingle();
     return error ? json({ error: "indisponivel" }, 503) : json({ plan: data });
   }
-  if (a.startsWith("feedback_") || a.startsWith("stage_") || a.startsWith("report_")) {
-    if (me.role !== "cliente" && !(me.role === "dono" && a.startsWith("report_"))) return json({ results: [] });
+  if (a.startsWith("feedback_") || a.startsWith("stage_") || a.startsWith("report_") || a.startsWith("pat_")) {
+    if (me.role !== "cliente" && !(me.role === "dono" && /^(report|pat)_/.test(a))) return json({ results: [] });
     if (me.role === "cliente" && !org) return json({ error: "sem empresa" }, 403);
   }
   if (a === "feedback_list") return json({ results: (await db.from("lo_feedback").select("id,area,family,sig_id,title,cnes,verdict,decision,created_at,updated_at").eq("org_id", org).order("updated_at", { ascending: false }).limit(3000)).data ?? [] });
@@ -76,16 +98,32 @@ Deno.serve(async (req) => {
     return error ? json({ error: "não consegui congelar" }, 400) : json({ result: data });
   }
   if (a === "report_remove") { let q = db.from("lo_reports").delete().eq("id", String(b.id || "")); q = org ? q.eq("org_id", org) : q.is("org_id", null); await q; return json({ ok: true }); }
+  // patrocínios em preparação: uma ficha por congresso e por empresa, os colegas editam a mesma
+  const PAT = "id,area,ref,name,start_date,data,facts,created_at,updated_at";
+  if (a === "pat_list") { let q = db.from("lo_patrocinios").select(PAT).order("start_date", { ascending: true, nullsFirst: false }).limit(300); q = org ? q.eq("org_id", org) : q.is("org_id", null); const { data, error } = await q; return error ? json({ error: "Não consegui abrir os patrocínios agora." }, 503) : json({ results: data }); }
+  if (a === "pat_set") {
+    const ref = S(b.ref, 80), name = S(b.name, 300);
+    if (!/^(prev:)?[0-9a-f-]{36}$/.test(ref) || !name || !AREAS.includes(b.area)) return json({ error: "congresso inválido" }, 400);
+    let q = db.from("lo_patrocinios").select("id,data,facts").eq("area", b.area).eq("ref", ref); q = org ? q.eq("org_id", org) : q.is("org_id", null);
+    const { data: cur, error: e0 } = await q.maybeSingle(); if (e0) return json({ error: "Não consegui ler o que já estava salvo." }, 503);
+    if (!cur) { let c = db.from("lo_patrocinios").select("id", { count: "exact", head: true }); c = org ? c.eq("org_id", org) : c.is("org_id", null); if (((await c).count ?? 0) >= 300) return json({ error: "Limite de 300 patrocínios guardados." }, 400); }
+    const f = b.facts && typeof b.facts === "object" && JSON.stringify(b.facts).length < 20_000 ? b.facts : cur?.facts ?? null;
+    const { data, error } = await db.from("lo_patrocinios").upsert({ org_id: org, area: b.area, ref, name, start_date: DATE.test(String(b.start_date || "")) ? b.start_date : null, data: juntaPat(cur?.data, b.patch), facts: f, user_id: me.u, updated_at: new Date().toISOString() }, { onConflict: "org_id,area,ref" }).select(PAT).single();
+    return error ? json({ error: "não consegui gravar" }, 400) : json({ result: data });
+  }
+  if (a === "pat_remove") { let q = db.from("lo_patrocinios").delete().eq("id", String(b.id || "")); q = org ? q.eq("org_id", org) : q.is("org_id", null); const { error } = await q; return error ? json({ error: "não consegui apagar" }, 400) : json({ ok: true }); }
 
   // ---------- só o dono ----------
   if (me.role !== "dono") return json({ error: "sem permissão" }, 403);
   if (a === "admin_plans") {
     const since = new Date(Date.now() - 30 * 864e5).toISOString();
-    const [{ data: orgs }, { data: users }, { data: fb }, { data: acc }] = await Promise.all([
+    const [{ data: orgs }, { data: users }, { data: fb }, { data: acc }, { data: pt }] = await Promise.all([
       db.from("lo_orgs").select("id,plan,max_users,families,focus_ufs,ends_at"), db.from("lo_users").select("org_id").eq("active", true).eq("role", "cliente"),
       db.from("lo_feedback").select("org_id,verdict").gte("updated_at", since).limit(5000), db.from("lo_access_log").select("org_id,at").gte("at", since).not("org_id", "is", null).limit(20000),
+      // só a contagem: o texto da decisão não sai daqui
+      db.from("lo_patrocinios").select("org_id,s:data->>status").not("org_id", "is", null).gte("updated_at", since).limit(5000),
     ]);
-    return json({ results: (orgs ?? []).map((o: any) => ({ ...o, limit: o.max_users ?? PLAN_USERS[o.plan] ?? null, users: (users ?? []).filter((u: any) => u.org_id === o.id).length, retornos: (fb ?? []).filter((f: any) => f.org_id === o.id).length, decisoes: (fb ?? []).filter((f: any) => f.org_id === o.id && f.verdict === "decidi").length, dias_de_uso: new Set((acc ?? []).filter((x: any) => x.org_id === o.id).map((x: any) => String(x.at).slice(0, 10))).size })) });
+    return json({ results: (orgs ?? []).map((o: any) => ({ ...o, limit: o.max_users ?? PLAN_USERS[o.plan] ?? null, users: (users ?? []).filter((u: any) => u.org_id === o.id).length, retornos: (fb ?? []).filter((f: any) => f.org_id === o.id).length, decisoes: (fb ?? []).filter((f: any) => f.org_id === o.id && f.verdict === "decidi").length + (pt ?? []).filter((f: any) => f.org_id === o.id && (f.s === "vamos" || f.s === "nao")).length, dias_de_uso: new Set((acc ?? []).filter((x: any) => x.org_id === o.id).map((x: any) => String(x.at).slice(0, 10))).size })) });
   }
   if (a === "admin_can_add") {
     const { data: o } = await db.from("lo_orgs").select("plan,max_users").eq("id", String(b.org_id || "")).maybeSingle();

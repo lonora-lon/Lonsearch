@@ -31,6 +31,7 @@ import { Gem } from "../Gem";
 import { Vivo } from "../Vivo";
 import { useQuem, Gente, Edital, nomes } from "../Quem";
 import { safeHref } from "../ui";
+import { usePats, congressoDe, proxima } from "../patrocinio";
 import { THEMES } from "@/lib/intel/themes";
 import "./personal.css";
 
@@ -85,6 +86,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     ask("accounts_list").then((j) => on && setBook(j.results || [])); ask("portfolio_list").then((j) => on && setPort((j.results || []).length));
     return () => { on = false; };
   }, [client]);
+  const pats = usePats();
   const flags = usePayerFlags(), benef = useBenef(), ciha = useCiha(lo, true);
   const [opened] = useState(() => readUsage(ls.area));
 
@@ -201,6 +203,8 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     const n = until(b.valid_until!, t), h = accBuys.get(b.id);
     att.push({ id: `v${b.id}`, k: "Ata vence", tone: "pisc", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: b.orgao_name || "Órgão público", w: facts(h ? `ligado a ${h.name}` : [b.city, b.uf].filter(Boolean).join("/"), `vigência estimada até ${new Date(b.valid_until!.slice(0, 10) + "T12:00").toLocaleDateString("pt-BR")}`), go: () => nav.go("compras"), p: (h ? 6 : 30) + n / 3, txt: `Ata de ${b.orgao_name || "órgão público"} vence ${inDays(n)}.` });
   });
+  // o próximo passo dos patrocínios que a empresa está preparando (texto dela, não indicação)
+  for (const q of pats.l.filter((y) => y.area === ls.area)) { const x = congressoDe(q, ci, ls), a = proxima(q, x?.c || q, t), n = a ? until(a.d, t) : 99; if (a && n <= 14) att.push({ id: `p${q.id}`, k: "Patrocínio", tone: "roxo", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: short(x?.c.name || q.name), w: a.t, go: () => nav.go("patrocinio", q.ref), p: n - 1, txt: `${a.t} até ${new Date(a.d + "T12:00").toLocaleDateString("pt-BR")}` }); }
   // o mais urgente primeiro, no máximo 2 de cada tipo
   const seen = new Map<string, number>();
   const top = att.sort((a, b) => a.p - b.p).filter((x) => { const k = x.k === "Desacelerou" ? "Acelerou" : x.k; const n = seen.get(k) || 0; seen.set(k, n + 1); return n < 2; }).slice(0, 6);

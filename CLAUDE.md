@@ -314,3 +314,10 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Temas** nas 7 áreas (`THEMES`). Tema sem palestra lida nunca vira cartão com zero; menos de 300 palestras mostra "Base pequena".
 - **Carga por tela** (`T()` em App.tsx, `next/dynamic`): tela nova entra ali, nunca com import direto. O mapa (`BrazilMap.tsx`) só carrega no Território. `sideEffects` no package.json: módulo com efeito ao importar precisa entrar na lista.
 - **Código morto removido** (Calendar, Congresses, Insights, People, Sponsors, Overview, Orb, gráficos antigos, 144 classes de CSS). Para rever: commit e2a3ec5.
+
+## Vou patrocinar (22/12/2026, 7ª rodada) — não quebrar
+- **Página `patrocinio`** (`components/pages/Patrocinio.tsx`, regras em `components/patrocinio.ts`, `patrocinio.css` `pt-*`): lista "Meus patrocínios" e ficha por congresso com seis perguntas respondidas por fato, perguntas ao organizador, decisão, plano M-60 a 30 dias depois (agenda .ics), "Mudou desde que você começou", fechamento e uma página para o diretor.
+- **Nunca** nota, "vale a pena", ordem de preferência nem retorno prometido. Cada resposta diz o limite do dado: dar aula não prova uso nem compra; hospital do palestrante não mostra a plateia. Edição passada sempre com o ano.
+- Escrever é opcional. Grava em `lo_patrocinios` (uma ficha por congresso e por empresa) pela função `lonora-empresa` (`pat_list`, `pat_set`, `pat_remove`): o servidor junta só o campo que mudou, para um colega não apagar o do outro. O painel do dono recebe só a contagem de decisões. O dono usa a própria ficha (empresa nula).
+- Edição prevista usa `prev:<id>`; quando a edição real entra na base, `congressoDe` liga a ficha a ela. Congresso que saiu da base mantém o que foi escrito.
+- Página do diretor e relatório guardado: sem nome de palestrante. O próximo passo do plano aparece no Personal quando faltam até 14 dias.
