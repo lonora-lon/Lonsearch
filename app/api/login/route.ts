@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { COOKIE } from "@/lib/auth";
 import { gwPublic } from "@/lib/gateway";
+import { conf } from "@/lib/conformidade";
 
 // Freio contra tentativa de senha em série: 8 erros em 15 min bloqueiam o endereço por 15 min.
 // (por instância do servidor; o gateway também atrasa cada erro)
@@ -25,6 +26,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: em ? "E-mail ou senha incorretos" : "Senha incorreta" }, { status: 401 });
   }
   fails.delete(ip);
+  // registro de acesso à aplicação (Marco Civil, art. 15), depois da resposta: nunca atrasa nem impede a entrada
+  after(() => conf({ action: "acesso", kind: "login", token: (r as any).token, ip: ip === "?" ? "" : ip }));
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE, (r as any).token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
   return res;

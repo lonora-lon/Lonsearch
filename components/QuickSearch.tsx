@@ -1,6 +1,7 @@
 "use client";
 /** Busca rápida (⌘K / Ctrl+K): contas, congressos, editais e estados num só lugar. Sem IA: texto normalizado. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LS } from "./store";
 import type { LO } from "./lonora";
 import { normTxt, today } from "./ui";
@@ -8,7 +9,7 @@ import { UF_NAMES } from "@/lib/intel/themes";
 
 type Hit = { k: string; t: string; s: string; tag: string; go: () => void };
 
-export function QuickSearch({ ls, lo, go, fam }: { ls: LS; lo: LO; go: (p: string, s?: string) => void; fam: boolean }) {
+export function QuickSearch({ ls, lo, go, fam, ask }: { ls: LS; lo: LO; go: (p: string, s?: string) => void; fam: boolean; ask?: boolean }) {
   const [open, setOpen] = useState(false), [q, setQ] = useState(""), [i, setI] = useState(0);
   const inp = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -31,19 +32,19 @@ export function QuickSearch({ ls, lo, go, fam }: { ls: LS; lo: LO; go: (p: strin
   return (
     <>
       <button className="qs-btn" onClick={() => setOpen(true)} aria-label="Buscar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>Buscar<kbd>⌘K</kbd></button>
-      {open ? (
+      {open ? createPortal(
         <div className="qs-back" onClick={() => setOpen(false)}>
           <div className="qs" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Busca rápida">
-            <input ref={inp} value={q} placeholder={fam ? "Hospital, cidade, congresso, órgão ou estado" : "Congresso, cidade ou estado"} onChange={(e) => { setQ(e.target.value); setI(0); }}
+            <input ref={inp} value={q} placeholder={ask ? "Hospital, congresso, órgão, estado ou uma pergunta" : fam ? "Hospital, cidade, congresso, órgão ou estado" : "Congresso, cidade ou estado"} onChange={(e) => { setQ(e.target.value); setI(0); }}
               onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setI((x) => Math.min(x + 1, hits.length - 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } if (e.key === "Enter" && hits[i]) { hits[i].go(); setOpen(false); } }} />
             <div className="qs-list">
               {hits.map((h, j) => <button key={h.k} className={j === i ? "on" : ""} onMouseEnter={() => setI(j)} onClick={() => { h.go(); setOpen(false); }}><em>{h.tag}</em><b>{h.t}</b><small>{h.s}</small></button>)}
               {q.trim().length >= 2 && !hits.length ? <p>Nada encontrado com “{q}”.</p> : null}
+              {ask && q.trim().length >= 3 ? <button className="qs-ask" onClick={() => { go("pergunte", q.trim()); setOpen(false); }}><em>Pergunta</em><b>Perguntar à base: {q.trim()}</b><small>resposta com os congressos que a sustentam</small></button> : null}
               {q.trim().length < 2 ? <p>Digite pelo menos 2 letras. Use ↑ ↓ e Enter.</p> : null}
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>, document.body) : null}
     </>
   );
 }

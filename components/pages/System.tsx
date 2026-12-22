@@ -87,12 +87,20 @@ export default function SystemRoom() {
     const back = () => { if (!document.hidden) { load(); loadDay(); } }; document.addEventListener("visibilitychange", back);
     // ao vivo: cada registro novo dos robôs vira um cometa no mapa e uma linha na narração
     let last = 0;
-    const ch = supa().channel("lonora-sala").on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
-      const r = e.new, t1 = Date.now(); setLogs((l) => [{ at: r.at, level: r.level, stage: r.stage, message: tidyLog(r.message) }, ...l].slice(0, 30));
+    let lastId = 0;
+    const show = (r: any) => {
+      const t1 = Date.now(); setLogs((l) => [{ at: r.at, level: r.level, stage: r.stage, message: tidyLog(r.message) }, ...l].slice(0, 30));
       setHot((h) => ({ ...h, r_cong: t1, b_cong: t1, s_web: t1 }));
       if (t1 - last > 260 && !document.hidden) { last = t1; setComets((x) => [...x, ++cid.current].slice(-8)); }
-    }).subscribe();
-    return () => { alive = false; clearTimeout(again); clearInterval(tl); clearInterval(t); clearInterval(c); document.removeEventListener("visibilitychange", back); supa().removeChannel(ch); };
+    };
+    const tail = async () => {
+      if (document.hidden) return;
+      const { data } = await supa().from("ls_logs").select("id,at,level,stage,message").gt("id", lastId).order("id", { ascending: !!lastId }).limit(lastId ? 40 : 1); if (!alive || !data?.length) return;
+      const first = !lastId; lastId = Math.max(lastId, ...data.map((x: any) => Number(x.id))); if (first) return;
+      data.forEach((r: any, i: number) => setTimeout(() => { if (alive) show(r); }, i * 280)); // um a um, como chegaram
+    };
+    tail(); const tg = setInterval(tail, 5000);
+    return () => { alive = false; clearTimeout(again); clearInterval(tl); clearInterval(t); clearInterval(c); clearInterval(tg); document.removeEventListener("visibilitychange", back); };
   }, []);
   const min = Math.floor(now / 60000);
   const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, min * 60000)); return m; }, [s, min]);

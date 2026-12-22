@@ -1491,7 +1491,7 @@ body {
 .lo-verdict-r p { margin: 0; font-size: 14px; line-height: 1.45; color: #fff; } .lo-verdict-r p b { font-weight: 650; }
 @media (max-width: 640px) { .lo-verdict-r { grid-template-columns: 1fr; gap: 2px; } }
 
-.lo-ob { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(14,17,22,.32); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 20px; }
+.lo-ob { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: rgba(14,17,22,.32); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); padding: 20px; }
 .lo-ob-card { position: relative; width: min(640px, 100%); max-height: 92vh; overflow: auto; padding: 30px 30px 24px; border-radius: 30px; background: rgba(250,251,253,.96); box-shadow: 0 40px 80px -30px rgba(11,11,20,.55); }
 .lo-ob-card h2 { font-size: 26px; font-weight: 500; letter-spacing: -0.03em; margin: 8px 0 16px; color: var(--ink); }
 .lo-ob-x { position: absolute; right: 18px; top: 14px; border: 0; background: none; font-size: 26px; color: var(--muted); cursor: pointer; }
@@ -1854,7 +1854,7 @@ body {
 .qs-btn { display: inline-flex; align-items: center; gap: 7px; font: inherit; font-size: 12px; color: var(--ink-2); background: rgba(255,255,255,.55); border: 0; border-radius: 999px; padding: 6px 8px 6px 12px; cursor: pointer; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 1px 3px rgba(15,23,42,.06); margin-right: auto; }
 .sys-top { justify-content: flex-start !important; }
 .qs-btn kbd { font: inherit; font-size: 12px; color: var(--muted); background: rgba(15,23,42,.05); border-radius: 6px; padding: 1px 6px; }
-.qs-back { position: fixed; inset: 0; z-index: 60; background: rgba(236,240,244,.55); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.qs-back { position: fixed; inset: 0; z-index: 300; background: rgba(236,240,244,.55); backdrop-filter: blur(6px); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
 .qs { width: min(640px, 92vw); background: rgba(255,255,255,.96); border-radius: 22px; box-shadow: 0 30px 80px rgba(15,23,42,.18), 0 0 0 1px rgba(15,23,42,.04); overflow: hidden; }
 .qs input { width: 100%; border: 0; outline: 0; font: inherit; font-size: 18px; padding: 20px 22px; background: transparent; border-bottom: 1px solid rgba(15,23,42,.06); }
 .qs-list { max-height: 56vh; overflow: auto; padding: 6px; }

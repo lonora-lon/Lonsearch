@@ -68,6 +68,17 @@ export type CI = {
   basisLead: string;
 };
 
+/* ───── edição passada × programação nova: um vocabulário só para o sistema inteiro ─────
+ * Enquanto o congresso não publica a programação nova, os números vêm da última edição realizada.
+ * Isso é HISTÓRICO, nunca notícia: sempre com o ano, no passado, e dizendo que a nova ainda não saiu. */
+type Ed = { c: { start_date?: string | null }; base: { start_date?: string | null } | null; prevBase: boolean };
+/** ano da programação de onde vêm os números */
+export const edYear = (x: Ed) => (x.base?.start_date || "").slice(0, 4);
+/** "a programação de 2027 ainda não saiu" */
+export const edWait = (x: Ed) => { const n = (x.c.start_date || "").slice(0, 4); return n && n !== edYear(x) ? `a programação de ${n} ainda não saiu` : "a programação nova ainda não saiu"; };
+/** "na edição passada, de 2025" · "na programação desta edição" */
+export const edWhere = (x: Ed) => (x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição");
+
 const DAY = 864e5;
 const pctTxt = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -153,7 +164,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     // pilares (nota do evento, com o fato de cada ponto)
     const by = (base?.start_date || "").slice(0, 4);
     const own = !!base && base.id === c.id;
-    const lead = base && !own ? `Na edição de ${by}: ` : "";
+    const lead = base && !own ? `Na edição passada, de ${by}: ` : "";
     const pillars: Pillar[] = [];
     const porte = bt.length ? Math.min(1, (bt.length / p90) * 0.6 + (people.size / sp90) * 0.3 + Math.min(1, days / 4) * 0.1) : 0;
     pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestra${bt.length === 1 ? "" : "s"} · ${people.size} palestrante${people.size === 1 ? "" : "s"} · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
@@ -168,7 +179,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
       famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, famHosp: [...new Set(famPeople.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])]))].filter((x) => hBy.get(x)?.q12), clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
       status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
-      basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `programação da edição de ${by} (realizada)`, basisLead: lead });
+      basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `edição passada, de ${by}`, basisLead: lead });
   }
   return out;
 }

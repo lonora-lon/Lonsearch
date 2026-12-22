@@ -1,7 +1,9 @@
 "use client";
 import { todayBR } from "@/lib/crawler/dates";
 import { safeHref } from "../ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMe } from "../me";
+import { Menu } from "../Pop";
+import { useMemo, useRef, useState } from "react";
 import type { ProgramFile } from "../store";
 
 export type Phase = "todos" | "passados" | "acontecendo" | "futuros";
@@ -105,6 +107,7 @@ export function fileName(c: { name: string; start_date: string | null }, f: Prog
   const base = `Programação - ${c.name}`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
   return `${base}.${ext}`;
 }
+/** cópia de trabalho: só para a equipe Lonora. O cliente abre o arquivo na página de quem publicou (Lei 9.610/1998). */
 export const downloadUrl = (c: { name: string; start_date: string | null }, f: ProgramFile) =>
   `${f.public_url}?download=${encodeURIComponent(fileName(c, f))}`;
 
@@ -114,28 +117,24 @@ const DL = <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="c
 
 /** Botão azul: baixa direto; com mais de um arquivo, abre a lista. */
 export function DownloadButton({ c, files, read = true }: { c: { name: string; start_date: string | null }; files: ProgramFile[]; /** palestras lidas: sem isso o arquivo não é chamado de programação */ read?: boolean }) {
+  const { isOwner } = useMe();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", h);
-    return () => document.removeEventListener("mousedown", h);
-  }, [open]);
+  const btn = useRef<HTMLButtonElement>(null);
   if (!files.length) return <span className="lx-dl-none" title="Os robôs conferem todo dia">{(c.start_date || "9") >= todayBR() ? "aguardando publicação" : "não publicada em aberto"}</span>;
+  if (!isOwner) { const u = safeHref(files[0].source_url) || safeHref(files[0].found_on || ""); return u ? <a className="lx-dl" href={safeHref(u)} target="_blank" rel="noreferrer" title="Abrir a programação na página de quem publicou"><span>Ver na fonte ↗</span></a> : <span className="lx-dl-none">fonte fora do ar</span>; }
   if (files.length === 1) return <a className="lx-dl" href={downloadUrl(c, files[0])} title={`Baixar programação (${KIND[files[0].kind]?.l || "arquivo"})`}>{DL}<span>{files[0].status !== "aprovado" ? "A conferir" : read ? "Programação" : "Arquivo"}</span></a>;
   return (
-    <div className="lx-dl-wrap" ref={ref}>
-      <button className="lx-dl" onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>{!files.some((f) => f.status === "aprovado") ? "A conferir" : read ? "Programação" : "Arquivos"}</span><b>{files.length}</b></button>
+    <div className="lx-dl-wrap">
+      <button ref={btn} className="lx-dl" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>{!files.some((f) => f.status === "aprovado") ? "A conferir" : read ? "Programação" : "Arquivos"}</span><b>{files.length}</b></button>
       {open ? (
-        <div className="lx-menu">
+        <Menu anchor={btn} onClose={() => setOpen(false)} width={320} className="lx-menu">
           {files.map((f) => (
             <a key={f.id} href={downloadUrl(c, f)} onClick={() => setOpen(false)}>
               <span className="lx-kind" style={{ background: KIND[f.kind]?.c }}>{KIND[f.kind]?.l || "ARQ"}</span>
               <span className="lx-menu-t">{f.title && f.title.length > 3 ? f.title : "Programação"}<small>{sizeLabel(f.bytes)} · {new Date(f.captured_at).toLocaleDateString("pt-BR")}</small></span>
             </a>
           ))}
-        </div>
+        </Menu>
       ) : null}
     </div>
   );

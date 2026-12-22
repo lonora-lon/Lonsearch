@@ -1,5 +1,6 @@
 "use client";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { Sheet } from "./Pop";
 import { useFam, LoCtx, type Family } from "./lonora";
 import { usePrefs, PERFIS, CANAIS, type Perfil, type Canal } from "./prefs";
 import { UF_NAMES } from "@/lib/intel/themes";
@@ -49,16 +50,8 @@ export function FamPicker() {
   const [perfil, setPerfil] = useState<Perfil>("marketing");
   const [saved, setSaved] = useState<Saved[]>([]);
   const [name, setName] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const on = () => setOpen(true); window.addEventListener("lonora:recorte", on); return () => window.removeEventListener("lonora:recorte", on); }, []);
   useEffect(() => { if (open) { setDraft(sel); setUfs(prefs?.ufs || []); setCanal(prefs?.canal || "licitacao"); setPerfil(prefs?.perfil || "marketing"); setSaved(readSaved()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!open) return;
-    const off = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", off); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
-  }, [open]);
   if (!fams.length) return null;
   const allUFs = [...new Set((lo?.hospitals || []).map((h) => h.uf).filter(Boolean) as string[])].sort();
   const n = sel.length, all = n === fams.length;
@@ -74,7 +67,7 @@ export function FamPicker() {
   const noSus = fams.filter((f) => draft.includes(f.id) && f.id === "lipedema");
   const ambu = fams.filter((f) => draft.includes(f.id) && (f.id === "diag_vasc" || f.id === "diag_cardio"));
   return (
-    <div className="fp" ref={ref}>
+    <div className="fp">
       <button type="button" className="fp-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog">
         <span className="fp-k">Recorte</span>
         <b>{fams.length > 1 ? lineLabel : fam?.short}<em> · {ufLabel}</em></b>
@@ -82,7 +75,7 @@ export function FamPicker() {
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
       </button>
       {open ? (
-        <div className="fp-pop" role="dialog" aria-label="Recorte">
+        <Sheet label="Seu recorte" onClose={() => setOpen(false)}>
           <div className="fp-h"><b>Seu recorte</b><span>Linhas, estados e como sua empresa vende. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
           {saved.length ? (
             <div className="fp-saved">
@@ -115,7 +108,7 @@ export function FamPicker() {
             <div className="fp-save"><input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveAs()} placeholder="Salvar como… (ex.: Vendas)" maxLength={40} /><button type="button" className="lo-btn-ghost" disabled={!name.trim() || !draft.length} onClick={saveAs}>Salvar</button></div>
             <button type="button" className="lo-btn" disabled={!draft.length || !changed} onClick={apply}>{draft.length ? "Aplicar recorte" : "Marque uma linha"}</button>
           </div>
-        </div>
+        </Sheet>
       ) : null}
     </div>
   );

@@ -27,7 +27,7 @@ export function Num({ v, dig = 0, pre = "", suf = "", ms = 900 }: { v: number; d
     if (still() || !isFinite(v)) { setX(v); return; }
     const a = first.current ? v * 0.72 : from.current; first.current = false;
     let raf = 0; const t0 = performance.now();
-    const tick = (t: number) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 4), val = a + (v - a) * e; from.current = val; setX(k === 1 ? v : val); if (k < 1) raf = requestAnimationFrame(tick); };
+    const tick = (t: number) => { const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 4), val = a + (v - a) * e; from.current = val; setX(k === 1 ? v : val); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
   }, [v, ms]);
   return <span className="lv-num">{pre}{br(x, dig)}{suf}</span>;
@@ -97,14 +97,22 @@ export function Facts({ list, max = 4 }: { list: (Fact | null | undefined | fals
 }
 
 /** Carga ao vivo: cada base aparece quando chega. Enquanto não chegou, ninguém lê "zero" como se fosse fato. */
+/** Espera curta. Passou de 15 s, a tela explica e oferece recarregar: ninguém fica olhando um "Carregando…" sem fim. */
+export function Waiting({ children = "Carregando…" }: { children?: React.ReactNode }) {
+  const [slow, setSlow] = useState(false); useEffect(() => { const t = setTimeout(() => setSlow(true), 15000); return () => clearTimeout(t); }, []);
+  return <div style={{ display: "grid", justifyItems: "center", gap: 4 }}><span className="live"><span className="dot on" />{children}</span>{slow ? <div className="lv-slow" role="status"><span>Está demorando mais que o normal. A Lonora continua tentando sozinha.</span><button className="lo-btn-ghost" onClick={() => location.reload()}>Recarregar agora</button></div> : null}</div>;
+}
 export function LiveLoading({ steps, bases, title }: { steps: Record<string, number>; bases: string[]; title: string }) {
   const got = bases.filter((b) => b in steps).length, k = Math.round((got / Math.max(1, bases.length)) * 100);
   const total = Object.values(steps).reduce((a, b) => a + Math.max(0, b), 0);
+  // nunca fica girando sem explicação: depois de 20 s a tela diz o que está havendo e oferece recarregar
+  const [slow, setSlow] = useState(false); useEffect(() => { const t = setTimeout(() => setSlow(true), 20000); return () => clearTimeout(t); }, []);
   return (
     <div className="page lv-load" aria-live="polite">
       <Arc v={Math.max(4, k)} size={132} tone="mix"><b>{total ? <Num v={total} ms={600} /> : "···"}</b><small>{total ? "registros lidos" : "abrindo as bases"}</small></Arc>
       <h2>{title}</h2>
       <ul>{bases.map((b) => <li key={b} className={b in steps ? (steps[b] < 0 ? "no" : "ok") : ""}><i />{b}{b in steps ? <em>{steps[b] < 0 ? "sem resposta" : br(steps[b])}</em> : <em className="w" />}</li>)}</ul>
+      {slow ? <div className="lv-slow" role="status"><span>O banco está demorando mais que o normal. A Lonora continua tentando sozinha.</span><button className="lo-btn-ghost" onClick={() => location.reload()}>Recarregar agora</button></div> : null}
     </div>
   );
 }

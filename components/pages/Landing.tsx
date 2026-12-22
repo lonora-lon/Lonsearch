@@ -355,7 +355,7 @@ export default function Landing() {
 
       <footer className="lx-foot">
         <div className="lx-brand"><span className="lx-tile"><Brain size={15} stroke={1.6} /></span>Lonora<small>uma empresa Longecta · Curitiba/PR</small></div>
-        <div className="lx-foot-l"><a href="/privacidade">Privacidade e termos</a><a href={`mailto:${MAIL}`}>{MAIL}</a><a href="/login">Entrar</a></div>
+        <div className="lx-foot-l"><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href={`mailto:${MAIL}`}>{MAIL}</a><a href="/login">Entrar</a></div>
         <p>Conteúdo informativo, não é recomendação comercial. Fotos ilustrativas.</p>
       </footer>
     </div>

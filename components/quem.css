@@ -1,0 +1,6 @@
+.qm { font-size: 14px; line-height: 1.45; } .qm ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.qm { container-type: inline-size; } .qm li { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); align-items: baseline; gap: 2px 16px; } .qm li > button { justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-weight: 560; color: var(--ink); text-align: left; cursor: pointer; } .qm li > button:hover { color: var(--p-roxo-d); }
+.qm li > b { font-weight: 500; color: var(--ink); grid-column: 1 / -1; } .qm li > b + span { grid-column: 1 / -1; } .qm li span { color: #59626d; }
+.qm .mais, .qm .ac a { margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 560; color: var(--p-pisc-d); text-decoration: none; cursor: pointer; } .qm .ac { display: flex; flex-wrap: wrap; gap: 0 20px; }
+@media (max-width: 720px) { .qm li { grid-template-columns: 1fr; } .qm .mais, .qm .ac a { padding: 8px 0; } }
+@container (max-width: 520px) { .qm li { grid-template-columns: minmax(0, 1fr); } }

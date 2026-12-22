@@ -5,10 +5,11 @@
  * Regras de produto: nota/peso só para INSTITUIÇÃO, TERRITÓRIO e EVENTO; nunca para pessoas. Sem fornecedor, sem concorrente.
  */
 import type { LS } from "./store";
-import type { LO, Hospital, Purchase } from "./lonora";
+import type { LO, Hospital, Purchase, Trial } from "./lonora";
 import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1, moveu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
-import { lessons, type CI } from "./congressIntel";
+import { lessons, edYear, edWait, edWhere, type CI } from "./congressIntel";
+import type { Pessoa } from "./Quem";
 
 /** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
 export const PAL = { agua: "#1FC8B0", aguaD: "#0E9E8A", pisc: "#1EA8E0", piscD: "#1288BE", roxo: "#8B6CF0", roxoD: "#6E4FE0", lar: "#F59A4A", larD: "#D9782A" };
@@ -39,7 +40,7 @@ export const TONE: Record<Tone, { l: string; c: string }> = {
   alerta: { l: "Território em aberto", c: "#F59A4A" },
   preco: { l: "Inteligência de preço", c: "#F8BE8A" },
 };
-export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
+export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; /** ano da edição passada de onde vêm os números: é histórico, nunca "novo" */ past?: string; /** preenchidos só na tela */ who?: Pessoa[]; buy?: Purchase; trials?: Trial[]; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; uf?: string | null; cnes?: string };
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -121,12 +122,12 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const fut = ci.filter((x) => x.future && x.daysTo != null && x.daysTo <= 365);
   // Próximos congressos com o tema na programação, por DATA (a Lonora não avalia nem classifica congressos: só fatos)
   for (const x of [...fut].filter((x) => !x.partial && x.famTalks >= 3).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4)) {
-    const y = (x.base?.start_date || "").slice(0, 4);
-    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 - (x.daysTo || 0) / 2,
-      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()}${x.prevBase ? ` · programação de ${y}` : " · programação desta edição"}`,
-      title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}`,
-      body: `${x.prevBase ? `Fatos da programação da edição de ${y} (realizada); passam a ser desta edição quando ela publicar a programação. ` : "Fatos da programação desta edição. "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). Os palestrantes atuam em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
-      chips: [{ s: "Congressos", t: `${x.famTalks} palestras do tema` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
+    const y = edYear(x), pv = x.prevBase;
+    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], past: pv ? y : undefined, w: (pv ? 560 : 800) - (x.daysTo || 0) / 2,
+      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} ${edWhere(x)}`,
+      title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}${pv ? `: ${edWait(x)}` : ""}`,
+      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
+      chips: [{ s: "Congressos", t: `${x.famTalks} palestras do tema${pv ? ` em ${y}` : ""}` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
   // (a primeira semana de cada área é a importação do histórico — não é notícia)
@@ -155,9 +156,11 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const ref = compLabel(lo.hospitals[0]?.ref_comp);
   const famTalks = talks.filter((t) => talkOf(fam, t.talk, t.session));
   const famSpeakers = new Map<string, Set<string>>();
-  for (const t of famTalks) famSpeakers.set(t.person_id, (famSpeakers.get(t.person_id) || new Set()).add(t.congress_id));
+  // quem dá aula: mesa e moderação não contam
+  for (const t of famTalks) if (t.talk && !/moderador|coordenador|presidente|debatedor|secret/.test((t as any).role || "")) famSpeakers.set(t.person_id, (famSpeakers.get(t.person_id) || new Set()).add(t.congress_id));
   const habsOf = (h: Hospital) => (lo.capOf.get(h.cnes)?.habs || []).filter((x) => (fam.habs || []).includes(x.c));
   const specOf = (h: Hospital) => lo.peopleOf.get(h.cnes)?.n || 0;
+  const cBy = new Map(talks.map((t) => [t.congress_id, t.c]));
   const famSpkAt = (h: Hospital) => (lo.linksBy.byCnes.get(h.cnes) || []).filter((l) => famSpeakers.has(l.person_id));
   const hospChips = (h: Hospital) => {
     const c: { s: Src; t: string }[] = [{ s: "SUS", t: `${fmt(h.q12)} ${fam.proc} em 12 meses${h.growth != null ? ` (${pct(h.growth)})` : ""}` }];
@@ -193,8 +196,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 3 · Hospital em alta (volume relevante): cruza com capacidade, especialistas e — se o PNCP já foi lido — compra pública
   const pncpOn = lo.buys.length > 0;
   // "em alta" = acima do próprio mercado da família (+10 pontos sobre o Brasil), nunca só um corte absoluto
-  const natQ = lo.hospitals.reduce((a, h) => a + h.q12, 0), natP = lo.hospitals.reduce((a, h) => a + h.qprev, 0);
-  const natG = natP ? (natQ - natP) / natP : 0;
+  const natG = lo.natG ?? 0;
   if (lo.full) for (const h of H) {
     if (h.growth == null || h.growth < Math.max(0.2, natG + 0.1) || h.q12 < Math.max(p75, 30)) continue;
     const buys = lo.buysOf(h);
@@ -227,9 +229,9 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (sp.length < 2 || h.q12 < Math.max(med, 20)) continue; // só hospital com volume relevante (acima da mediana da linha)
     const congs = new Set<string>(); for (const l of sp) for (const c of famSpeakers.get(l.person_id) || []) congs.add(c);
     out.push({ id: `palco:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 600 + sp.length * 20 + h.q12 / total * 500,
-      k: `${sp.length}`, kl: "especialistas que palestram no tema",
+      k: `${sp.length}`, kl: "especialistas que já palestraram no tema",
       title: `${h.name}: volume e voz científica`,
-      body: `Eles estão no cadastro do CNES deste hospital e falaram do tema em ${congs.size} congresso${congs.size === 1 ? "" : "s"}. O hospital fez ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses: volume e voz científica no mesmo endereço.`,
+      body: `Eles estão no cadastro do CNES deste hospital e falaram do tema em ${congs.size} congresso${congs.size === 1 ? "" : "s"} da base (${(() => { const ys = [...congs].map((id) => (cBy.get(id)?.start_date || "").slice(0, 4)).filter(Boolean).sort(); return ys.length ? (ys[0] === ys[ys.length - 1] ? ys[0] : `de ${ys[0]} a ${ys[ys.length - 1]}`) : "histórico"; })()}). O hospital fez ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses: volume e voz científica no mesmo endereço.`,
       chips: [{ s: "Congressos", t: `${congs.size} congresso${congs.size === 1 ? "" : "s"} com sessões do tema` }, { s: "CNES", t: `${sp.length} palestrantes no cadastro` }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
   }
   // 6 · Estado com volume e sem congresso com o tema (fato da agenda, não sugestão)
@@ -282,15 +284,15 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const les = lessons(talks as any);
     const yOf = new Map(talks.map((t) => [t.congress_id, (t.c.start_date || "").slice(0, 4)]));
     const share = (yy: number) => { const l = les.filter((x) => yOf.get(x.key.split("|")[0]) === String(yy)); return l.length >= 50 ? l.filter((x) => talkOf(fam, x.talk, x.session)).length / l.length : null; };
-    const a = share(y) ?? share(y - 1), b = share(y) != null ? share(y - 1) : share(y - 2);
-    const q = H.reduce((s, h) => s + h.q12, 0), p = lo.hospitals.reduce((s, h) => s + h.qprev, 0);
-    if (a != null && b && p) {
-      const dc = (a - b) / b, ds = (q - p) / p;
+    const yA = share(y) != null ? y : y - 1, a = share(yA), b = share(yA - 1);
+    const q = H.reduce((s, h) => s + h.q12, 0);
+    if (a != null && b && lo.natG != null) {
+      const dc = (a - b) / b, ds = lo.natG;
       const same = Math.sign(dc) === Math.sign(ds);
       out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["eventos"], w: 650,
-        k: pct(dc), kl: "peso do tema nos congressos",
+        k: pct(dc), kl: `peso do tema nos congressos, de ${yA - 1} para ${yA}`,
         title: same ? `${fam.short}: ciência e prática na mesma direção` : `${fam.short}: ciência e prática divergem`,
-        body: `No último ano, o peso do tema nas programações ${moveu(dc)}; em 12 meses, o volume pago pelo SUS ${moveu(ds)}. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
+        body: `De ${yA - 1} para ${yA}, o peso do tema nas programações realizadas ${moveu(dc)}; em 12 meses, o volume pago pelo SUS ${moveu(ds)}. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
         chips: [{ s: "Congressos", t: `${p1(a)}% das palestras` }, { s: "SUS", t: `${fmt(q)} em 12 meses` }] });
     }
   }

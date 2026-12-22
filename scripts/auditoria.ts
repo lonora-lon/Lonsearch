@@ -1,7 +1,9 @@
 // Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
 // Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
 import { execSync } from "node:child_process";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { FAMILY_IDS } from "../lib/intel/escopo";
+import { FAMILIES as FF } from "../components/lonora";
 import { join } from "node:path";
 
 type Sev = "S0" | "S1" | "S2" | "S3";
@@ -116,7 +118,7 @@ function rules() {
   const publicRoutes = [...openLine.matchAll(/startsWith\("(\/[^"]+)"\)/g)].map((m) => m[1]);
   const apiRoutes = readdirSync("app/api").map((d) => `/api/${d}`);
   const exposed = apiRoutes.filter((r) => publicRoutes.some((p) => r.startsWith(p)));
-  const expected = new Set(["/api/login", "/api/cron"]);
+  const expected = new Set(["/api/login", "/api/cron", "/api/titular"]);
   const unexpected = exposed.filter((r) => !expected.has(r));
   add("A12 rotas públicas", "S0", unexpected.length === 0, `públicas: ${exposed.join(", ")}${unexpected.length ? ` · INESPERADAS: ${unexpected.join(", ")}` : ""}`);
   // A13 CSV
@@ -125,6 +127,10 @@ function rules() {
   // A15 peneira de itens de edital: motor, telas e gateway usam o MESMO arquivo
   const same = read("lib/intel/itens-fora.json") === read("supabase/functions/ls-gateway/itens-fora.json");
   add("A15 peneira de itens igual no gateway", "S1", same, same ? "ok" : "lib/intel/itens-fora.json mudou: copie para supabase/functions/ls-gateway e publique o gateway");
+  // A17 escopo do contrato igual às linhas das telas · A18 navegador nunca recebe a chave nem fala direto com o banco
+  const dif = [...new Set([...Object.keys(FAMILY_IDS), ...Object.keys(FF)])].filter((a) => [...(FAMILY_IDS[a] || [])].sort().join() !== ((FF as any)[a] || []).map((f: any) => f.id).sort().join());
+  add("A17 escopo do contrato = linhas das telas", "S0", !dif.length, dif.length ? `diferente em ${dif.join(", ")}` : "ok");
+  add("A18 chave do banco fora do navegador", "S0", !existsSync("app/api/readkey") && /if \(BROWSER\)/.test(read("lib/supa.ts")), "a leitura das telas passa por /api/dados");
   // A16 código interno de motor na tela
   const codes = grep(/>[^<{]*\bM\d\d[a-z]?\b[^<{]*</, files("components"));
   add("A16 código interno de motor na tela", "S2", codes.length === 0, codes.length ? codes.slice(0, 4).join(" | ") : "ok");

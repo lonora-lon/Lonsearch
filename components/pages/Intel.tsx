@@ -122,7 +122,8 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
   const t = today(), d14 = addDays(t, -14), d60 = addDays(t, 60);
   const live = ls.congresses.filter((c) => c.status !== "descartado");
   const novos = live.filter((c) => (c.first_seen_at || "") >= d14 && (c.end_date || c.start_date || "") >= t).sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
-  const progs = ls.files.filter((f) => (f.captured_at || "") >= d14).map((f) => ({ f, c: ls.byId.get(f.congress_id) })).filter((x) => x.c && ((x.c.end_date || x.c.start_date || "") >= addDays(t, -30)));
+  // só programação DESTA edição, lida de verdade e de congresso que ainda vai acontecer: arquivo de edição passada não é novidade
+  const progs = [...new Map(ls.files.filter((f) => (f.captured_at || "") >= d14 && ls.gradeIds.has(f.congress_id)).map((f) => [f.congress_id, { f, c: ls.byId.get(f.congress_id) }])).values()].filter((x) => x.c && (x.c.end_date || x.c.start_date || "") >= t);
   const recNext = new Map<string, { d: Doc; cs: Set<string> }>();
   for (const x of I.talks) {
     if ((x.c.start_date || "") < t) continue;
@@ -135,7 +136,7 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
   const lastY = SY[SY.length - 1], prevY = SY[SY.length - 2];
   const hot = lastY && prevY ? (THEMES[ls.area] || []).map((th) => ({ th, d: S.share(th.id, lastY) - S.share(th.id, prevY), now: S.share(th.id, lastY) })).sort((a, b) => b.d - a.d).slice(0, 6) : [];
   const Card = ({ k, title, n, children }: { k: string; title: string; n: number | string; children: React.ReactNode }) => (
-    <section className="ix-card"><div className="ix-card-h"><span className="ix-k">{k}</span><b>{title}</b><span className="ix-n">{n}</span></div>{children}</section>
+    <section className="ix-card"><div className="ix-card-h"><span className="ix-k">{k}</span><b>{title}</b>{n ? <span className="ix-n">{n}</span> : null}</div>{children}</section>
   );
   return (
     <div className="page fade-in">
@@ -145,7 +146,7 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
           {soon.slice(0, 7).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}
           {!soon.length ? <p className="ix-empty">Os próximos congressos estão a mais de 60 dias. Veja o calendário.</p> : null}
         </Card>
-        <Card k={`Palestrantes em ${RECURRENT}+ congressos`} title="Já confirmados em próximos congressos" n={recNext.size}>
+        <Card k={`Palestrantes em ${RECURRENT}+ congressos`} title="Na programação nova de próximos congressos" n={recNext.size}>
           {[...recNext.values()].sort((a, b) => a.d.name.localeCompare(b.d.name, "pt-BR")).slice(0, 7).map(({ d, cs }) => (
             <a key={d.id} className="ix-li" onClick={() => nav.go("perfis", d.id)}><b>{d.name}</b><small>{[...cs].map((id) => ls.byId.get(id)?.name).filter(Boolean).slice(0, 2).join(" · ")}</small></a>
           ))}
@@ -155,11 +156,11 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
           {novos.slice(0, 7).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}
           {!novos.length ? <p className="ix-empty">Agenda conferida todo dia; os congressos já conhecidos seguem valendo.</p> : null}
         </Card>
-        <Card k="Programações · 14 dias" title="Programações de congressos recentes e futuros" n={progs.length}>
+        <Card k="Programações · 14 dias" title="Programações novas publicadas" n={progs.length}>
           {progs.slice(0, 7).map(({ f, c }) => <a key={f.id} className="ix-li" onClick={() => nav.go("programacoes", c!.id)}><b>{c!.name}</b><small>{dateLabel(c!.start_date, c!.end_date)}</small></a>)}
           {!progs.length ? <p className="ix-empty">Os sites oficiais são relidos todo dia; a próxima programação aparece aqui.</p> : null}
         </Card>
-        <Card k={prevY ? `${prevY} → ${lastY}` : "Temas"} title="Temas que mais cresceram na grade" n={hot.filter((x) => x.d > 0).length}>
+        <Card k={prevY ? `${prevY} → ${lastY}` : "Temas"} title="Temas que mais cresceram nas programações" n={hot.filter((x) => x.d > 0).length}>
           {hot.map(({ th, d, now }) => <a key={th.id} className="ix-li" onClick={() => nav.go("temas")}><b>{th.label}</b><small>{now.toFixed(0)}% das palestras de {lastY} · {d >= 0 ? "+" : ""}{d.toFixed(1).replace(".", ",")} ponto{Math.abs(d) >= 2 ? "s" : ""}</small></a>)}
           {!hot.length ? <p className="ix-empty">Ainda sem dois anos de programação para comparar.</p> : null}
         </Card>
@@ -484,8 +485,9 @@ const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];
 export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
-  const [q, setQ] = useState("");
-  const [ask, setAsk] = useState("");
+  const [q, setQ] = useState(nav.sel || "");
+  const [ask, setAsk] = useState(nav.sel || "");
+  useEffect(() => { if (nav.sel) { setQ(nav.sel); setAsk(nav.sel); } }, [nav.sel]); // pergunta feita na busca do topo já chega respondida
   const themes = THEMES[ls.area] || [];
   const parsed = useMemo(() => {
     const s = strip(ask);

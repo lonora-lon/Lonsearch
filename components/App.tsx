@@ -1,11 +1,11 @@
 "use client";
 import { logout } from "./logout";
+import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
 import type React from "react";
 import { useEffect, useState, useCallback } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
-import { Icon } from "./ui";
 import CongressList from "./pages/CongressList";
 import ProgramFolder from "./pages/ProgramFolder";
 import { ProgramGrid, TalksBase, Doctors } from "./pages/Talks";
@@ -13,7 +13,7 @@ import { IntelFeed, IntelKols, IntelThemes, IntelCalendar, IntelSheet, IntelAsk 
 import { THEMES } from "@/lib/intel/themes";
 import { NamesReview } from "./pages/Names";
 import Radar from "./pages/Radar";
-import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts, useInsights } from "./pages/Lonora";
+import { LoOverview, LoHospitals, LoPurchases, LoScience, LoOpportunities, LoSaved, LoDiscoveries, LoMap, LoEvents, LoBulletin, LoBriefing, LoMethod, LoVisit, LoAlerts } from "./pages/Lonora";
 import { LoPersonal } from "./pages/Personal";
 import { trackOpen } from "./usage";
 import Clients from "./pages/Clients";
@@ -23,9 +23,11 @@ import { LoLines } from "./pages/Lines";
 import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
 import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isOpen, combineFams } from "./lonora";
-import { LiveLoading } from "./Live";
+import { LiveLoading, Waiting } from "./Live";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
+import { lugares, APOIO } from "./menu";
+import { VivoMini } from "./Vivo";
 import Runs from "./pages/Runs";
 import Sources from "./pages/Sources";
 
@@ -67,11 +69,11 @@ export default function App() {
 
 function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   const { me, areas } = useMe();
-  if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>;
-  if (!route.area) return <Home allowed={areas} />;
+  if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
+  const gate = me.role === "cliente" ? <TermsGate /> : null;
   // empresa cliente só entra nas áreas contratadas
-  if (areas && !areas.includes(route.area)) return <Home allowed={areas} />;
-  return <AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} />;
+  if (!route.area || (areas && !areas.includes(route.area))) return <>{gate}<Home allowed={areas} /></>;
+  return <>{gate}<AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} /></>;
 }
 
 /** Sinal de vida no topo: verde pulsando, "Atualizando agora" quando um motor ou robô está rodando. */
@@ -123,82 +125,32 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
     window.location.hash = `/${area}/${p}${s ? "/" + encodeURIComponent(s) : ""}`;
   }, [area]);
   const nav: Nav = { go, sel };
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false), [pw, setPw] = useState(false);
   useEffect(() => { setMenu(false); }, [page, sel]);
   useEffect(() => { document.body.style.overflow = menu ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [menu]);
 
   useEffect(() => { if (sel && (page === "hospitais" || page === "eventos") && !sel.startsWith("prev:")) trackOpen(area, page === "hospitais" ? "h" : "c", sel, todayBR()); }, [area, page, sel]);
-  const newSignals = ls.signals.filter((s) => s.status === "novo" && !s.congress_id).length;
   const live = ls.congresses.filter((c) => c.status !== "descartado");
-  const withFiles = live.filter((c) => ls.gradeIds.has(c.id)).length;
   const openBuys = lo.buys.filter(isOpen).length;
   const { saved } = useMe();
-  const insN = useInsights(ls, lo).length;
-  // Dois pilares lado a lado: inteligência de mercado e inteligência de congressos (nenhum abaixo do outro).
-  // O coração da Lonora são os congressos e as relações (palestrantes, temas, hospitais, edições): vêm logo depois do início.
-  const H = "Início", M = "Inteligência de mercado", C = "Congressos e relações";
+  // 10 lugares (components/menu.tsx): o que repetia assunto virou aba do mesmo lugar; nada saiu
+  const L = lugares({ dono: isOwner, fam: !!fam, temas: !!THEMES[area] });
   const nextN = live.filter((c) => (c.start_date || "") >= todayBR()).length;
-  const items: { p: Page; l: string; i: React.ReactNode; n?: number; group: string }[] = [
-    ...(fam ? [
-      { p: "personal" as Page, l: "Personal", i: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="10" cy="8.5" r="3.6" /><path d="M3.5 20c.5-3.6 3-5.6 6.5-5.6 1.3 0 2.5.3 3.5.8" /><path d="M18 12.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" /></svg>, group: H },
-      { p: "briefing" as Page, l: "Briefing executivo", i: Icon.folder, group: H },
-      { p: "alertas" as Page, l: "O que mudou", i: Icon.list, group: H },
-      { p: "visao" as Page, l: fam.members ? "Radar" : `Radar ${fam.short}`, i: Icon.radar, group: M },
-      { p: "descobertas" as Page, l: "Sinais de mercado", i: Icon.search, n: insN || undefined, group: M },
-      { p: "mapa" as Page, l: "Território", i: Icon.cal, group: M },
-      { p: "oportunidades" as Page, l: "Oportunidades", i: Icon.chart, group: M },
-      { p: "hospitais" as Page, l: "Contas-chave", i: Icon.home, group: M },
-      { p: "compras" as Page, l: "Compras públicas", i: Icon.list, n: openBuys || undefined, group: M },
-      { p: "ciencia" as Page, l: "Ciência", i: Icon.folder, n: lo.works.length || undefined, group: M },
-      { p: "regulacao" as Page, l: "Regulação e comércio", i: Icon.src, group: M },
-      ...(me?.role === "cliente" ? [{ p: "portfolio" as Page, l: "Portfólio e carteira", i: Icon.home, group: M }] : []),
-      ...(me?.role === "cliente" ? [{ p: "salvos" as Page, l: "Minha lista", i: Icon.list, n: saved.length || undefined, group: M }] : []),
-    ] : []),
-    // com família: um só lugar para congressos (fatos, agenda e programações em abas no topo da tela)
-    ...(fam ? [{ p: "eventos" as Page, l: "Congressos", i: Icon.chart, n: nextN || undefined, group: C }] : [
-      { p: "congressos" as Page, l: "Agenda de congressos", i: Icon.list, n: nextN || live.length, group: C },
-      { p: "programacoes" as Page, l: "Programações", i: Icon.folder, n: withFiles || undefined, group: C },
-    ]),
-    ...(THEMES[area] ? [
-      { p: "calendario" as Page, l: "Calendário estratégico", i: Icon.cal, group: C },
-      { p: "temas" as Page, l: "Temas em alta", i: Icon.chart, group: C },
-      { p: "perfis" as Page, l: "Perfis de palestrantes", i: Icon.people, group: C },
-      { p: "pergunte" as Page, l: "Pergunte à base", i: Icon.search, group: C },
-    ] : []),
-    ...(me?.role === "cliente" ? [{ p: "linhas" as Page, l: "Minhas linhas", i: Icon.folder, n: lines.filter((l) => l.area === area).length || undefined, group: C }] : []),
+  const conta: Partial<Record<Page, number>> = { eventos: nextN, congressos: nextN, compras: openBuys, salvos: saved.length };
+  const here = L.find((x) => x.tabs.some(([p]) => p === page)) || L.find((x) => x.tabs.some(([p]) => p === APOIO[page]));
+  const GROUPS = [...new Set(L.map((x) => x.g))];
 
-    { p: "palestras", l: "Palestras", i: Icon.chart, n: ls.apps.length || undefined, group: "Base de congressos" },
-    { p: "medicos", l: "Médicos", i: Icon.people, n: ls.people.length || undefined, group: "Base de congressos" },
-    ...(isOwner ? [
-      { p: "radar" as Page, l: "Radar de notícias", i: Icon.radar, n: newSignals || undefined, group: "Robô" },
-      { p: "buscas" as Page, l: "Buscas e logs", i: Icon.runs, group: "Robô" },
-      { p: "nomes" as Page, l: "Nomes a revisar", i: Icon.people, group: "Robô" },
-      { p: "acervo" as Page, l: "Central de acervo", i: Icon.folder, group: "Robô" },
-      { p: "fontes" as Page, l: "Fontes", i: Icon.src, n: ls.sources.filter((s) => s.enabled).length, group: "Robô" },
-      { p: "clientes" as Page, l: "Clientes e acessos", i: Icon.people, group: "Administração" },
-      { p: "linhas" as Page, l: "Linhas dos clientes", i: Icon.folder, group: "Administração" },
-    ] : []),
-  ];
-  const GROUPS = [H, C, "Base de congressos", M, "Robô", "Administração"];
-  const CG_TABS: [Page, string][] = [["eventos", "Fatos por congresso"], ["congressos", "Agenda"], ["programacoes", "Programações"]];
-  const navP: Page = fam && (page === "congressos" || page === "programacoes") ? "eventos" : page;
-  // cliente vê o essencial (menos é mais): telas de apoio continuam acessíveis por link, fora do menu
-  // menu do cliente: 8 lugares (briefing, contas, território, compras, minha lista | congressos estratégicos, agenda, programações)
-  const CLIENT_HIDE: string[] = ["visao", "descobertas", "boletim", "oportunidades", "ciencia", "calendario", "temas", "perfis", "novidades", "pergunte", "palestras", "medicos", "motores"];
-  if (me?.role === "cliente") for (let i = items.length - 1; i >= 0; i--) if (CLIENT_HIDE.includes(items[i].p)) items.splice(i, 1);
-
-  const last = ls.runs.find((r) => r.status !== "running");
   // enquanto as bases chegam, a tela mostra a carga ao vivo: antes, "0 editais" e "0 hospitais" apareciam como se fossem fato
   const waitLo = !!fam && !lo.error && (LONORA_PAGES.includes(page) || page === "salvos") && page !== "metodo" && (!lo.done || !ls.peopleReady);
 
   return (
-    <LoCtx.Provider value={lo}><FamCtx.Provider value={{ fams, fam, pick: pickFam, sel: selIds, setSel }}>
+    <LoCtx.Provider value={lo}>{pw ? <PasswordBox close={() => setPw(false)} /> : null}<FamCtx.Provider value={{ fams, fam, pick: pickFam, sel: selIds, setSel }}>
     <div className="stage">
       <div className="frame" data-sel={sel ? "1" : "0"}>
         {/* celular: barra fixa com área atual + menu em folha de vidro */}
         <header className="m-bar">
           <a href="#/" className="lo-mark" style={{ textDecoration: "none" }} aria-label="Lonora"><Prism size={28} /></a>
-          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{items.find((x) => x.p === navP)?.l || ({ ficha: "Ficha do congresso", visita: "Ficha de visita", sistema: "Sala de controle", metodo: "Método" } as Record<string, string>)[page] || ""}</small></button>
+          <button className="m-area" onClick={() => setMenu(true)}><span className="region-dot" style={{ background: AREA_META[area].color }} />{AREA_META[area].label}<small>{({ ficha: "Ficha do congresso", visita: "Ficha de visita", metodo: "Método", pergunte: "Pergunte à base" } as Record<string, string>)[page] || here?.l || ""}</small></button>
           <button className="m-burger" aria-label="Abrir menu" onClick={() => setMenu(true)}><i /><i /></button>
         </header>
         {menu ? (
@@ -206,17 +158,20 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             <div className="m-sheet-in" onClick={(e) => e.stopPropagation()}>
               <div className="m-sheet-h"><span className="nav-label">Área</span><button className="m-close" aria-label="Fechar" onClick={() => setMenu(false)}>✕</button></div>
               <div className="area-cur"><span className="region-dot" style={{ background: AREA_META[area].color }} /><b>{AREA_META[area].label}</b>{areaIds.length > 1 ? <a href="#/">Trocar área</a> : null}</div>
-                  {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
+                  {GROUPS.map((g) => (
                 <div key={g} className="m-group">
                   <span className="nav-label">{g}</span>
-                  {items.filter((x) => x.group === g).map((x) => (
-                    <button key={x.p} className={`m-item ${navP === x.p ? "on" : ""}`} onClick={() => go(x.p)}>{x.i}<span>{x.l}</span>{x.n ? <em>{x.n}</em> : null}</button>
+                  {L.filter((x) => x.g === g).map((x) => (
+                    <button key={x.id} className={`m-item ${here === x ? "on" : ""}`} onClick={() => go(x.id)}>{x.i}<span>{x.l}</span>{conta[x.id] ? <em>{conta[x.id]}</em> : null}</button>
                   ))}
                 </div>
               ))}
               <div className="m-foot">
                 <a href="#/">Tela inicial</a>
                 {isOwner ? <a href="#" onClick={(e) => { e.preventDefault(); go("sistema"); }}>Sala de controle</a> : null}
+                {me?.role === "cliente" ? <a href="#" onClick={(e) => { e.preventDefault(); setMenu(false); setPw(true); }}>Trocar a senha</a> : null}
+                <a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a>
+                <a href="/termos" target="_blank" rel="noreferrer">Termos de uso</a>
                 <a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a>
               </div>
             </div>
@@ -226,31 +181,27 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Prism size={30} /><div className="lo-word">Lonora<sup>™</sup></div></a>
           {me?.role === "cliente" && me.org ? <div className="lo-org">{me.org.name}<small>{me.user.email}</small></div> : null}
           <div className="area-cur"><span className="region-dot" style={{ background: AREA_META[area].color }} /><b>{AREA_META[area].label}</b>{areaIds.length > 1 ? <a href="#/" title="Voltar à tela inicial para escolher outra área">Trocar</a> : null}</div>
-          {GROUPS.filter((g) => items.some((x) => x.group === g)).map((g) => (
+          {GROUPS.map((g) => (
             <div key={g} className={`nav-group g-${GROUPS.indexOf(g)}`}>
               <div className="nav-label">{g}</div>
-              {items.filter((x) => x.group === g).map((x) => (
-                <button key={x.p} className={`nav-item ${navP === x.p ? "active" : ""}`} onClick={() => go(x.p)}>
-                  {x.i}<span>{x.l}</span>{x.n ? <span className="count">{x.n}</span> : null}
+              {L.filter((x) => x.g === g).map((x) => (
+                <button key={x.id} className={`nav-item ${here === x ? "active" : ""}`} aria-current={here === x ? "page" : undefined} onClick={() => go(x.id)}>
+                  {x.i}<span>{x.l}</span>{conta[x.id] ? <span className="count">{conta[x.id]}</span> : null}
                 </button>
               ))}
             </div>
           ))}
           <div className="side-foot">
-            <span className="live">
-              <span className={`dot ${ls.running ? "run" : ls.connected ? "on" : ""}`} />
-              {ls.running ? "Buscando agora…" : ls.connected ? "Ao vivo" : "Conectando…"}
-            </span>
-            {isOwner ? <small>{last ? `Última busca ${new Date(last.started_at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Nenhuma busca ainda"}<br />Busca automática diária · {({ vascular: "06:00", urologia: "06:20", cardiologia: "06:40", oncologia: "07:00", endocrinologia: "07:20", ortopedia: "07:40", hematologia: "08:00" } as const)[area]}</small> : null}
-            <small><a href="#" onClick={(e) => { e.preventDefault(); logout(); }} style={{ textDecoration: "none" }}>Sair</a> · Lonora · <a href="/privacidade" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Privacidade</a></small>
+            <VivoMini ls={ls} />
+            <small><a href="#" onClick={(e) => { e.preventDefault(); logout(); }} style={{ textDecoration: "none" }}>Sair</a>{me?.role === "cliente" ? <> · <a href="#" onClick={(e) => { e.preventDefault(); setPw(true); }} style={{ textDecoration: "none" }}>Trocar a senha</a></> : null} · <a href="/privacidade" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Privacidade</a> · <a href="/termos" target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>Termos</a></small>
           </div>
         </aside>
         <main className="main">
-          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
-          {fam && CG_TABS.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label="Congressos">{CG_TABS.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} onClick={() => go(p)}>{l}</button>)}</nav> : null}
+          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} ask={!!THEMES[area]} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
+          {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <nav className="cg-tabs" aria-label={here.l}>{here.tabs.map(([p, l]) => <button key={p} className={page === p ? "on" : ""} aria-current={page === p ? "page" : undefined} onClick={() => go(p)}>{l}</button>)}</nav> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
           {!ls.ready ? (
-            <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Carregando…</span></div>
+            <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>
           ) : waitLo ? <LiveLoading steps={lo.steps || {}} bases={LOAD_BASES} title={`Abrindo ${AREA_META[area].label.toLowerCase()}`} />
             : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />
             : page === "hospitais" ? <LoHospitals ls={ls} lo={lo} nav={nav} />

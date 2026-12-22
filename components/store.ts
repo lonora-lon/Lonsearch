@@ -21,13 +21,6 @@ export type Sponsor = { id: string; key: string; name: string; website: string |
 export type Sponsorship = { id: string; sponsor_id: string; congress_id: string; tier: string | null; source_url: string | null; archived: boolean };
 export type Appearance = { id: string; person_id: string; congress_id: string; role: string; talk: string; session: string | null; day: string | null; start_time: string | null; end_time: string | null; source_url?: string | null; origin?: string | null };
 
-function upsertBy<T extends Record<string, any>>(list: T[], row: T, key = "id"): T[] {
-  const i = list.findIndex((x) => x[key] === row[key]);
-  if (i === -1) return [...list, row];
-  const copy = list.slice();
-  copy[i] = { ...copy[i], ...row };
-  return copy;
-}
 
 export type Area = "vascular" | "urologia" | "cardiologia" | "oncologia" | "endocrinologia" | "ortopedia" | "hematologia";
 export type ProgramFile = { id: string; congress_id: string; area: string; source_url: string; found_on: string | null; storage_path: string; public_url: string; kind: string; mime: string | null; bytes: number | null; title: string | null; status: string; captured_at: string; score: number | null; doc_type: string | null; completeness: string | null; method: string | null; generated: boolean | null };
@@ -49,7 +42,6 @@ export function useLS(area: Area = "vascular") {
   const [files, setFiles] = useState<ProgramFile[]>([]);
   const [invs, setInvs] = useState<Investigation[]>([]);
   const [ships] = useState<Sponsorship[]>([]);
-  const peopleTimer = useRef<any>(null);
 
   const areaRef = useRef(area); areaRef.current = area;
   const runIds = useRef<Set<string>>(new Set());
@@ -101,48 +93,30 @@ export function useLS(area: Area = "vascular") {
     boot();
     let reT: any = null;
 
-    const ch = supa()
-      .channel("lonsearch-live-" + area)
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_congresses" }, (e: any) => {
-        if (e.eventType === "DELETE") setCongresses((l) => l.filter((x) => x.id !== e.old.id));
-        else if ((e.new.area || "vascular") === areaRef.current) setCongresses((l) => upsertBy(l, e.new));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_program_files" }, (e: any) => {
-        if (e.eventType === "DELETE") setFiles((l) => l.filter((x) => x.id !== e.old.id));
-        else if ((e.new.area || "vascular") === areaRef.current) setFiles((l) => upsertBy(l, e.new));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_programs" }, (e: any) => {
-        if (e.eventType !== "DELETE") { const { items, raw_text, ...meta } = e.new; setPrograms((l) => upsertBy(l, meta, "congress_id")); }
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_runs" }, (e: any) => {
-        if ((e.new?.area || "vascular") !== areaRef.current) return;
-        if (e.eventType === "INSERT") { runIds.current.add(e.new.id); setRuns((l) => [e.new, ...l]); setLogs([]); }
-        else if (e.eventType === "UPDATE") {
-          setRuns((l) => upsertBy(l, e.new));
-          // as tabelas de dados exigem chave de leitura e não mandam aviso ao vivo: ao fim de cada busca, recarrega
-          if (e.new.status !== "running") { clearTimeout(reT); reT = setTimeout(() => { if (alive) boot(); }, 2500); }
+    // sistema vivo sem falar com o banco: a tela pergunta ao servidor o que mudou (a cada 20 s; 5 s com um robô rodando)
+    let lastLog = 0, timer: any = null; const seen = new Map<string, string>();
+    const beat = async () => {
+      let wait = 20000;
+      if (!document.hidden) try {
+        const { data } = await supa().from("ls_runs").select("*").eq("area", area).order("started_at", { ascending: false }).limit(60);
+        if (!alive) return;
+        if (data) {
+          const l = data as Run[]; setRuns(l); setConnected(true);
+          const ended = l.some((r) => seen.get(r.id) === "running" && r.status !== "running"), on = l.find((r) => r.status === "running");
+          for (const r of l) seen.set(r.id, r.status);
+          if (ended) { clearTimeout(reT); reT = setTimeout(() => { if (alive) boot(); }, 2500); } // busca terminou: traz os dados novos
+          if (on) {
+            wait = 5000; if (!runIds.current.has(on.id)) { runIds.current.add(on.id); setLogs([]); lastLog = 0; }
+            const g = await supa().from("ls_logs").select("*").eq("run_id", on.id).gt("id", lastLog).order("id", { ascending: true }).limit(400);
+            const n = (g.data as LogRow[]) || []; if (alive && n.length) { lastLog = Number(n[n.length - 1].id); setLogs((o) => [...o.filter((x) => !n.some((y) => y.id === x.id)).map((x) => ({ ...x, fresh: false })), ...n.map((x) => ({ ...x, fresh: true }))].slice(-1500)); }
+          }
         }
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ls_logs" }, (e: any) => {
-        if (!runIds.current.has(e.new.run_id)) return;
-        setLogs((l) => {
-          const next = [...l.map((x) => (x.fresh ? { ...x, fresh: false } : x)), { ...e.new, fresh: true }];
-          return next.length > 1500 ? next.slice(-1500) : next;
-        });
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_sources" }, (e: any) => {
-        if (e.eventType === "DELETE") setSources((l) => l.filter((x) => x.id !== e.old.id));
-        else if ((e.new.area || "vascular") === areaRef.current) setSources((l) => upsertBy(l, e.new));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_signals" }, (e: any) => {
-        if (e.eventType !== "DELETE" && (e.new.area || "vascular") === areaRef.current) setSignals((l) => upsertBy(l, e.new));
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_people" }, () => {
-        clearTimeout(peopleTimer.current);
-        peopleTimer.current = setTimeout(loadPeople, 1500);
-      })
-      .subscribe((st) => setConnected(st === "SUBSCRIBED"));
-    return () => { alive = false; clearTimeout(reT); supa().removeChannel(ch); };
+      } catch { if (alive) setConnected(false); }
+      if (alive) timer = setTimeout(beat, wait);
+    };
+    timer = setTimeout(beat, 3000);
+    const back = () => { if (!document.hidden) { clearTimeout(timer); beat(); } }; document.addEventListener("visibilitychange", back);
+    return () => { alive = false; clearTimeout(reT); clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
   }, [loadPeople, area]);
 
   const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);

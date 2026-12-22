@@ -4,20 +4,13 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, supa } from "@/lib/supa";
 import type { Area } from "./store";
 import { todayBR } from "@/lib/crawler/dates";
+import { AREA_CBO } from "@/lib/intel/escopo";
 
 /** Famílias de dispositivos por área (taxonomia M01 no worker/motores.py — mesmos ids).
  *  proc: como chamar os procedimentos; device: o produto nas compras; sci: tema na ciência; talk: palestras da família. */
 export type Family = { id: string; short: string; label: string; trade?: string; proc: string; device: string; sci: string; talk: RegExp; prices?: [string, RegExp][]; habs?: string[]; trial?: RegExp; members?: string[] };
 /** Especialidades (CBO) do CNES por área — o que conta como "especialista" no hospital. */
-export const AREA_CBO: Partial<Record<Area, Record<string, string>>> = {
-  vascular: { "225203": "Cirurgia vascular", "225115": "Angiologia", "225355": "Radiologia intervencionista" },
-  cardiologia: { "225120": "Cardiologia", "225210": "Cirurgia cardiovascular" },
-  urologia: { "225285": "Urologia" },
-  ortopedia: { "225270": "Ortopedia e traumatologia", "225260": "Neurocirurgia" },
-  oncologia: { "225121": "Oncologia clínica", "225290": "Cirurgia oncológica", "225330": "Radioterapia", "225255": "Mastologia" },
-  endocrinologia: { "225155": "Endocrinologia" },
-  hematologia: { "225185": "Hematologia" },
-};
+export { AREA_CBO };
 /** Equipamentos do CNES que importam para a indústria de dispositivos (rótulo do DATASUS). */
 export const KEY_EQUIP = /hemodin|arco cir|tom[oó]grafo|resson[aâ]ncia|litotri|rob[oó]tic|angi[oó]graf|videolaparosc|acelerador|ultrass.*doppler|endosc/i;
 export const FAMILIES: Partial<Record<Area, Family[]>> = {
@@ -170,6 +163,8 @@ const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: 
 const ACC: Record<string, string> = { SAUDE: "Saúde", MUNICIPIO: "Município", MUNICIPAL: "Municipal", FUNDACAO: "Fundação", SERVICOS: "Serviços", CONCEICAO: "Conceição", UNIVERSITARIO: "Universitário", UNIVERSITARIA: "Universitária", CLINICAS: "Clínicas", GESTAO: "Gestão", URGENCIA: "Urgência", EMERGENCIA: "Emergência", SAO: "São", JOAO: "João", JOSE: "José", MARIO: "Mário", CEARA: "Ceará", PARANA: "Paraná", PIAUI: "Piauí", GOIAS: "Goiás", AMAPA: "Amapá", MARANHAO: "Maranhão", RONDONIA: "Rondônia", PARAIBA: "Paraíba", PUBLICA: "Pública", PUBLICO: "Público", ASSISTENCIA: "Assistência", ADMINISTRACAO: "Administração", ESTADUAL: "Estadual", HOSPITALAR: "Hospitalar", CARDIOLOGIA: "Cardiologia", ORTOPEDIA: "Ortopedia", TRAUMATOLOGIA: "Traumatologia", ONCOLOGIA: "Oncologia", REGIAO: "Região", SECRETARIA: "Secretaria", ASSOCIACAO: "Associação", MISERICORDIA: "Misericórdia", BENEFICENCIA: "Beneficência", BENEFICENTE: "Beneficente", INSTITUICAO: "Instituição", CONSORCIO: "Consórcio", INTERMUNICIPAL: "Intermunicipal", MEDICO: "Médico", MEDICA: "Médica", MEDICINA: "Medicina", CIRURGICO: "Cirúrgico", BELEM: "Belém", MACEIO: "Maceió", GOIANIA: "Goiânia", VITORIA: "Vitória", BRASILIA: "Brasília", FLORIANOPOLIS: "Florianópolis", CUIABA: "Cuiabá", JOINVILLE: "Joinville", LONDRINA: "Londrina", MARINGA: "Maringá", RIBEIRAO: "Ribeirão", PETROPOLIS: "Petrópolis", NITEROI: "Niterói", UBERLANDIA: "Uberlândia", TECNOLOGIA: "Tecnologia", CIENCIAS: "Ciências", ACADEMICO: "Acadêmico", CRITICO: "Crítico" };
 const SMALL = new Set(["DE", "DA", "DO", "DAS", "DOS", "E", "EM", "NA", "NO", "PARA", "A", "O", "AS", "OS"]);
 const KEEP = new Set(["SUS", "EBSERH", "FMS", "HC", "SA", "S/A", "LTDA", "ME", "EPP", "UF", "HU", "HCPA", "INCOR", "INCA", "UNICAMP", "USP", "UNIFESP", "UFPE", "UFMG", "UFRJ", "UFPR", "UFRGS", "UFSC", "UFBA", "UFC", "UNB", "PB", "PE", "RN", "RS", "SC", "SP", "RJ", "MG", "ES", "BA", "CE", "PI", "MA", "PA", "AM", "AC", "RO", "RR", "AP", "TO", "GO", "MT", "MS", "DF", "AL", "SE", "PR", "II", "III", "IV", "FHEMIG", "HEMOPE", "IMIP", "GHC", "FUNPEC", "IAMSPE", "HSPE", "HCFMUSP", "HCFMRP"]);
+/** sigla escrita como palavra ("Hospital Bp", "Hcb"): palavra só de consoantes volta a maiúsculas */
+export const siglas = (t: any) => typeof t === "string" ? t.replace(/(?<![A-Za-zÀ-ú])[B-DF-HJ-NP-TV-XZ][b-df-hj-np-tv-xz]{1,4}(?![A-Za-zÀ-ú.])/g, (w) => (/^(Dr|Dra|Sr|Sra|Jr|St|Ltd|Ltda|Prof|Pr|Ctr)$/.test(w) ? w : w.toUpperCase())) : t;
 export function niceName(s?: string | null): string {
   const t = String(s || "").trim();
   if (!t || /[a-zà-ú]/.test(t)) return t; // já vem com minúsculas: respeita a grafia da fonte
@@ -236,7 +231,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   ]);
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
-  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked], month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
+  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked].map((e: any) => ({ ...e, name: siglas(e.name) })), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
     works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
     ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, miss };
@@ -291,11 +286,19 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   // comparação de 12 meses só vale com 24 meses de série carregada (o motor carrega do mais recente para trás)
   // calendário corrido do primeiro ao último mês: linha de baixo volume tem mês sem nenhum registro, e ele vale zero (não some da conta)
   const raw = [...new Set(state.month.map((m) => m.comp))].sort(), comps: string[] = [];
-  if (raw.length) for (let y = Number(raw[0].slice(0, 4)), m = Number(raw[0].slice(4)); ; m === 12 ? (y++, (m = 1)) : m++) { const c = `${y}${String(m).padStart(2, "0")}`; comps.push(c); if (c >= raw[raw.length - 1] || comps.length > 60) break; }
+  const readF = new Set<string>(((state.runs.find((r) => /^M02 /.test(r.motor) && Array.isArray((r.notes as any)?.arquivos))?.notes as any)?.arquivos || []) as string[]);
+  if (raw.length) {
+    // a janela é a da BASE (ref_comp), não a do último mês em que a linha teve registro: senão uma linha rara soma 12 meses
+    // diferentes nos hospitais e na série
+    const back = (c: string, k: number) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) - 1 - k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+    const ref = [state.hosp[0]?.ref_comp || "", raw[raw.length - 1]].sort().pop()!, m24 = back(ref, 23);
+    const start = raw[0] > m24 && [...readF].some((x) => x.slice(4, 8) === m24.slice(2)) ? m24 : raw[0];
+    for (let y = Number(start.slice(0, 4)), m = Number(start.slice(4)); ; m === 12 ? (y++, (m = 1)) : m++) { const c = `${y}${String(m).padStart(2, "0")}`; comps.push(c); if (c >= ref || comps.length > 60) break; }
+  }
   const full = comps.length >= 24;
   // estado com mês que o DATASUS ainda não publicou (ou publicou quase vazio) nos últimos 24: lacuna nunca vira queda, então não se compara
   const gapUF = new Map<string, string[]>();
-  const read = new Set<string>(((state.runs.find((r) => /^M02 /.test(r.motor) && Array.isArray((r.notes as any)?.arquivos))?.notes as any)?.arquivos || []) as string[]);
+  const read = readF;
   const win = comps.slice(-24), byUM = new Map<string, number>();
   for (const m of state.month) if (m.uf) byUM.set(`${m.uf}|${m.comp}`, (byUM.get(`${m.uf}|${m.comp}`) || 0) + Number(m.qty || 0));
   for (const u of new Set(state.month.map((m) => m.uf).filter(Boolean) as string[])) {
@@ -308,6 +311,10 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
     const e = em.get(h.cnes);
     return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? (h.q12 - h.qprev) / h.qprev : null };
   }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
+  /** Brasil: só estados com os 24 meses completos entram na variação (mês que o DATASUS ainda não publicou não é queda) */
+  const cmpH = hospitals.filter((h) => !gapUF.has(h.uf || "")), natQ = cmpH.reduce((a, h) => a + h.q12, 0), natP = cmpH.reduce((a, h) => a + h.qprev, 0);
+  const natG = full && natP >= MIN_PREV ? (natQ - natP) / natP : null;
+  const all12 = hospitals.reduce((a, h) => a + h.q12, 0), gapShare = all12 ? 1 - natQ / all12 : 0;
   /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
   const buysByCnpj = new Map<string, Purchase[]>();
   for (const b of state.buys) if (b.orgao_cnpj) { const l = buysByCnpj.get(b.orgao_cnpj) || []; l.push(b); buysByCnpj.set(b.orgao_cnpj, l); }
@@ -347,7 +354,7 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const ans = ansSummary(state.ans, state.ansFiles);
   /** linha sem código próprio na tabela do SUS (ex.: lipedema): a leitura é por congressos e ciência, nunca "0 hospitais" */
   const noSus = state.ready && !!fam && state.procs.length === 0 && !state.hosp.length && state.done;
-  return { fam, fams, ...state, ans, noSus, gapUF, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
+  return { fam, fams, ...state, ans, noSus, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)

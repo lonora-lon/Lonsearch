@@ -58,7 +58,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Programações</h1>
-          <p>{fileCount} arquivos de {withFiles.length} congressos, no formato original · {without.length} congressos ainda sem programação publicada</p>
+          <p>{fileCount} {client ? "programações localizadas" : "arquivos"} de {withFiles.length} congressos{client ? ", com o endereço de quem publicou" : ", no formato original"} · {without.length} congressos ainda sem programação publicada</p>
         </div>
         {client ? null : <div className="seg">
           <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>
@@ -87,7 +87,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div className="lx-files">
                   {!files.length ? <div className="lx-inv">Programação disponível no link original. {c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
                   {files.map((x: ProgramFile) => (
-                    <a key={x.id} className="lx-file" href={downloadUrl(c, x)} title="Baixar">
+                    <a key={x.id} className="lx-file" {...(client ? { href: safeHref(x.source_url) || safeHref(x.found_on || ""), target: "_blank", rel: "noreferrer", title: "Abrir na página de quem publicou" } : { href: downloadUrl(c, x), title: "Baixar" })}>
                       <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
                       <span className="lx-file-t">
                         {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? x.title : "Programação científica"}

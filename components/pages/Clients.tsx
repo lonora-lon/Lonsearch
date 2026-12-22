@@ -4,6 +4,7 @@ import { AREA_META } from "./Home";
 import type { Area } from "../store";
 import { Facts, Instead, facts } from "../Live";
 import { safeHref } from "../ui";
+import Titulares from "./Titulares";
 
 type Org = { id: string; name: string; plan: string; areas: Area[]; family: string | null; active: boolean; notes: string | null; created_at: string; cnpjs?: string[] | null };
 const fmtCnpj = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
@@ -99,6 +100,7 @@ export default function Clients() {
           </div>
         </>;
       })()}
+      <Titulares />
       <div className="ix-box" style={{ marginBottom: 16 }}>
         <div className="ix-box-h">Nova empresa</div>
         <div className="lo-form">
