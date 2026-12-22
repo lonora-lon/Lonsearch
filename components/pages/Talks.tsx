@@ -1,4 +1,5 @@
 "use client";
+import { useMore, MoreBtn } from "../More";
 import { Facts, facts, cnt, dayLabel } from "../Live";
 import { safeHref } from "../ui";
 import { PersonHospitals, PersonWorks } from "./Lonora";
@@ -49,7 +50,7 @@ export function exportCsv(name: string, head: string[], rows: (string | number |
 
 const ExportBtn = ({ onClick, n }: { onClick: () => void; n: number }) => (
   <button className="lx-xls" onClick={onClick} disabled={!n} title="Baixar planilha (abre no Excel)">
-    <span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>Exportar {n} linha{n === 1 ? "" : "s"}
+    <span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>{n ? `Exportar ${n.toLocaleString("pt-BR")} linha${n === 1 ? "" : "s"}` : "Exportar"}
   </button>
 );
 
@@ -96,7 +97,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
           <p>{rows.length} atividades · {doctors} médicos{link ? <> · <a href={safeHref(link)} target="_blank" rel="noreferrer">programação original ↗</a></> : null}</p>
         </div>
         <div className="lx-actions">
-          <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} />
+          <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} />
           <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Programação importada" : "Programação lida no site", r.source_url || link]))} />
         </div>
       </div>
@@ -128,7 +129,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
 export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
   const all = useTalks(ls);
   const [q, setQ] = useState(""), [year, setYear] = useState(""), [cong, setCong] = useState(""), [role, setRole] = useState("");
-  const [limit, setLimit] = useState(300);
+  const [limit, setLimit] = useState(80);
   const years = [...new Set(all.map((t) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort().reverse();
   const congs = useMemo(() => [...new Map(all.filter((t) => !year || (t.c.start_date || "").startsWith(year)).map((t) => [t.c.id, t.c])).values()], [all, year]);
   const roles = [...new Set(all.map((t) => t.role))];
@@ -157,17 +158,17 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
       <div className="lx-table lx-scroll">
         <div className="lx-row lx-base lx-headrow"><span>Data</span><span>Congresso</span><span>Médico</span><span>Tema</span><span>Papel</span></div>
-        {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando palestras…" : all.length ? "Nenhuma palestra com esses filtros." : "Ainda não há programações lidas nesta área."}</div> : null}
+        {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando palestras…" : all.length ? "Esse filtro não encontra palestra. Limpe a busca ou troque o período." : "As programações desta área entram aqui assim que forem lidas."}</div> : null}
         {list.slice(0, limit).map((t) => (
           <div key={t.id} className="lx-row lx-base">
             <span className="lx-date">{dateLabel(t.c.start_date, t.c.end_date)}</span>
             <span className="lx-talk"><a className="lx-person" onClick={() => nav.go("programacoes", t.c.id)}>{t.c.name}</a><small>{placeLabel(t.c)}</small></span>
             <span><a className="lx-person" onClick={() => nav.go("medicos", t.person_id)}>{t.medico}</a></span>
-            <span className="lx-talk">{t.talk || "—"}</span>
+            <span className="lx-talk">{t.talk || t.session || "sem título na programação"}</span>
             <span><span className={`lx-role ${isLead(t.role) ? "lead" : ""}`}>{roleLabel(t.role)}</span></span>
           </div>
         ))}
-        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 500)}>Mostrar mais ({list.length - limit} restantes)</button></div> : null}
+        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais ({list.length - limit} restantes)</button></div> : null}
       </div>
     </div>
   );
@@ -175,6 +176,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
 
 /* ───────────── Médicos: lista factual + perfil (sem posição/nota — LGPD e CFM) ───────────── */
 export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
+  const mo = useMore(ls.area);
   const all = useTalks(ls, true);
   const client = useMe().me?.role === "cliente"; // cliente: só ordem alfabética (sem lista por contagem de pessoas)
   const [q, setQ] = useState(""), [sort0, setSort] = useState<"az" | "palestras" | "congressos" | "moderacoes">("az");
@@ -212,16 +214,17 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="lx-md">
         <div className="lx-md-list">
           <Search q={q} setQ={setQ} ph="Buscar médico" />
-          {client ? null : <div className="seg lx-sort">
+          {client ? null : <div className="seg lx-sort" title="Contagem de participações, uso interno: não é avaliação de ninguém">
             {([["az", "A–Z"], ["congressos", "Congressos"], ["palestras", "Palestras"], ["moderacoes", "Mesas"]] as const).map(([k, l]) => <button key={k} className={sort === k ? "on" : ""} onClick={() => setSort(k)}>{l}</button>)}
           </div>}
           <div className="lx-md-scroll">
-            {list.slice(0, 400).map((x, i) => (
+            {list.slice(0, mo.n).map((x) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("medicos", x.id)}>
                 <span className="lx-doc-n">{x.name}<small>{facts(cnt(x.congs.size, "congresso", "congressos"), cnt(x.talks, "palestra", "palestras"), cnt(x.lead, "mesa", "mesas"))}</small></span>
               </button>
             ))}
-            {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando…" : "Nenhum médico encontrado."}</div> : null}
+            <MoreBtn total={list.length} m={mo} />
+            {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando…" : "Ninguém com esse nome nas programações lidas. Confira a grafia."}</div> : null}
           </div>
         </div>
         <div className="lx-md-detail">

@@ -6,9 +6,9 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase } from "./lonora";
-import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1 } from "./lonora";
+import { isOpen, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1, moveu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
-import type { CI } from "./congressIntel";
+import { lessons, type CI } from "./congressIntel";
 
 /** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
 export const PAL = { agua: "#1FC8B0", aguaD: "#0E9E8A", pisc: "#1EA8E0", piscD: "#1288BE", roxo: "#8B6CF0", roxoD: "#6E4FE0", lar: "#F59A4A", larD: "#D9782A" };
@@ -48,6 +48,8 @@ const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const 
 const days = (iso: string, from: string) => Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(from)) / 864e5);
 
 const q = (s: number[], p: number) => { if (!s.length) return 0; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+/** cabo, conector, aparelho e console não são o dispositivo (já fizeram "cateter de ablação R$ 29" e "fibra laser R$ 149.500") */
+const NOT_THIS = /^.{0,70}\b(cabos?|conector(es)?|adaptador(es)?|aparelhos?|equipamentos?|consoles?|acess[oó]rios?)\b/i;
 const NOT_UNIT = /contrata[çc][ãa]o|empresa especializada|presta[çc][ãa]o de servi|loca[çc][ãa]o|comodato|manuten[çc][ãa]o|procedimento cir[úu]rgico|\blote\b|\bkit\b|conjunto|pacote|desarticula|encaixe|canadense|restritor|evacuador|c[aâ]nula|monitor|\bdea\b|extern[oa]|tempor[aá]ri|^\W*(di[aá]ria|interna[çc][ãa]o|angioplastia|corre[çc][ãa]o|cirurgia|tratamento (cir[úu]rgico|endovascular))/i;
 /**
  * Preço homologado por grupo de dispositivo. Limpeza (sem IA, regra exposta):
@@ -62,7 +64,7 @@ export function priceGroups(lo: LO, since?: string) {
   for (const b of lo.buys) for (const p of b.prices || []) {
     if (!p.unit || p.unit <= 0) continue;
     if (since && (p.at || "") < since) continue;
-    if (NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
+    if (NOT_THIS.test(p.descricao || "") || NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
     // cada item usa os grupos da PRÓPRIA linha (com várias linhas juntas, "filtro" de veia cava já pegou equipo de soro com filtro)
     const own = lo.fams.find((f) => f.id === p.f) || lo.fam;
     const g = (own?.prices || []).find(([, re]) => re.test(p.descricao || ""));
@@ -123,7 +125,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.pillars[3].fact }] : [])] });
   }
   const filesNew = new Map<string, string>();
-  for (const f of (ls as any).files || []) if (ls.gradeIds.has(f.congress_id) && (f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
+  for (const f of (ls as any).files || []) if (ls.gradeIds?.has(f.congress_id) && (f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
   // grade nova só de congresso que AINDA VAI acontecer (programação de evento passado não é notícia)
   for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
@@ -223,15 +225,19 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const in12 = new Date(Date.parse(today) + 365 * 864e5).toISOString().slice(0, 10), ago24 = new Date(Date.parse(today) - 730 * 864e5).toISOString().slice(0, 10);
   const famCong = new Set(famTalks.map((t) => t.congress_id));
   for (const c of ls.congresses) if (c.state && c.status !== "descartado" && ((famCong.has(c.id) && (c.start_date || "") >= ago24) || ((c.start_date || "") >= today && (c.start_date || "") <= in12))) congUf.set(c.state, (congUf.get(c.state) || 0) + 1);
+  // programação ainda não lida não é ausência do tema; edição prevista também conta como agenda
+  const read20 = new Map<string, number>(); for (const t of talks) read20.set(t.congress_id, (read20.get(t.congress_id) || 0) + 1);
+  const semLer = new Set(ls.congresses.filter((c) => c.state && c.status !== "descartado" && (c.start_date || "") >= ago24 && (c.start_date || "") < today && (read20.get(c.id) || 0) < 20).map((c) => c.state as string));
+  for (const x of ci) if (x.predicted && x.future && x.c.state && (x.daysTo ?? 999) <= 365) congUf.set(x.c.state, (congUf.get(x.c.state) || 0) + 1);
   if (talks.length) for (const [u, v] of byUf) {
     const share = v.q / total;
-    if (share < 0.04 || congUf.get(u)) continue;
-    const g = lo.full && v.p >= MIN_PREV ? (v.q - v.p) / v.p : null;
+    if (share < 0.04 || congUf.get(u) || semLer.has(u)) continue;
+    const g = lo.full && v.p >= MIN_PREV && !lo.gapUF.has(u) ? (v.q - v.p) / v.p : null;
     out.push({ id: `uf:${u}`, tone: "alerta", uf: u, go: ["mapa", u], w: 500 + share * 1000,
       k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
       title: `${uf(u)}: volume no SUS, ainda sem congresso com o tema`,
       body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem anunciado para os próximos 12 meses.`,
-      chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "0 sessões do tema no estado" }] });
+      chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "tema fora das programações lidas no estado" }] });
   }
   // 7 · Estudo clínico recrutando em hospital da base
   for (const h of H) {
@@ -258,7 +264,10 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // 10 · Tema nos congressos × volume no SUS
   if (lo.full && famTalks.length) {
     const y = Number(today.slice(0, 4));
-    const share = (yy: number) => { const all = talks.filter((t) => (t.c.start_date || "").startsWith(String(yy))).length; const f = famTalks.filter((t) => (t.c.start_date || "").startsWith(String(yy))).length; return all >= 50 ? f / all : null; };
+    // aula distinta (não participação): três palestrantes na mesma aula contam uma
+    const les = lessons(talks as any);
+    const yOf = new Map(talks.map((t) => [t.congress_id, (t.c.start_date || "").slice(0, 4)]));
+    const share = (yy: number) => { const l = les.filter((x) => yOf.get(x.key.split("|")[0]) === String(yy)); return l.length >= 50 ? l.filter((x) => talkOf(fam, x.talk, x.session)).length / l.length : null; };
     const a = share(y) ?? share(y - 1), b = share(y) != null ? share(y - 1) : share(y - 2);
     const q = H.reduce((s, h) => s + h.q12, 0), p = lo.hospitals.reduce((s, h) => s + h.qprev, 0);
     if (a != null && b && p) {
@@ -267,7 +276,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["eventos"], w: 650,
         k: pct(dc), kl: "peso do tema nos congressos",
         title: same ? `${fam.short}: ciência e prática na mesma direção` : `${fam.short}: ciência e prática divergem`,
-        body: `Peso do tema nas programações: ${pct(dc)} no último ano. Procedimentos pagos pelo SUS: ${pct(ds)} em 12 meses. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
+        body: `No último ano, o peso do tema nas programações ${moveu(dc)}; em 12 meses, o volume pago pelo SUS ${moveu(ds)}. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
         chips: [{ s: "Congressos", t: `${p1(a)}% das palestras` }, { s: "SUS", t: `${fmt(q)} em 12 meses` }] });
     }
   }

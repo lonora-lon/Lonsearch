@@ -274,3 +274,12 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Datas do PNCP** = horário de Brasília sem fuso: `brt()` em `cleanBuy` corrige (apareciam um dia antes).
 - **Convidado** (lista oficial sem aula, ex.: SBRT 2022–2024) não conta como palestra; `ls.listed` guarda a presença.
 - Patrocinadores não são carregados pelo navegador nem citados nos registros.
+
+## Tela inicial nova e regras de cálculo (22/12/2026, 3ª rodada) — não quebrar
+- **Tela inicial** (`components/pages/Home.tsx`, `Bridge.tsx`, `home.css` classes `hq-*`; login usa a mesma casa): metade clara = especialidades (a que está sob o cursor muda o painel); metade grafite = "do congresso ao mercado, em quatro ligações" com os números reais da especialidade; abaixo, **Comece por uma pergunta** (perguntas da indústria → tela que responde; `GROUPS`, respeita o menu do cliente), **Como ler cada número** e **De onde vem** (só leitura "ok"/"parcial" conta como lida). O antigo `hz-*`/`Showcase` saiu.
+- **Sinais** calculados sempre ao vivo na tela; a memória (`lo_signals`) só dá a data de nascimento e o valor anterior. `BASE=1 scripts/sinais.ts` refaz a base sem marcar tudo como novo.
+- **Aula** = `lessons()` (nunca contar participação como aula); palestrante = quem dá aula. `famHosp` = hospitais de quem fala do tema.
+- **Meses**: calendário contínuo (`comps`); estado com mês ausente ou quase vazio (`gapUF`) não entra em comparação de crescimento. Linha sem código no SUS (`noSus`) tem tela própria, nunca zero.
+- **Preço**: grupos da aorta separados (corpo principal, ramificada, extensão); mínimo de 3 editais; cabo, console e aparelho fora (`NOT_THIS`).
+- **Nomes de empresa** saem dos títulos na exibição (`lib/intel/semMarca.ts`). **Participação repetida** é unida na leitura (`lib/intel/uniqApps.ts`), nunca apagada. **Rótulo lido como nome** fica escondido (`opt_out` + título "rótulo lido como nome"), nunca apagado.
+- **Quem atende particular/plano**: `components/payers.ts`. Listas longas em porções de 80 (`components/More.tsx`): página gigante derruba o celular.

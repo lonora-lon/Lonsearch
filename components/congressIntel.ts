@@ -14,8 +14,8 @@ type Talk = { person_id: string; congress_id: string; talk: string; session?: st
 const LEAD = /moderador|coordenador|presidente|debatedor|secret/;
 const nrmT = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const talkId = (t: Talk) => `${t.congress_id}|${nrmT(t.talk)}|${t.day || ""}|${t.start_time || ""}`;
-type Lesson = { key: string; talk: string; session: string | null; day: string | null; start: string | null; end: string | null; people: string[] };
-function lessons(l: Talk[]): Lesson[] {
+export type Lesson = { key: string; talk: string; session: string | null; day: string | null; start: string | null; end: string | null; people: string[] };
+export function lessons(l: Talk[]): Lesson[] {
   const m = new Map<string, Lesson>();
   for (const t of l) {
     if (!t.talk || LEAD.test(t.role || "")) continue;
@@ -48,6 +48,8 @@ export type CI = {
   reachVol: number; reachShare: number; reachHosp: string[]; inCnes: number;
   /** aulas do tema: citação no título × só pelo tema da sessão; palestrantes (ids) da grade usada */
   famDirect: number; famRelated: number; people: string[]; famPeople: string[];
+  /** hospitais (com volume da linha) onde atuam os palestrantes DO TEMA */
+  famHosp: string[];
   /** choque de sala nas aulas do tema; fatia do tema na edição anterior e na média do mesmo ano */
   clash: ReturnType<typeof roomClash>; prevShare: number | null; yearShare: number | null;
   /** outras linhas da área que dividem sessão com as aulas do tema: [rótulo, sessões, fatia] */
@@ -94,7 +96,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   // porte relativo à área (percentil 90 para não deixar um gigante achatar todos)
   const sizes = [...lesBy.values()].map((l) => l.length).sort((a, b) => a - b);
   const p90 = sizes[Math.floor(sizes.length * 0.9)] || 1;
-  const spkSizes = [...byCong.values()].map((l) => new Set(l.map((t) => t.person_id)).size).sort((a, b) => a - b);
+  const spkSizes = [...lesBy.values()].map((l) => new Set(l.flatMap((t) => t.people)).size).sort((a, b) => a - b);
   const sp90 = spkSizes[Math.floor(spkSizes.length * 0.9)] || 1;
 
   // edições previstas: marca com 2+ edições e padrão anual/bienal, sem a próxima cadastrada → entra com a data prevista
@@ -124,7 +126,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const ys = [...new Set(newer.map((e) => e.start_date!.slice(0, 4)))];
     const baseGap = ys.length ? (ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]) : undefined;
     const bt = base ? lesBy.get(base.id) || [] : [];
-    const people = new Set((base ? byCong.get(base.id) || [] : []).map((t) => t.person_id));
+    const people = new Set(bt.flatMap((t) => t.people)); // palestrante = quem dá aula; mesa e moderação não contam
     const famT = bt.filter(isFam);
     const famDirect = famRe ? famT.filter((t) => famRe.test(t.talk)).length : 0;
     const famPeople = [...new Set(famT.flatMap((t) => t.people))];
@@ -163,7 +165,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     pillars.push({ k: "Território", max: 15, pts: Math.round(Math.min(1, ufShare / 0.2) * 15), fact: c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "Estado não informado" });
     out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: en >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
       themeIdx: yearShare && bt.length ? famShare / yearShare : natShare && bt.length ? famShare / natShare : null, reachVol,
-      famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
+      famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, famHosp: [...new Set(famPeople.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])]))].filter((x) => hBy.get(x)?.q12), clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
       status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
       basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `programação da edição de ${by} (realizada)`, basisLead: lead });

@@ -113,7 +113,7 @@ export const sizeLabel = (b?: number | null) => (!b ? "" : b > 1_000_000 ? `${(b
 const DL = <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10" /></svg>;
 
 /** Botão azul: baixa direto; com mais de um arquivo, abre a lista. */
-export function DownloadButton({ c, files }: { c: { name: string; start_date: string | null }; files: ProgramFile[] }) {
+export function DownloadButton({ c, files, read = true }: { c: { name: string; start_date: string | null }; files: ProgramFile[]; /** palestras lidas: sem isso o arquivo não é chamado de programação */ read?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -123,10 +123,10 @@ export function DownloadButton({ c, files }: { c: { name: string; start_date: st
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
   if (!files.length) return <span className="lx-dl-none" title="Os robôs conferem todo dia">{(c.start_date || "9") >= todayBR() ? "aguardando publicação" : "não publicada em aberto"}</span>;
-  if (files.length === 1) return <a className="lx-dl" href={downloadUrl(c, files[0])} title={`Baixar programação (${KIND[files[0].kind]?.l || "arquivo"})`}>{DL}<span>{files[0].status === "aprovado" ? "Programação" : "A conferir"}</span></a>;
+  if (files.length === 1) return <a className="lx-dl" href={downloadUrl(c, files[0])} title={`Baixar programação (${KIND[files[0].kind]?.l || "arquivo"})`}>{DL}<span>{files[0].status !== "aprovado" ? "A conferir" : read ? "Programação" : "Arquivo"}</span></a>;
   return (
     <div className="lx-dl-wrap" ref={ref}>
-      <button className="lx-dl" onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>{files.some((f) => f.status === "aprovado") ? "Programação" : "A conferir"}</span><b>{files.length}</b></button>
+      <button className="lx-dl" onClick={() => setOpen((o) => !o)} title="Baixar programação">{DL}<span>{!files.some((f) => f.status === "aprovado") ? "A conferir" : read ? "Programação" : "Arquivos"}</span><b>{files.length}</b></button>
       {open ? (
         <div className="lx-menu">
           {files.map((f) => (

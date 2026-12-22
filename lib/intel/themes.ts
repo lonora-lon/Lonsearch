@@ -1,7 +1,9 @@
 // Mapa de temas por dicionário (sem IA): cada palestra recebe os temas cujas palavras aparecem no título/sessão.
 export type Theme = { id: string; label: string; color: string; re: RegExp };
 
-const T = (id: string, label: string, color: string, words: string) => ({ id, label, color, re: new RegExp(words, "i") });
+/** paleta única da Lonora (água, piscina, roxinho, laranjinha): o tema se reconhece pelo nome; a cor só dá ritmo */
+const TONES = ["#8B6CF0", "#1EA8E0", "#1FC8B0", "#F59A4A"]; let tone = 0;
+const T = (id: string, label: string, _color: string, words: string) => ({ id, label, color: TONES[tone++ % TONES.length], re: new RegExp(words, "i") });
 
 export const THEMES: Record<string, Theme[]> = {
   vascular: [

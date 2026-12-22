@@ -180,10 +180,14 @@ export function sameSeries(a: { name: string }, b: { name: string }): boolean {
 const SOCIETY = new Set(["sbacv", "sbc", "sbu", "socerj", "socergs", "sbhci", "sboc", "sbco", "sbot", "sbem", "abhh", "sobrac", "sbccv", "sobrice", "amb", "sbd", "solaci", "esc", "sbacvsp", "socesp"]);
 const brandCore = (name: string) => normTxt(seriesLabel(name).split(/\s(?:\+|together with|e o|e a|junto com)\s/i)[0]).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const distinct = (name: string) => nameTokens(seriesLabel(name).split(/\s(?:\+|together with)\s/i)[0]).filter((x) => !GENERIC.has(x) && !SOCIETY.has(x) && !["congresso", "simposio", "jornada", "encontro", "forum", "meeting", "summit", "brasileiro", "brasileira", "internacional", "nacional", "estadual", "regional", "anual"].includes(x));
+const leadAcronym = (n: string) => { const m = n.trim().replace(/^(\d+\s*[ºª°]?|[IVXLC]+)\s+/, "").match(/^([A-Z]{4,})(?![\p{L}\d])/u); const s = m ? m[1].toLowerCase() : ""; return s && !SOCIETY.has(s) ? s : ""; };
 export function sameBrand(a: { name: string }, b: { name: string }): boolean {
   const ca = brandCore(a.name), cb = brandCore(b.name);
   if (ca && ca === cb) return true;
-  if (kindOf(a.name) !== kindOf(b.name)) return false;
+  // a mesma sigla ABRE os dois nomes ("CISP – Congresso Internacional São Paulo…" × "CISP – XXV Encontro São Paulo"): o evento pode
+  // se chamar congresso num ano e encontro no outro; o núcleo distintivo continua tendo de casar abaixo (UROONCO Rio ≠ UROONCO Nordeste)
+  const la = leadAcronym(a.name), sameLead = !!la && la === leadAcronym(b.name);
+  if (!sameLead && kindOf(a.name) !== kindOf(b.name)) return false;
   const da = distinct(a.name), db = distinct(b.name);
   const eq = da.length === db.length && da.every((x) => db.includes(x));
   const A = acronyms(a.name).filter((x) => !SOCIETY.has(x)), B = acronyms(b.name).filter((x) => !SOCIETY.has(x));

@@ -29,10 +29,12 @@ async function priv(action: string, body: Record<string, unknown> = {}) {
   const r = await fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
   return r.json().catch(() => ({ error: "falha" }));
 }
+const mBack = (c: string, k: number) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) - 1 - k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+/** 12 meses CORRIDOS terminando no último mês com registro (mês sem registro vale zero); antes juntava 12 meses soltos ao longo de anos. */
 const last12 = <T extends { comp: string }>(rows: T[]) => {
-  const comps = [...new Set(rows.map((r) => r.comp))].sort();
-  const keep = new Set(comps.slice(-12));
-  return { rows: rows.filter((r) => keep.has(r.comp)), from: comps.slice(-12)[0], to: comps[comps.length - 1], n: Math.min(12, comps.length) };
+  const to = rows.map((r) => r.comp).sort().pop() || "", from = to ? mBack(to, 11) : "";
+  const l = rows.filter((r) => r.comp >= from);
+  return { rows: l, from, to, n: new Set(l.map((r) => r.comp)).size };
 };
 
 /* ───────────── hospital: quem atende, ambulatório e cirurgia fora do SUS ───────────── */
@@ -73,12 +75,12 @@ export function HospitalPayers({ lo, h }: { lo: LO; h: Hospital }) {
         <div className="ix-box">
           {A.rows.length ? <>
             <div className="ix-box-h">Ambulatório SUS · {lo.fam?.short} <Nature k="fato" /></div>
-            <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(A.rows.reduce((a, x) => a + x.qty, 0))}</b>procedimentos em {A.n} meses</span><span><b>{brl(A.rows.reduce((a, x) => a + Number(x.value || 0), 0))}</b>valor aprovado</span></div>
+            <div className="lx-kpis ix-kpis lo-mini-kpis"><span><b>{fmtN(A.rows.reduce((a, x) => a + x.qty, 0))}</b>procedimentos de {compLabel(A.from)} a {compLabel(A.to)}</span><span><b>{brl(A.rows.reduce((a, x) => a + Number(x.value || 0), 0))}</b>valor aprovado</span></div>
             <p className="ix-note">SIA/SUS, produção ambulatorial aprovada de {compLabel(A.from)} a {compLabel(A.to)} (mês de processamento). Separado das internações: não somar.</p>
           </> : null}
           {C.rows.length ? <>
             <div className="ix-box-h" style={{ marginTop: A.rows.length ? 12 : 0 }}>Fora do SUS · informado à CIHA <Nature k="estimativa">piso</Nature></div>
-            {[...byPayer.entries()].sort((a, b) => b[1] - a[1]).map(([p, n]) => <div key={p} className="ix-row"><span>{PAYER_L[p] || p}</span><span className="lo-dim">{A.n ? `${C.n} meses` : ""}</span><b>{fmtN(n)}</b></div>)}
+            {[...byPayer.entries()].sort((a, b) => b[1] - a[1]).map(([p, n]) => <div key={p} className="ix-row"><span>{PAYER_L[p] || p}</span><span className="lo-dim">{compLabel(C.from)} a {compLabel(C.to)}</span><b>{fmtN(n)}</b></div>)}
             <p className="ix-note">Comunicação obrigatória de internações e atendimentos por fonte de remuneração (CIHA/DATASUS). É o mínimo observado: só entra o que o hospital informou. Não somar com a ANS.</p>
           </> : null}
         </div>
@@ -131,11 +133,15 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const [ct, setCt] = useState<Conitec[]>([]);
   const [mine, setMine] = useState<{ configured: boolean; devices?: MyDev[] } | null>(null);
   const [flow, setFlow] = useState<"import" | "export">("import");
+  // três estados distintos: chegando, não respondeu, sem registro
+  const [st, setSt] = useState<Record<string, "ok" | "erro">>({});
+  const done = (k: string, v: "ok" | "erro" = "ok") => setSt((s) => ({ ...s, [k]: v }));
+  const why = (k: string, none: string) => (st[k] === "ok" ? none : st[k] === "erro" ? "Esta base não respondeu agora. Recarregue em instantes." : "Carregando…");
   useEffect(() => {
-    let alive = true;
-    readAll<DevCount>("lo_device_counts", "family,risk,n_reg,n_valid,n_holders,n_countries", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setCnt(r)).catch(() => {});
-    readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setTv(r)).catch(() => {});
-    readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.overlaps("families", fids)).then((r) => alive && setCx([...new Map(r.map((x) => [`${x.ncm}|${x.ym}|${x.flow}`, x])).values()])).catch(() => {});
+    let alive = true; setSt({}); setCnt([]); setTv([]); setCx([]); setCt([]);
+    readAll<DevCount>("lo_device_counts", "family,risk,n_reg,n_valid,n_holders,n_countries", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => { if (alive) { setCnt(r); done("cnt"); } }).catch(() => alive && done("cnt", "erro"));
+    readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => { if (alive) { setTv(r); done("tv"); } }).catch(() => alive && done("tv", "erro"));
+    readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.overlaps("families", fids)).then((r) => { if (alive) { setCx([...new Map(r.map((x) => [`${x.ncm}|${x.ym}|${x.flow}`, x])).values()]); done("cx"); } }).catch(() => alive && done("cx", "erro"));
     readAll<Conitec>("lo_conitec", "id,family,title,recommendation,decided_at,url", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setCt(r)).catch(() => {});
     if (me?.role === "cliente") priv("my_devices").then((j) => alive && setMine(j)); else setMine(null);
     return () => { alive = false; };
@@ -147,7 +153,9 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const tvY = years.map((y) => tv.filter((x) => x.year === y).reduce((a, x) => a + x.n, 0));
   const tvTop = Object.entries(tv.reduce((m: Record<string, number>, x) => ((m[x.tech_name] = (m[x.tech_name] || 0) + x.n), m), {})).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const cxF = cx.filter((x) => x.flow === flow);
-  const yms = [...new Set(cxF.map((x) => x.ym))].sort();
+  // calendário corrido: mês sem embarque vale zero (juntar só os meses com registro já fez exportação de anos virar "12 meses")
+  const ymEnd = cx.map((x) => x.ym).sort().pop() || "", ym0 = cx.map((x) => x.ym).sort()[0] || "";
+  const yms: string[] = []; if (cxF.length) for (let c = ym0; c <= ymEnd && yms.length < 120; c = mBack(c, -1)) yms.push(c);
   const cxSeries = yms.map((m) => cxF.filter((x) => x.ym === m).reduce((a, x) => a + x.fob, 0));
   const ncms = [...new Map(cxF.map((x) => [x.ncm, x])).values()];
   const shared = ncms.some((x) => (x.families || []).length > 1);
@@ -156,12 +164,12 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page lo-page">
       <Head ls={ls} lo={lo} title="Regulação e comércio" sub={`Registros na Anvisa, segurança de uso, decisões da Conitec e comércio exterior de ${lo.fam?.short.toLowerCase() || "da linha"} — por categoria, sem nome de empresa.`} />
-      <div className="lo-bf-kpis">
+      {valid || cntR.length || y12 || tvY.length ? <div className="lo-bf-kpis">
         {valid ? <div className="k"><span>Registros vigentes na Anvisa</span><b>{fmtN(valid)}</b><small><Nature k="fato" /></small></div> : null}
         {holders && fids.length === 1 ? <div className="k"><span>Empresas detentoras</span><b>{fmtN(holders)}</b><small>na classe de risco com mais empresas · <Nature k="fato" /></small></div> : cntR.length ? <div className="k"><span>Classes de risco com registro</span><b>{cntR.length}</b><small>{cntR.map((x) => x.risk).join(", ")} · <Nature k="fato" /></small></div> : null}
         {y12 ? <div className="k"><span>{flow === "import" ? "Importação" : "Exportação"} em 12 meses</span><b>{usd(y12)}</b><small>{y12p && cxSeries.length >= 24 ? `${pct((y12 - y12p) / y12p)} vs 12 meses anteriores · ` : ""}<Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature></small></div> : null}
         {tvY.length && tvY[tvY.length - 1] ? <div className="k"><span>Notificações de tecnovigilância</span><b>{fmtN(tvY[tvY.length - 1])}</b><small>{years.length ? `em ${years[years.length - 1]} · ` : ""}<Nature k="fato" /></small></div> : null}
-      </div>
+      </div> : null}
 
       {me?.role === "cliente" ? (
         <div className="ix-box">
@@ -176,12 +184,13 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Registros vigentes por classe de risco <Nature k="fato" /></div>
-          {cntR.length ? cntR.map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.one ? `${x.n_holders} empresas · ${x.n_countries} países de fabricação` : ""}</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">Sem registros mapeados para {fids.length > 1 ? "estas linhas" : "esta linha"}.</p>}
+          {cntR.length ? cntR.map((x) => <div key={x.risk} className="ix-row"><span>Classe {x.risk}</span><span className="lo-dim">{x.one && cntR.length === 1 ? `${x.n_holders} empresa${x.n_holders === 1 ? "" : "s"} · ${x.n_countries} ${x.n_countries === 1 ? "país" : "países"} de fabricação` : ""}</span><b>{fmtN(x.n_valid)}</b></div>) : <p className="ix-empty">{why("cnt", `A Anvisa não tem nome técnico inequívoco para ${fids.length > 1 ? "estas linhas" : "esta linha"}; por isso nada é contado.`)}</p>}
+          {cntR.length > 1 && cntR.every((x) => x.one) ? <p className="ix-note">Por classe: {cntR.map((x) => `${x.risk}, ${x.n_holders} empresa${x.n_holders === 1 ? "" : "s"} e ${x.n_countries} ${x.n_countries === 1 ? "país" : "países"}`).join(" · ")}. A mesma empresa pode estar em mais de uma classe.</p> : null}
           <p className="ix-note">Anvisa · produtos para saúde regularizados (dados abertos). Família pelo nome técnico oficial; nomes ambíguos ficam de fora.</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Tecnovigilância por ano <Nature k="fato" /></div>
-          {tvY.length > 1 ? <LineChart values={tvY} labels={years.map(String)} height={110} /> : <p className="ix-empty">Sem notificações mapeadas.</p>}
+          {tvY.length > 1 ? <LineChart values={tvY} labels={years.map(String)} height={110} /> : <p className="ix-empty">{why("tv", "Os arquivos abertos da Anvisa não trazem série de notificações desta linha.")}</p>}
           {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{accPT(t.charAt(0) + t.slice(1).toLowerCase())}</span><b>{fmtN(n)}</b></div>)}
           <p className="ix-note">Notificações à Anvisa (queixas técnicas e eventos adversos) por categoria. Notificação não confirma defeito; o arquivo aberto não traz empresa, modelo nem lote.</p>
         </div>
@@ -190,7 +199,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="ix-box">
         <div className="ix-box-h">Comércio exterior · US$ FOB por mês <Nature k={shared ? "estimativa" : "fato"}>{shared ? "categoria compartilhada" : undefined}</Nature>
           <span className="lo-seg" style={{ marginLeft: "auto" }}><button className={flow === "import" ? "on" : ""} onClick={() => setFlow("import")}>Importação</button><button className={flow === "export" ? "on" : ""} onClick={() => setFlow("export")}>Exportação</button></span></div>
-        {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={150} fmt={usd} /> : <p className="ix-empty">Sem série de comércio exterior para esta linha.</p>}
+        {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={150} fmt={usd} /> : <p className="ix-empty">{why("cx", flow === "export" ? "O Brasil não registrou exportação nesta classificação fiscal no período. Veja a importação." : "Esta linha não tem classificação fiscal própria no comércio exterior.")}</p>}
         {ncms.map((x) => <div key={x.ncm} className="ix-row"><span>NCM {x.ncm.replace(/(\d{4})(\d{2})(\d{2})/, "$1.$2.$3")} · {x.label}</span><span className="lo-dim">{(x.families || []).length > 1 ? "inclui outra linha" : ""}</span></div>)}
         <p className="ix-note">Comex Stat (MDIC), por classificação fiscal. Quando a NCM reúne mais de uma linha (ex.: stents coronários e periféricos), o número é a categoria inteira — por isso o selo de estimativa.</p>
       </div>
@@ -261,7 +270,7 @@ export function LoPortfolio({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Onde há mercado sem a sua carteira <Nature k="fato" /></div>
-          {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : ""}</b></div>) : <p className="ix-empty">Sua carteira já tem conta em todos os estados com produção.</p>}
+          {gaps.length ? gaps.map(([uf, x]) => <div key={uf} className="ix-row"><span>{UF_NAMES[uf] || uf}</span><span className="lo-dim">{x.n} hospitais com produção</span><b>{total ? `${((x.q / total) * 100).toFixed(1).replace(".", ",")}%` : ""}</b></div>) : <p className="ix-empty">{!lo.hospitals.length ? "O SUS não tem código próprio para esta linha: aqui não há volume por estado para comparar." : "Sua carteira já tem conta em todos os estados com produção."}</p>}
           <p className="ix-note">Participação de cada estado nos procedimentos SUS da linha (12 meses), entre os estados onde a carteira não tem conta. Cada hospital conta uma vez.</p>
         </div>
       </div>

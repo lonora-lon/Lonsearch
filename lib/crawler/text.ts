@@ -399,8 +399,25 @@ const P_NOUN = W(`cancer tumor tumores aneurisma aorta aortica sindrome doenca d
   surgery private practice presentations oral business introduction session panel live relive closing opening welcome keynote award
   estados unidos sao paulo janeiro recife mineiro mineira paulista carioca gaucho baiano medica medico medicos medicas praticas profissionais
   area outros outras forum italo brasileiro brasileira internacional nacional banda labor prova provas premio premiacao concurso
-  educacionais educacao ensino residencia residentes academica academico`);
-const TITLE = /^(dr|dra|prof|profa|psic|esp|ms|me|msc|phd|enf|ft|fisio|nutr|nut|acad|med|pod|dtnda|biomed|cir|dent|eng|civil|biol|educ|dm|sr|sra)$/i;
+  educacionais educacao ensino residencia residentes academica academico
+  aneurismas aneurismas acompanhamento sobreviventes ambulatorial analisando antagonistas antagosnistas analise glosas aplicacao insulina apoio institucional
+  aprendendo imagens arena arritmias assembleia legislativa atencao primaria audience questions avancos recentes biopsiar boas vindas cafe manha
+  cardiomiopatia miocardiopatia cardiopatia cardiopatias cardiotoxicidade antraciclinas instability cirugia microcirugia cirurgiao plastico classificacao modalidade coloquio comparacao
+  compreensao orientacoes corpo docente correcao criacao sites curativos especiais demonstracao robo densitometria desenvolvimento robotica discurso solene
+  disparidades demograficas disseccao tronco paises diferentes duvidas cardiogeriatricas arthritis emergencia hipertensiva endoprotese entrega premios
+  escola enfermagem estratificacao isquemia estudos iniciativa investigador estetica genital evento presencial expert experts commentators extensao encerrado
+  fechamento ferramentas diagnosticas fim submissoes final conclusions fixador flebologia foam esclerotherapy sclerotherapy symposium gerenciamento dados
+  transplantation transplante hiperplasia hipertrofica obstrutiva itu repeticao infrainguinais integracao jornadas career limb mavs marcapasso materiais
+  endovasculares mensagem metabolismo osseo experiencia campanhas mioartroplastia momento midia conceitos nutricional nutrional oficina parceria parcria
+  pediatric congestion perfil epidemiologico lipidico periosteo pesquisa basica plano evolucao politicas publicas populacao populacoes vulnerabilizadas
+  preditores pressao prevalencia processo seletivo projeto preceptoria protecao patrimonial petrimonial psiquismo espiritualidade publicacao edital diabetico
+  contraindicam tratar radius fractures reconstrucao reitoria rejuvenescimento reparo respostas curtas retalho fibula roda conversa sedacao paliativa paliativos
+  sequela especialidades escrutinio guest steakhouse restaurante stents liberadores droga death suporte circulatorio socios temas controversos termo consentimento
+  terraco tik tok duvidas tireoidianos suspeitos traducao simultanea transferencia transformacao digital tromboembolismo ultrasound thrombolysis user interface
+  requirement using scoring balloon variacao viabilidade reimplantes vicios habitos regional edge medical pharma technics synthes eventos`);
+/** rótulos e marcas lidos como nome: comparação do nome inteiro (sem adivinhar por palavra solta) */
+const NOT_EXACT = new Set(["ac camargo", "boston scientific", "wl gore", "caxias do sul", "ribeirao preto", "canabidiol nunature", "car t cell", "colflex probium", "escola bahiana", "geistlich pharma", "favoreco duplo", "i t o r v i", "l o h", "ma r c", "mas nao e", "no para", "na midia", "oliveira web", "rikon vivo", "terra cola", "uma analise", "santa casa eventos", "minha experiencia", "jornadas enfermagem", "regional socerj norte", "regional leste", "final conclusions", "flebologia i", "special guest", "sudden death", "lower limb"]);
+const TITLE = /^(dr|dra|prof|profa|mestrado|doutorado|posdoutorado|anfitriao|psic|esp|ms|me|msc|phd|enf|ft|fisio|nutr|nut|acad|med|pod|dtnda|biomed|cir|dent|eng|civil|biol|educ|dm|sr|sra)$/i;
 /** sempre rótulo de página/evento, mesmo depois de um prenome */
 const P_ALWAYS = W(`privacidade esgotadas esgotado expositores posteres poster certificado compliance anvisa turismo agencia ceremony lunch
   cookies newsletter whatsapp instagram facebook youtube download inscricoes inscricao credenciamento hospedagem copyright`);
@@ -418,6 +435,7 @@ export function stripPersonPrefix(name: string): string {
 export function notPersonName(name: string): boolean {
   if (!name) return true;
   if (NOT_PERSON.test(name) || PLACES.test(name)) return true;
+  if (NOT_EXACT.has(foldW(name).replace(/[^a-z]+/g, " ").trim()) || /^(\S\s+){1,}\S$/.test(name.trim())) return true; // marcas, rótulos e letras soltas
   const clean = stripPersonPrefix(name);
   if (/^(de|da|do|das|dos|e|em|a|o|para|com)\s/i.test(clean)) return true;
   if (/[:;!?]/.test(clean) || /\.\s+\S+\s/.test(clean.replace(/\b[A-Z]\.\s/g, ""))) return true; // frase com pontuação no meio

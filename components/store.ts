@@ -1,4 +1,6 @@
 "use client";
+import { uniqApps } from "@/lib/intel/uniqApps";
+import { limpo } from "@/lib/intel/semMarca"; // nenhuma empresa na tela
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supa, readAll } from "@/lib/supa";
 
@@ -64,7 +66,7 @@ export function useLS(area: Area = "vascular") {
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
     // fichas unificadas (merged_into) são só ponte para a ficha principal
     const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
-    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, role: (x.role || "palestrante").toLowerCase() }))); setPeopleReady(true);
+    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, talk: limpo(x.talk), session: limpo(x.session) || null, role: (x.role || "palestrante").toLowerCase() }))); setPeopleReady(true);
   };
 
   useEffect(() => {
@@ -145,7 +147,7 @@ export function useLS(area: Area = "vascular") {
 
   const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);
   // "convidado" = nome na lista oficial de palestrantes, sem palestra publicada: presença no congresso, nunca palestra
-  const allA = useMemo(() => apps.filter((a) => ids.has(a.congress_id)), [apps, ids]);
+  const allA = useMemo(() => uniqApps(apps.filter((a) => ids.has(a.congress_id))), [apps, ids]);
   const appsA = useMemo(() => allA.filter((a) => a.role !== "convidado"), [allA]), listed = useMemo(() => allA.filter((a) => a.role === "convidado"), [allA]);
   const peopleA = useMemo(() => { const pids = new Set(allA.map((a) => a.person_id)); return people.filter((p) => pids.has(p.id)); }, [people, allA]);
   const shipsA = useMemo(() => ships.filter((x) => ids.has(x.congress_id)), [ships, ids]);

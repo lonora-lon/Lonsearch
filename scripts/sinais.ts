@@ -7,14 +7,17 @@
  */
 import { FAMILIES, loadLonoraRaw, deriveLonora, talkOf } from "../components/lonora";
 import { buildInsights, diversify, type Insight } from "../components/insights";
-import { congressIntel } from "../components/congressIntel";
+import { congressIntel, lessons } from "../components/congressIntel";
 import { readAll } from "../lib/supa";
+import { uniqApps } from "../lib/intel/uniqApps";
 import { gw } from "../lib/gateway";
 import { todayBR } from "../lib/crawler/dates";
 
 const DRY = process.env.DRY === "1";
 // PURGE=1: recálculo de regra (não é mudança de mercado) — apaga em vez de encerrar e refaz o boletim da semana
 const PURGE = process.env.PURGE === "1";
+// BASE=1: a regra ou a base mudou por NOSSA causa (correção), não o mercado: o que nasce entra na linha de base e o que some não vira notícia. Nada é apagado.
+const BASE = process.env.BASE === "1";
 const chunk = <T,>(l: T[], n: number) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
 
 async function write(table: string, rows: any[], onConflict: string) {
@@ -41,10 +44,13 @@ async function main() {
     const pname = new Map(people.map((p) => [p.id, p.name]));
     const byId = new Map(congresses.map((c) => [c.id, c]));
     const apps: any[] = [];
-    for (const ids of chunk([...byId.keys()], 80)) apps.push(...await readAll<any>("ls_appearances", "person_id,congress_id,role,talk,session,day", (q: any) => q.in("congress_id", ids.slice(0, 80))));
-    const talks = apps.filter((a) => pname.has(a.person_id)).map((a) => ({ ...a, c: byId.get(a.congress_id), medico: pname.get(a.person_id) }));
+    for (const ids of chunk([...byId.keys()], 80)) apps.push(...await readAll<any>("ls_appearances", "person_id,congress_id,role,talk,session,day,start_time,end_time", (q: any) => q.in("congress_id", ids.slice(0, 80))));
+    const talks = uniqApps(apps).filter((a) => pname.has(a.person_id) && a.role !== "convidado").map((a) => ({ ...a, c: byId.get(a.congress_id), medico: pname.get(a.person_id) }));
     const files = (await readAll<any>("ls_program_files", "congress_id,captured_at")).filter((f) => byId.has(f.congress_id));
-    const ls = { area, congresses, byId, files } as any;
+    // programação LIDA = 20+ participações reais (igual a ls.gradeIds nas telas); lista de convidados sem aula não conta
+    const nApps = new Map<string, number>(); for (const a of talks) nApps.set(a.congress_id, (nApps.get(a.congress_id) || 0) + 1);
+    const gradeIds = new Set([...nApps].filter(([, n]) => n >= 20).map(([id]) => id));
+    const ls = { area, congresses, byId, files, gradeIds } as any;
     for (const fam of fams) {
       let raw: any = null;
       for (let i = 0; i < 3 && !raw; i++) { try { raw = await loadLonoraRaw(area as any, fam); } catch (e: any) { console.log(`  ${fam.id}: nova tentativa (${e?.message || e})`); await new Promise((r) => setTimeout(r, 5000 * (i + 1))); } }
@@ -61,11 +67,11 @@ async function main() {
       const rows = ins.map((x) => {
         const id = `${fam.id}:${x.id}`, p = pm.get(id);
         // first_seen sempre preenchido (lote misto vira nulo no banco): mantém o antigo; novo = agora; recálculo = linha de base
-        const fs = { first_seen: PURGE && (!p || (p.first_seen || "").slice(0, 10) >= dayStart) ? base : p?.first_seen || now };
+        const fs = { first_seen: BASE && !p ? base : PURGE && (!p || (p.first_seen || "").slice(0, 10) >= dayStart) ? base : p?.first_seen || now };
         return { ...fs, id, family: fam.id, area, sig: x.id, tone: x.tone, k: x.k, k_prev: p ? (p.k !== x.k ? p.k : p.k_prev) : null, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go, uf: x.uf || null, cnes: x.cnes || null, w: Math.round(x.w), status: "ativo", last_seen: now, ended_at: null, updated_at: now };
       });
       const live = new Set(rows.map((r) => r.id));
-      const ended = prev.filter((p) => !live.has(p.id)).map((p) => ({ id: p.id, status: "encerrado", ended_at: now, updated_at: now }));
+      const ended = prev.filter((p) => !live.has(p.id)).map((p) => ({ id: p.id, status: "encerrado", ended_at: BASE ? "2026-01-01T00:00:00Z" : now, updated_at: now }));
       await write("lo_signals", rows, "id");
       if (ended.length && !DRY) for (const part of chunk(ended, 50)) await gw(part.map((e) => (PURGE ? { action: "remove" as const, table: "lo_signals", payload: { id: e.id } } : { action: "update" as const, table: "lo_signals", payload: e })));
       // pulso do dia (para "+N esta semana")
@@ -73,7 +79,7 @@ async function main() {
         q12: lo.hospitals.reduce((a, h) => a + h.q12, 0), hospitais: lo.hospitals.filter((h) => h.q12).length,
         especialistas: lo.peopleBR.n, editais: lo.buys.length, precos: lo.buys.reduce((a, b) => a + (b.prices?.length || 0), 0),
         publicacoes: lo.works.length, estudos: lo.trials.length, congressos: congresses.length,
-        palestras_tema: talks.filter((t) => talkOf(fam, t.talk, t.session)).length, sinais: rows.length,
+        palestras_tema: lessons(talks as any).filter((t) => talkOf(fam, t.talk, t.session)).length, sinais: rows.length,
       };
       await write("lo_pulse", [{ family: fam.id, day: today, stats }], "family,day");
       // boletim semanal: a 1ª execução da semana congela a edição
@@ -82,11 +88,11 @@ async function main() {
       const digs = await readAll<any>("lo_digests", "id,edition,week_start", (q: any) => q.eq("family", fam.id));
       if (!digs.some((d) => d.id === did)) {
         const firstSeen = new Map(prev.map((p) => [p.id, p.first_seen]));
-        const novos = rows.filter((r) => !firstSeen.has(r.id)).length;
+        const novos = BASE ? 0 : rows.filter((r) => !firstSeen.has(r.id)).length;
         const top = diversify(ins, 5).map((x) => ({ id: x.id, tone: x.tone, k: x.k, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go }));
         // próximos congressos com o tema na programação, por DATA (a Lonora não classifica congressos)
-        const nextCong = ci.filter((x) => x.future && !x.partial && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, famTalks: x.famTalks, hosp: x.reachHosp.length, status: x.status, base: x.prevBase ? (x.base?.start_date || "").slice(0, 4) : null }));
-        await write("lo_digests", [{ id: did, family: fam.id, area, edition: (Math.max(0, ...digs.map((d) => d.edition || 0)) + 1), week_start: week, stats: { ...stats, novos, encerrados: PURGE ? 0 : ended.length, ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
+        const nextCong = ci.filter((x) => x.future && !x.partial && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, famTalks: x.famTalks, hosp: x.famHosp.length, status: x.status, base: x.prevBase ? (x.base?.start_date || "").slice(0, 4) : null }));
+        await write("lo_digests", [{ id: did, family: fam.id, area, edition: (Math.max(0, ...digs.map((d) => d.edition || 0)) + 1), week_start: week, stats: { ...stats, novos, encerrados: PURGE || BASE ? 0 : ended.length, ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
       }
       console.log(`${area}/${fam.id}: ${rows.length} sinais (${rows.filter((r) => !pm.has(r.id)).length} novos, ${ended.length} encerrados)`);
     }

@@ -29,7 +29,7 @@ export function normalizePersonName(raw: string): string {
 
 /** Palavras significativas do nome (sem acento, sem partículas). */
 export function nameTokens(name: string): string[] {
-  return norm(normalizePersonName(name)).replace(/[^a-z ]/g, " ").split(" ").filter((w) => w && !PART.has(w));
+  return norm(normalizePersonName(name)).replace(/[^a-z ]/g, " ").split(" ").map((w) => (w === "jr" ? "junior" : w)).filter((w) => w && !PART.has(w)); // "Jr" e "Júnior" são o mesmo sufixo
 }
 
 const isInit = (t: string) => t.length === 1;

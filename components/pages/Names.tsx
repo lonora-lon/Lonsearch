@@ -64,7 +64,7 @@ export function NamesReview({ ls }: { ls: LS }) {
       </div>
       {pairs === null ? <div className="lx-empty">Carregando…</div> : (
         <>
-          <p className="nm-count"><b>{list.length}</b> par{list.length === 1 ? "" : "es"} para revisar{done ? ` · ${done} resolvido${done === 1 ? "" : "s"} agora` : ""}</p>
+          <p className="nm-count">{list.length ? <><b>{list.length}</b> par{list.length === 1 ? "" : "es"} para revisar</> : "Tudo decidido por aqui"}{done ? ` · ${done} resolvido${done === 1 ? "" : "s"} agora` : ""}</p>
           <div className="nm-list">
             {list.slice(0, 120).map((p) => (
               <div key={p.a + p.b} className="nm-pair">

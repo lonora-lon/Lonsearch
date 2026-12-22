@@ -61,7 +61,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
               </span>
               <span className="lx-place">{placeLabel(c)}</span>
               {client ? <span className="lx-origins">{safeHref(c.official_url) ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : <span className="lo-dim">site a confirmar</span>}</span> : <Origins c={c} />}
-              <span className="lx-right"><DownloadButton c={c} files={ls.filesBy.get(c.id) || []} /></span>
+              <span className="lx-right"><DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} /></span>
             </div>
           );
         })}

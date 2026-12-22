@@ -53,7 +53,7 @@ const BRIDGE: { k: string; t: string; d: string; n: string; u: string; c: string
 
 const STEPS = [
   { n: "01", t: "Escolha", d: "A linha de produto e os estados que interessam. Leva menos de um minuto e fica salvo para a equipe inteira." },
-  { n: "02", t: "Veja", d: "Hospitais, congressos, licitações e estudos da sua linha numa tela só, atualizados todos os dias, com fonte e data." },
+  { n: "02", t: "Veja", d: "Hospitais, congressos, licitações e estudos da sua linha numa tela só, com fonte e data em cada número." },
   { n: "03", t: "Aja", d: "Ficha de visita do hospital, resumo do que mudou na semana e exportação para planilha, Salesforce ou Veeva." },
 ];
 
@@ -199,7 +199,7 @@ export default function Landing() {
           <div className="lx-card dark" data-depth="0.6">
             <div className="lx-card-h"><span><b>Aorta</b><small>São Paulo</small></span><i className="lx-x" aria-hidden /></div>
             <div className="lx-big">+6<sup>%</sup></div>
-            <div className="lx-card-f"><span>procedimentos no SUS<br />últimos 12 meses</span><span className="lx-live"><i className="lx-dot a live" />ao vivo</span></div>
+            <div className="lx-card-f"><span>procedimentos no SUS<br />últimos 12 meses</span><span className="lx-live"><i className="lx-dot a" />dez/2026</span></div>
           </div>
           <div className="lx-card glass" data-depth="1">
             <div className="lx-card-h"><span><small>Pagos pelo SUS no estado</small></span><i className="lx-x" aria-hidden /></div>
@@ -217,7 +217,7 @@ export default function Landing() {
         <div className="lx-get-g">
           {GET.map((g, i) => <article key={g.k} className={`rv d${i + 1} c-${g.c}`}><div className="lx-get-ph"><img src={`/conheca/fotos/${g.img}.jpg`} alt="" loading="lazy" /><span>{g.k}</span></div><h3>{g.t}</h3><p>{g.d}</p></article>)}
         </div>
-        <p className="lx-get-n rv"><b>Como isso ajuda:</b> a sua equipe sabe em quais hospitais focar, em quais congressos estar presente e quando agir, com fonte e data em cada número.</p>
+        <p className="lx-get-n rv"><b>Como isso ajuda:</b> a sua equipe sabe em quais hospitais focar, quais congressos discutem o tema e quando agir, com fonte e data em cada número.</p>
       </section>
 
       {/* 2 · PROVA */}

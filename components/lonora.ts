@@ -22,7 +22,7 @@ export const AREA_CBO: Partial<Record<Area, Record<string, string>>> = {
 export const KEY_EQUIP = /hemodin|arco cir|tom[oó]grafo|resson[aâ]ncia|litotri|rob[oó]tic|angi[oó]graf|videolaparosc|acelerador|ultrass.*doppler|endosc/i;
 export const FAMILIES: Partial<Record<Area, Family[]>> = {
   vascular: [
-    { id: "aorta", trade: "EVAR · TEVAR · cirurgia aberta", prices: [["Endoprótese", /^(?!.*(bal[aã]o|v[aá]lv)).*(endopr[oó]tese|stent.?graft|endograft)/i], ["Extensão ilíaca", /extens[aã]o|il[ií]ac/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
+    { id: "aorta", trade: "EVAR · TEVAR · cirurgia aberta", prices: [["Extensão ilíaca ou aórtica", /^(?!.*(bal[aã]o|v[aá]lv|bifurc|conjunto|sistema completo)).*(extens[aã]o|extensor|cuff|ramo contra|perna contra|ramo il[ií]ac)/i], ["Endoprótese ramificada ou fenestrada", /^(?!.*(bal[aã]o|v[aá]lv)).*(endopr[oó]tese|stent.?graft|endograft).*(ramific|fenestr|customiz|sob medida)/i], ["Endoprótese (corpo principal)", /^(?!.*(bal[aã]o|v[aá]lv)).*(endopr[oó]tese|stent.?graft|endograft)/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Aorta", label: "Aorta · aneurisma e dissecção", proc: "procedimentos de aorta", device: "endoprótese de aorta", sci: "aorta, aneurisma e endopróteses", talk: /aort|aneurism|\bevar\b|\btevar\b|endopr[oó]tese|disseca[cç]|endoleak/i },
     { id: "dap", trade: "angioplastia periférica · stent · balão", prices: [["Stent periférico", /stent/i], ["Balão farmacológico", /bal[aã]o.*farmac|farmac.*bal[aã]o/i], ["Cateter balão", /bal[aã]o/i]], habs: ["0805", "0806", "0801", "0802"],  short: "Arterial periférica", label: "Doença arterial periférica", proc: "procedimentos arteriais periféricos", device: "stent e balão periféricos", sci: "doença arterial periférica e isquemia de membros", talk: /arterial perif|\bdap\b|\bdaop\b|claudica|isquemia cr[ií]tica|femoropopl|infrapopl|bal[aã]o farmacol|revasculariza/i },
     { id: "varizes", trade: "termoablação · laser · espuma", prices: [["Cateter de radiofrequência", /radiofreq/i], ["Fibra/laser endovenoso", /laser|fibra/i], ["Esclerosante", /polidocanol|espuma|escleros/i]], habs: ["0805", "0806"],  short: "Varizes", label: "Varizes e doença venosa", proc: "procedimentos de varizes", device: "termoablação e escleroterapia", sci: "varizes e insuficiência venosa", talk: /varizes|safena|termoabla|radiofrequ|laser endovenoso|espuma|escleroter|insufici[eê]ncia venosa/i },
     { id: "acesso", trade: "fístula arteriovenosa · cateter de hemodiálise", prices: [["Cateter de hemodiálise", /cateter/i], ["Enxerto / PTFE", /enxerto|ptfe|pr[oó]tese/i]], habs: ["0805", "0806", "0801", "0802"], short: "Acesso de diálise", label: "Acesso para hemodiálise", proc: "procedimentos de acesso para diálise", device: "cateter e enxerto para hemodiálise", sci: "acesso vascular para hemodiálise", talk: /f[ií]stula arterio|acesso vascular|hemodi[aá]lise|\bfav\b|acesso para di[aá]lise/i },
@@ -71,6 +71,7 @@ export const famIds = (f?: Family | null) => (f ? f.members || [f.id] : []);
  * Visão consolidada (arquivo mãe, pp. 48–50): várias linhas marcadas viram UMA seleção. Contagem distinta: hospital,
  * edital, aula, artigo e estudo entram uma vez só, mesmo que pertençam a duas linhas (um código SIGTAP é de uma linha só).
  */
+const ADJ: Partial<Record<Area, string>> = { vascular: "vasculares", cardiologia: "cardiológicos", urologia: "urológicos", ortopedia: "ortopédicos" };
 export function combineFams(area: Area, list: Family[]): Family | undefined {
   if (list.length <= 1) return list[0];
   const all = FAMILIES[area] || [];
@@ -82,7 +83,7 @@ export function combineFams(area: Area, list: Family[]): Family | undefined {
   return {
     id: list.map((f) => f.id).sort().join("+"), members: list.map((f) => f.id), short, label,
     trade: isAll ? undefined : list.map((f) => f.short).join(" · "),
-    proc: "procedimentos das linhas selecionadas", device: "dispositivos das linhas selecionadas", sci: "as linhas selecionadas",
+    proc: isAll ? `procedimentos ${ADJ[area] || "da área"}` : "procedimentos das linhas do recorte", device: isAll ? `dispositivos ${ADJ[area] || "da área"}` : "dispositivos das linhas do recorte", sci: isAll ? "as linhas da área" : "as linhas do recorte",
     talk: new RegExp(list.map((f) => `(?:${f.talk.source})`).join("|"), "i"),
     prices: list.flatMap((f) => f.prices || []), habs: [...new Set(list.flatMap((f) => f.habs || []))],
   };
@@ -288,12 +289,24 @@ export function ansSummary(rows: AnsRow[] = [], files: string[] = []) {
 /** Cruzamentos derivados das bases (puros: valem no navegador e no motor de sinais). */
 export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, fams: Family[]) {
   // comparação de 12 meses só vale com 24 meses de série carregada (o motor carrega do mais recente para trás)
-  const comps = [...new Set(state.month.map((m) => m.comp))].sort();
+  // calendário corrido do primeiro ao último mês: linha de baixo volume tem mês sem nenhum registro, e ele vale zero (não some da conta)
+  const raw = [...new Set(state.month.map((m) => m.comp))].sort(), comps: string[] = [];
+  if (raw.length) for (let y = Number(raw[0].slice(0, 4)), m = Number(raw[0].slice(4)); ; m === 12 ? (y++, (m = 1)) : m++) { const c = `${y}${String(m).padStart(2, "0")}`; comps.push(c); if (c >= raw[raw.length - 1] || comps.length > 60) break; }
   const full = comps.length >= 24;
+  // estado com mês que o DATASUS ainda não publicou (ou publicou quase vazio) nos últimos 24: lacuna nunca vira queda, então não se compara
+  const gapUF = new Map<string, string[]>();
+  const read = new Set<string>(((state.runs.find((r) => /^M02 /.test(r.motor) && Array.isArray((r.notes as any)?.arquivos))?.notes as any)?.arquivos || []) as string[]);
+  const win = comps.slice(-24), byUM = new Map<string, number>();
+  for (const m of state.month) if (m.uf) byUM.set(`${m.uf}|${m.comp}`, (byUM.get(`${m.uf}|${m.comp}`) || 0) + Number(m.qty || 0));
+  for (const u of new Set(state.month.map((m) => m.uf).filter(Boolean) as string[])) {
+    const avg = win.reduce((a, c) => a + (byUM.get(`${u}|${c}`) || 0), 0) / (win.length || 1);
+    const miss = win.filter((c) => (read.size > 100 && !read.has(`RD${u}${c.slice(2)}.DBC`)) || (avg >= 20 && (byUM.get(`${u}|${c}`) || 0) < avg * 0.3));
+    if (miss.length) gapUF.set(u, miss);
+  }
   const em = new Map(state.est.map((e) => [e.cnes, e]));
   const hospitals: Hospital[] = state.hosp.map((h) => {
     const e = em.get(h.cnes);
-    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV ? (h.q12 - h.qprev) / h.qprev : null };
+    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital · CNES ${h.cnes}`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? (h.q12 - h.qprev) / h.qprev : null };
   }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
   /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
   const buysByCnpj = new Map<string, Purchase[]>();
@@ -332,7 +345,9 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
     if (best && need && bs >= need && ties === 1 && !(trialsOf.get(best.cnes) || []).includes(t)) trialsOf.set(best.cnes, [...(trialsOf.get(best.cnes) || []), t]);
   }
   const ans = ansSummary(state.ans, state.ansFiles);
-  return { fam, fams, ...state, ans, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
+  /** linha sem código próprio na tabela do SUS (ex.: lipedema): a leitura é por congressos e ciência, nunca "0 hospitais" */
+  const noSus = state.ready && !!fam && state.procs.length === 0 && !state.hosp.length && state.done;
+  return { fam, fams, ...state, ans, noSus, gapUF, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)
@@ -400,6 +415,10 @@ export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valo
 /** Fração em % com uma casa e vírgula: 0,054 → "5,4". */
 export const p1 = (v: number) => (Math.round(v * 1000) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 /** Variação em texto. Nunca "0%" nem "+1.689%": perto de zero é "estável"; acima de 300% vira "18×" (base pequena, quem mostra diz de quanto para quanto). */
+/** "pagos" ou "pagas": o nome da linha manda no gênero ("cirurgias de linfedema pagas"). */
+export const pagos = (proc?: string | null) => (/^(cirurgias|artroplastias|interna|emboliza|angioplastias)/i.test(proc || "") ? "pagas" : "pagos");
+/** variação dentro de frase: "ficou estável" · "subiu 8%" · "caiu 3%" */
+export const moveu = (v: number) => (Math.round(v * 100) === 0 ? "ficou estável" : v > 0 ? (v > 3 ? `chegou a ${pct(v)}` : `subiu ${Math.round(v * 100)}%`) : `caiu ${Math.round(-v * 100)}%`);
 export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
 
 /** Troca de família (seletor no topo das telas Lonora). */

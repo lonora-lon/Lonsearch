@@ -64,16 +64,17 @@
     $("#dsrc").textContent = has ? `Fato · DATASUS/SIH · ${per}` : `Fato · programações oficiais · foto de ${D.cong.foto.split("-").reverse().join("/")}`;
 
     if (has) {
-      const f = fams.find((x) => x.id === st.fam), row = f.ufs[st.uf] || [0, 0, 0, 0];
+      const f = fams.find((x) => x.id === st.fam), own = f.ufs[st.uf], semReg = !(own && own[1]), row = semReg ? f.ufs.BR : own; // estado sem registro da linha: mostra o Brasil e diz isso, nunca "0"
+      const onde = semReg ? "Brasil" : ufLab;
       const [n, q, p, v, ...sh] = row;
-      $("#kQl").textContent = `Procedimentos no SUS · ${ufLab}`;
+      $("#kQl").textContent = `Procedimentos no SUS · ${onde}${semReg ? ` (${ufLab} não registrou esta linha no período)` : ""}`;
       count($("#kQ"), q, nf);
       count($("#kV"), v, money);
       const g = $("#kG");
       if (p >= 30) { const pct = ((q - p) / p) * 100; g.className = pct >= 0.05 ? "up" : pct <= -0.05 ? "dn" : ""; count(g, pct, (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1).replace(".", ",")}%`); }
       else { anim.set(g, 0); g.className = "na"; g.textContent = q ? "base pequena para comparar" : "sem produção no período"; }
       count($("#kN"), n, nf);
-      $("#bars").innerHTML = sh.length ? sh.map((x, i) => `<div class="bar"><em>Hospital ${i + 1}</em><i style="--w:0%"></i><span>${String(x).replace(".", ",")}%</span></div>`).join("") : `<p class="tip" style="margin:0">Sem procedimentos desta linha registrados no SUS em ${ufLab} no período.</p>`;
+      $("#bars").innerHTML = sh.length ? sh.map((x, i) => `<div class="bar"><em>Hospital ${i + 1}</em><i style="--w:0%"></i><span>${String(x).replace(".", ",")}%</span></div>`).join("") : "";
       requestAnimationFrame(() => $$("#bars i").forEach((b, i) => b.style.setProperty("--w", Math.min(100, sh[i] * (100 / Math.max(sh[0], 1)) ) + "%")));
       // mapa
       const max = Math.max(...Object.keys(GRID).map((u) => (f.ufs[u] || [0, 0])[1]), 1);
@@ -82,10 +83,10 @@
         t.style.background = qq ? `rgba(${Math.round(30 - 10 * k)},${Math.round(168 - 48 * k)},${Math.round(224 - 48 * k)},${(0.14 + 0.86 * k).toFixed(2)})` : "rgba(16,24,40,.04)";
         t.style.color = k > 0.45 ? "#fff" : "var(--ink2)";
         t.classList.toggle("on", t.dataset.uf === st.uf);
-        t.title = `${UFN[t.dataset.uf]}: ${nf(qq)} procedimentos`;
+        t.title = qq ? `${UFN[t.dataset.uf]}: ${nf(qq)} procedimentos` : `${UFN[t.dataset.uf]}: sem registro desta linha no período`;
       });
       // página de exemplo do Raio-X
-      $("#pgT").textContent = `Raio-X · ${f.short} · ${ufLab}`;
+      $("#pgT").textContent = `Raio-X · ${f.short} · ${onde}`;
       $("#pgQ").textContent = nf(q); $("#pgV").textContent = money(v); $("#pgN").textContent = nf(n);
       $$(".pg-l div").forEach((d, i) => { d.style.display = sh[i] != null ? "" : "none"; if (sh[i] != null) d.querySelector("span").textContent = String(sh[i]).replace(".", ",") + "%"; });
       $("#ctaTxt").innerHTML = `<b>Quer os nomes dos hospitais e a lista completa?</b> Receba o Raio-X de ${f.short.toLowerCase()} · ${ufLab}, grátis.`;

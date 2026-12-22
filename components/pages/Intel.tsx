@@ -2,6 +2,8 @@
 import { Facts, facts, cnt } from "../Live";
 import { todayBR } from "@/lib/crawler/dates";
 import { useEffect, useMemo, useState } from "react";
+import { useMe } from "../me";
+import { useMore, MoreBtn } from "../More";
 import type { useLS, Congress } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
@@ -170,10 +172,12 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
 /* ───────────── 2. Perfis de palestrantes (factual, sem nota/posição) ───────────── */
 export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const I = useIntel(ls);
+  const mo = useMore(ls.area);
+  const owner = useMe().me?.role !== "cliente"; // contagem como ordem é só para a curadoria interna; cliente vê sempre A–Z
   const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(""), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
   const list = useMemo(() => {
     const s = strip(q);
-    const key = (d: Doc) => (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
+    const key = (d: Doc) => !owner || ord === "az" ? 0 : (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
     return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)))
       .sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
   }, [I.docs, q, uf, th, ord]);
@@ -186,12 +190,12 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   const byCong = [...new Map(mine.map(({ t }) => [t.congress_id, t.c])).values()].sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""));
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} title="Perfis de palestrantes" sub={<>{fmtN(I.docs.length)} médicos com participação registrada em {new Set(I.talks.map((t) => t.congress_id)).size} programações públicas. Só fatos: onde, quando e sobre o quê.</>}
+      <Head ls={ls} title="Perfis de palestrantes" sub={<>{fmtN(I.docs.length)} médicos com participação registrada em {ls.gradeIds.size} programações lidas. Só fatos: onde, quando e sobre o quê.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]))} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar médico" /></label>
         <div className="lx-filters">
-          <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div>
+          {owner ? <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div> : null}
           <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{Object.keys(UF_NAMES).sort().map((u) => <option key={u} value={u}>Congressos em {UF_NAMES[u]}</option>)}</select>
         </div>
@@ -199,11 +203,12 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="lx-md ix-md">
         <div className="lx-md-list">
           <div className="lx-md-scroll">
-            {list.slice(0, 400).map((x) => (
+            {list.slice(0, mo.n).map((x) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("perfis", x.id)}>
                 <span className="lx-doc-n">{x.name}<small>{facts(cnt(x.congs.size, "congresso", "congressos"), cnt(x.talks, "palestra", "palestras"), cnt(x.lead, "mesa", "mesas"), th && x.themes.get(th) ? `${x.themes.get(th)} em ${themeById(ls.area).get(th)?.label}` : null)}</small></span>
               </button>
             ))}
+            <MoreBtn total={list.length} m={mo} />
             {!list.length ? <div className="lx-empty">{ls.peopleReady ? "Esse filtro não encontra palestrante. Limpe a busca ou troque o tema." : "Carregando…"}</div> : null}
           </div>
         </div>
@@ -281,10 +286,11 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   const yCongs = new Set(pool.map(({ t }) => t.congress_id)).size;
   const cur = sel || ranked[0]?.t.id;
   const curT = themes.find((t) => t.id === cur);
+  const [allOw, setAllOw] = useState(false);
   const owners = useMemo(() => {
     const m = new Map<string, { id: string; name: string; n: number }>();
     for (const { t, th } of pool) if (th.includes(cur)) { const v = m.get(t.person_id) || { id: t.person_id, name: t.medico, n: 0 }; v.n++; m.set(t.person_id, v); }
-    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "pt-BR")).slice(0, 10);
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")); // A–Z: nunca ranking de pessoa (LGPD art. 20; CFM 2.336)
   }, [pool, cur]);
   const congs = useMemo(() => {
     const m = new Map<string, { c: Congress; n: number; all: number }>();
@@ -319,8 +325,9 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
             <p className="ix-note">Os anos com poucas programações lidas pesam menos; o percentual corrige o volume.</p>
           </div>
           <div className="ix-box">
-            <div className="ix-box-h">Palestrantes com mais falas registradas no tema{yf ? ` · ${yf}` : ""}</div>
-            {owners.map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><Bar v={d.n} max={owners[0]?.n || 1} /><b>{d.n}</b></a>)}
+            <div className="ix-box-h">Quem falou do tema{yf ? ` em ${yf}` : ""} · {fmtN(owners.length)} médico{owners.length === 1 ? "" : "s"}, A–Z</div>
+            {(allOw ? owners : owners.slice(0, 12)).map((d) => <a key={d.id} className="ix-row ix-click" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><small className="lo-dim">{d.n} participaç{d.n === 1 ? "ão" : "ões"}</small></a>)}
+            {owners.length > 12 ? <button className="lo-more" onClick={() => setAllOw(!allOw)}>{allOw ? "Mostrar menos" : `Ver os ${owners.length} (A–Z)`}</button> : null}
             {!owners.length ? <p className="ix-empty">O tema ainda não tem palestra lida{yf ? ` em ${yf}` : ""}. Veja outros anos.</p> : null}
           </div>
           <div className="ix-box">
@@ -471,7 +478,7 @@ function ufsIn(raw: string): { ufs: string[]; rest: string } {
   return { ufs: out, rest };
 }
 const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
-  vascular: { ph: "Ex.: quem fala de aorta em São Paulo em 2026?", list: ["Quem fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Quem modera sessões de pé diabético?", "Palestras sobre inteligência artificial em 2026"] },
+  vascular: { ph: "Ex.: quem fala de aorta em São Paulo em 2026?", list: ["Quem fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Palestras sobre doença venosa em 2025", "Palestras sobre pé diabético em São Paulo", "Palestras sobre inteligência artificial em 2026"] },
   cardiologia: { ph: "Ex.: quem fala de insuficiência cardíaca em São Paulo em 2026?", list: ["Quem fala de insuficiência cardíaca?", "Quem palestrou sobre fibrilação atrial no Rio de Janeiro?", "Congressos em 2027 no Sul", "Palestras sobre TAVI em 2025", "Quem modera sessões de hipertensão?", "Palestras sobre inteligência artificial em 2026"] },
 };
 const NE = ["BA", "SE", "AL", "PE", "PB", "RN", "CE", "PI", "MA"], SUL = ["PR", "SC", "RS"], SE_ = ["SP", "RJ", "MG", "ES"], CO = ["GO", "DF", "MT", "MS"], N = ["AM", "PA", "AC", "RO", "RR", "AP", "TO"];
@@ -682,12 +689,12 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
   const newcomers = Y ? [...firstY].filter(([id, y]) => y === Y && perP.has(id)).length : 0;
   // 9. onde o tema deve estar no próximo ano
   const ahead = useMemo(() => {
-    const t0 = today();
+    const t0 = today(), lim = new Date(Date.parse(t0) + 456 * 864e5).toISOString().slice(0, 10); // próximos 15 meses
     const talkBy = new Map<string, { all: number; th: number }>();
     for (const { t, th: x } of talksOnly) { const v = talkBy.get(t.congress_id) || { all: 0, th: 0 }; v.all++; if (x.includes(cur)) v.th++; talkBy.set(t.congress_id, v); }
     const out: { name: string; date: string; id?: string; when: string; how: string; share: number }[] = [];
     for (const s of buildSeries(ls.congresses)) {
-      const fut = s.editions.find((e) => (e.start_date || "") > t0); // só o que ainda vai começar
+      const fut = s.editions.find((e) => (e.start_date || "") > t0 && (e.start_date || "") <= lim); // só o que ainda vai começar
       const past = s.editions.filter((e) => (e.start_date || "") < t0 && talkBy.get(e.id)?.all).sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))[0];
       const own = fut ? talkBy.get(fut.id) : undefined;
       if (fut && own?.all) { if (own.th) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `a grade já publicada tem ${own.th} palestra${own.th === 1 ? "" : "s"} sobre o tema`, share: (own.th / own.all) * 100 + 100 }); continue; }
@@ -695,9 +702,9 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
       const p = talkBy.get(past.id)!; if (!p.th) continue;
       const sh = (p.th / p.all) * 100;
       if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
-      else if (s.predicted) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
+      else if (s.predicted && s.predicted <= lim) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
     }
-    return out.sort((a, b) => b.share - a.share).slice(0, 7);
+    return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8); // por data: a Lonora não aponta congresso
   }, [ls.congresses, talksOnly, cur]);
   // 10. espaço vazio
   const gapsUf = ufSorted.filter(([, v]) => v < national / 2).map(([u]) => u);
@@ -773,7 +780,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           </div>
         </Q>
         <Q q={`Onde ${tn} deve estar no próximo ano?`} base="edições futuras e previstas" wide>
-          {ahead.length ? <p className="ix-ans">O congresso com mais chance de ter <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): {ahead[0].how}.</p> : null}
+          {ahead.length ? <p className="ix-ans">O próximo da agenda com histórico de <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): {ahead[0].how}.</p> : null}
           {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini">{a.how}</span></a>)}
           {!ahead.length ? <p className="ix-empty">As marcas que já falaram do tema ainda não anunciaram a próxima edição.</p> : null}
         </Q>

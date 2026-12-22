@@ -9,16 +9,10 @@ type Log = (level: any, stage: string, msg: string) => void;
 export async function dedupePeople(log: Log, opts: { dry?: boolean; limit?: number } = {}) {
   const limit = opts.limit ?? 400;
   let people = await readAll<{ id: string; name: string; merged_into: string | null; opt_out?: boolean }>("ls_people", "id,name,merged_into,opt_out");
-  // 0) "palestrantes" que são título de aula, rótulo de site ou lugar ("Câncer de Bexiga", "Política de Privacidade", "São Paulo"): saem da base
+  // 0) "palestrantes" que são título de aula, rótulo de site ou lugar ("Câncer de Bexiga", "Política de Privacidade", "São Paulo"): saem das telas
   const junk = people.filter((p) => !p.merged_into && !p.opt_out && notPersonName(p.name) && !/\sX\s/.test(p.name));
-  if (!opts.dry) for (const p of junk) {
-    await gw([
-      { action: "remove", table: "ls_appearances", match: "person_id", payload: { person_id: p.id } },
-      { action: "remove", table: "ls_people_pairs", match: "a", payload: { a: p.id } },
-      { action: "remove", table: "ls_people_pairs", match: "b", payload: { b: p.id } },
-      { action: "remove", table: "ls_people", match: "id", payload: { id: p.id } },
-    ] as Op[]);
-  }
+  // nada é apagado: a ficha fica oculta (mesmo mecanismo da exclusão, reversível) e o robô não volta a gravar com esse nome
+  if (!opts.dry) for (let i = 0; i < junk.length; i += 40) await gw(junk.slice(i, i + 40).map((p) => ({ action: "update", table: "ls_people", payload: { id: p.id, opt_out: true, title: "rótulo lido como nome" } } as Op)));
   people = people.filter((p) => !junk.includes(p));
   // 1) limpa nomes gravados com sujeira (Dr., -RJ, CRM, caixa alta…)
   const renames = people.filter((p) => !p.merged_into && normalizePersonName(p.name) !== p.name && normalizePersonName(p.name).split(" ").length >= 2);
@@ -38,6 +32,6 @@ export async function dedupePeople(log: Log, opts: { dry?: boolean; limit?: numb
   }
   const fresh = review.filter((r) => !pending.has(pairKey(r.a, r.b))).map((r) => ({ a: r.a < r.b ? r.a : r.b, b: r.a < r.b ? r.b : r.a, reason: r.reason, status: "sugerido" }));
   for (let i = 0; i < fresh.length; i += 200) await gw([{ action: "upsert", table: "ls_people_pairs", onConflict: "a,b", payload: fresh.slice(i, i + 200) }]);
-  log("info", "palestrantes", `Nomes: ${junk.length} rótulos removidos · ${renames.length} limpos · ${merged} fichas unificadas · ${fresh.length} pares novos para revisar`);
+  log("info", "palestrantes", `Nomes: ${junk.length} rótulos ocultados · ${renames.length} limpos · ${merged} fichas unificadas · ${fresh.length} pares novos para revisar`);
   return { junk: junk.length, renames: renames.length, merged, review: fresh.length };
 }

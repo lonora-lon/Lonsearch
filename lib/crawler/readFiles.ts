@@ -13,6 +13,12 @@ import { savePeople, staleProgram, programTakenBy } from "./run";
 type F = { congress_id: string; public_url: string; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
 type C = { id: string; name: string; start_date: string | null; end_date: string | null; program_status: string | null; raw: any };
 
+/** página antiga em ISO-8859-1 lida como UTF-8 virava "Imp�e limites": respeita o charset declarado e, sem ele, testa UTF-8 */
+export function decodeHtml(buf: ArrayBuffer): string {
+  const head = new TextDecoder("latin1").decode(buf.slice(0, 3000)), cs = head.match(/charset=["']?\s*([\w-]+)/i)?.[1]?.toLowerCase();
+  if (cs && cs !== "utf-8" && cs !== "utf8") { try { return new TextDecoder(cs).decode(buf); } catch {} }
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); }
+}
 /**
  * Portão de qualidade da grade lida (sem IA). Barra: modelo vazio ("Atividade", "Intervalo" repetidos),
  * lista de referências bibliográficas (doi, et al.), poucas atividades com palestrante, leitura fraca.
@@ -56,7 +62,7 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
         const r = await fetch(f.public_url); // supabase storage
         if (!r.ok) continue;
         const isPdf = /pdf/i.test(`${f.mime} ${f.kind}`);
-        const lines = isPdf ? await pdfLines(await r.arrayBuffer()) : htmlToLines(await r.text());
+        const lines = isPdf ? await pdfLines(await r.arrayBuffer()) : htmlToLines(decodeHtml(await r.arrayBuffer()));
         const p = parseProgram(lines);
         if (gradeOk(p) || staleProgram(p.days, c.start_date, c.end_date)) continue;
         if (!best || p.items.length * p.quality > best.items.length * best.quality) best = { ...p, url: f.public_url, format: isPdf ? "pdf" : "html", text: lines.join("\n").slice(0, 60000) };
