@@ -138,7 +138,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
             <button className="hq-out" onClick={() => logout()}>Sair</button>
           </header>
           <div className="hq-hi">
-            <h1>{hello}{first ? `, ${first}` : ""}.</h1>
+            <h1>{first ? <>{hello}, <em className="gc">{first}.</em></> : <em className="gc">{hello}.</em>}</h1>
             <p>Aqui você vê <b>quais congressos vêm aí</b>, <b>quem fala neles</b>, <b>em que hospital essa pessoa atende</b> e <b>quanto esse hospital faz da sua linha</b>.</p>
           </div>
           <div className="hq-pick">
@@ -240,7 +240,7 @@ function Questions({ areas, cur, pick, enter, client }: { areas: Area[]; cur: Ar
   return (
     <section className="hq-sec" id="hq-perguntas">
       <div className="hq-sec-h">
-        <div><h2>Comece por uma pergunta</h2><p>São as perguntas que a indústria faz antes de um congresso, de uma visita ou de um edital. Cada uma abre direto na tela que responde.</p></div>
+        <div><h2>Comece por <em className="gc">uma pergunta</em></h2><p>São as perguntas que a indústria faz antes de um congresso, de uma visita ou de um edital. Cada uma abre direto na tela que responde.</p></div>
         {areas.length > 1 ? <div className="hq-tabs" role="group" aria-label="Especialidade das perguntas">{areas.map((a) => <button key={a} className={a === cur ? "on" : ""} aria-pressed={a === cur} style={{ ["--ac" as any]: AREA_META[a].color }} onClick={() => pick(a)}><i />{AREA_META[a].label}</button>)}</div> : null}
       </div>
       <div className={`hq-qs n${Math.min(3, list.length)}`}>
@@ -263,7 +263,7 @@ function HowToRead() {
   ];
   return (
     <section className="hq-sec hq-read">
-      <div className="hq-sec-h"><div><h2>Como ler cada número</h2><p>Os números da Lonora são de três tipos, sempre com a fonte. Assim você sabe o que pode afirmar em uma reunião.</p></div></div>
+      <div className="hq-sec-h"><div><h2>Como ler <em className="gc">cada número</em></h2><p>Os números da Lonora são de três tipos, sempre com a fonte. Assim você sabe o que pode afirmar em uma reunião.</p></div></div>
       <div className="hq-nats">{D.map((x) => (
         <article key={x.k} className={`k-${x.k}`}><svg viewBox="0 0 200 64" aria-hidden="true">{x.g}</svg><Nature k={x.k} /><p>{NATURE[x.k].d}</p><small>{x.ex}</small></article>
       ))}</div>
@@ -285,7 +285,7 @@ function Bases({ runs, robot }: { runs: Run[]; robot: string | null }) {
   const say = (t?: string | null) => { const x = f(t); return x ? (x === today ? "lida hoje" : `lida em ${x}`) : "leitura mensal"; };
   return (
     <section className="hq-sec hq-src">
-      <div className="hq-sec-h"><div><h2>De onde vem</h2><p>Bases oficiais e científicas, mais os sites dos congressos. A data é a da última leitura da Lonora.</p></div></div>
+      <div className="hq-sec-h"><div><h2>De onde <em className="gc">vem</em></h2><p>Bases oficiais e científicas, mais os sites dos congressos. A data é a da última leitura da Lonora.</p></div></div>
       <ul>
         <li><i className="ok" /><span><b>Sites dos congressos</b><small>agenda e programação oficial</small></span><em>{robot ? say(robot) : "leitura diária"}</em></li>
         {BASES.map((b) => <li key={b.l}><i className={at(b.m) ? "ok" : ""} /><span><b>{b.l}</b><small>{b.d}</small></span><em>{say(at(b.m))}</em></li>)}

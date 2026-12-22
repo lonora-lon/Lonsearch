@@ -53,7 +53,7 @@ function Lista({ ls, lo, nav, ci }: { ls: LS; lo: LO; nav: Nav; ci: CI[] }) {
   const mostra = nq || all ? prox : prox.slice(0, 8);
   return (
     <div className="page fade-in pt">
-      <header className="pt-ent"><h1>Qual congresso você quer patrocinar?</h1><p>Toque no nome. O resumo já vem pronto.</p>
+      <header className="pt-ent"><h1>Qual congresso você <em className="gc">quer patrocinar?</em></h1><p>Toque no nome. O resumo já vem pronto.</p>
         <label className="pt-bus"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome, cidade ou estado" aria-label="Buscar congresso" /></label></header>
       {pats.err ? <Instead tone="laranja" act={{ l: "Tentar de novo", go: relerPats }}>{pats.err}</Instead> : null}
       {vem.length && !nq ? <div className="pt-cards">{vem.map((a) => <EmCurso key={a.p.id} p={a.p} x={a.x} go={() => nav.go("patrocinio", a.p.ref)} />)}</div> : null}

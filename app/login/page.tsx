@@ -28,7 +28,7 @@ export default function Login() {
           <header className="hq-bar"><a href="/conheca" className="hq-logo"><i><Brain size={20} stroke={1.5} /></i>Lonora</a></header>
           <div>
             <div className="hq-hi">
-              <h1>Entre na sua conta.</h1>
+              <h1>Entre na <em className="gc">sua conta.</em></h1>
               <p>Congressos, palestrantes, hospitais e mercado da saúde em um só lugar, com a fonte de cada número.</p>
             </div>
             <form className="hq-form" onSubmit={submit}>

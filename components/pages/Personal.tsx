@@ -296,7 +296,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <Rings list={rings} />
       </section>
       {(() => { const meus = pats.l.filter((y) => y.area === ls.area).map((q) => ({ q, x: congressoDe(q, ci, ls) })).filter(({ q, x }) => q.data.status !== "nao" && passoDe(q.data, x?.c || q, t)).sort((a, b) => (a.q.start_date || "").localeCompare(b.q.start_date || "")), usados = new Set(meus.map((m) => m.x?.c.id)), prox = ci.filter((x) => x.future && !usados.has(x.c.id)).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, meus.length ? 3 : 4); return meus.length || prox.length ? (
-        <section className="pt-porta no-print"><header><h2>{meus.length ? "Os seus patrocínios" : "Vai patrocinar um congresso?"}</h2><p>{meus.length ? "O passo de agora em cada um." : "Toque no nome. O resumo já vem pronto."}</p></header>
+        <section className="pt-porta no-print"><header><h2>{meus.length ? <>Os seus <em className="gc">patrocínios</em></> : <>Vai patrocinar <em className="gc">um congresso?</em></>}</h2><p>{meus.length ? "O passo de agora em cada um." : "Toque no nome. O resumo já vem pronto."}</p></header>
           {meus.length ? <div className="pt-cards">{meus.slice(0, 3).map(({ q, x }) => <EmCurso key={q.id} p={q} x={x} go={() => nav.go("patrocinio", q.ref)} />)}</div> : null}
           <div className="pt-lin">{prox.map((x) => <Linha key={x.c.id} x={x} go={() => nav.go("patrocinio", x.c.id)} />)}</div>
           <button className="pt-bl2" onClick={() => nav.go("patrocinio")}>Escolher outro congresso</button></section>) : null; })()}

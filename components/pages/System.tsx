@@ -178,7 +178,7 @@ export default function SystemRoom() {
       <header className="sx-top">
         <div>
           <span className="lx-eyebrow"><Gem />Só você vê esta tela</span>
-          <h1>Sala de controle</h1>
+          <h1>Sala de <em className="gc">controle</em></h1>
           <p>O caminho de cada dado, da fonte pública até a tela do cliente. Toque em qualquer estação para ver o que acontece ali.</p>
         </div>
         <span className={`sx-beat ${err ? "err" : s ? "ok" : ""}`}><i />{err || (s ? `ao vivo · lido ${ago(s.at, now)}` : "abrindo o sistema")}</span>
