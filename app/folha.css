@@ -115,3 +115,4 @@
 .lo-sr-row { column-gap: 22px; }
 .lo-sr-row > .lo-sr-det { padding: 12px 0 0 190px; } @media (max-width: 1240px) { .lo-sr-row > .lo-sr-det { padding-left: 152px; } } @media (max-width: 1000px) { .lo-sr-row > .lo-sr-det { padding-left: 0; } }
 .qm-n button { display: inline; }
+@media print { @page { margin: 12mm; } html, body, .stage, .frame, .main { background: #fff !important; } .viv-top, .top-line, .main::before, .frame::before, .stage::before { display: none !important; } }

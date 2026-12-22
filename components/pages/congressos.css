@@ -9,6 +9,7 @@
 
 /* o ano: uma coluna por mês, sem caixa e sem rolagem */
 .cg-ano { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 20px 6px; margin: 20px 0 0; }
+@media (min-width: 861px) { .cg-ano.cheio { grid-template-columns: repeat(auto-fit, minmax(196px, 1fr)); gap: 30px 18px; } }
 .cg-ano h3 { display: flex; align-items: baseline; gap: 7px; margin: 0 0 6px; padding: 0 12px 9px; font-size: 14px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); border-bottom: 1px solid rgba(10, 23, 51, .12); text-transform: capitalize; } .cg-ano h3 small { font-size: 13px; font-weight: 400; color: var(--muted); }
 .cg-ano section > div { display: grid; gap: 2px; align-content: start; }
 .cg-it { position: relative; } .cg-it > p, .cg-it .in, .cg-it .so-cel, .cg-it .d small.so-cel, .cg-it em i { display: none; }
@@ -47,7 +48,7 @@
 
 @container (max-width: 860px) { .cg-hr > div { grid-template-columns: 110px minmax(0, 1fr); } .cg-hr small { grid-column: 2; } }
 /* celular: a agenda é a primeira tela, com os nomes à vista; o congresso abre inteiro na segunda */
-@media (max-width: 860px) {
+@media screen and (max-width: 860px) {
   .frame[data-sel="1"] .cg-top, .frame[data-sel="1"] .cg-pe, .frame[data-sel="1"] .cg-ano, .frame[data-sel="1"] .cg-mais { display: none; } .frame[data-sel="0"] .cg-anc { display: none; }
   .frame[data-sel="1"] .cg { padding-top: 6px; }
   .cg-top { grid-template-columns: minmax(0, 1fr); } .cg-tr { justify-content: flex-start; margin-top: 12px; gap: 6px; } .cg-tr .lx-select { max-width: 46%; }

@@ -120,7 +120,7 @@ export function Wait({ lo }: { lo: LO }) {
     </div>
   );
 }
-export const ufName = (uf?: string | null) => (uf ? UF_NAMES[uf] || uf : "estado não informado");
+export const ufName = (uf?: string | null) => (uf ? UF_NAMES[uf] || uf : "local a confirmar");
 /** "Curitiba/PR", só o que existe (nunca "—/—"). */
 const place = (c?: string | null, u?: string | null) => [c, u].filter(Boolean).join("/") || "local a confirmar";
 /** Estados da tela = os do recorte, salvo se o usuário escolher outro aqui ("__br" = Brasil inteiro). */
