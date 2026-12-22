@@ -171,7 +171,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d,
       k: `${d}d`, kl: "fim estimado da vigência",
       title: `${b.orgao_name || "Órgão público"}: ata de ${fam.device}`,
-      body: `Ata de registro de preços homologada em ${new Date(b.result_at || "").toLocaleDateString("pt-BR")}; a vigência legal é de até 1 ano (data estimada)${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
+      body: `Ata de registro de preços homologada em ${(b.result_at || (b.prices || []).map((x) => x.at || "").sort().pop() || "").slice(0, 10).split("-").reverse().join("/")}; a vigência legal é de até 1 ano (data estimada)${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
       chips: [{ s: "PNCP", t: `${(b.prices || []).length} preço${(b.prices || []).length === 1 ? "" : "s"} homologado${(b.prices || []).length === 1 ? "" : "s"}` }, ...(h ? hospChips(h).slice(0, 2) : [])] });
   }
   // 3 · Hospital em alta (volume relevante): cruza com capacidade, especialistas e — se o PNCP já foi lido — compra pública

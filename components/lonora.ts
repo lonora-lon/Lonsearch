@@ -117,6 +117,9 @@ export function itemOk(fam: string, desc?: string | null): boolean {
   if (RX.salvo.test(d)) return true;
   return !RX.todas.test(h) && (!f?.tem || f.tem.test(d));
 }
+/** O PNCP publica em horário de Brasília sem dizer o fuso, e o banco guarda como UTC: devolve o fuso certo
+ *  (sem isso, prazo e data de resultado à meia-noite apareciam um dia antes). Data sem hora fica ao meio-dia. */
+export const brt = (v?: string | null): string | null => (!v ? null : /T00:00/.test(v) || v.length === 10 ? `${v.slice(0, 10)}T12:00:00-03:00` : `${v.slice(0, 19)}-03:00`);
 /** Deixa no edital só o que é da linha; sem nenhum item da linha, o edital não existe para a Lonora. */
 export function cleanBuy(b: Purchase): Purchase | null {
   const f = b.id.split(":")[0];
@@ -124,7 +127,7 @@ export function cleanBuy(b: Purchase): Purchase | null {
   if ((b.items || []).length && !items.length) return null;
   // lance simbólico (centavos, R$ 1) não é preço de dispositivo
   const prices = (b.prices || []).filter((p) => Number(p.unit) >= 5 && itemOk(f, p.descricao)).map((p) => ({ ...p, f }));
-  return { ...b, items, prices: prices.length ? prices : null };
+  return { ...b, items, prices: prices.length ? prices : null, published_at: brt(b.published_at), opens_at: brt(b.opens_at), closes_at: brt(b.closes_at), result_at: brt(b.result_at), valid_until: brt(b.valid_until) };
 }
 /** O mesmo edital em duas linhas = um edital só, com os itens das duas (cada item lembra a sua linha). */
 function mergeBuys(l: Purchase[]): Purchase[] {

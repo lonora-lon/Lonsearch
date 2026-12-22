@@ -265,3 +265,12 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Recorte único (17/12/2026)**: "Recorte" no topo (`components/FamPicker.tsx`) = linhas + estados + perfil + canal; "Ajustar recorte" do Briefing abre o MESMO painel (`openRecorte`, evento `lonora:recorte`). Prefs em `components/prefs.ts` (compartilhadas entre telas pelo evento `lonora:prefs`). Recortes salvos guardam linhas, estados, perfil e canal. Telas com filtro de estado usam `useUfScope`/`UfSelect` (padrão = estados do recorte; "Brasil inteiro" a um clique); a lista de Congressos abre no Brasil inteiro (congresso atrai o país todo). O onboarding só aparece no primeiro acesso.
 - **Congressos e relações em destaque (alma da Lonora)**: menu Início → Congressos e relações → Base de congressos → Inteligência de mercado; Briefing sempre começa por congressos (largura total) com o anel "do volume SUS está nos hospitais dos palestrantes". Nada foi removido.
 - `lo.done`: false enquanto só o núcleo SUS chegou (vazio mostra "Carregando…", nunca "Ainda sem…").
+
+## Robustez dos motores e do robô (22/12/2026, 2ª rodada) — não quebrar
+- **Status decidido em um lugar só** (`Motor.finish`): `http_get` e `upsert` anotam falha no motor em execução (`CUR`). "ok" com fonte sem resposta (acima de 1% em leitura grande), gravação recusada ou prazo vencido vira "parcial"; sem nada gravado, "erro".
+- **PNCP**: "não respondeu" (None) ≠ "sem item" ([]). Sem resposta nunca grava nem barra. `result_at` só fecha o edital quando todos os itens foram lidos. Barrado por "sem item" não é relido por 45 dias; novos primeiro, depois os lidos há mais tempo.
+- **CNES**: arquivo de UF que falhou nunca apaga coluna conhecida; sem PF de todas as UFs, especialistas ficam como estavam. Exclusão (opt_out) sobrevive à carga e esconde homônimos.
+- **Robô**: grade boa nunca é trocada por pior (`gradeOk` + 80%); site fora do ar não vira "não publicada"; participações gravadas antes do selo "encontrada".
+- **Datas do PNCP** = horário de Brasília sem fuso: `brt()` em `cleanBuy` corrige (apareciam um dia antes).
+- **Convidado** (lista oficial sem aula, ex.: SBRT 2022–2024) não conta como palestra; `ls.listed` guarda a presença.
+- Patrocinadores não são carregados pelo navegador nem citados nos registros.

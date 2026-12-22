@@ -37,9 +37,8 @@ def put(m, table, rows, on, chunk=400):
 
 
 def close(m):
-    if getattr(m, "werr", None): m.notes["falhas_gravacao"] = m.werr
-    # leitura incompleta (arquivos que faltam ou prazo) nunca é "ok": vira "parcial" e a tela mostra a lacuna
-    m.finish("erro" if getattr(m, "werr", None) else "parcial" if (m.notes or {}).get("faltam") else "ok")
+    # leitura incompleta nunca é "ok": arquivos que faltam aqui; fonte sem resposta, gravação recusada e prazo em Motor.finish
+    m.finish("parcial" if (m.notes or {}).get("faltam") else "ok")
 
 
 def motor(name):

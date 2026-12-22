@@ -63,13 +63,13 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
       } catch {}
     }
     const now = new Date().toISOString();
-    await gw1({ action: "update", table: "ls_congresses", payload: { id: cid, raw: { ...(c.raw || {}), files_read_at: now } } }).catch(() => {});
-    if (!best || best.items.length <= (have.get(cid) || 0)) continue;
+    const stamp = () => gw1({ action: "update", table: "ls_congresses", payload: { id: cid, raw: { ...(c.raw || {}), files_read_at: now } } }).catch(() => {});
+    if (!best || best.items.length <= (have.get(cid) || 0)) { await stamp(); continue; }
     const h = hash(JSON.stringify(best.items));
-    if (await programTakenBy(h, cid)) { log(`grade repetida de outro congresso, não usada: ${c.name}`); continue; }
+    if (await programTakenBy(h, cid)) { await stamp(); log(`grade repetida de outro congresso, não usada: ${c.name}`); continue; }
+    await savePeople(cid, best.items as any); // antes do selo "encontrada": se cair no meio, a próxima rodada refaz
     await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: cid, url: best.url, format: best.format, items: best.items, days: best.days, item_count: best.items.length, raw_text: best.text, hash: h, quality: best.quality, fetched_at: now } });
     await gw1({ action: "update", table: "ls_congresses", payload: { id: cid, program_status: "encontrada", program_url: best.url, program_checked_at: now, raw: { ...(c.raw || {}), files_read_at: now, program_hash: h } } });
-    await savePeople(cid, best.items as any);
     done++; talks += best.items.length;
     log(`grade lida: ${c.name} · ${best.items.length} atividades · leitura ${best.quality}%`);
   }

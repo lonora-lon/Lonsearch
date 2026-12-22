@@ -28,7 +28,7 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 export const RECURRENT = 3; // critério factual: palestrou em ≥3 congressos distintos da base
 export type Doc = { id: string; name: string; talks: number; lead: number; congs: Set<string>; themes: Map<string, number>; ufs: Map<string, number>; last: string };
 export function useIntel(ls: LS) {
-  const talks = useTalks(ls);
+  const talks = useTalks(ls), withListed = useTalks(ls, true);
   return useMemo(() => {
     const area = ls.area;
     const tagged = talks.map((t) => ({ t, th: themesOf(area, `${t.talk} ${t.session || ""}`) }));
@@ -43,10 +43,15 @@ export function useIntel(ls: LS) {
       if (t.c.state) d.ufs.set(t.c.state, (d.ufs.get(t.c.state) || 0) + 1);
       docs.set(t.person_id, d);
     }
+    // nome só na lista oficial do congresso: conta a presença, não a palestra
+    for (const t of withListed) if (t.role === "convidado") {
+      const d = docs.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), themes: new Map(), ufs: new Map(), last: "" };
+      d.congs.add(t.congress_id); if ((t.c.start_date || "") > d.last) d.last = t.c.start_date || ""; docs.set(t.person_id, d);
+    }
     const list = [...docs.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     const byId = new Map(list.map((d) => [d.id, d]));
     return { talks, tagged, docs: list, byId, area };
-  }, [talks, ls.area]);
+  }, [talks, withListed, ls.area]);
 }
 
 /* ───────────── Pedaços visuais ───────────── */

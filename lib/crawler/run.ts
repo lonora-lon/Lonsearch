@@ -24,6 +24,7 @@ import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
 import { dedupePeople } from "./peopleSync";
 import { readDay } from "./progDay";
+import { gradeOk } from "./readFiles";
 import { normalizePersonName } from "./people";
 import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
@@ -479,6 +480,14 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
       if (r.program) {
         const pr = r.program;
         const h = hash(JSON.stringify(pr.items));
+        // releitura nunca troca grade boa por pior: site em reforma ou página parcial não apaga o que já foi lido
+        const cur = c.program_status === "encontrada" ? (await readAll<{ item_count: number; quality: number; hash: string }>("ls_programs", "congress_id,item_count,quality,hash", (q) => q.eq("congress_id", c.id)))[0] : null;
+        const bad = gradeOk(pr);
+        if (cur && cur.hash !== h && (bad || pr.items.length * pr.quality < (cur.item_count || 0) * (cur.quality || 0) * 0.8)) {
+          await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_checked_at: now } });
+          log("info", "programação", `${c.name}: a leitura de hoje veio menor que a grade guardada; a grade completa foi mantida`, { congress_id: c.id });
+          return;
+        }
         const other = await programTakenBy(h, c.id!);
         if (other) {
           await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: pr.url, program_checked_at: now } });
@@ -486,11 +495,18 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
           return;
         }
         const changed = c.program_status !== "encontrada" || (c.raw?.program_hash && c.raw.program_hash !== h);
+        // participações antes do selo: se o processo cair no meio, a próxima busca refaz (o selo "lida" é a última gravação)
+        if (changed) await savePeople(c.id, pr.items);
         await gw1({ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: c.id, url: pr.url, format: pr.format, items: pr.items, days: pr.days, item_count: pr.items.length, raw_text: pr.text, hash: h, quality: pr.quality, fetched_at: now } });
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", program_url: pr.url, program_checked_at: now, raw: (c.raw = { ...(c.raw || {}), program_hash: h }) } });
         S.programs_found++;
         log("success", "programação", `${changed ? "Programação encontrada" : "Programação revisada"}: ${c.name} · ${pr.items.length} atividades · leitura ${pr.quality}%`, { congress_id: c.id });
-        if (changed || c.program_status !== "encontrada") await savePeople(c.id, pr.items);
+      } else if (/indisponível|fetch failed|timeout|abort|network|socket|ECONN|prazo/i.test(r.note || "") && !r.link) {
+        // o site não respondeu: não é "programação não publicada". Nada muda e a próxima busca tenta de novo
+        log("info", "programação", `${c.name}: o site não respondeu agora; nova tentativa na próxima busca`);
+      } else if (c.program_status === "encontrada") {
+        // grade já lida continua valendo mesmo que a página tenha saído do ar
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_checked_at: now } });
       } else {
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: r.link ? "link" : "nao_publicada", program_url: r.link || null, program_checked_at: now } });
         log("info", "programação", `${c.name}: ${r.note}`);
@@ -580,7 +596,7 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
           await gw([{ action: "remove", table: "ls_sponsorships", match: "congress_id", payload: { congress_id: c.id } }]);
           const rows = res.sponsors.map((x) => ({ key: `${c.id}|${slug(x.name)}`, sponsor_id: sByKey.get(slug(x.name))?.id, congress_id: c.id, tier: x.tier ?? null, source_url: res.pages[0] ?? null, archived })).filter((r) => r.sponsor_id);
           if (rows.length) await gw([{ action: "upsert", table: "ls_sponsorships", onConflict: "key", payload: rows }]);
-          log("success", "patrocínio", `${c.name}: ${rows.length} patrocinadores${archived ? " (Internet Archive)" : ""} · ${res.sponsors.slice(0, 5).map((x) => x.name).join(", ")}${res.sponsors.length > 5 ? "…" : ""}`, { congress_id: c.id });
+          log("success", "patrocínio", `${c.name}: ${rows.length} ${rows.length === 1 ? "patrocinador" : "patrocinadores"} no site oficial${archived ? " (Internet Archive)" : ""}`, { congress_id: c.id });
         }
         await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, raw: { ...(c.raw || {}), sponsors_at: now, sponsor_count: res.sponsors.length } } });
       });

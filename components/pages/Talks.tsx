@@ -13,24 +13,24 @@ import { dateLabel, placeLabel, DownloadButton } from "./lists";
 type LS = ReturnType<typeof useLS>;
 const tidy = (s?: string | null) => (s || "").replace(/[\u3164\u115F\u1160\u00A0]+/g, " ").replace(/\s{2,}/g, " ").trim();
 const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const ROLE: Record<string, string> = { palestrante: "Palestrante", moderador: "Moderador", coordenador: "Coordenador", debatedor: "Debatedor", presidente: "Presidente", secretario: "Secretário", "secretário": "Secretário", apresentador: "Apresentador", conferencista: "Conferencista" };
+const ROLE: Record<string, string> = { convidado: "Na lista oficial", palestrante: "Palestrante", moderador: "Moderador", coordenador: "Coordenador", debatedor: "Debatedor", presidente: "Presidente", secretario: "Secretário", "secretário": "Secretário", apresentador: "Apresentador", conferencista: "Conferencista" };
 const roleLabel = (r: string) => ROLE[r] || (r ? r[0].toUpperCase() + r.slice(1) : "Palestrante");
 const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
 
 /** Linha da base: palestra + congresso + médico. */
 export type Talk = Appearance & { c: Congress; medico: string };
 
-export function useTalks(ls: LS): Talk[] {
+export function useTalks(ls: LS, listed = false): Talk[] {
   return useMemo(() => {
     const ppl = new Map(ls.people.map((p) => [p.id, p.name]));
     const out: Talk[] = [];
-    for (const a of ls.apps) {
+    for (const a of listed ? [...ls.apps, ...ls.listed] : ls.apps) {
       const c = ls.byId.get(a.congress_id);
       if (!c || c.status === "descartado" || !ppl.has(a.person_id)) continue;
       out.push({ ...a, talk: tidy(a.talk), session: a.session ? tidy(a.session) : null, c, medico: ppl.get(a.person_id) || "—" });
     }
     return out.sort((x, y) => (y.c.start_date || "").localeCompare(x.c.start_date || "") || (x.day || "").localeCompare(y.day || "") || (x.start_time || "").localeCompare(y.start_time || ""));
-  }, [ls.apps, ls.people, ls.byId]);
+  }, [ls.apps, ls.listed, listed, ls.people, ls.byId]);
 }
 
 /** Planilha (CSV com BOM, separador ;) — abre direto no Excel. */
@@ -175,7 +175,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
 
 /* ───────────── Médicos: lista factual + perfil (sem posição/nota — LGPD e CFM) ───────────── */
 export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
-  const all = useTalks(ls);
+  const all = useTalks(ls, true);
   const client = useMe().me?.role === "cliente"; // cliente: só ordem alfabética (sem lista por contagem de pessoas)
   const [q, setQ] = useState(""), [sort0, setSort] = useState<"az" | "palestras" | "congressos" | "moderacoes">("az");
   const sort = client ? "az" : sort0;
@@ -183,7 +183,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
     const m = new Map<string, { id: string; name: string; talks: number; lead: number; congs: Set<string>; last: string }>();
     for (const t of all) {
       const x = m.get(t.person_id) || { id: t.person_id, name: t.medico, talks: 0, lead: 0, congs: new Set<string>(), last: "" };
-      if (isLead(t.role)) x.lead++; else x.talks++;
+      if (isLead(t.role)) x.lead++; else if (t.role !== "convidado") x.talks++;
       x.congs.add(t.congress_id);
       if ((t.c.start_date || "") > x.last) x.last = t.c.start_date || "";
       m.set(t.person_id, x);
@@ -205,7 +205,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestrantes</h1>
-          <p>{stats.length} médicos em {new Set(all.map((t) => t.congress_id)).size} programações lidas · {all.length} participações</p>
+          <p>{stats.length.toLocaleString("pt-BR")} médicos em {ls.gradeIds.size} programações lidas · {all.length.toLocaleString("pt-BR")} participações</p>
         </div>
         <ExportBtn n={list.length} onClick={() => client ? exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Palestrante", "Último congresso"], list.map((x) => [x.name, x.last])) : exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]))} />
       </div>

@@ -43,15 +43,10 @@ export function useLS(area: Area = "vascular") {
   const [peopleReady, setPeopleReady] = useState(false);
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
-  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+  const [sponsors] = useState<Sponsor[]>([]);
   const [files, setFiles] = useState<ProgramFile[]>([]);
   const [invs, setInvs] = useState<Investigation[]>([]);
-  const [ships, setShips] = useState<Sponsorship[]>([]);
-  const loadSponsors = useCallback(async () => {
-    const [a, b] = await Promise.all([readAll<Sponsor>("ls_sponsors", "id,key,name,website,congress_count"), readAll<Sponsorship>("ls_sponsorships", "id,sponsor_id,congress_id,tier,source_url,archived")]);
-    setSponsors(a); setShips(b);
-  }, []);
-  const spTimer = useRef<any>(null);
+  const [ships] = useState<Sponsorship[]>([]);
   const peopleTimer = useRef<any>(null);
 
   const areaRef = useRef(area); areaRef.current = area;
@@ -99,7 +94,7 @@ export function useLS(area: Area = "vascular") {
       });
       if (r[0]) supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000).then(({ data }) => { if (alive) setLogs((data as LogRow[]) || []); });
       loadPeople();
-      loadSponsors().catch((e) => console.error("patrocinadores", e));
+      // patrocinadores NÃO vão ao navegador: nenhuma tela usa e empresa nenhuma vê outra (regra do Thiago)
     };
     boot();
     let reT: any = null;
@@ -144,17 +139,15 @@ export function useLS(area: Area = "vascular") {
         clearTimeout(peopleTimer.current);
         peopleTimer.current = setTimeout(loadPeople, 1500);
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "ls_sponsorships" }, () => {
-        clearTimeout(spTimer.current);
-        spTimer.current = setTimeout(() => loadSponsors().catch(() => {}), 1500);
-      })
       .subscribe((st) => setConnected(st === "SUBSCRIBED"));
     return () => { alive = false; clearTimeout(reT); supa().removeChannel(ch); };
-  }, [loadPeople, loadSponsors, area]);
+  }, [loadPeople, area]);
 
   const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);
-  const appsA = useMemo(() => apps.filter((a) => ids.has(a.congress_id)), [apps, ids]);
-  const peopleA = useMemo(() => { const pids = new Set(appsA.map((a) => a.person_id)); return people.filter((p) => pids.has(p.id)); }, [people, appsA]);
+  // "convidado" = nome na lista oficial de palestrantes, sem palestra publicada: presença no congresso, nunca palestra
+  const allA = useMemo(() => apps.filter((a) => ids.has(a.congress_id)), [apps, ids]);
+  const appsA = useMemo(() => allA.filter((a) => a.role !== "convidado"), [allA]), listed = useMemo(() => allA.filter((a) => a.role === "convidado"), [allA]);
+  const peopleA = useMemo(() => { const pids = new Set(allA.map((a) => a.person_id)); return people.filter((p) => pids.has(p.id)); }, [people, allA]);
   const shipsA = useMemo(() => ships.filter((x) => ids.has(x.congress_id)), [ships, ids]);
   const sponsorsA = useMemo(() => { const sids = new Set(shipsA.map((x) => x.sponsor_id)); return sponsors.filter((x) => sids.has(x.id)); }, [sponsors, shipsA]);
   const programsA = useMemo(() => programs.filter((p) => ids.has(p.congress_id)), [programs, ids]);
@@ -178,7 +171,7 @@ export function useLS(area: Area = "vascular") {
   const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado")), [files]);
   const filesAllBy = useMemo(() => groupFiles(files), [files]);
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
-  return { area, files, filesBy, filesAllBy, gradeIds, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
+  return { area, files, filesBy, filesAllBy, gradeIds, invBy, sponsors: sponsorsA, ships: shipsA, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, listed, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }
 
 export type LS = ReturnType<typeof useLS>;
