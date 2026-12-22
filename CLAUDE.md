@@ -354,3 +354,8 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - A parte `#plataforma` do `/conheca` não é mais print com descrição (o Thiago reprovou: "parece só um print"). É a própria interface em HTML, com profundidade 3D, que se abre conforme a rolagem: Congressos → Território (mapa deitado com torres de volume) → Personal (com celular). Estilos `pl-*`, o JS move só `transform` e `opacity` e persegue a rolagem com inércia (a versão por variável CSS travava). Fios, anéis e torres animam uma vez, por transição, com a classe `go`. Nada de `backdrop-filter` nem `filter` nas cenas. **O menu da esquerda fica parado**: só o texto troca, no mesmo lugar (pedido do Thiago).
 - Estilo da lista de capítulos sempre com filho direto (`.pl-caps>li`): as cenas têm listas dentro. No celular cada cena entra no seu capítulo; quem prefere menos movimento vê tudo parado.
 - Nome de médico nunca aparece no site: barra desfocada. `tela1–3.webp` e `tela-fone.webp` = telas reais com nomes desfocados.
+
+## Filme da Lonora no site (22/12/2026)
+- "Ver plataforma", na capa do `/conheca`, abre o filme (3min43) na janela `<dialog id="filme">`. Arquivos em `public/conheca/filme/` (1080p, 720p para celular e internet lenta, capa e legenda). Capa e texto do herói não mudaram.
+- Filme sem preço, sem nome de médico (telas reais com nomes desfocados), sem nota de médico e sem indicação de congresso. Trilha original. Narração Thalita, 100% português do Brasil.
+- A página do site agora se edita direto em `public/conheca/index.html`.

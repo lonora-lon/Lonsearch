@@ -516,6 +516,15 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 @media print{.pl{height:auto!important}.pl-cena,.pl-ver{display:none!important}.pl-pin{position:static!important;height:auto!important}.pl-caps{width:100%!important}.pl-d h3,.pl-d p{max-height:none!important;opacity:1!important;color:#0a1733!important}}
 .c1a.noite{box-shadow:0 1.6em 2.4em -1.5em #050e2699,inset 0 0 0 1px #ffffff1c}.c1b.vidro{box-shadow:0 1.6em 2.4em -1.5em #11295a66,inset 0 0 0 1px #ffffffd0}
 
+/* filme */
+#filme{padding:0;border:0;border-radius:0;background:none;width:min(94vw,calc((100vh - 250px)*16/9));max-width:1680px;max-height:none;overflow:visible;margin:auto}
+#filme::backdrop{background:radial-gradient(70% 80% at 50% 40%,#0b1a45f5,#02050ffa);backdrop-filter:blur(18px)}
+#filme[open]{animation:fl .7s cubic-bezier(.16,1,.3,1)}@keyframes fl{from{opacity:0;transform:scale(.94) translateY(24px)}}
+.fl-q{border-radius:22px;overflow:hidden;background:#030818;aspect-ratio:16/9;box-shadow:0 60px 140px -30px #000,0 0 0 1px #ffffff2e,0 0 120px #1ea8e01f}.fl-q video{display:block;width:100%;height:100%}
+.fl-x{position:absolute;top:-58px;right:0;color:#fff;border:1px solid #ffffff55}
+.fl-p{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 4px 0;color:#c9d7f5;font-size:16px;letter-spacing:-.02em}.fl-p p{margin:0}.fl-p .btn{min-height:46px;background:#fff;color:var(--ink);padding:0 24px}
+@media(max-width:700px){#filme{width:100vw;max-width:none}.fl-q{border-radius:0}.fl-x{right:14px;top:-62px}.fl-p{padding:18px 18px 0;flex-direction:column;align-items:stretch;text-align:center}}
+@media(prefers-reduced-motion:reduce){#filme[open]{animation:none}}
 </style>
 </head>
 <body id="inicio">
@@ -731,6 +740,11 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <div class="viewer"><img alt="" tabindex="0"></div>
 <div class="modalbar"><p aria-live="polite"></p><div class="controls"><button class="round prev" aria-label="Tela anterior"><svg><use href="#arrow"/></svg></button><button class="round next" aria-label="Próxima tela"><svg><use href="#arrow"/></svg></button></div></div>
 </dialog>
+<dialog id="filme" aria-label="Filme da Lonora">
+<button class="round fl-x" aria-label="Fechar o filme"><svg><use href="#cross"/></svg></button>
+<div class="fl-q"><video controls playsinline preload="none" poster="/conheca/filme/capa.jpg"><track kind="captions" srclang="pt-BR" label="Português" src="/conheca/filme/legenda.vtt"></video></div>
+<div class="fl-p"><p>A Lonora em menos de quatro minutos.</p><a class="btn" href="#raiox">Pedir Raio-X gratuito</a></div>
+</dialog>
 <script>const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const header=one('header'),toggle=one('#toggle');
 function menu(open){header.classList.toggle('open',open);toggle.setAttribute('aria-expanded',open)}
@@ -760,20 +774,23 @@ one('.hero .prev').onclick=()=>{para();showSlide(slide-1)};
 let x,y;
 one('.hero').addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
 one('.hero').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(e.changedTouches[0].clientY-y)){para();showSlide(slide-Math.sign(dx))}},{passive:true});
-const dialog=one('dialog'),preview=one('.viewer img');
+const dialog=one('dialog:not(#filme)'),preview=one('.viewer img');
 function tour(i){
  frame=(i+3)%3;preview.classList.remove('zoomed');preview.src='/conheca/img/'+TL[frame][0]+'.webp';preview.alt='Tela '+TL[frame][1]+' da Lonora';
  one('#modal-title').textContent='0'+(frame+1)+' / 03   ·   '+TL[frame][1];
- one('dialog p').textContent=TL[frame][2];
+ dialog.querySelector('p').textContent=TL[frame][2];
  if(!dialog.open)dialog.showModal();
  one('.viewer').scrollTo(0,0);
 }
-one('.tour').onclick=()=>tour([0,0,1,2][slide]);
+/* o filme: abre sobre a página; no celular vai a versão leve */
+const filme=one('#filme'),vd=one('#filme video');
+one('.tour').onclick=()=>{if(!vd.src){const c=navigator.connection||{};vd.src='/conheca/filme/lonora-'+(innerWidth*Math.min(2,devicePixelRatio||1)<1300||c.saveData||/2g|3g/.test(c.effectiveType||'')?'720':'1080')+'.mp4'}filme.showModal();para();const p=vd.play();if(p)p.catch(()=>{})};
+const fechaF=()=>{filme.close()};one('.fl-x').onclick=fechaF;filme.addEventListener('close',()=>vd.pause());filme.onclick=e=>{if(e.target===filme)fechaF()};one('.fl-p a').onclick=fechaF;
 one('.pl-ver').onclick=()=>tour(plK);let plK=0;
 one('.close').onclick=()=>dialog.close();
 dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()};
-one('dialog .prev').onclick=()=>tour(frame-1);
-one('dialog .next').onclick=()=>tour(frame+1);
+dialog.querySelector('.prev').onclick=()=>tour(frame-1);
+dialog.querySelector('.next').onclick=()=>tour(frame+1);
 preview.title='Clique para ampliar ou reduzir';
 preview.onclick=e=>{
  const box=preview.getBoundingClientRect(),cx=(e.clientX-box.left)/box.width,cy=(e.clientY-box.top)/box.height;
@@ -784,7 +801,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target===preview)preview.click();
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  let d=e.key==='ArrowRight'?1:-1;
- if(dialog.open){tour(frame+d)}
+ if(filme.open)return;if(dialog.open){tour(frame+d)}
  else if(slides.includes(e.target)){para();showSlide(slide+d);slides[slide].focus()}
 });
 const form=one('#request'),f=form.elements;
@@ -801,7 +818,7 @@ addEventListener('afterprint',()=>{showSlide(savedSlide);all('#equipes details')
 /* capa anda sozinha até alguém escolher; quem prefere menos movimento não vê nada disso */
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,visto=(el,f,o)=>{const io=new IntersectionObserver(l=>l.forEach(e=>f(e.isIntersecting,e)),o||{threshold:.25});io.observe(el);return io};
 if(!calmo){let naTela=true,sobre=false;auto=true;one('.hero').classList.add('anda');visto(one('.hero'),v=>{naTela=v});one('.intro').addEventListener('focusin',()=>{if(auto)para()});
- const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
+ const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open&&!filme.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
 /* entrada das partes */
 all('.numbers .metrics>div,.platform .eyebrow,.platform h2,.platform .sub,.ponte-h,.passos li,.diz,.pq-h,.pq-n,.source .eyebrow,.source h2,.columns article,.method,.faq>*,.last .split>*').forEach(e=>{e.classList.add('rv');const i=Array.prototype.indexOf.call(e.parentNode.children,e);if(e.matches('.metrics>div,.passos li,.columns article'))e.style.setProperty('--d',i*.09+'s')});
 if('IntersectionObserver'in window){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vi');io.unobserve(e.target)}}),{threshold:.05,rootMargin:'0px 0px -6% 0px'});all('.rv').forEach(e=>io.observe(e))}else all('.rv').forEach(e=>e.classList.add('vi'));
