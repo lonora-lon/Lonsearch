@@ -42,20 +42,20 @@ export default function Termos() {
       </ul>
 
       <h2>8. Dados pessoais</h2>
-      <p>Pelos dados públicos da base, a Longecta responde como controladora, como explica a <a href="/privacidade">página de privacidade</a>. Quando a sua empresa exporta ou usa esses dados por conta própria, ela passa a responder como controladora desse uso. Se um profissional pedir a retirada do nome, a sua empresa também deve parar de usar o dado exportado quando for avisada.</p>
+      <p>Pelos dados públicos da base, a empresa que mantém a Lonora responde como controladora, como explica a <a href="/privacidade">página de privacidade</a>. Quando a sua empresa exporta ou usa esses dados por conta própria, ela passa a responder como controladora desse uso. Se um profissional pedir a retirada do nome, a sua empresa também deve parar de usar o dado exportado quando for avisada.</p>
 
       <h2>9. Confidencialidade</h2>
       <p>A Lonora não pede nem guarda dado comercial da sua empresa. Os dados do acesso e do contrato são confidenciais e não são usados para outro cliente. A Lonora não informa quem são os clientes.</p>
 
       <h2>10. Propriedade intelectual</h2>
-      <p>A marca, o sistema, os cruzamentos e a organização da base pertencem à Longecta. Os dados públicos continuam públicos. Programações, logos e textos dos congressos pertencem a quem os publicou: a Lonora registra fatos e leva ao endereço original.</p>
-      <p>A Lonora não representa os congressos nem fala em nome deles. O que ela mostra não é material oficial e não substitui o book comercial, a programação ou qualquer comunicação do organizador. O organizador que quiser corrigir uma informação ou conversar sobre ela pode escrever para <Mail />.</p>
+      <p>A marca, o sistema, os cruzamentos e a organização da base pertencem à empresa que mantém a Lonora. Os dados públicos continuam públicos. Programações, logos e textos dos congressos pertencem a quem os publicou: a Lonora registra fatos e leva ao endereço original.</p>
+      <p>A Lonora não representa os congressos nem fala em nome deles. O que ela mostra não é material oficial e não substitui o book comercial, a programação ou qualquer comunicação do organizador. O organizador que quiser corrigir uma informação ou conversar sobre ela pode usar o <Mail />.</p>
 
       <h2>11. Disponibilidade e mudanças</h2>
       <p>A plataforma pode parar para manutenção ou quando uma fonte pública sai do ar. A ausência de um dado não significa que o fato não existiu. Fontes, telas e métodos podem mudar; mudança que reduza de forma relevante o serviço contratado é avisada antes.</p>
 
       <h2>12. Responsabilidade</h2>
-      <p>A Longecta trabalha com cuidado técnico e corrige erros comunicados. Na medida permitida em lei, não responde por erro de origem nas fontes, por decisão tomada com base no conteúdo nem por lucro que se esperava e não veio. Nada aqui afasta responsabilidade por dolo, culpa grave, dano a titulares de dados ou direitos que a lei não permite limitar.</p>
+      <p>A Lonora trabalha com cuidado técnico e corrige erros comunicados. Na medida permitida em lei, não responde por erro de origem nas fontes, por decisão tomada com base no conteúdo nem por lucro que se esperava e não veio. Nada aqui afasta responsabilidade por dolo, culpa grave, dano a titulares de dados ou direitos que a lei não permite limitar.</p>
 
       <h2>13. Suspensão e encerramento</h2>
       <p>O acesso pode ser suspenso se houver uso proibido ou risco à segurança, com aviso ao contratante. No fim do contrato, os dados gravados pela empresa podem ser exportados por 30 dias e depois são apagados, salvo o que a lei mandar guardar.</p>
@@ -64,7 +64,7 @@ export default function Termos() {
       <p>Vale a lei brasileira. O foro é o de Curitiba, Paraná, salvo quando a lei garantir outro ao contratante ou ao titular de dados.</p>
 
       <h2>15. Contato</h2>
-      <p>Dúvidas, erros e avisos: <Mail s="Termos de uso da Lonora" />.</p>
+      <p>Dúvidas, erros e avisos: use o <Mail s="Termos de uso da Lonora" />.</p>
     </LegalPage>
   );
 }

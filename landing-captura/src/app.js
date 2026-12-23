@@ -2,7 +2,6 @@
   "use strict";
   const D = window.__D, M = D.mercado, C = D.cong;
   const API = "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/lonora-leads";
-  const WA = "5541995512128";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const T0 = Date.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -194,13 +193,12 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "falha");
       const what = body.interesse === "Demonstração" ? "Vamos combinar o melhor horário para a demonstração" : body.interesse.startsWith("Calendário") ? "Seu calendário de congressos chega no seu e-mail em até 2 dias úteis" : "Seu Raio-X chega no seu e-mail em até 2 dias úteis";
-      $("#okTxt").textContent = `${nome.split(" ")[0]}, ${what.charAt(0).toLowerCase() + what.slice(1)}. Se preferir adiantar, chame a equipe no WhatsApp.`;
-      $("#okWa").href = `https://wa.me/${WA}?text=${encodeURIComponent(`Olá! Sou ${nome}, da ${emp}. Acabei de pedir: ${body.interesse}${body.linha ? ` · ${body.linha}` : ""} · ${body.uf}.`)}`;
+      $("#okTxt").textContent = `${nome.split(" ")[0]}, ${what.charAt(0).toLowerCase() + what.slice(1)}.`;
       go(3);
       try { window.dataLayer && window.dataLayer.push({ event: "lead", interesse: body.interesse }); } catch {}
     } catch (x) {
       err.hidden = false;
-      err.innerHTML = String(x.message) === "limite" ? "Muitos envios seguidos. Tente de novo daqui a pouco." : `Não conseguimos enviar agora. Tente de novo ou escreva para <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>.`;
+      err.innerHTML = String(x.message) === "limite" ? "Muitos envios seguidos. Tente de novo daqui a pouco." : `Não conseguimos enviar agora. Tente de novo em alguns minutos.`;
     } finally { btn.disabled = false; btn.firstChild.textContent = "Receber grátis "; }
   });
 

@@ -334,7 +334,7 @@ export function LoAcervo({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           <select value={kind} onChange={(e) => setKind(e.target.value)}><option value="programacao">Programação</option><option value="pdf">PDF</option><option value="foto">Foto</option><option value="planilha">Planilha</option><option value="outro">Outro</option></select>
           <label className="lo-btn">{busy || "Escolher arquivo"}<input type="file" hidden disabled={!!busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) send(f); e.target.value = ""; }} /></label>
         </div>
-        <p className="ix-note">Melhor formato: planilha com as colunas Dia, Hora, Sessão, Tema, Nome, Papel e Clínica. PDF com texto, Word e PowerPoint também são lidos. Foto precisa ser transcrita antes. Use só material que a Longecta tem direito de usar.</p>
+        <p className="ix-note">Melhor formato: planilha com as colunas Dia, Hora, Sessão, Tema, Nome, Papel e Clínica. PDF com texto, Word e PowerPoint também são lidos. Foto precisa ser transcrita antes. Use só material que a equipe tem direito de usar.</p>
       </div>
       <div className="ix-box">
         <div className="ix-box-h">Acervo{rows?.length ? ` · ${rows.length} ite${rows.length === 1 ? "m" : "ns"}` : ""}</div>

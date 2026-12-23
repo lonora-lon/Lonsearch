@@ -12,7 +12,7 @@ import { readAll } from "./supa";
 import { gw, type Op } from "./gateway";
 
 /**
- * Leitor do acervo da Longecta, sem IA: transforma o arquivo que a equipe guardou em uma proposta de grade. Nada entra na base
+ * Leitor do acervo da equipe, sem IA: transforma o arquivo que a equipe guardou em uma proposta de grade. Nada entra na base
  * sozinho: a proposta é revisada na tela, linha por linha, e só a versão aprovada é gravada. Motores e robôs não passam por aqui.
  */
 export type Linha = { dia: string; hora: string; fim: string; sala: string; sessao: string; tema: string; nome: string; papel: string; clinica: string };
@@ -97,6 +97,6 @@ export async function gravarGrade(congressId: string, linhas: Linha[], fonte: st
   const n = new Map<string, { a: number; c: Set<string> }>(); for (const a of ap) { const x = n.get(a.person_id) || { a: 0, c: new Set<string>() }; x.a++; x.c.add(a.congress_id); n.set(a.person_id, x); }
   for (let i = 0; i < pids.length; i += 100) await run(pids.slice(i, i + 100).map((p) => ({ action: "update", table: "ls_people", payload: { id: p, appearance_count: n.get(p)?.a || 0, congress_count: n.get(p)?.c.size || 0 } })));
   const og = Array.isArray(c.raw?.origins) ? c.raw.origins : [], now = new Date().toISOString();
-  await run([{ action: "update", table: "ls_congresses", payload: { id: congressId, program_status: "encontrada", program_checked_at: now, raw: { ...(c.raw || {}), manual_program: true, program_hash: h, origins: [...og, { s: `Acervo Longecta · ${cut(fonte, 120)}`, u: null }] } } }]);
+  await run([{ action: "update", table: "ls_congresses", payload: { id: congressId, program_status: "encontrada", program_checked_at: now, raw: { ...(c.raw || {}), manual_program: true, program_hash: h, origins: [...og, { s: `Acervo da equipe · ${cut(fonte, 120)}`, u: null }] } } }]);
   return { ok: true, gravadas: uniq.length, pessoas: pids.length, ignoradas: linhas.length - uniq.length };
 }

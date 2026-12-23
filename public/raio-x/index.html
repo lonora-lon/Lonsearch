@@ -574,7 +574,7 @@ p{margin:0}
           <label class="fl"><span>WhatsApp (opcional)</span><input id="fTel" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" maxlength="30"></label>
         </div>
         <p class="hint" id="hint" aria-live="polite"></p>
-        <label class="cons"><input type="checkbox" id="fOk"><span id="consTxt">Quero receber o material pedido e aceito que a Lonora (Longecta) entre em contato sobre ele. Posso cancelar quando quiser. Li a <a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
+        <label class="cons"><input type="checkbox" id="fOk"><span id="consTxt">Quero receber o material pedido e aceito que a equipe da Lonora entre em contato sobre ele. Posso cancelar quando quiser. Li a <a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">política de privacidade</a>.</span></label>
         <div class="fbtns"><button class="btn back" type="button" id="back" aria-label="Voltar"><svg width="16" height="16" style="transform:rotate(180deg)"><use href="#arr"/></svg></button><button class="btn" type="submit" id="send">Receber grátis <svg width="16" height="16"><use href="#arr"/></svg></button></div>
         <div class="err-box" id="ferr" hidden></div>
       </div>
@@ -582,8 +582,8 @@ p{margin:0}
       <div class="ok step" id="st3" hidden>
         <div class="big"><svg width="34" height="34"><use href="#chk"/></svg></div>
         <h3>Pedido recebido.</h3>
-        <p id="okTxt">Seu Raio-X chega no seu e-mail em até 2 dias úteis. Se preferir adiantar a conversa, chame a equipe no WhatsApp.</p>
-        <div class="ctas"><a class="btn" id="okWa" href="#" target="_blank" rel="noopener">Falar no WhatsApp <svg width="16" height="16"><use href="#arr"/></svg></a><a class="btn ghost" href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Conhecer a plataforma</a></div>
+        <p id="okTxt">Seu Raio-X chega no seu e-mail em até 2 dias úteis.</p>
+        <div class="ctas"><a class="btn" href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Conhecer a plataforma</a></div>
       </div>
     </form>
   </div>
@@ -611,8 +611,8 @@ p{margin:0}
 
 <footer class="foot">
   <div class="wrap">
-    <span>Lonora · uma empresa Longecta · Curitiba/PR · conteúdo informativo, não é recomendação comercial · fotos ilustrativas</span>
-    <span><a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">Privacidade</a><a href="mailto:projetos@longecta.com">projetos@longecta.com</a><a href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Plataforma</a></span>
+    <span>Lonora · conteúdo informativo, não é recomendação comercial · fotos ilustrativas</span>
+    <span><a href="https://lonora-dun.vercel.app/privacidade#contatos" target="_blank" rel="noopener">Privacidade</a><a href="https://lonora-dun.vercel.app/conheca" target="_blank" rel="noopener">Plataforma</a></span>
   </div>
 </footer>
 
@@ -623,7 +623,6 @@ p{margin:0}
   "use strict";
   const D = window.__D, M = D.mercado, C = D.cong;
   const API = "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/lonora-leads";
-  const WA = "5541995512128";
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const T0 = Date.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -815,13 +814,12 @@ p{margin:0}
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || "falha");
       const what = body.interesse === "Demonstração" ? "Vamos combinar o melhor horário para a demonstração" : body.interesse.startsWith("Calendário") ? "Seu calendário de congressos chega no seu e-mail em até 2 dias úteis" : "Seu Raio-X chega no seu e-mail em até 2 dias úteis";
-      $("#okTxt").textContent = `${nome.split(" ")[0]}, ${what.charAt(0).toLowerCase() + what.slice(1)}. Se preferir adiantar, chame a equipe no WhatsApp.`;
-      $("#okWa").href = `https://wa.me/${WA}?text=${encodeURIComponent(`Olá! Sou ${nome}, da ${emp}. Acabei de pedir: ${body.interesse}${body.linha ? ` · ${body.linha}` : ""} · ${body.uf}.`)}`;
+      $("#okTxt").textContent = `${nome.split(" ")[0]}, ${what.charAt(0).toLowerCase() + what.slice(1)}.`;
       go(3);
       try { window.dataLayer && window.dataLayer.push({ event: "lead", interesse: body.interesse }); } catch {}
     } catch (x) {
       err.hidden = false;
-      err.innerHTML = String(x.message) === "limite" ? "Muitos envios seguidos. Tente de novo daqui a pouco." : `Não conseguimos enviar agora. Tente de novo ou escreva para <a href="mailto:projetos@longecta.com">projetos@longecta.com</a>.`;
+      err.innerHTML = String(x.message) === "limite" ? "Muitos envios seguidos. Tente de novo daqui a pouco." : `Não conseguimos enviar agora. Tente de novo em alguns minutos.`;
     } finally { btn.disabled = false; btn.firstChild.textContent = "Receber grátis "; }
   });
 

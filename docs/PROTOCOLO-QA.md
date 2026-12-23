@@ -121,7 +121,7 @@ O script roda tudo abaixo e **sai com erro** se algum item S0/S1 falhar. Opçõe
 **3.5 Dados pessoais (LGPD)**
 - Só dados públicos das programações, com link da fonte. Exclusão (`opt_out`) apaga de telas, exportações e o robô não regrava.
 - Pendente S0: leitura de pessoas só com chave de leitura (após login).
-- Aviso público em `/privacidade`; canal projetos@longecta.com.
+- Aviso público em `/privacidade`; canal: formulário em `/privacidade`.
 
 **3.6 Cabeçalhos HTTP**
 - `Strict-Transport-Security`, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` restritiva.
