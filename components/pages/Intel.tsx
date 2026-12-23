@@ -425,7 +425,7 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
   for (const x of mine) for (const t of x.th) thCount.set(t, (thCount.get(t) || 0) + 1);
   const thList = [...thCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const perEd = editions.map((e) => ({ e, n: I.talks.filter((t) => t.congress_id === e.id).length }));
-  const files = ls.filesBy.get(c.id) || [];
+  const files = ls.filesBy.get(c.id) || [], aguarda = (c.end_date || c.start_date || "") >= todayBR() ? "Aguardando programação" : "Programação em pesquisa";
   return (
     <div className="page fade-in ix-sheet">
       <div className="page-head">
@@ -440,30 +440,30 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
         </div>
       </div>
       <div className="ix-sheet-top">
-        <div className="lx-kpis ix-kpis ix-box"><span><b>{mine.length || "–"}</b>atividades</span><span><b>{docs.size || "–"}</b>médicos</span><span><b>{recur.length || "–"}</b>em {RECURRENT}+ congressos</span><span><b>{days}</b>dia{days > 1 ? "s" : ""}</span><span><b>{editions.length}</b>edições na base</span></div>
+        <div className="lx-kpis ix-kpis ix-box">{mine.length ? <><span><b>{mine.length}</b>atividades</span><span><b>{docs.size}</b>médicos</span></> : null}{recur.length ? <span><b>{recur.length}</b>médicos em {RECURRENT}+ congressos</span> : null}<span><b>{days}</b>dia{days > 1 ? "s" : ""}</span><span><b>{editions.length}</b>edições na base</span></div>
       </div>
-      {!mine.length ? <p className="ix-note">A programação desta edição ainda não foi lida{files.length ? " (o arquivo original está em Programações)" : ""}. Os números da grade aparecem quando ela entrar.</p> : null}
+      {!mine.length ? <p className="ix-note">{aguarda}{files.length ? ": o arquivo original já está em Programações" : ""}. Os números aparecem aqui assim que ela entrar.</p> : null}
       <div className="ix-grid2">
         <div className="ix-box">
           <div className="ix-box-h">Evolução por edição</div>
-          {perEd.map(({ e, n }) => <a key={e.id} className={`ix-row ix-click ${e.id === c.id ? "cur" : ""}`} onClick={() => nav.go("ficha", e.id)}><span>{facts((e.start_date || "").slice(0, 4), e.city || e.state)}</span><Bar v={n} max={Math.max(1, ...perEd.map((x) => x.n))} /><b>{n || "não lida"}</b></a>)}
-          <p className="ix-note">Número de atividades lidas por edição.</p>
+          {perEd.map(({ e, n }) => <a key={e.id} className={`ix-row ix-click ${e.id === c.id ? "cur" : ""}`} onClick={() => nav.go("ficha", e.id)}><span>{facts((e.start_date || "").slice(0, 4), e.city || e.state)}</span>{n ? <Bar v={n} max={Math.max(1, ...perEd.map((x) => x.n))} /> : <i />}<b className={n ? "" : "ix-ag"}>{n ? cnt(n, "atividade", "atividades") : (e.end_date || e.start_date || "") >= todayBR() ? "Aguardando programação" : "Em pesquisa"}</b></a>)}
+          <p className="ix-note">Atividades da programação de cada edição.{perEd.some((x) => !x.n && (x.e.end_date || x.e.start_date || "") < todayBR()) ? " Em pesquisa: edição já realizada cuja programação a Lonora ainda procura." : ""}</p>
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Temas da grade</div>
           {thList.map(([id, n]) => { const t = themeById(ls.area).get(id)!; return <div key={id} className="ix-row"><span>{t.label}</span><Bar v={n} max={thList[0][1]} /><b>{n}</b></div>; })}
-          {!thList.length ? <p className="ix-empty">Sem grade lida.</p> : null}
+          {!thList.length ? <p className="ix-empty">{mine.length ? "Os títulos desta programação não citam um tema do dicionário." : aguarda}</p> : null}
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Palestrantes presentes em {RECURRENT}+ congressos da base</div>
           {recur.slice(0, 14).map((d) => <a key={d.id} className="ix-row ix-click ix-row2" onClick={() => nav.go("perfis", d.id)}><span>{d.name}</span><b>{d.congs.size} congressos</b></a>)}
-          {!recur.length ? <p className="ix-empty">Sem grade lida ou sem palestrantes recorrentes.</p> : null}
+          {!recur.length ? <p className="ix-empty">{mine.length ? `Nesta programação, ninguém esteve em ${RECURRENT} ou mais congressos da base.` : aguarda}</p> : null}
         </div>
         <div className="ix-box">
           <div className="ix-box-h">Dados da edição</div>
           <div className="ix-li"><b>Local</b><small>{placeLabel(c)}{c.venue ? ` · ${c.venue}` : ""}</small></div>
           <div className="ix-li"><b>Site oficial</b><small>{c.official_url ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">{c.official_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}</a> : "a confirmar"}</small></div>
-          <div className="ix-li"><b>Programação</b><small>{files.length ? `${files.length} arquivo(s) original(is)` : c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">link original</a> : "não publicada"}</small></div>
+          <div className="ix-li"><b>Programação</b><small>{files.length ? `${files.length} arquivo(s) original(is)` : c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">link original</a> : aguarda}</small></div>
           <div className="ix-li"><b>Status</b><small>{c.status === "confirmado" ? "Verificado" : "A verificar"}</small></div>
         </div>
       </div>

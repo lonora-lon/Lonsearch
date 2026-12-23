@@ -31,7 +31,7 @@ const keyedFetch: typeof fetch = async (input: any, init?: any) => {
     if (BROWSER) {
       h.delete("apikey"); h.delete("authorization");
       const r = await fetch(door(url), { ...(init || {}), headers: h, credentials: "same-origin" });
-      if (r.status === 401) location.href = "/login"; // sessão encerrada: volta ao login em vez de ficar carregando
+      if (r.status === 401) { const { esvaziaCofre } = await import("./cofre"); await esvaziaCofre(); location.href = "/login"; } // sessão encerrada: volta ao login em vez de ficar carregando
       return r;
     }
     const k = await getReadKey();
@@ -61,6 +61,24 @@ const ORDER: Record<string, string[]> = {
   lo_amb_production: ["cnes", "comp", "proc"], lo_ciha_production: ["cnes", "comp", "proc", "payer_code"], lo_comex: ["ncm", "ym", "flow"], lo_techvig: ["family", "year", "kind", "tech_name"],
   lo_device_counts: ["family", "risk"], lo_conitec: ["id"], lo_ans_benef: ["uf", "period"], lo_purchase_docs: ["id"], lo_payer_flags: ["cnes"], lo_mantenedoras: ["cnpj"],
 };
+/** assinatura do conteúdo de cada endereço lido: leitura nova igual à guardada não refaz a tela */
+const SIG = new Map<string, string>();
+export const assina = (de: (endereco: string) => boolean) => [...SIG].filter(([k]) => de(k)).sort().map(([k, v]) => k.length + v).join("");
+/** Baixa inteiro, com vigia: sinal que para no meio não deixa a tela esperando para sempre; o pedido é refeito sozinho. */
+async function baixa(url: string, table: string): Promise<string> {
+  const c = new AbortController(); let t = setTimeout(() => c.abort(), 30_000); const vivo = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 12_000); };
+  try {
+    const r = await fetch(url, { credentials: "same-origin", signal: c.signal, headers: typeof DecompressionStream === "undefined" ? undefined : { "x-gz": "1" } });
+    if (r.status === 401) { const { esvaziaCofre } = await import("./cofre"); await esvaziaCofre(); location.href = "/login"; throw new Error("sessão encerrada"); }
+    if (!r.ok) throw new Error(`leitura de ${table}: ${r.status}`);
+    const rd = r.body!.getReader(), ps: Uint8Array[] = []; let n = 0;
+    for (;;) { const { done, value } = await rd.read(); if (done) break; vivo(); ps.push(value); n += value.length; }
+    let all = new Uint8Array(n), o = 0; for (const p of ps) { all.set(p, o); o += p.length; }
+    if (all[0] === 0x1f && all[1] === 0x8b) all = new Uint8Array(await new Response(new Blob([all]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+    try { const h = new Uint8Array(await crypto.subtle.digest("SHA-1", all)); SIG.set(`${table}?${url.split("?")[1]}`, btoa(String.fromCharCode(...h.slice(0, 9)))); } catch {}
+    return new TextDecoder().decode(all);
+  } finally { clearTimeout(t); }
+}
 const orderOf = (t: string) => ORDER[t] || (/^ls_/.test(t) ? ["id"] : []);
 export async function readAll<T = any>(table: string, select = "*", build?: (q: any) => any): Promise<T[]> {
   const page = async (from: number): Promise<T[]> => {
@@ -77,10 +95,7 @@ export async function readAll<T = any>(table: string, select = "*", build?: (q: 
     const u = new URL((q as any).url.toString());
     if (u.searchParams.get("order") && !u.searchParams.has("limit")) {
       u.searchParams.set("_tudo", "1");
-      const r = await fetch(door(u.toString()), { credentials: "same-origin", signal: AbortSignal.timeout(60_000) });
-      if (r.status === 401) { location.href = "/login"; throw new Error("sessão encerrada"); }
-      if (!r.ok) throw new Error(`leitura de ${table}: ${r.status}`);
-      return (await r.json()) as T[];
+      return JSON.parse(await baixa(door(u.toString()), table)) as T[];
     }
   }
   // 1ª página sozinha (a maioria das tabelas cabe nela); se vier cheia, as próximas vão de 2 em 2

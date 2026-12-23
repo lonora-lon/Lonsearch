@@ -168,7 +168,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const lead = base && !own ? `Na edição passada, de ${by}: ` : "";
     const pillars: Pillar[] = [];
     const porte = bt.length ? Math.min(1, (bt.length / p90) * 0.6 + (people.size / sp90) * 0.3 + Math.min(1, days / 4) * 0.1) : 0;
-    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestra${bt.length === 1 ? "" : "s"} · ${people.size} palestrante${people.size === 1 ? "" : "s"} · ${days} dia${days === 1 ? "" : "s"}` : "Programação ainda não publicada" });
+    pillars.push({ k: "Porte", max: 25, pts: Math.round(porte * 25), fact: bt.length ? `${lead}${bt.length} palestra${bt.length === 1 ? "" : "s"} · ${people.size} palestrante${people.size === 1 ? "" : "s"} · ${days} dia${days === 1 ? "" : "s"}` : "Aguardando programação" });
     const ader = bt.length && natShare ? Math.min(1, famShare / (natShare * 2)) : 0;
     pillars.push({ k: "Aderência ao tema", max: 30, pts: Math.round(ader * 30), fact: bt.length ? (famT.length ? `${lead}${famT.length} palestras sobre ${fam?.short.toLowerCase()} (${pctTxt(famShare)} da programação; média nacional ${pctTxt(natShare)})` : `${lead}nenhuma palestra sobre ${fam?.short.toLowerCase()} na programação`) : "Sem programação para medir" });
     const reachShare = reachVol / total;
@@ -180,7 +180,7 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
       famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, famHosp: [...new Set(famPeople.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])]))].filter((x) => hBy.get(x)?.q12), clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, score: pillars.reduce((a, p) => a + p.pts, 0), pillars, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
       status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
-      basisLabel: !base ? (en >= today ? "programação ainda não publicada" : "programação desta edição não lida") : own ? "programação desta edição" : `edição passada, de ${by}`, basisLead: lead });
+      basisLabel: !base ? (en >= today ? "aguardando programação" : "programação desta edição não lida") : own ? "programação desta edição" : `edição passada, de ${by}`, basisLead: lead });
   }
   return out;
 }

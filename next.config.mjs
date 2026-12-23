@@ -22,7 +22,7 @@ const nextConfig = {
       "form-action 'self'",
       "upgrade-insecure-requests",
     ].join("; ");
-    return [{ source: "/conheca/:p(img|fonts|filme)/:f*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] }, {
+    return [{ source: "/conheca/:p(img|fonts)/:f*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400" }] }, {
       source: "/:path*",
       headers: [
         { key: "Content-Security-Policy", value: csp },

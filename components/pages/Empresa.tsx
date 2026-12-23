@@ -16,7 +16,6 @@ import { usePrefs } from "../prefs";
 import { useMe } from "../me";
 import { REGRAS } from "@/lib/intel/regras";
 import { UF_NAMES } from "@/lib/intel/themes";
-import { Gem } from "../Gem";
 
 const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR"), dia = (d: string) => new Date(d).toLocaleDateString("pt-BR");
 const nome = (id: string) => AREA_META[id as keyof typeof AREA_META]?.label || id;
@@ -55,7 +54,7 @@ export function useCongelar(ls: LS, lo: LO) {
     const secoes: Sec[] = [
       { h: "Mercado no SUS", src: `SIH/SUS, 12 meses até ${ref}`, rows: q ? [[`Procedimentos da linha`, fmtN(q)], ["Valor pago pelo SUS", brl(v)], ["Hospitais com produção", fmtN(H.filter((h) => h.q12).length)], ...(lo.full && b >= 30 ? [["Variação em 12 meses", pct((a - b) / b), lo.gapUF.size ? "só estados com os 24 meses completos" : ""] as [string, string, string]] : [])] : [] },
       { h: "Contas com maior índice", src: "Índice da conta, só fatos da instituição", rows: S.ranked.filter((r) => dentro(r.h.uf)).slice(0, 15).map((r) => [r.h.name, `${r.total} de 100`, [r.h.city && `${r.h.city}/${r.h.uf}`, `${fmtN(r.h.q12)} procedimentos`, r.h.growth != null ? pct(r.h.growth) : "crescimento sem base para comparar", r.cob < r.de ? `índice com ${r.cob} de ${r.de} critérios` : ""].filter(Boolean).join(" · ")]) },
-      { h: "Próximos congressos", src: "Programações públicas; ordem por data, sem indicação", rows: fut.map((x) => [x.c.name, x.predicted ? "data prevista" : new Date(x.c.start_date + "T12:00").toLocaleDateString("pt-BR"), x.base ? `${x.famTalks ? `${x.famTalks} aulas do tema` : "tema fora da programação"} ${x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição"}` : "programação ainda não publicada"]) },
+      { h: "Próximos congressos", src: "Programações públicas; ordem por data, sem indicação", rows: fut.map((x) => [x.c.name, x.predicted ? "data prevista" : new Date(x.c.start_date + "T12:00").toLocaleDateString("pt-BR"), x.base ? `${x.famTalks ? `${x.famTalks} aulas do tema` : "tema fora da programação"} ${x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição"}` : "aguardando programação"]) },
       { h: "Editais abertos", src: "PNCP", rows: open.slice(0, 30).map((x) => [x.orgao_name || "Órgão público", x.closes_at ? `até ${dia(x.closes_at)}` : "", [x.city && `${x.city}/${x.uf}`, (x.title || "").slice(0, 140)].filter(Boolean).join(" · ")]) },
       { h: "Preço homologado", src: "PNCP, mediana por unidade, um voto por edital", rows: pg.map((g) => [g.label, brl(g.med), `metade dos editais entre ${brl(g.p25)} e ${brl(g.p75)} · ${g.n} editais`]) },
     ].filter((x) => x.rows.length) as Sec[];
@@ -80,7 +79,7 @@ export function LoReports({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in em-rel">
       <div className="lo-visit-bar no-print"><button className="lo-btn-ghost" onClick={() => nav.go("relatorios")}>‹ Relatórios guardados</button><span>Números do dia em que foi guardado.</span><button className="lo-btn" disabled={!r} onClick={() => window.print()}>Imprimir ou salvar em PDF</button></div>
       {!r ? <Instead>{err || "Abrindo o relatório…"}</Instead> : <article className="em-folha">
-        <header><div className="lx-eyebrow lo-eyebrow"><Gem size={12} />Relatório guardado em {new Date(r.created_at).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" })}</div><h1>{r.title}</h1><p>{[r.snapshot?.empresa && `Preparado para ${r.snapshot.empresa}`, nome(f?.area || ""), f?.estados?.length ? f.estados.map((u: string) => UF_NAMES[u] || u).join(", ") : "Brasil"].filter(Boolean).join(" · ")}</p></header>
+        <header><div className="lx-eyebrow lo-eyebrow">Relatório guardado em {new Date(r.created_at).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" })}</div><h1>{r.title}</h1><p>{[r.snapshot?.empresa && `Preparado para ${r.snapshot.empresa}`, nome(f?.area || ""), f?.estados?.length ? f.estados.map((u: string) => UF_NAMES[u] || u).join(", ") : "Brasil"].filter(Boolean).join(" · ")}</p></header>
         {(r.snapshot?.secoes || []).map((s) => <section key={s.h}><h2>{s.h}<small>{s.src}</small></h2><table><tbody>{s.rows.map((x, i) => <tr key={i}><th>{x[0]}{x[2] ? <small><Tm>{x[2]}</Tm></small> : null}</th><td><Tm>{x[1]}</Tm></td></tr>)}</tbody></table></section>)}
         <footer><b>Como foi calculado</b><p>{linhas ? `Linhas: ${linhas}. ` : ""}Regras na versão {r.rules?.versao}: índice por {r.rules?.indice}; preço por {r.rules?.preco}; período de {r.rules?.janela}.</p><p>{(r.snapshot?.bases || []).map(([a, b]) => `${a}: ${b}`).join(" · ")}.</p><p>Conteúdo informativo a partir de dados públicos, sem recomendação comercial. Código de conferência: {r.hash.slice(0, 16)}.</p></footer>
       </article>}

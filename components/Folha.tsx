@@ -1,10 +1,14 @@
 "use client";
 /** A folha da Lonora (22/12/2026): o mesmo começo em toda página. Uma capa noite que já responde, com até quatro fatos ligados; embaixo, papel contínuo, sem caixa. */
+import { Check, Diamante } from "./Selo";
 import { Tm } from "./Tempo";
 import { useId } from "react";
 import { Num } from "./Live";
 import { Fios } from "./Fios";
 
+/** o que cada fato é: nasceu de cruzamento (diamante) ou veio pronto de fonte oficial (check). Os demais ficam sem sinal */
+const CRUZA = new Set(["Onde eles atendem", "O peso no mercado", "Quem sobe ao palco", "Índice da conta", "Conta de índice mais alto", "Com estrutura e pouco volume", "Sem congresso à vista", "No cadastro de hospitais", "Já no palco", "Sem edital da linha"]);
+const OFICIAL = new Set(["O que faz", "O que fez", "Com que estrutura", "A equipe", "Publicados em um ano", "Pagos pelo SUS", "Pagos por planos", "Produção no SUS", "Editais públicos", "Liberados pela Anvisa", "Problemas notificados", "Importação", "Última decisão no SUS", "Valor aprovado", "Maior unidade"]);
 export type Fato = { k: string; v: number | string | null | undefined; u?: string; s?: string; pre?: string; suf?: string; dig?: number; go?: () => void };
 export const fatos = (...l: (Fato | null | undefined | false)[]) => (l.filter(Boolean) as Fato[]).filter((x) => x.v != null && x.v !== "" && x.v !== 0).slice(0, 4);
 export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
@@ -12,7 +16,7 @@ export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
   // "R$ 22,9 milhões": o número grande e a unidade pequena, na mesma linha
   list = list.map((p) => { const m = !p.u && typeof p.v === "string" ? p.v.match(/^(.*\d) (mil|milhão|milhões|bilhão|bilhões|mi|bi)$/) : null; return m ? { ...p, v: m[1], u: m[2] } : p; });
   return <>{fio && list.length > 2 ? <Fios n={list.length} /> : null}
-    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span><Tm>{p.s}</Tm></span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
+    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{CRUZA.has(p.k) ? <Diamante size={14} /> : OFICIAL.has(p.k) ? <Check size={13} /> : null}{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span><Tm>{p.s}</Tm></span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
 }
 /** k = onde estamos · t = a resposta em uma frase · p = o que fazer com ela */
 export function Capa({ k, t, p, list = [], acts, fio, nome, nota, children }: { k?: React.ReactNode; t: React.ReactNode; p?: React.ReactNode; list?: Fato[]; acts?: React.ReactNode; fio?: boolean; /** título é um nome próprio (hospital, pessoa), não uma frase */ nome?: boolean; /** o que vale para todos os números da capa (ex.: de que edição são) */ nota?: React.ReactNode; children?: React.ReactNode }) {

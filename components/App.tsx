@@ -8,18 +8,20 @@ import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
 import { THEMES } from "@/lib/intel/themes";
 import { trackOpen } from "./usage";
-import { Gem } from "./Gem";
 import { QuickSearch } from "./QuickSearch";
 import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isBid, combineFams } from "./lonora";
 import { MeProvider, useMe } from "./me";
 import { Prism } from "./Brand";
 import { lugares, APOIO } from "./menu";
 import { VivoMini } from "./Vivo";
+import { respira } from "@/lib/cofre";
 
 import dynamic from "next/dynamic";
-import { LiveLoading, Waiting } from "./Live";
+import { Abrindo } from "./Abrindo";
 /** cada tela chega quando é aberta: a primeira carga fica leve e as telas do dono não vão junto para o cliente */
-const T = <P,>(f: () => Promise<React.ComponentType<P>>) => dynamic<P>(f as any, { ssr: false, loading: () => <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div> }) as React.ComponentType<P>;
+/** sinal que falha no meio do caminho: pede de novo sozinho, até vir */
+const insiste = <P,>(f: () => Promise<P>) => async (): Promise<P> => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (i > 8) throw e; await respira(Math.min(8000, 1200 * (i + 1))); } } };
+const T = <P,>(f: () => Promise<React.ComponentType<P>>) => dynamic<P>(insiste(f) as any, { ssr: false, loading: () => <Abrindo /> }) as React.ComponentType<P>;
 const lonora = () => import("./pages/Lonora"), lonora2 = () => import("./pages/Lonora2"), intel = () => import("./pages/Intel"), talks = () => import("./pages/Talks"), empresa = () => import("./pages/Empresa");
 const LoOverview = T(() => lonora().then((m) => m.LoOverview));
 const LoHospitals = T(() => lonora().then((m) => m.LoHospitals));
@@ -110,11 +112,11 @@ export default function App() {
 /** leva a pessoa para a especialidade dela, sem passar pela tela de escolha */
 function Direto({ area }: { area: Area }) {
   useEffect(() => { location.replace(`#/${area}/personal`); }, [area]);
-  return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
+  return <div className="stage"><Abrindo /></div>;
 }
 function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   const { me, areas } = useMe();
-  if (!me) return <div className="stage" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>;
+  if (!me) return <div className="stage"><Abrindo /></div>;
   const gate = me.role === "cliente" ? <TermsGate /> : null;
   // empresa de uma especialidade só: entra direto nela e nem fica sabendo que existem outras (ordem do Thiago)
   const so = me.role === "cliente" && areas?.length === 1 ? areas[0] : null;
@@ -128,6 +130,8 @@ function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
 function LivePill({ ls, lo }: { ls: ReturnType<typeof useLS>; lo: ReturnType<typeof useLonora> }) {
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
+  const [on, setOn] = useState(true); useEffect(() => { const f = () => setOn(navigator.onLine !== false); f(); window.addEventListener("online", f); window.addEventListener("offline", f); return () => { window.removeEventListener("online", f); window.removeEventListener("offline", f); }; }, []);
+  if (!on) return <span className="live-pill off" title="A última leitura continua na tela. Quando a internet voltar, a Lonora atualiza sozinha."><i />Sem internet</span>;
   const recent = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 3 * 3600e3;
   const running = ls.running || lo.runs.some((r) => r.status === "running" && recent(r.started_at));
   const last = [...lo.runs.filter((r) => r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
@@ -167,6 +171,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   if (page === "motores") page = isOwner ? "sistema" : "briefing";
   // a ficha antiga tem outra nota para o mesmo congresso: o cliente vai sempre para a inteligência do congresso
   if (page === "ficha" && me?.role === "cliente" && fam) page = "eventos";
+  // o código da página aberta vem junto com os dados, não depois deles
+  useEffect(() => { (page === "personal" ? (fam ? import("./pages/Personal") : import("./pages/PersonalArea")) : page === "eventos" ? import("./pages/Congressos") : ["perfis", "temas", "calendario", "novidades", "pergunte", "ficha"].includes(page) ? intel() : LONORA_PAGES.includes(page) ? lonora() : talks()).catch(() => {}); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   const ls = useLS(area);
   const lo = useLonora(area, selIds, !["sistema", "clientes", "buscas", "fontes", "nomes", "radar"].includes(asked));
   const areaIds = areas ? AREA_IDS.filter((a) => areas.includes(a)) : AREA_IDS;
@@ -190,7 +196,10 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   const GROUPS = [...new Set(L.map((x) => x.g))];
 
   // enquanto as bases chegam, a tela mostra a carga ao vivo: antes, "0 editais" e "0 hospitais" apareciam como se fossem fato
-  const waitLo = !!fam && !lo.error && (LONORA_PAGES.includes(page) || page === "salvos") && page !== "metodo" && (!lo.done || !ls.peopleReady);
+  const waitLo = !!fam && !lo.error && (LONORA_PAGES.includes(page) || page === "salvos") && page !== "metodo" && (!(page === "eventos" ? lo.nucleo : lo.done) || !ls.peopleReady);
+  const nomePag = here ? (here.tabs[0]?.[0] === page || !here.tabs.some(([p]) => p === page) ? here.l : here.tabs.find(([p]) => p === page)![1]) : undefined;
+  // telas de quem falou e do que falou: sem as programações, abririam vazias
+  const waitGente = ["perfis", "medicos", "palestras", "temas", "programacoes", "ficha", "novidades", "pergunte", "calendario"].includes(page) && !ls.peopleReady;
 
   return (
     <LoCtx.Provider value={lo}>{pw ? <PasswordBox close={() => setPw(false)} /> : null}<FamCtx.Provider value={{ fams, fam, pick: pickFam, sel: selIds, setSel }}>
@@ -246,12 +255,10 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         </aside>
         <main className="main">
-          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} ask={!!THEMES[area]} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}><Gem size={12} />{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
+          <nav className="sys-top"><QuickSearch ls={ls} lo={lo} go={go} fam={!!fam} ask={!!THEMES[area]} /><LivePill ls={ls} lo={lo} />{isOwner ? <><button className={page === "sistema" ? "on" : ""} onClick={() => go(page === "sistema" ? (fam ? "briefing" : "congressos") : "sistema")}>{page === "sistema" ? "Sair da sala de controle" : "Sala de controle"}</button><button className={page === "clientes" ? "on" : ""} onClick={() => go("clientes")}>Clientes</button></> : null}<button className="sys-out" onClick={logout} title="Sair da conta e voltar à página inicial"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M15 4h3.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H15M10 16l-4-4 4-4M6 12h10" /></svg>Sair</button></nav>
           {here && here.tabs.length > 1 && here.tabs.some(([p]) => p === page) ? <Abas l={here.l} tabs={here.tabs} page={page} go={go} /> : null}
           {sel && (page === "perfis" || page === "medicos" || page === "hospitais" || page === "eventos") ? <button className="m-back" onClick={() => go(page)}>‹ Voltar à lista</button> : null}
-          {!ls.ready ? (
-            <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div>
-          ) : waitLo ? <LiveLoading steps={lo.steps || {}} bases={LOAD_BASES} title={`Abrindo ${AREA_META[area].label.toLowerCase()}`} />
+          {(!ls.ready && !["sistema", "clientes"].includes(page)) || waitLo || waitGente || (page === "personal" && !fam && !ls.peopleReady) ? <Abrindo titulo={nomePag} area={AREA_META[area].label} ls={ls} steps={lo.steps} bases={fam && LONORA_PAGES.includes(page) ? (page === "eventos" ? LOAD_BASES.filter((b) => ["Hospitais", "Produção SUS", "Vínculos"].includes(b)) : LOAD_BASES) : []} />
             : page === "visao" ? <LoOverview ls={ls} lo={lo} nav={nav} />
             : page === "hospitais" ? <LoHospitals ls={ls} lo={lo} nav={nav} />
             : page === "compras" ? <LoPurchases ls={ls} lo={lo} nav={nav} />
@@ -262,7 +269,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "mapa" ? <LoMap ls={ls} lo={lo} nav={nav} />
             : page === "eventos" ? <LoEvents ls={ls} lo={lo} nav={nav} />
             : page === "boletim" ? <LoBulletin ls={ls} lo={lo} nav={nav} />
-            : page === "personal" && !fam ? !ls.peopleReady ? <div className="page" style={{ display: "grid", placeItems: "center" }}><Waiting /></div> : <PersonalArea ls={ls} nav={nav} />
+            : page === "personal" && !fam ? <PersonalArea ls={ls} nav={nav} />
             : page === "personal" ? <LoPersonal ls={ls} lo={lo} nav={nav} />
             : page === "briefing" ? <LoBriefing ls={ls} lo={lo} nav={nav} />
             : page === "metodo" ? <LoMethod ls={ls} lo={lo} nav={nav} />

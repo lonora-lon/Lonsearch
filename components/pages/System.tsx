@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supa } from "@/lib/supa";
 import { tidyLog } from "@/lib/crawler/tidy";
-import { Gem, Encontro } from "../Gem";
+import { Encontro } from "../Gem";
 import { AREA_META } from "./Home";
 import { safeHref } from "../ui";
 import { Arc, Facts, Instead, Num, Thread, Wave, br, cnt, facts } from "../Live";
@@ -63,7 +63,7 @@ function NodeCard({ nd, lv, st, hist, next }: { nd: Node; lv?: Live; st: State; 
       {lv?.lines.filter(Boolean).length ? <p className="now">{lv.lines.filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</p> : null}
       <p className="what">{nd.what}</p>
       <p className="path"><span>{nd.from.replace(/\.$/, "")}</span><em>→</em><span>{nd.to.replace(/\.$/, "")}</span></p>
-      {nd.rule ? <p className="rule"><Gem size={11} />{nd.rule}</p> : null}
+      {nd.rule ? <p className="rule">{nd.rule}</p> : null}
       {next ? <footer>próxima leitura {brt(next)}</footer> : null}
     </article>
   );
@@ -177,7 +177,7 @@ export default function SystemRoom() {
     <div className="page fade-in sys sx">
       <header className="sx-top">
         <div>
-          <span className="lx-eyebrow"><Gem />Só você vê esta tela</span>
+          <span className="lx-eyebrow">Só você vê esta tela</span>
           <h1>Sala de <em className="gc">controle</em></h1>
           <p>O caminho de cada dado, da fonte pública até a tela do cliente. Toque em qualquer estação para ver o que acontece ali.</p>
         </div>
@@ -299,7 +299,7 @@ export default function SystemRoom() {
         <div className="sx-next"><b>Próxima fase</b><span>Backup diário fora do banco</span><span>Alertas por e-mail</span><span>Leitor do acervo por IA, com revisão humana</span><span>Novas fontes privadas, só com parecer jurídico ou contrato</span></div>
       </section>
 
-      {showWire ? <WireMap live={live} stateOf={stateOf} chegou={logs.length} onClose={() => setShowWire(false)} agora={running.length ? `${running[0].l} está lendo as fontes agora` : s && nx ? `Leituras em dia. A próxima: ${nx.l}, às ${hhmm(nx.at)}` : undefined} /> : null}
+      {showWire ? <WireMap pronto={!!s} live={live} stateOf={stateOf} chegou={logs.length} onClose={() => setShowWire(false)} agora={running.length ? `${running[0].l} está lendo as fontes agora` : s && nx ? `Leituras em dia. A próxima: ${nx.l}, às ${hhmm(nx.at)}` : undefined} /> : null}
       <p className="sys-foot">Leitura direta do banco a cada 20 segundos, com os registros dos robôs em tempo real. O total de registros é a estimativa do próprio banco. Horários de Brasília.</p>
     </div>
   );

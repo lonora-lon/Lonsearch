@@ -355,10 +355,9 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - Estilo da lista de capítulos sempre com filho direto (`.pl-caps>li`): as cenas têm listas dentro. No celular cada cena entra no seu capítulo; quem prefere menos movimento vê tudo parado.
 - Nome de médico nunca aparece no site: barra desfocada. `tela1–3.webp` e `tela-fone.webp` = telas reais com nomes desfocados.
 
-## Filme da Lonora no site (22/12/2026)
-- "Ver plataforma", na capa do `/conheca`, abre o filme (3min43) na janela `<dialog id="filme">`. Arquivos em `public/conheca/filme/` (1080p, 720p para celular e internet lenta, capa e legenda). Capa e texto do herói não mudaram.
-- Filme sem preço, sem nome de médico (telas reais com nomes desfocados), sem nota de médico e sem indicação de congresso. Trilha original. Narração Thalita, 100% português do Brasil.
-- A página do site agora se edita direto em `public/conheca/index.html`.
+## Filme retirado (23/12/2026)
+- O Thiago reprovou ("narração robótica, efeitos que parecem PPT, explicação ruim"). Saiu do site com a janela e os arquivos (para rever: commit 0408722). O botão da capa, "Ver a plataforma", desce até `#plataforma`. Não pôr outro filme sem ele aprovar uma amostra antes.
+- A página do site se edita direto em `public/conheca/index.html`.
 
 ## Lógica fina depois da leitura dos 30 usuários (22/12/2026) — não quebrar
 - **O que não é aula** (`lib/intel/naoAula.ts`): cerimônia, intervalo, rótulo ("Debatedores"), número de pôster ou cidade não conta como aula, em nenhuma tela. Só quando o título inteiro é isso.
@@ -381,3 +380,17 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - Frase que diz que a programação é da **edição passada** (com o ano) = **laranja** (`tx-past`, token `--passada`). Frase da **programação atual** = **verde piscina** (`tx-cur`, token `--atual`). "Programação ainda não saiu/não publicada" fica neutra. No fundo escuro os tokens trocam sozinhos para o tom claro.
 - Um lugar só: `components/Tempo.tsx`. Passe o texto por `<Tm>` e a frase ganha a cor; `Capa`, `Sec`, `Linha`, `ShareRing`, sinais e `Encontros` já passam. Texto novo que cite edição entra por `<Tm>` ou `<Base>`, nunca solto.
 - Vale também para as aulas na agenda de Congressos e para o congresso ao lado de cada nome (`Gente`). Laranja e verde nunca dividem a mesma conta.
+
+## Três sinais: diamante, check e brilho (23/12/2026, aprovados pelo Thiago) — não quebrar
+- Um lugar só: `components/Selo.tsx`. **Diamante** = descoberta, nasceu de duas ou mais bases cruzadas, sempre com o nome das bases ("Descoberta: cruza compras públicas e produção do SUS"). **Check** = dado de fonte oficial. **Brilho** = novo desde a última visita, some depois de visto (`useNovo`). Nas capas, quem decide é o nome do fato (`CRUZA` e `OFICIAL` em `Folha.tsx`).
+- Coroa, estrela e medalha não entram (parecem nota de médico ou indicação de congresso). Nenhum sinal ao lado do nome de uma pessoa. O antigo `Gem` solto saiu das telas.
+
+## Abre na hora, zero frustração (23/12/2026, ordem do Thiago) — não quebrar
+- **Nunca "Carregando", "está demorando" nem botão de recarregar.** A espera é `components/Abrindo.tsx`: a página já no formato, contando o que chegou. Pedaço de página: `Waiting`.
+- **`lib/cofre.ts`** guarda a última leitura no navegador (IndexedDB): por pessoa, 3 dias, apagada ao sair, ao encerrar a sessão ou ao trocar de conta (dito em /privacidade). A leitura nova chega por trás e só troca a tela se mudou (assinatura do conteúdo).
+- **Sem limite de tentativas**: caiu o sinal, espera voltar e continua (`respira`). Pedido parado no meio é refeito (`baixa` em lib/supa.ts). Base que não respondeu é pedida de novo por trás.
+- **Leitura comprimida**: a tela manda `x-gz: 1` e ela mesma abre (o Next retira o cabeçalho content-encoding).
+- **Duas fases** em `loadLonoraRaw`: núcleo (hospitais, produção, vínculos, leituras dos motores) abre Congressos; o resto vem depois. Tela que usa o resto espera `lo.done`.
+- **"Não lida" não existe na tela**: edição futura = "Aguardando programação"; passada = "Em pesquisa".
+- **Mapa vivo no celular**: mapa de pé em cima, conversa embaixo (`.mv.cel`), até 1080 px.
+- **Site, `#bastidor`**: o trabalho por trás (mostra a dificuldade sem dizer "não copie"). Situações fictícias avisadas; contagens reais e datadas. Nunca prometer tamanho de equipe.

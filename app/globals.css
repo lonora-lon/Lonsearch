@@ -2113,13 +2113,6 @@ button.lv-fact { cursor: pointer; } button.lv-fact:hover { background: rgba(255,
 .lv-fact .dt { width: 7px; height: 7px; border-radius: 50%; background: var(--t); flex: none; align-self: flex-start; margin-top: 11px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 45%, transparent); animation: lvDot 2.6s ease-out infinite; }
 @keyframes lvDot { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--t) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 8px transparent; } }
 .lv-fact .tx { display: grid; gap: 2px; min-width: 0; flex: 1; } .lv-fact b { font-size: 24px; font-weight: 350; letter-spacing: -.025em; line-height: 1.12; color: var(--td); } .lv-fact small { font-size: 12px; color: var(--muted); line-height: 1.35; }
-.lv-load { min-height: 72vh; display: grid; place-content: center; justify-items: center; gap: 18px; text-align: center; }
-.lv-load .lv-arc b { font-size: 20px; font-weight: 350; letter-spacing: -.02em; display: block; } .lv-load .lv-arc small { font-size: 12px; color: var(--muted); display: block; margin-top: 3px; }
-.lv-load h2 { font-size: 18px; font-weight: 500; letter-spacing: -.01em; margin: 0; }
-.lv-load ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; max-width: 620px; }
-.lv-load li { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); transition: color .5s; } .lv-load li.ok { color: var(--ink); }
-.lv-load li i { width: 6px; height: 6px; border-radius: 50%; background: rgba(10, 23, 51,.16); transition: background .5s; } .lv-load li.ok i { background: var(--p-agua); } .lv-load li.no i { background: var(--p-lar); }
-.lv-load li em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; } .lv-load li em.w { width: 26px; height: 2px; border-radius: 10px; background: linear-gradient(90deg, transparent, var(--p-pisc), transparent); background-size: 200% 100%; animation: lvWait 1.3s linear infinite; }
 @keyframes lvWait { from { background-position: 200% 0; } to { background-position: -100% 0; } }
 .lv-instead { display: flex; align-items: center; gap: 16px; padding: 14px 4px; }
 .lv-instead p { margin: 0; flex: 1; font-size: 14px; line-height: 1.5; color: var(--ink-2); max-width: 62ch; }
@@ -2129,7 +2122,7 @@ button.lv-fact { cursor: pointer; } button.lv-fact:hover { background: rgba(255,
 @keyframes lvRadar { 0% { transform: scale(.12); opacity: .8; } 100% { transform: scale(1); opacity: 0; } }
 @media (max-width: 1180px) { .lv-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lv-fact:nth-child(odd)::before { display: none; } }
 @media (max-width: 620px) { .lv-fact { padding: 12px 10px; gap: 9px; } .lv-fact b { font-size: 20px; } .lv-fact .lv-wave { display: none; } .lv-instead { flex-wrap: wrap; } }
-@media (prefers-reduced-motion: reduce) { .lv-arc .cm, .lv-wave *, .lv-thread i::after, .lv-fact .dt, .lv-instead .rd i, .lv-load li em.w { animation: none !important; } .lv-instead .rd i:first-child { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .lv-arc .cm, .lv-wave *, .lv-thread i::after, .lv-fact .dt, .lv-instead .rd i { animation: none !important; } .lv-instead .rd i:first-child { opacity: .5; } }
 
 .cl-lead { display: grid; grid-template-columns: 1.1fr 1.2fr auto; gap: 18px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(10, 23, 51,.05); } .cl-lead:first-of-type { border-top: 0; } .cl-lead b { display: block; font-weight: 560; font-size: 14px; } .cl-lead small { display: block; font-size: 12px; color: var(--muted); } .cl-lead-a { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 @media (max-width: 760px) { .cl-lead { grid-template-columns: 1fr; gap: 8px; } }

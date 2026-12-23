@@ -516,15 +516,26 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 @media print{.pl{height:auto!important}.pl-cena,.pl-ver{display:none!important}.pl-pin{position:static!important;height:auto!important}.pl-caps{width:100%!important}.pl-d h3,.pl-d p{max-height:none!important;opacity:1!important;color:#0a1733!important}}
 .c1a.noite{box-shadow:0 1.6em 2.4em -1.5em #050e2699,inset 0 0 0 1px #ffffff1c}.c1b.vidro{box-shadow:0 1.6em 2.4em -1.5em #11295a66,inset 0 0 0 1px #ffffffd0}
 
-/* filme */
-#filme{padding:0;border:0;border-radius:0;background:none;width:min(94vw,calc((100vh - 250px)*16/9));max-width:1680px;max-height:none;overflow:visible;margin:auto}
-#filme::backdrop{background:radial-gradient(70% 80% at 50% 40%,#0b1a45f5,#02050ffa);backdrop-filter:blur(18px)}
-#filme[open]{animation:fl .7s cubic-bezier(.16,1,.3,1)}@keyframes fl{from{opacity:0;transform:scale(.94) translateY(24px)}}
-.fl-q{border-radius:22px;overflow:hidden;background:#030818;aspect-ratio:16/9;box-shadow:0 60px 140px -30px #000,0 0 0 1px #ffffff2e,0 0 120px #1ea8e01f}.fl-q video{display:block;width:100%;height:100%}
-.fl-x{position:absolute;top:-58px;right:0;color:#fff;border:1px solid #ffffff55}
-.fl-p{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 4px 0;color:#c9d7f5;font-size:16px;letter-spacing:-.02em}.fl-p p{margin:0}.fl-p .btn{min-height:46px;background:#fff;color:var(--ink);padding:0 24px}
-@media(max-width:700px){#filme{width:100vw;max-width:none}.fl-q{border-radius:0}.fl-x{right:14px;top:-62px}.fl-p{padding:18px 18px 0;flex-direction:column;align-items:stretch;text-align:center}}
-@media(prefers-reduced-motion:reduce){#filme[open]{animation:none}}
+/* o trabalho que não aparece */
+.of{position:relative;background:linear-gradient(180deg,#f6f9ff 0,#fff 46%,#f4f7fd 100%);padding:clamp(96px,10vw,170px) 0 clamp(84px,8vw,140px)}
+.of h2{max-width:13em;font-size:clamp(38px,4.9vw,80px)}.of h2 em{display:block;width:max-content;max-width:100%;padding-bottom:.08em;background:linear-gradient(96deg,#6e4fe0,#1478b0 55%,#0e9e8a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.of-p{max-width:35em;margin:26px 0 0;font-size:clamp(17px,1.35vw,21px);line-height:1.55;color:var(--dim)}
+.of-g{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:clamp(36px,6vw,110px);align-items:center;margin-top:clamp(48px,5.5vw,92px)}
+.of-l{display:grid}.of-l button{position:relative;padding:clamp(20px,1.8vw,30px) 0;border-top:1px solid #0a173318;text-align:left;color:#66748c;transition:color .5s}.of-l button:last-child{border-bottom:1px solid #0a173318}
+.of-l b{display:block;font-size:clamp(21px,1.85vw,31px);font-weight:470;letter-spacing:-.042em;line-height:1.16}.of-l span{display:grid;grid-template-rows:0fr;opacity:0;font-size:16px;line-height:1.55;transition:grid-template-rows .7s cubic-bezier(.16,1,.3,1),opacity .6s}.of-l span u{overflow:hidden;text-decoration:none}
+.of-l [aria-selected=true]{color:var(--ink)}.of-l [aria-selected=true] span{grid-template-rows:1fr;opacity:1;color:var(--dim)}.of-l [aria-selected=true] span u{padding-top:10px}
+.of-l i{position:absolute;left:0;top:-1px;height:2px;width:0;background:linear-gradient(90deg,#8b6cf0,#1ea8e0,#1fc8b0)}.of-l [aria-selected=true] i{width:100%}.of.anda .of-l [aria-selected=true] i{animation:pqb 7.5s linear both}
+.of-c{display:grid;min-height:430px;border-radius:34px;overflow:hidden;color:#fff;background:radial-gradient(70% 70% at 100% 0,#12525a66,transparent 70%),radial-gradient(70% 80% at 0 100%,#3a2f8c80,transparent 70%),var(--night);box-shadow:0 60px 90px -60px #0a1733b0}
+.of-c article{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:13px;padding:clamp(28px,3.4vw,58px);opacity:0;visibility:hidden;transition:opacity .6s,visibility 0s .6s}.of-c article.on{opacity:1;visibility:visible;transition:opacity .6s}
+.of-c small{font-size:15px;color:#a9bbdf}.of-c s{display:block;width:max-content;max-width:100%;font-size:clamp(17px,1.4vw,22px);letter-spacing:-.02em;line-height:1.35;text-decoration:none;color:#c9d7f5;opacity:0;transform:translateX(-18px)}
+.of-c .on s{animation:ofe .7s cubic-bezier(.16,1,.3,1) forwards,ofr .8s ease forwards;animation-delay:calc(var(--i)*.22s),calc(1.7s + var(--i)*.1s)}@keyframes ofe{to{opacity:1;transform:none}}@keyframes ofr{to{color:#c9d7f5a6}}
+.of-c .r{display:grid;gap:7px;margin-top:20px;padding-top:24px;border-top:1px solid #ffffff24}.of-c .r b{font-size:clamp(25px,2.4vw,40px);font-weight:480;letter-spacing:-.045em;line-height:1.12}.of-c .r span{font-size:16px;line-height:1.5;color:#c3d0ea}.of-c .on .r{animation:ofs 1s 2.3s cubic-bezier(.16,1,.3,1) both}@keyframes ofs{from{opacity:0;transform:translateY(20px)}}
+.of-n{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(24px,3.4vw,60px);margin:clamp(60px,6.5vw,110px) 0 0;padding:0}.of-n b{display:block;font-size:clamp(34px,3.5vw,58px);font-weight:380;letter-spacing:-.06em;line-height:1.05;font-variant-numeric:tabular-nums}.of-n span{display:block;margin-top:10px;font-size:16px;line-height:1.5;color:var(--dim)}
+.of-f{max-width:23em;margin:clamp(64px,7vw,120px) 0 0;font-size:clamp(26px,2.9vw,48px);font-weight:460;letter-spacing:-.048em;line-height:1.16;color:var(--ink)}.of-f em{font-style:normal;background:none;-webkit-text-fill-color:currentColor;color:#66748c}
+.of .note{margin-top:34px;text-align:left;font-size:14px;color:var(--dim)}
+@media(max-width:900px){.of-g{grid-template-columns:minmax(0,1fr);gap:34px}.of-c{min-height:400px;border-radius:26px}.of-n{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.of-c{min-height:420px}.of-c article{padding:28px 24px}.of-n span{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.of-c s,.of-c .r{opacity:1!important;transform:none!important}.of-l i{display:none}}
 </style>
 </head>
 <body id="inicio">
@@ -565,7 +576,7 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <p id="lede">A Lonora mostra em quais hospitais atuam os palestrantes de congressos médicos e reúne dados de procedimentos, compras públicas e pesquisas dessas instituições.</p>
 </div>
 <div class="actions"><a class="btn primary" href="https://wa.me/5541995512128?text=Ol%C3%A1!%20Quero%20agendar%20uma%20demonstra%C3%A7%C3%A3o%20da%20Lonora." target="_blank" rel="noopener">Agendar demonstração <svg><use href="#arrow"/></svg></a>
-<button class="btn tour" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke-width="1"/></svg>Ver plataforma</button></div>
+<a class="btn tour" href="#plataforma"><svg viewBox="0 0 24 24"><path d="M12 4.5v15M6 13.5l6 6 6-6"/></svg>Ver a plataforma</a></div>
 <p class="humano"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.5-3.7 3-5.8 6.2-5.8s5.7 2.1 6.2 5.8M15.5 11.6l2 2 3.7-4"/></svg><span><b>Curadoria humana.</b> Pessoas da nossa equipe pesquisam e conferem o que a tecnologia encontra.</span></p>
 </div>
 <div class="herofoot">
@@ -675,6 +686,29 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 </div>
 <p class="pq-n"><span>A Lonora nasceu da experiência da Longecta na comunicação de mais de 50 congressos médicos no Brasil.</span><span>Exemplo com a linha aorta. Foto da base em 22 de dezembro de 2026.</span></p>
 </div></section>
+<section class="of" id="bastidor" aria-labelledby="of-t"><div class="wrap">
+<h2 id="of-t">A tela é simples. <em>O trabalho por trás dela, não.</em></h2>
+<p class="of-p">Cada fonte fala uma língua, muda sem avisar e às vezes erra. Antes de um número chegar até você, a Lonora já desconfiou dele.</p>
+<div class="of-g">
+<div class="of-l" role="tablist" aria-label="Situações do dia a dia">
+<button role="tab" id="of-b0" aria-controls="of-c0" aria-selected="true"><i></i><b>Quatro grafias. É a mesma pessoa?</b><span><u>Juntar errado troca a vida de um médico pela de outro. Na dúvida, o nome fica de fora até alguém da equipe conferir.</u></span></button>
+<button role="tab" id="of-b1" aria-controls="of-c1" aria-selected="false"><i></i><b>O edital fala do tema. E os itens?</b><span><u>O título promete, a lista de itens desmente. Lemos item por item, e o que não é da linha não entra na conta.</u></span></button>
+<button role="tab" id="of-b2" aria-controls="of-c2" aria-selected="false"><i></i><b>Caiu 38% ou o mês não chegou?</b><span><u>Um estado que atrasa o envio parece uma queda. Quem conhece a base sabe esperar antes de concluir.</u></span></button>
+</div>
+<div class="of-c">
+<article role="tabpanel" id="of-c0" aria-labelledby="of-b0" class="on"><small>Como chegou</small><s style="--i:0">MOREIRA, J. C.</s><s style="--i:1">Dr. Júlio Moreira</s><s style="--i:2">Julio C. Moreira Filho</s><s style="--i:3">Prof. Júlio César Moreira -PR</s><div class="r"><b>Três são a mesma pessoa.</b><span>O “Filho” é outro médico.</span></div></article>
+<article role="tabpanel" id="of-c1" aria-labelledby="of-b1"><small>Como chegou</small><s style="--i:0">“Materiais para cirurgia de aorta”</s><s style="--i:1">Item 1: campo cirúrgico</s><s style="--i:2">Item 2: avental estéril</s><s style="--i:3">Item 3: cabo para monitor</s><div class="r"><b>Fica de fora.</b><span>Nenhum item é da linha, apesar do título.</span></div></article>
+<article role="tabpanel" id="of-c2" aria-labelledby="of-b2"><small>Como chegou</small><s style="--i:0">Agosto: 412 procedimentos</s><s style="--i:1">Setembro: 405 procedimentos</s><s style="--i:2">Outubro: 251 procedimentos</s><div class="r"><b>Não caiu.</b><span>Faltam hospitais que ainda não enviaram outubro. O mês espera, e a tela avisa.</span></div></article>
+</div></div>
+<ul class="of-n">
+<li><b data-n="15855">15.855</b><span>consultas a páginas públicas de congressos e sociedades médicas em uma semana</span></li>
+<li><b data-n="7428">7.428</b><span>registros de bases oficiais barrados na conferência, cada um com o motivo</span></li>
+<li><b>97 de 340</b><span>arquivos de programação encontrados que já passaram na conferência</span></li>
+<li><b data-n="71441">71.441</b><span>contas refeitas por outro caminho antes de publicar uma mudança de cálculo</span></li>
+</ul>
+<p class="of-f">Isso não é um projeto que termina. <em>É uma rotina que recomeça todo dia, com gente que conhece cada fonte. Você só abre a página.</em></p>
+<div class="note">Situações ilustrativas, com nomes e números fictícios. Contagens da base da Lonora em 23/12/2026.</div>
+</div></section>
 <section class="block source" id="fontes"><div class="wrap">
 <div class="eyebrow">Fontes e dados</div>
 <h2>De onde vêm <em>os números?</em></h2>
@@ -701,6 +735,7 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <a class="textlink" href="mailto:projetos@longecta.com">Falar com a equipe <svg><use href="#out"/></svg></a></div>
 <div class="list">
 <details><summary>Minha linha de produto está coberta?</summary><p>A cobertura varia por tema e território. Para dispositivos médicos, há dados de procedimentos e compras em áreas como vascular, cardiologia, urologia e ortopedia. Para farmacêuticas, a análise inclui congressos, especialistas e pesquisa. <a href="#raiox">Peça um Raio-X da sua linha.</a></p></details>
+<details><summary>Se os dados são públicos, o que a Lonora acrescenta?</summary><p>O acesso é público. A ligação entre eles, não. Os nomes vêm com grafias diferentes, os códigos mudam, os meses chegam incompletos e as programações saem em PDF, imagem ou página que some depois do evento. O trabalho é reconhecer, ligar, conferir e manter tudo isso em dia. A sua equipe já começa pela resposta.</p></details>
 <details><summary>A Lonora é só inteligência artificial?</summary><p>Não. A tecnologia faz a leitura pesada das bases e a inteligência artificial ajuda a localizar programações. Pessoas da nossa equipe pesquisam, conferem e corrigem. Os números e as conclusões seguem regras fixas, com a fonte à vista.</p></details>
 <details><summary>Todos os congressos têm programação completa?</summary><p>Não. Das 706 edições mapeadas em 22 de dezembro de 2026, 77 tinham programação completa na base. A Lonora informa o ano da edição quando a programação mais recente ainda não está disponível.</p></details>
 <details><summary>A Lonora recomenda patrocínios ou classifica médicos?</summary><p>Não. A plataforma mostra as participações públicas dos especialistas, sem notas nem rankings. Sua equipe compara os dados e decide onde investir.</p></details>
@@ -740,11 +775,6 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 <div class="viewer"><img alt="" tabindex="0"></div>
 <div class="modalbar"><p aria-live="polite"></p><div class="controls"><button class="round prev" aria-label="Tela anterior"><svg><use href="#arrow"/></svg></button><button class="round next" aria-label="Próxima tela"><svg><use href="#arrow"/></svg></button></div></div>
 </dialog>
-<dialog id="filme" aria-label="Filme da Lonora">
-<button class="round fl-x" aria-label="Fechar o filme"><svg><use href="#cross"/></svg></button>
-<div class="fl-q"><video controls playsinline preload="none" poster="/conheca/filme/capa.jpg"><track kind="captions" srclang="pt-BR" label="Português" src="/conheca/filme/legenda.vtt"></video></div>
-<div class="fl-p"><p>A Lonora em menos de quatro minutos.</p><a class="btn" href="#raiox">Pedir Raio-X gratuito</a></div>
-</dialog>
 <script>const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const header=one('header'),toggle=one('#toggle');
 function menu(open){header.classList.toggle('open',open);toggle.setAttribute('aria-expanded',open)}
@@ -774,7 +804,7 @@ one('.hero .prev').onclick=()=>{para();showSlide(slide-1)};
 let x,y;
 one('.hero').addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clientY},{passive:true});
 one('.hero').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>65&&Math.abs(dx)>2*Math.abs(e.changedTouches[0].clientY-y)){para();showSlide(slide-Math.sign(dx))}},{passive:true});
-const dialog=one('dialog:not(#filme)'),preview=one('.viewer img');
+const dialog=one('dialog'),preview=one('.viewer img');
 function tour(i){
  frame=(i+3)%3;preview.classList.remove('zoomed');preview.src='/conheca/img/'+TL[frame][0]+'.webp';preview.alt='Tela '+TL[frame][1]+' da Lonora';
  one('#modal-title').textContent='0'+(frame+1)+' / 03   ·   '+TL[frame][1];
@@ -782,10 +812,6 @@ function tour(i){
  if(!dialog.open)dialog.showModal();
  one('.viewer').scrollTo(0,0);
 }
-/* o filme: abre sobre a página; no celular vai a versão leve */
-const filme=one('#filme'),vd=one('#filme video');
-one('.tour').onclick=()=>{if(!vd.src){const c=navigator.connection||{};vd.src='/conheca/filme/lonora-'+(innerWidth*Math.min(2,devicePixelRatio||1)<1300||c.saveData||/2g|3g/.test(c.effectiveType||'')?'720':'1080')+'.mp4'}filme.showModal();para();const p=vd.play();if(p)p.catch(()=>{})};
-const fechaF=()=>{filme.close()};one('.fl-x').onclick=fechaF;filme.addEventListener('close',()=>vd.pause());filme.onclick=e=>{if(e.target===filme)fechaF()};one('.fl-p a').onclick=fechaF;
 one('.pl-ver').onclick=()=>tour(plK);let plK=0;
 one('.close').onclick=()=>dialog.close();
 dialog.onclick=e=>{const r=dialog.getBoundingClientRect();if(e.target===dialog&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))dialog.close()};
@@ -801,7 +827,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target===preview)preview.click();
  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
  let d=e.key==='ArrowRight'?1:-1;
- if(filme.open)return;if(dialog.open){tour(frame+d)}
+ if(dialog.open){tour(frame+d)}
  else if(slides.includes(e.target)){para();showSlide(slide+d);slides[slide].focus()}
 });
 const form=one('#request'),f=form.elements;
@@ -818,7 +844,7 @@ addEventListener('afterprint',()=>{showSlide(savedSlide);all('#equipes details')
 /* capa anda sozinha até alguém escolher; quem prefere menos movimento não vê nada disso */
 const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,visto=(el,f,o)=>{const io=new IntersectionObserver(l=>l.forEach(e=>f(e.isIntersecting,e)),o||{threshold:.25});io.observe(el);return io};
 if(!calmo){let naTela=true,sobre=false;auto=true;one('.hero').classList.add('anda');visto(one('.hero'),v=>{naTela=v});one('.intro').addEventListener('focusin',()=>{if(auto)para()});
- const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open&&!filme.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
+ const liga=()=>{clearInterval(relogio);relogio=setInterval(()=>{if(auto&&naTela&&!document.hidden&&!dialog.open)showSlide(slide+1)},7500)};liga();}else one('#story').setAttribute('aria-live','polite');
 /* entrada das partes */
 all('.numbers .metrics>div,.platform .eyebrow,.platform h2,.platform .sub,.ponte-h,.passos li,.diz,.pq-h,.pq-n,.source .eyebrow,.source h2,.columns article,.method,.faq>*,.last .split>*').forEach(e=>{e.classList.add('rv');const i=Array.prototype.indexOf.call(e.parentNode.children,e);if(e.matches('.metrics>div,.passos li,.columns article'))e.style.setProperty('--d',i*.09+'s')});
 if('IntersectionObserver'in window){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('vi');io.unobserve(e.target)}}),{threshold:.05,rootMargin:'0px 0px -6% 0px'});all('.rv').forEach(e=>io.observe(e))}else all('.rv').forEach(e=>e.classList.add('vi'));
@@ -914,6 +940,12 @@ const vai=n=>{i=(n+4)%4;sec.classList.remove('anda');void sec.offsetWidth;if(sol
 t.forEach((x,k)=>{x.onclick=()=>{solto=false;clearInterval(rel);vai(k)};x.onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();e.stopPropagation();solto=false;clearInterval(rel);vai(k+d);t[i].focus()}}});
 if(innerWidth<=900){const io=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.2});a.forEach(x=>io.observe(x));return}
 new IntersectionObserver(l=>l.forEach(e=>{const v=e.isIntersecting;if(v&&!vis&&solto){vai(i);clearInterval(rel);rel=setInterval(()=>{if(solto&&vis&&!document.hidden)vai(i+1)},8000)}vis=v}),{threshold:.3}).observe(sec.querySelector('.pq-g'))})();
+/* o trabalho que não aparece: três situações, uma de cada vez */
+(()=>{const sec=one('.of');if(!sec)return;const b=[...sec.querySelectorAll('.of-l button')],a=[...sec.querySelectorAll('.of-c article')];let i=0,rel=0,solto=!calmo;
+const vai=k=>{i=(k+3)%3;b.forEach((x,n)=>{x.setAttribute('aria-selected',n===i);x.tabIndex=n===i?0:-1});a.forEach((x,n)=>x.classList.toggle('on',n===i))};
+const solta=()=>{solto=false;clearInterval(rel);sec.classList.remove('anda')};
+b.forEach((x,n)=>{x.onclick=()=>{solta();vai(n)};x.onkeydown=e=>{const d={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();e.stopPropagation();solta();vai(i+d);b[i].focus()}});vai(0);
+if('IntersectionObserver'in window)new IntersectionObserver(l=>l.forEach(e=>{clearInterval(rel);if(e.isIntersecting&&solto){sec.classList.add('anda');vai(i);rel=setInterval(()=>{if(!document.hidden)vai(i+1)},7500)}else sec.classList.remove('anda')}),{threshold:.35}).observe(sec.querySelector('.of-g'))})();
 </script>
 </body>
 </html>

@@ -56,7 +56,7 @@ export default function Privacidade() {
       </ul>
 
       <h2 id="navegador">O que fica no seu navegador</h2>
-      <p>Um cookie necessário para manter a sessão de quem entra no sistema e preferências de tela, como as linhas e os estados escolhidos. Não usamos cookies de publicidade nem de rastreamento.</p>
+      <p>Um cookie necessário para manter a sessão de quem entra no sistema e preferências de tela, como as linhas e os estados escolhidos. Para a página abrir na hora, a última leitura das telas também fica guardada no navegador de quem entrou: só essa pessoa a vê, ela é apagada ao sair da conta e some sozinha em até 3 dias. Não usamos cookies de publicidade nem de rastreamento.</p>
 
       <h2 id="robos">Leitura automática de sites</h2>
       <p>A Lonora lê páginas públicas de sociedades médicas, congressos, agendas e órgãos oficiais. Não entra em área com senha e não contorna verificação contra robôs. Se você organiza um congresso e prefere que o seu site não seja lido, escreva para <Mail s="Leitura do site do congresso" /> e nós o retiramos.</p>

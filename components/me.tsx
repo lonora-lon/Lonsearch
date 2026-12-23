@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Area } from "./store";
+import { donoDoCofre, esvaziaCofre, respira } from "@/lib/cofre";
 import type { Line, Decision } from "./lines";
 
 export type Role = "dono" | "cliente" | "robo";
@@ -31,13 +32,13 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      for (let i = 0; i < 4 && alive; i++) {
+      for (let i = 0; alive; i++) {
         try {
           const r = await fetch("/api/me", { cache: "no-store" });
-          if (r.status === 401) { location.href = "/login"; return; }
-          if (r.ok) { const j = await r.json(); if (alive) setMe(j); break; }
+          if (r.status === 401) { await esvaziaCofre(); location.href = "/login"; return; }
+          if (r.ok) { const j = await r.json(); await donoDoCofre([j.role, j.user?.email, j.org?.name, j.org?.areas, j.org?.families].join("|")); if (alive) setMe(j); break; }
         } catch {}
-        await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
+        await respira(Math.min(8000, 1200 * (i + 1)));
       }
     })();
     return () => { alive = false; };

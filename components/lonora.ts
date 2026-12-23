@@ -2,7 +2,8 @@
 import { acentos } from "@/lib/intel/acentos";
 import ITENS from "@/lib/intel/itens-fora.json";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { readAll, supa } from "@/lib/supa";
+import { readAll, assina, supa } from "@/lib/supa";
+import { doCofre, noCofre, respira } from "@/lib/cofre";
 import type { Area } from "./store";
 import { todayBR } from "@/lib/crawler/dates";
 import { AREA_CBO } from "@/lib/intel/escopo";
@@ -156,7 +157,7 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean; /** bases que não responderam: a tela avisa, nunca mostra zero */ miss?: string[] };
+export type LoRaw = { /** hospitais, produção e quem dá aula já chegaram: basta para Congressos */ nucleo?: boolean; signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean; /** bases que não responderam: a tela avisa, nunca mostra zero */ miss?: string[] };
 export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
@@ -217,38 +218,45 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     return [];
   };
   const step = <T,>(name: string, p: Promise<T[]>) => p.then((r) => { onStep?.(name, r.length); return r; });
+  const redeP = Promise.all([
+    cbos.length ? soft(() => readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)), "Vínculos") /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
+    soft(() => readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
+    // leituras dos motores; a lista de arquivos (pesada) só interessa na última leitura da produção do SUS, que diz quais meses estão completos
+    soft(() => Promise.all([
+      supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected").order("id", { ascending: false }).limit(80),
+      supa().from("lo_motor_runs").select("id,notes").like("motor", "M02 %").order("id", { ascending: false }).limit(6),
+    ]).then(([x, n]) => { if (x.error || n.error) throw x.error || n.error; const nt = new Map(((n.data as any[]) || []).map((y) => [y.id, y.notes])); return ((x.data as any[]) || []).map((y) => ({ ...y, notes: nt.get(y.id) ?? null })) as MotorRun[]; })),
+  ]);
+  const estT = (l: Est[]) => l.map((e: any) => ({ ...e, name: siglas(e.name) }));
   const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
     step("Hospitais", readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f)),
     readAll<Est>("lo_r_est_prod", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
     step("Produção SUS", readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f)),
     readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
   ])]);
+  const [links, estLinked, runs] = await redeP; // quem dá aula e onde atende: com isto a tela Congressos já abre completa
   const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
-  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, hosp: hospM, est, month: monthM, procs });
-  const [buys, works, runs, quar, cap, staff, links, trials, people, staffH, estLinked, ans, ansFiles] = await Promise.all([
+  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
+  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await Promise.all([
     soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
     soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f), "Ciência"),
-    soft(() => supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected,notes").order("id", { ascending: false }).limit(80).then((x) => (x.data as MotorRun[]) || [])),
     soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
     soft(() => readAll<Capacity>("lo_r_capacity", "cnes,comp,habs,equip,beds"), "Capacidade"),
     cbos.length ? soft(() => readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
-    cbos.length ? soft(() => readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)), "Vínculos") /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
     soft(() => readAll<Trial>("lo_trials", "id,nct,title,phase,status,start_date,completion_date,conditions,sites,url", f), "Estudos clínicos"),
     // pessoas distintas (uma pessoa em 3 hospitais conta 1): Brasil, UF e hospital
     soft(() => readAll<StaffPeople>("lo_r_staff_people", "uf,n,n_sus,hosp", (q: any) => q.eq("area", area)), "Especialistas"),
     soft(() => readAll<StaffHosp>("lo_r_staff_hosp", "cnes,n,n_sus,speakers", (q: any) => q.eq("area", area))),
-    // onde atuam palestrantes ligados fora dos hospitais com produção SUS (para a rede palestrante → hospital)
-    soft(() => readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
     // mercado privado (ANS · D-TISS): por estado e mês, e quais arquivos UF_mês já foram lidos (para só mostrar janela completa)
     multi ? Promise.resolve([] as AnsRow[]) : soft(() => readAll<AnsRow>("lo_r_ans_uf", "uf,comp,rule,events,value", f), "Planos de saúde"),
     soft(() => readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
   ]);
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
-  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: [...est, ...estLinked].map((e: any) => ({ ...e, name: siglas(e.name) })), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
+  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
     works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
-    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, miss };
+    ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, nucleo: true, miss };
 }
 const uniqBy = <T,>(l: T[], k: (x: T) => string) => { const m = new Map<string, T>(); for (const x of l) if (!m.has(k(x))) m.set(k(x), x); return [...m.values()]; };
 /** hospital em várias linhas = uma conta só (soma dos procedimentos; códigos não se repetem entre linhas) */
@@ -391,17 +399,23 @@ export function useLonora(area: Area, famSel?: string | string[], on = true) {
     // telas de operação (sala de controle, clientes, logs) não usam estas bases: não disputam o banco com elas
     if (!on && !hit) return;
     setState(hit || EMPTY); setSteps({});
-    let alive = true;
-    const load = async (attempt = 0): Promise<void> => {
-      try {
-        // a tela aparece assim que as bases principais chegam; o resto completa em segundo plano
-        const raw = await loadLonoraRaw(area, fam, (core) => { if (alive && !CACHE.has(ck)) setState((s) => (s.ready && s.hosp.length ? s : core)); }, (b, n) => { if (alive) setSteps((x) => ({ ...x, [b]: n })); });
-        CACHE.set(ck, raw);
-        if (alive) setState(raw);
-      } catch (e: any) {
-        console.error("lonora", e);
-        if (alive && attempt < 4) setTimeout(() => load(attempt + 1), 2000 * (attempt + 1));
-        else if (alive) setState((s) => ({ ...s, ready: true, error: "Não consegui carregar os dados agora." }));
+    let alive = true, posto = "", chegou = !!hit;
+    const fil = famIds(fam).length > 1 ? `family=in.(${famIds(fam).join(",")})` : `family=eq.${fam.id}`;
+    const doLo = (raw: LoRaw) => assina((k) => { const u = decodeURIComponent(k); return u.startsWith("lo_") && (!u.includes("family=") || u.includes(fil)) && (!u.includes("area=") || u.includes(`area=eq.${area}`)); }) + (raw.runs[0]?.id ?? "") + (raw.runs[0]?.status ?? "");
+    const load = async (): Promise<void> => {
+      // abre na hora com a última leitura guardada neste navegador; a nova chega por trás e só troca se algo mudou
+      if (!hit) { const r = await doCofre<LoRaw>(`lo:${ck}`); if (!alive) return; if (r) { chegou = true; posto = r.sig; CACHE.set(ck, r.v); setState(r.v); } }
+      // sem limite de tentativas: caiu o sinal, espera voltar e continua sozinha. Base que não respondeu é pedida de novo, por trás
+      for (let i = 0, falta = 0; alive; i++) {
+        try {
+          const raw = await loadLonoraRaw(area, fam, (core) => { if (alive && !chegou) setState((s) => (s.done ? s : core)); }, (b, n) => { if (alive) setSteps((x) => ({ ...x, [b]: n })); });
+          const sig = doLo(raw);
+          if (raw.miss?.length && chegou) { if (falta++ >= 4) return; await respira(15000); continue; } // a leitura guardada está inteira: não troca por uma incompleta
+          CACHE.set(ck, raw); if (!alive) return; chegou = true;
+          if (sig !== posto) { posto = sig; setState(raw); }
+          if (!raw.miss?.length) { noCofre(`lo:${ck}`, sig, raw); return; }
+          chegou = false; if (falta++ >= 4) return; await respira(15000);
+        } catch (e: any) { console.error("lonora", e); await respira(Math.min(12000, 1500 * (i + 1))); }
       }
     };
     load();

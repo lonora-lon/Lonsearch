@@ -2,7 +2,8 @@
 import { uniqApps } from "@/lib/intel/uniqApps";
 import { limpo } from "@/lib/intel/semMarca"; // nenhuma empresa na tela
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { supa, readAll } from "@/lib/supa";
+import { supa, readAll, assina } from "@/lib/supa";
+import { doCofre, noCofre, respira } from "@/lib/cofre";
 
 export type Congress = {
   id: string; key: string; name: string; kind: string | null; start_date: string | null; end_date: string | null;
@@ -41,9 +42,13 @@ export function useLS(area: Area = "vascular") {
 
   const areaRef = useRef(area); areaRef.current = area;
   const runIds = useRef<Set<string>>(new Set());
-  const loadPeople = useCallback(async (attempt = 0): Promise<void> => {
-    try { await loadPeopleOnce(); }
-    catch (e) { console.error("palestrantes", e); if (attempt < 4) setTimeout(() => loadPeople(attempt + 1), 3000 * (attempt + 1)); else setPeopleReady(true); }
+  const vivo = useRef(true), temCofre = useRef(""); // assinatura do que está na tela vindo do cofre
+  const base = useRef<{ c?: Congress[]; p?: ProgramMeta[]; f?: ProgramFile[]; pe?: Person[]; ap?: Appearance[] }>({});
+  const doArea = (k: string) => k.startsWith("ls_programs?") || (/^ls_(congresses|program_files|v_people|v_apps)\?/.test(k) && k.includes(`area=eq.${areaRef.current}`));
+  const guarda = () => { const b = base.current; if (b.c && b.pe && b.ap) { const s = assina(doArea); if (s !== temCofre.current) { temCofre.current = s; noCofre(`ls:${areaRef.current}`, s, b); } } };
+  // sem limite de tentativas: caiu o sinal, espera voltar e continua sozinha
+  const loadPeople = useCallback(async (): Promise<void> => {
+    for (let i = 0; vivo.current; i++) { try { await loadPeopleOnce(); return; } catch (e) { console.error("palestrantes", e); await respira(Math.min(12000, 2000 * (i + 1))); } }
   }, []);
   const loadPeopleOnce = async () => {
     const [p, a] = await Promise.all([
@@ -54,39 +59,46 @@ export function useLS(area: Area = "vascular") {
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
     // fichas unificadas (merged_into) são só ponte para a ficha principal
     const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
-    setPeople(p.filter((x) => !out.has(x.id))); setApps(a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, talk: limpo(x.talk), session: limpo(x.session) || null, role: (x.role || "palestrante").toLowerCase() }))); setPeopleReady(true);
+    const pe = p.filter((x) => !out.has(x.id)), ap = a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, talk: limpo(x.talk), session: limpo(x.session) || null, role: (x.role || "palestrante").toLowerCase() }));
+    if (!vivo.current) return; const igual = !!temCofre.current && assina(doArea) === temCofre.current;
+    base.current.pe = pe; base.current.ap = ap; if (!igual) { setPeople(pe); setApps(ap); } setPeopleReady(true); guarda();
   };
 
   useEffect(() => {
-    let alive = true;
-    // carga inicial com nova tentativa se a rede falhar (antes ficava preso em "Carregando…")
-    const boot = async (attempt = 0): Promise<void> => {
-      try { await bootOnce(); }
-      catch (e) { console.error("carga", e); if (alive && attempt < 5) setTimeout(() => boot(attempt + 1), 2000 * (attempt + 1)); }
+    let alive = true, chegou = false; vivo.current = true;
+    // abre na hora com a última leitura guardada neste navegador; a nova chega por trás
+    doCofre<Required<typeof base.current>>(`ls:${area}`).then((r) => {
+      if (!alive || chegou || !r) return; const v = r.v; temCofre.current = r.sig; base.current = { ...v, ...base.current };
+      setCongresses(v.c); setPrograms(v.p || []); setFiles(v.f || []); setPeople(v.pe); setApps(v.ap); setPeopleReady(true); setReady(true);
+    });
+    const boot = async (): Promise<void> => {
+      for (let i = 0; alive; i++) { try { await bootOnce(); return; } catch (e) { console.error("carga", e); await respira(Math.min(12000, 1500 * (i + 1))); } }
     };
     const bootOnce = async () => {
-      const [c, p, r, s, sg, pf] = await Promise.all([
+      // o que só serve às telas do robô chega por conta própria e nunca segura a página
+      supa().from("ls_runs").select("*").eq("area", area).order("started_at", { ascending: false }).limit(60).then((x) => {
+        const r = (x.data as Run[]) || []; if (!alive) return; setRuns(r); runIds.current = new Set(r.map((y) => y.id));
+        if (r[0]) supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000).then(({ data }) => { if (alive) setLogs((data as LogRow[]) || []); });
+      });
+      readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)).then((s) => { if (alive) setSources(s); }).catch(() => {});
+      readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)).then((s) => { if (alive) setSignals(s); }).catch(() => {});
+      const [c, p, pf] = await Promise.all([
         readAll<Congress>("ls_congresses", "id,key,name,kind,start_date,end_date,city,state,country,region,venue,scope,size,official_url,ticket_url,image_url,score,status,sources,source_count,first_seen_at,last_seen_at,program_status,program_url,program_checked_at,raw", (q) => q.eq("area", area)),
         readAll<ProgramMeta>("ls_programs", "congress_id,url,format,item_count,quality,fetched_at,days"),
-        supa().from("ls_runs").select("*").eq("area", area).order("started_at", { ascending: false }).limit(60).then((x) => (x.data as Run[]) || []),
-        readAll<SourceRow>("ls_sources", "*", (q) => q.eq("area", area)),
-        readAll<SignalRow>("ls_signals", "*", (q) => q.eq("area", area)),
         readAll<ProgramFile>("ls_program_files", "id,congress_id,area,source_url,found_on,storage_path,public_url,kind,mime,bytes,title,status,captured_at,score,doc_type,completeness,method,generated", (q) => q.eq("area", area)).catch(() => [] as ProgramFile[]),
-      ]).then((x) => x as unknown as [Congress[], ProgramMeta[], Run[], SourceRow[], SignalRow[], ProgramFile[]]);
-      if (!alive) return;
-      setCongresses(c); setPrograms(p); setRuns(r); setSources(s); setSignals(sg); setFiles(pf);
-      runIds.current = new Set(r.map((x) => x.id));
-      setReady(true);
+      ]);
+      if (!alive) return; chegou = true;
+      base.current.c = c; base.current.p = p; base.current.f = pf;
+      if (!temCofre.current || assina(doArea) !== temCofre.current) { setCongresses(c); setPrograms(p); setFiles(pf); }
+      setReady(true); guarda();
       // investigações e logs só servem às telas do robô: chegam depois, sem segurar a primeira tela
       supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => {
         const lastInv = new Map<string, Investigation>(); for (const v of (x.data as Investigation[]) || []) if (!lastInv.has(v.congress_id)) lastInv.set(v.congress_id, v);
         if (alive) setInvs([...lastInv.values()]);
       });
-      if (r[0]) supa().from("ls_logs").select("*").eq("run_id", r[0].id).order("id", { ascending: true }).limit(1000).then(({ data }) => { if (alive) setLogs((data as LogRow[]) || []); });
-      loadPeople();
       // patrocinadores NÃO vão ao navegador: nenhuma tela usa e empresa nenhuma vê outra (regra do Thiago)
     };
-    boot();
+    boot(); loadPeople();
     let reT: any = null;
 
     // sistema vivo sem falar com o banco: a tela pergunta ao servidor o que mudou (a cada 20 s; 5 s com um robô rodando)
@@ -100,7 +112,7 @@ export function useLS(area: Area = "vascular") {
           const l = data as Run[]; setRuns(l); setConnected(true);
           const ended = l.some((r) => seen.get(r.id) === "running" && r.status !== "running"), on = l.find((r) => r.status === "running");
           for (const r of l) seen.set(r.id, r.status);
-          if (ended) { clearTimeout(reT); reT = setTimeout(() => { if (alive) boot(); }, 2500); } // busca terminou: traz os dados novos
+          if (ended) { clearTimeout(reT); reT = setTimeout(() => { if (alive) { boot(); loadPeople(); } }, 2500); } // busca terminou: traz os dados novos
           if (on) {
             wait = 5000; if (!runIds.current.has(on.id)) { runIds.current.add(on.id); setLogs([]); lastLog = 0; }
             const g = await supa().from("ls_logs").select("*").eq("run_id", on.id).gt("id", lastLog).order("id", { ascending: true }).limit(400);
@@ -112,7 +124,7 @@ export function useLS(area: Area = "vascular") {
     };
     timer = setTimeout(beat, 3000);
     const back = () => { if (!document.hidden) { clearTimeout(timer); beat(); } }; document.addEventListener("visibilitychange", back);
-    return () => { alive = false; clearTimeout(reT); clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
+    return () => { alive = false; vivo.current = false; clearTimeout(reT); clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
   }, [loadPeople, area]);
 
   const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);

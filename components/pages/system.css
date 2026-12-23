@@ -76,3 +76,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .sx *, .sx *::before, .sx *::after { animation: none !important; } .sx-p { display: none; } }
 .sx-todo button { font: inherit; text-align: left; border: 0; background: none; cursor: pointer; border-top: 1px solid rgba(10, 23, 51,.05); width: 100%; } .sx-todo button:first-child { border-top: 0; }
+/* celular: fontes em linhas, sem caixa por fonte */
+@media (max-width: 640px) { .sx-srcs { gap: 0; } .sx-srcs > * { padding: 14px 2px !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; border-top: 1px solid rgba(10, 23, 51, .07) !important; } .sx-srcs > *:first-child { border-top: 0 !important; } .sx-now { padding: 4px 0 !important; } }

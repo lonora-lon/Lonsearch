@@ -51,6 +51,13 @@ function escopo(tab: string, col: string, by: string, ok: string[], token?: stri
 /** nomes retirados a pedido (LGPD): saem também da lista de autores. A lista fica só no servidor */
 let fora: { t: number; p: Promise<Set<string>> } | null = null;
 const retirados = (k: string) => { if (!fora || Date.now() - fora.t > M * 1000) { const p = lerTudo<{ name: string }>(k, "ls_people", "select=name&opt_out=is.true", "id.asc").then((l) => new Set(l.map((x) => normNome(x.name)))); fora = { t: Date.now(), p }; p.catch(() => { fora = null; }); } return fora.p; };
+/** a leitura inteira viaja comprimida (4 a 12 vezes menor): no celular com sinal fraco, é a diferença entre abrir e esperar.
+ * O Next retira o cabeçalho content-encoding, então o corpo vai comprimido só quando a tela pede (x-gz) e é ela que abre (lib/supa.ts) */
+const leve = (req: Request, r: Response) => {
+  if (!r.body || req.headers.get("x-gz") !== "1") return r;
+  const h = new Headers(r.headers); h.set("content-type", "application/octet-stream"); h.set("vary", "x-gz"); h.delete("content-length");
+  return new Response(r.body.pipeThrough(new CompressionStream("gzip") as unknown as TransformStream<Uint8Array, Uint8Array>), { status: r.status, headers: h });
+};
 async function handle(req: Request, tabela: string, head: boolean) {
   const r = T[tabela]; if (!r) return no("não disponível", 404);
   const local = PREVIEW && localHost((await headers()).get("host"));
@@ -113,7 +120,7 @@ async function handle(req: Request, tabela: string, head: boolean) {
   const rows = (t: string) => { const j = JSON.parse(t); if (!Array.isArray(j)) throw new Error("formato"); return j.length; };
   let first: string; try { first = await page(0); } catch (e) { return no("o banco não respondeu", Number((e as Error).message) === 403 ? 403 : 503); }
   if (filtra) { // recorte por contrato exige ler inteiro antes de responder
-    try { const l: any[] = []; for (let from = 0, t = first; ; ) { const j = JSON.parse(t) as any[]; l.push(...j); if (j.length < 1000) break; from += 1000; t = await page(from); } return NextResponse.json(filtra(l), { headers: { "cache-control": keep } }); } catch { return no("o banco não respondeu", 503); }
+    try { const l: any[] = []; for (let from = 0, t = first; ; ) { const j = JSON.parse(t) as any[]; l.push(...j); if (j.length < 1000) break; from += 1000; t = await page(from); } return leve(req, NextResponse.json(filtra(l), { headers: { "cache-control": keep } })); } catch { return no("o banco não respondeu", 503); }
   }
   const enc = new TextEncoder(), body = (t: string) => t.slice(1, -1);
   const stream = new ReadableStream({
@@ -129,7 +136,7 @@ async function handle(req: Request, tabela: string, head: boolean) {
       } catch (e) { c.error(e); } // resposta cortada não fecha o JSON: a tela tenta de novo, nunca mostra metade
     },
   });
-  return new Response(stream, { headers: { "content-type": "application/json", "cache-control": keep } });
+  return leve(req, new Response(stream, { headers: { "content-type": "application/json", "cache-control": keep } }));
 }
 export async function GET(req: Request, ctx: { params: Promise<{ tabela: string }> }) { return handle(req, (await ctx.params).tabela, false); }
 export async function HEAD(req: Request, ctx: { params: Promise<{ tabela: string }> }) { return handle(req, (await ctx.params).tabela, true); }

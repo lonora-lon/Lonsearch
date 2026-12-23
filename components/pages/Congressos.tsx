@@ -4,6 +4,7 @@
  * O ano inteiro à vista → a capa do congresso escolhido, com o caminho do palco ao mercado → quem falou, o quê e onde atende.
  * Só fatos, por data. Nunca nota, ranking ou indicação. "Edição passada" é dito uma vez, na capa, e o ano vai no título de cada parte.
  */
+import { Descoberta, BASE_N } from "../Selo";
 import { Tm } from "../Tempo";
 import { Guia } from "../Guia";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +18,7 @@ import { SaveBtn, useMe } from "../me";
 import { safeHref, today, fmtRange } from "../ui";
 import { facts, dayLabel, Instead } from "../Live";
 import { Nomes, tituloAula } from "../Quem";
-import { Encontro, Gem } from "../Gem";
+import { Encontro } from "../Gem";
 import { Nature } from "../Nature";
 import { FamPicker } from "../FamPicker";
 import { useIntel } from "./Intel";
@@ -45,7 +46,7 @@ function Compara({ lo, comp, close }: { lo: LO; comp: CI[]; close: () => void })
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));
   return (
         <div className="ix-box lo-cmp">
-          <div className="ix-box-h"><Gem />Lado a lado · só fatos<button className="lo-cmp-x" onClick={close}>Fechar</button></div>
+          <div className="ix-box-h">Lado a lado · só fatos<button className="lo-cmp-x" onClick={close}>Fechar</button></div>
           <div className="lo-cmp-grid" style={{ ["--n" as any]: comp.length }}>
             <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {place(x.c.city, x.c.state)}</small><EdBadge x={x} /></b>)}
             <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> palestras</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}<Base x={x} /></> : <b className="na">ainda não publicada</b>}</span>)}
@@ -178,7 +179,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
           <div className="ps-div cg-h">{reach.slice(0, 7).filter((r) => r.h).map((r) => <button key={r.h!.cnes} onClick={() => nav.go("hospitais", r.h!.cnes)}><span>{r.h!.name}<small>{place(r.h!.city, r.h!.uf)}</small></span><i><u style={{ width: `${Math.max(2, (r.h!.q12 / (reach[0].h?.q12 || 1)) * 100)}%` }} /></i><b>{f(r.h!.q12)}</b></button>)}</div>
           {reach.length > 7 ? <p className="ps-note">E mais {s1(reach.length - 7, "hospital", "hospitais")} com volume da linha.</p> : null}
         </Sec> : null}
-        {why.length ? <Sec t={<><Encontro size={22} /> O que esse encontro mostra</>} s={`Programação ${x.prevBase ? `de ${ano} ` : ""}cruzada com as bases oficiais.`}>
+        {why.length ? <Sec t={<><Encontro size={22} /> O que esse encontro mostra</>} s={<>{x.prevBase ? <><span className="tx-past">Edição passada, de {ano}.</span> </> : null}<Descoberta de={[BASE_N.Congressos, ...why.map((w) => BASE_N[w.s])]} /></>}>
           <ul className="cg-why">{why.map((w, i) => <li key={i}><i style={{ background: SRC_COLOR[w.s] }} /><span>{w.t}<small title={SRC_HINT[w.s]}>{SRC_LABEL[w.s]}</small></span></li>)}</ul>
         </Sec> : null}
       </div> : null}
@@ -239,7 +240,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <article key={x.c.id} className={`cg-it ${x.c.id === sel?.c.id ? "on" : ""} ${x.famTalks ? "t" : ""} ${x.predicted ? "p" : ""} ${x.base ? (x.prevBase || x.status === "realizada" ? "ant" : "atu") : ""}`}>
       <button onClick={() => nav.go("eventos", x.c.id)} aria-current={x.c.id === sel?.c.id ? "true" : undefined}>
         <span className="d"><b>{x.predicted ? MES[Number(x.c.start_date!.slice(5, 7)) - 1] : x.c.start_date!.slice(8, 10)}</b><small>{x.status === "acontecendo" ? "agora" : x.predicted ? "previsto" : ord === "data" ? "" : `${MES[Number(x.c.start_date!.slice(5, 7)) - 1]} ${x.c.start_date!.slice(2, 4)}`}</small><small className="so-cel">{x.predicted ? "" : `${MES[Number(x.c.start_date!.slice(5, 7)) - 1]} ${x.c.start_date!.slice(0, 4)}`}</small></span>
-        <span className="n"><b className="ap">{marca(x.c.name)}</b><b className="in">{x.c.name}</b><small><span className="so-cel">{place(x.c.city, x.c.state)}</span><span className="so-pc">{x.c.city || ufName(x.c.state)}</span></small><em>{x.famTalks ? <>{s1(x.famTalks, "aula", "aulas")}<i> {tema}, <Tm>{edWhere(x)}</Tm></i></> : x.base ? <i className="v">sem aula {tema} <Tm>{edWhere(x)}</Tm></i> : <i className="v">programação ainda não publicada</i>}</em></span>
+        <span className="n"><b className="ap">{marca(x.c.name)}</b><b className="in">{x.c.name}</b><small><span className="so-cel">{place(x.c.city, x.c.state)}</span><span className="so-pc">{x.c.city || ufName(x.c.state)}</span></small><em>{x.famTalks ? <>{s1(x.famTalks, "aula", "aulas")}<i> {tema}, <Tm>{edWhere(x)}</Tm></i></> : x.base ? <i className="v">sem aula {tema} <Tm>{edWhere(x)}</Tm></i> : <i className="v">aguardando programação</i>}</em></span>
         {cmp.includes(x.c.id) ? <span className="ck" title="Na comparação">✓</span> : null}
       </button>
       {x.famTalks ? <p><Nomes list={gente(x)} max={3} go={(id) => nav.go("perfis", id)} /></p> : null}
