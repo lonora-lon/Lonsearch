@@ -15,3 +15,4 @@
 @media print { .lt-fim .b { display: none; } .lt li { break-inside: avoid; } }
 @container (max-width: 560px) { .lt .fo-ac { flex-flow: row nowrap; gap: 8px; } .lt .fo-ac button { padding: 0 14px; font-size: 14px; white-space: nowrap; } }
 @container (min-width: 861px) { .lt-hs.so li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr); } }
+.lt .ps-fio i { display: block; width: 13px; height: 13px; border-radius: 50%; overflow: visible; background: var(--noite); }
