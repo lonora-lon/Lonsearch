@@ -60,3 +60,5 @@
   .cg-gr > div { grid-template-columns: minmax(0, 1fr); } .cg-gr dd { text-align: left; order: -1; }
 }
 @media print { body.print-cg .cg-top, body.print-cg .cg-pe, body.print-cg .cg-ano, body.print-cg .ps-mais, body.print-cg .cg-seg, body.print-cg .lo-tray, body.print-cg .m-back { display: none !important; } .cg-gente article, .cg-why li { break-inside: avoid; } }
+/* quem fala: a Lonora lê, o congresso é que responde por ele */
+.cg-ind { max-width: 760px; margin: 16px 0 4px; padding: 0 12px; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: pretty; } .cg-ind a { color: #1478B0; }

@@ -79,7 +79,7 @@ function Pick({ value, set, opts, all }: { value: string; set: (v: string) => vo
 
 /* ───────────── Grade de um congresso (planilha) ───────────── */
 export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
-  const all = useTalks(ls);
+  const all = useTalks(ls), client = useMe().me?.role === "cliente"; // cliente consulta aqui e abre o original: a programação é do congresso
   const c = ls.byId.get(id);
   const rows = useMemo(() => all.filter((t) => t.congress_id === id).sort((a, b) => (a.day || "").localeCompare(b.day || "") || (a.start_time || "99").localeCompare(b.start_time || "99")), [all, id]);
   const [q, setQ] = useState(""), [day, setDay] = useState(""), [role, setRole] = useState("");
@@ -100,7 +100,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
         </div>
         <div className="lx-actions">
           <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} />
-          <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Programação importada" : "Programação lida no site", r.source_url || link]))} />
+          {client ? null : <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Programação importada" : "Programação lida no site", r.source_url || link]))} />}
         </div>
       </div>
       <div className="lx-bar">
@@ -129,7 +129,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
 
 /* ───────────── Base geral de palestras ───────────── */
 export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
-  const all = useTalks(ls);
+  const all = useTalks(ls), client = useMe().me?.role === "cliente";
   const [q, setQ] = useState(""), [year, setYear] = useState(""), [cong, setCong] = useState(""), [role, setRole] = useState("");
   const [limit, setLimit] = useState(() => (typeof window !== "undefined" && window.innerWidth <= 640 ? 24 : 80));
   const years = [...new Set(all.map((t) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort().reverse();
@@ -148,7 +148,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
           <h1>Palestras</h1>
           <p>{list.length.toLocaleString("pt-BR")} participações de {nDoc.toLocaleString("pt-BR")} médicos em {nCong.toLocaleString("pt-BR")} congressos, com quem falou, sobre o quê e onde</p>
         </div>
-        <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />
+        {client ? null : <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />}
       </div>
       <div className="lx-bar">
         <Search q={q} setQ={(v) => { setQ(v); setLimit(300); }} ph="Buscar médico, tema (ex.: aorta) ou congresso" />

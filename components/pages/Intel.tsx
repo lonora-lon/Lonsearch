@@ -412,7 +412,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
 
 /* ───────────── 5. Ficha do congresso (1 página para decisão) ───────────── */
 export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
-  const I = useIntel(ls);
+  const I = useIntel(ls), client = useMe().me?.role === "cliente";
   const c = id ? ls.byId.get(id) : undefined;
   if (!c) return <div className="page"><div className="lx-empty">Escolha um congresso no calendário, nos perfis ou nos temas.</div></div>;
   const live = ls.congresses.filter((x) => x.status !== "descartado" && x.start_date);
@@ -435,7 +435,7 @@ export function IntelSheet({ ls, nav, id }: { ls: LS; nav: Nav; id?: string }) {
           <h1>{c.name}</h1>
         </div>
         <div className="lx-actions no-print">
-          <button className="lx-xls" onClick={() => window.print()}><span className="lx-kind" style={{ background: "#0b0b14" }}>PDF</span>Imprimir ficha</button>
+          {client ? null : <button className="lx-xls" onClick={() => window.print()}><span className="lx-kind" style={{ background: "#0b0b14" }}>PDF</span>Imprimir ficha</button>}
           {mine.length ? <button className="lx-xls" onClick={() => nav.go("programacoes", c.id)}>Ver programação</button> : null}
         </div>
       </div>

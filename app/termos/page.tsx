@@ -49,6 +49,7 @@ export default function Termos() {
 
       <h2>10. Propriedade intelectual</h2>
       <p>A marca, o sistema, os cruzamentos e a organização da base pertencem à Longecta. Os dados públicos continuam públicos. Programações, logos e textos dos congressos pertencem a quem os publicou: a Lonora registra fatos e leva ao endereço original.</p>
+      <p>A Lonora não representa os congressos nem fala em nome deles. O que ela mostra não é material oficial e não substitui o book comercial, a programação ou qualquer comunicação do organizador. O organizador que quiser corrigir uma informação ou conversar sobre ela pode escrever para <Mail />.</p>
 
       <h2>11. Disponibilidade e mudanças</h2>
       <p>A plataforma pode parar para manutenção ou quando uma fonte pública sai do ar. A ausência de um dado não significa que o fato não existiu. Fontes, telas e métodos podem mudar; mudança que reduza de forma relevante o serviço contratado é avisada antes.</p>

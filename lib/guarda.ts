@@ -7,4 +7,4 @@
 export const GUARDA_CLIENTE = false;
 /** gravações que o servidor recusa enquanto a guarda estiver desligada */
 export const GRAVA = new Set(["portfolio_add", "portfolio_remove", "accounts_set", "accounts_remove", "line_decide", "feedback_set", "feedback_remove", "stage_set", "report_save", "report_remove"]);
-export const RECUSA = "A Lonora não guarda dados da sua empresa. Use o dossiê ou a planilha para levar a informação.";
+export const RECUSA = "A Lonora não guarda dados da sua empresa. Use a planilha para levar a informação.";

@@ -186,5 +186,3 @@
 .nat .sl-c { margin-left: -2px; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .sl-d .g, .sl-n svg { animation: none; } }
 .live-pill.off { color: var(--p-lar-d) !important; background: rgba(245, 154, 74, .1) !important; border-color: rgba(245, 154, 74, .3) !important; } .live-pill.off i { background: var(--p-lar) !important; animation: none !important; }
-/* o dossiê é a ação principal da capa: claro sobre a noite, os outros botões seguem discretos */
-.fo-ac .ds-bt, .fo-ac .ds-bt:hover { background: #fff !important; color: var(--noite, #0a1733) !important; font-weight: 560 !important; border-color: #fff !important; } .fo-ac .ds-bt:disabled { opacity: .7; }

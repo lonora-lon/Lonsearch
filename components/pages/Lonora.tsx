@@ -1815,7 +1815,7 @@ export function Onboarding({ initial, hospUFs, onDone, onClose }: { initial: Pre
     { k: "Briefing executivo", t: "Toda semana, três conclusões sobre o seu mercado: congressos, hospitais e território. É por aqui que você começa." },
     { k: "Congressos", t: "Agenda e fatos das programações: tamanho, palestras do tema, hospitais onde os palestrantes atuam e o plano de sessões. Sem nota e sem indicação; compare até três lado a lado." },
     { k: "Hospitais", t: "Cada hospital com a sua tese em uma linha: volume SUS, especialistas que palestram, capacidade instalada, editais e estudos clínicos." },
-    { k: "Dossiê do congresso", t: "Um toque e o congresso sai pronto em PowerPoint ou Excel, para a sua reunião. O arquivo fica com você." },
+    { k: "Hospitais no palco", t: "Quem de cada hospital dá aula, sobre o quê, em qual congresso e quando ele volta. Já abre pronto pelos seus estados." },
   ];
   const toggle = (u: string) => setUfs((l) => (l.includes(u) ? l.filter((x) => x !== u) : [...l, u]));
   // direto no corpo da página: o primeiro acesso cobre também o menu
