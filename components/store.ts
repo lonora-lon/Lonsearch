@@ -27,7 +27,7 @@ export type Investigation = { id: string; congress_id: string; started_at: strin
 
 export function useLS(area: Area = "vascular") {
   const [ready, setReady] = useState(false);
-  const [congresses, setCongresses] = useState<Congress[]>([]);
+  const [congBase, setCongresses] = useState<Congress[]>([]);
   const [programs, setPrograms] = useState<ProgramMeta[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [logs, setLogs] = useState<LogRow[]>([]);
@@ -38,6 +38,8 @@ export function useLS(area: Area = "vascular") {
   const [apps, setApps] = useState<Appearance[]>([]);
   const [connected, setConnected] = useState(false);
   const [files, setFiles] = useState<ProgramFile[]>([]);
+  /** a fonte é sempre quem publicou: endereço que aponta para a nossa cópia guardada volta a ser o endereço de origem (nunca citar a Lonora como fonte de uma programação) */
+  const congresses = useMemo(() => { const de = new Map(files.map((f) => [f.public_url, f.source_url || f.found_on || null])); return congBase.map((c) => (c.program_url?.includes("/ls-programas/") ? { ...c, program_url: de.get(c.program_url) || c.official_url || null } : c)); }, [congBase, files]);
   const [invs, setInvs] = useState<Investigation[]>([]);
 
   const areaRef = useRef(area); areaRef.current = area;

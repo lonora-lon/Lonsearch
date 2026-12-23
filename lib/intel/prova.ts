@@ -80,3 +80,13 @@ export function provaDe(lo: LoMin | null | undefined, k: string, v: string): Pro
 /** uma linha por prova, para planilha e cópia */
 export const PROVA_CAB = ["Número", "Valor", "Tipo", "Período", "Fonte", "Endereço oficial", "Lido pela Lonora em", "Como foi contado", "O que não mostra"];
 export const provaLinha = (p: Prova) => [p.k, p.v, p.nat, p.periodo, p.fontes.map((f) => `${f.n}, ${f.o}`).join("; "), p.fontes.map((f) => f.u).filter(Boolean).join(" "), p.fontes.map((f) => f.lido).filter(Boolean).join("; ") || "Todo dia", p.como, p.limite];
+
+/** quem responde pelo quê (pedido do Thiago, 23/12): o mesmo texto na tela, no PowerPoint e na planilha */
+export const RESP = [
+  "O dado é de quem o publicou. Cada número traz a fonte, o período e, quando a fonte é uma base oficial, o dia em que foi lida.",
+  "A Lonora reúne, cruza e calcula. Não cria nem altera o dado de origem, e não fala em nome dos órgãos, dos hospitais nem dos congressos.",
+  "Erro ou atraso na origem é corrigido por quem publicou. Erro de leitura ou de conta, a Lonora corrige: projetos@longecta.com.",
+  "Conteúdo informativo. Não é recomendação comercial, médica nem jurídica.",
+];
+/** as bases citadas nas provas, uma linha cada */
+export const basesDe = (ps: Prova[]) => [...new Map(ps.flatMap((p) => p.fontes).map((f) => [f.n, f])).values()];

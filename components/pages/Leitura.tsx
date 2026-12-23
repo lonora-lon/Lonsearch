@@ -64,7 +64,7 @@ export function LoReading({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
         <p className="ps-note">Os congressos lidos mudam de um ano para o outro. Artigos do ano atual ainda estão entrando nas bases.</p>
       </Sec> : null}
-      <section className="lt-fim"><div><h2>Pronto para levar</h2><p>O arquivo repete o que está nesta tela e termina com a prova: fonte, período, conta e limite de cada número. Ele leva quantidades, sem nomes de médicos.</p><ProvaBtn claro list={extra} titulo="Palco e ciência" /></div>
+      <section className="lt-fim"><div><h2>Pronto para levar</h2><p>O arquivo repete o que está nesta tela e termina com a prova: fonte, período, conta e limite de cada número, e quem responde por ele. Leva quantidades, sem nomes de médicos.</p><ProvaBtn claro list={extra} titulo="Palco e ciência" programas={L.programas} /></div>
         <div className="b"><button className="lo-btn" onClick={() => baixa("ppt")} disabled={!!indo}>{indo === "ppt" ? "Montando…" : "PowerPoint"}</button><button className="lo-btn" onClick={() => baixa("xls")} disabled={!!indo}>{indo === "xls" ? "Montando…" : "Excel"}</button></div></section>
       <Src>Produção do SUS (SIH), 12 meses até {t.ate}, cadastro nacional de hospitais (CNES), programações públicas de congressos e publicações (OpenAlex e PubMed). O médico só é ligado ao hospital quando há um único candidato; pode haver erro. Não é recomendação comercial.</Src>
     </div>
