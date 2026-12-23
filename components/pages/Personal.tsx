@@ -85,7 +85,7 @@ export function Rings({ list }: { list: { v: number; l: string; s: string; c: st
           </g>
         ); })}
       </svg>
-      <ul>{list.map((x, i) => <li key={x.l} style={{ ["--c" as any]: x.c }} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}><b>{x.v > 0 && x.v < 0.01 ? "<1" : <Num v={Math.round(x.v * 100)} />}%</b><span>{x.l}<small>{x.s}</small></span></li>)}</ul>
+      <ul>{list.map((x, i) => <li key={x.l} style={{ ["--c" as any]: x.c, ["--v" as any]: on ? Math.min(1, x.v) : 0 }} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}><b>{x.v > 0 && x.v < 0.01 ? "<1" : <Num v={Math.round(x.v * 100)} />}%</b><span>{x.l}<small>{x.s}</small></span></li>)}</ul>
     </div>
   );
 }
@@ -340,7 +340,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       </section>
       <Guia mapa={[["A ligação", "A ligação de hoje"], ["Próximos congressos", "Congressos"], ["O que pede atenção", "Prazos"], ["O seu mercado", "Mercado"], ["O mercado", "Mercado"], ["As suas contas", "Suas contas"], ["Os maiores hospitais", "Hospitais"], ["Onde o palco", "Palco e contas"], ["Quem puxou", "O que mudou"], ["Por quanto saiu", "Preços"], ["O assunto", "Tendência"], ["Pronto", "Levar"]]} />
       {lig ? <section className="ps-lg">
-        <header><h2><Encontro size={26} />A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : "em um dos maiores hospitais dos seus estados"}. {lig.n > 1 ? "Amanhã, outra." : ""}</p></header>
+        <header><h2><Encontro size={26} />A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : (ufs.length ? (ufs.length === 1 ? "em um dos maiores hospitais do estado" : "em um dos maiores hospitais dos seus estados") : "em um dos maiores hospitais do país")}. {lig.n > 1 ? "Amanhã, outra." : ""}</p></header>
         <Fios n={lig.nx ? 5 : 4} />
         <ol>
           <li><small>No palco</small><b>{lig.w.cong}</b><span>{lig.w.cong.includes(lig.w.year) ? "" : lig.w.year}</span></li>
