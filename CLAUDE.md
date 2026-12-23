@@ -423,3 +423,7 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Tendência no palco** só entre anos com 3 ou mais congressos lidos, e sempre com os dois percentuais ("de 10,3% das aulas em 2025 para 11,5% em 2026"), nunca "+264%". Anel de congressos divide pelos que têm programação lida; com menos de 4, mostra quantos já têm data.
 - **Aula sem título próprio** mostra a sessão (`tituloAula(título, sessão)`). Selo "Em sessão da sua linha" quando o tema está só na sessão. Patrocinador, mediador e horário saem do título (`semMarca`).
 - **Concordância**: `dosP(proc)` ("das artroplastias"), `oUF`/`OUF` ("a Bahia", "O Paraná"), `minus` (sigla continua sigla), `doBR` (parte pequena vira "menos de 0,1%", nunca 0%). Sinal de menos é "−". Data prevista é por extenso, sem "~". "Aula" no lugar de "palestra" quando a conta é de aula distinta.
+
+## O motivo no lugar da nota (23/12/2026, ordem do Thiago) — não quebrar
+- O cliente não entende "índice 82 de 100". **A conta do hospital (`score`) só ordena**; na tela vai o motivo em português (`motivo` em Lonora.tsx: "Fez 63 procedimentos em 12 meses, cresceu 57% em um ano e tem edital aberto") e o lugar pelo volume (`lugarDe`: "3º do Brasil"). Nunca mostrar índice, nota, pontos ou "/100", nem em planilha ou papel. A conta em detalhe fica só no Método.
+- **Nada de esmaecido branco na borda** (Thiago, 23/12: "cara de anos 2000"): lista que rola termina em corte limpo; nunca `mask-image` nem degradê branco por cima do conteúdo.

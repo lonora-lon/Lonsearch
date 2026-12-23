@@ -124,7 +124,8 @@ const place = (c?: string | null, u?: string | null) => [c, u].filter(Boolean).j
 export function useUfScope(defaultBR = false) {
   const { prefs } = usePrefs();
   const mine = prefs?.ufs || [];
-  const [uf, setUf] = useState(defaultBR && mine.length ? "__br" : "");
+  // enquanto a pessoa não escolhe, vale o padrão da tela; os estados dela chegam um instante depois (antes o padrão se perdia)
+  const [pick, setUf] = useState<string | null>(null), uf = pick ?? (defaultBR && mine.length ? "__br" : "");
   const inScope = (u?: string | null) => (uf === "__br" ? true : uf ? u === uf : !mine.length || (!!u && mine.includes(u)));
   return { uf, setUf, mine, inScope };
 }
@@ -275,21 +276,23 @@ export function useSignals(ls: LS, lo: LO) {
     const pncpOn = lo.buys.length > 0;
     const score = (h: Hospital) => {
       const s: Signal[] = [];
-      s.push({ k: "Volume SUS", max: wV, pts: Math.round(peso(h.q12) * wV), fact: `${fmtN(h.q12)} ${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS nos 12 meses até ${compLabel(ref)}${h.q12 > 0 ? ` · ${h.q12 >= maiorQ ? "o maior volume do país" : `o maior do país faz ${fmtN(maiorQ)}`}` : ""}` });
+      // crescer e ter edital valem conforme o tamanho: 53 casos com edital aberto não passam à frente de quem faz 2.975
+      const porte = Math.sqrt(peso(h.q12));
+      s.push({ k: "Volume SUS", max: wV, pts: Math.round(peso(h.q12) * wV), fact: `${fmtN(h.q12)} ${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS nos 12 meses até ${compLabel(ref)}${h.q12 > 0 ? `; ${h.q12 >= maiorQ ? "o maior volume do país" : `o maior do país faz ${fmtN(maiorQ)}`}` : ""}` });
       const g = h.growth;
-      s.push({ k: "Crescimento", na: g == null, max: wC, pts: g == null ? 0 : Math.round(Math.max(0, Math.min(1, (g + 0.25) / 1.25)) * wC), fact: g == null ? (lo.full ? "Base anterior pequena demais para comparar" : "Série de 24 meses ainda sendo carregada") : `${pct(g)} contra os 12 meses anteriores (${fmtN(h.qprev)})` });
+      s.push({ k: "Crescimento", na: g == null, max: wC, pts: g == null ? 0 : Math.round(Math.max(0, Math.min(1, (g + 0.25) / 1.25)) * porte * wC), fact: g == null ? (lo.full ? "Base anterior pequena demais para comparar" : "Série de 24 meses ainda sendo carregada") : `${cap1(g > 3 ? cresceu(g) : moveu(g))} contra os 12 meses anteriores, que tiveram ${fmtN(h.qprev)}` });
       const buys = lo.buysOf(h);
       const open = buys.filter(isBid);
-      if (pncpOn && wE) s.push({ k: "Edital público", max: wE, pts: open.length ? wE : buys.length ? Math.round(wE * 0.6) : 0, fact: open.length ? `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"} com item de ${lo.fam?.device}` : buys.length ? `${buys.length} edita${buys.length === 1 ? "l público" : "is públicos"} de ${lo.fam?.device} nos últimos 2 anos` : `Nenhum edital público de ${lo.fam?.device} ligado ao CNPJ do hospital` });
+      if (pncpOn && wE) s.push({ k: "Edital público", max: wE, pts: Math.round((open.length ? wE : buys.length ? wE * 0.6 : 0) * porte), fact: open.length ? `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"} com item de ${lo.fam?.device}` : buys.length ? `${buys.length} edita${buys.length === 1 ? "l público" : "is públicos"} de ${lo.fam?.device} nos últimos 2 anos` : `Nenhum edital público de ${lo.fam?.device} ligado ao CNPJ do hospital` });
       const nx = h.uf ? nextByUf.get(h.uf) || [] : [], pa = h.uf ? pastAortaByUf.get(h.uf) || 0 : 0;
-      s.push({ k: "Agenda científica no estado", max: wA, pts: Math.round(((nx.length ? 8 : 0) + (pa ? 7 : 0)) * wA / 15), fact: [nx.length ? `${nx.length} congresso${nx.length > 1 ? "s" : ""} da especialidade ${emUF(h.uf)} nos próximos 12 meses` : "", pa ? `${pa} aula${pa > 1 ? "s" : ""} sobre ${lo.fam?.short.toLowerCase()} em congressos ${deUF(h.uf)} nos últimos 2 anos` : ""].filter(Boolean).join(" · ") || `Sem congresso da especialidade com data anunciada em ${ufName(h.uf)}` });
+      s.push({ k: "Agenda científica no estado", max: wA, pts: Math.round(((nx.length ? 8 : 0) + (pa ? 7 : 0)) * wA / 15), fact: [nx.length ? `${nx.length} congresso${nx.length > 1 ? "s" : ""} da especialidade ${emUF(h.uf)} nos próximos 12 meses` : "", pa ? `${pa} aula${pa > 1 ? "s" : ""} sobre ${lo.fam?.short.toLowerCase()} em congressos ${deUF(h.uf)} nos últimos 2 anos` : ""].filter(Boolean).join("; ") || `Sem congresso da especialidade com data anunciada em ${ufName(h.uf)}` });
       // sem base de compras públicas para a família, o peso é redistribuído (nota sobre 75 → escala 0–100), e isso fica escrito
       // critério sem dado (ex.: base anterior menor que 30) também sai da conta: falta de dado não é nota baixa
       const vale = s.filter((x) => !x.na), raw = vale.reduce((a, x) => a + x.pts, 0), mx = vale.reduce((a, x) => a + x.max, 0);
       return { total: Math.round((raw / mx) * 100), s, cob: vale.length, de: s.length, buys, open, next: nx };
     };
     const ranked = lo.hospitals.filter((h) => h.q12 > 0).map((h) => ({ h, ...score(h) })).sort((a, b) => b.total - a.total || b.h.q12 - a.h.q12);
-    return { I, aortaCongs, famTalks, famLessons, score, ranked, nextByUf, canal };
+    return { I, aortaCongs, famTalks, famLessons, score, ranked, nextByUf, canal, comEdital: pncpOn && wE > 0 };
   }, [I, ls.congresses, lo, canal]);
 }
 
@@ -620,8 +623,8 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="lo-names">{spk.slice(0, 18).map(([id, v]) => <a key={id} onClick={() => nav.go(THEMES[ls.area] ? "perfis" : "medicos", id)}>{v.name}<small>{v.congs.size}</small></a>)}</div>
         </Q>
         <Q n={5} q="Quais hospitais juntam vários sinais?" go={() => nav.go("oportunidades")} goL="Todas as oportunidades"
-          a={S.ranked.length ? <>Cruzando volume, crescimento, editais públicos e agenda científica do estado, <b>{S.ranked[0].h.name}</b> lidera com {S.ranked[0].total}/100. A nota é da instituição, com o motivo de cada ponto.</> : "Os sinais aparecem quando a produção do SUS estiver carregada."}>
-          {S.ranked.slice(0, 6).map((x) => <a key={x.h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("oportunidades", x.h.cnes)}><span><b>{x.h.name}</b><small>{x.h.city || "Cidade não informada"} · {x.h.uf}</small></span><Bar v={x.total} max={100} color="#0a1733" /><b>{x.total}</b></a>)}
+          a={S.ranked.length ? <><b>{S.ranked[0].h.name}</b> vem primeiro: {decap1(motivo(lo, S.ranked[0]))}.</> : "Os sinais aparecem quando a produção do SUS estiver carregada."}>
+          {S.ranked.slice(0, 6).map((x) => <a key={x.h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("oportunidades", x.h.cnes)}><span><b>{x.h.name}</b><small>{x.h.city || "Cidade não informada"} · {x.h.uf}. {motivo(lo, x, false)}</small></span><Bar v={x.h.q12} max={Math.max(...S.ranked.slice(0, 6).map((y) => y.h.q12))} color="#0a1733" /><b>{fmtN(x.h.q12)}</b></a>)}
         </Q>
       </div>
       <Src>Fontes: produção do SUS (SIH/DATASUS: internações aprovadas, por mês de processamento), cadastro de hospitais e especialistas (CNES), compras públicas (PNCP), ciência (OpenAlex), estudos clínicos (ClinicalTrials.gov) e programações públicas de congressos. Não inclui saúde suplementar nem particular. Inteligência informativa a partir de dados públicos; não é recomendação comercial.</Src>
@@ -658,7 +661,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const { prefs } = usePrefs();
   const mine = prefs?.ufs || [];
   const [terr, setTerr] = useState(true), [allProc, setAllProc] = useState(false);
-  const rank = useMemo(() => new Map(S.ranked.map((r, i) => [r.h.cnes, { i, total: r.total }])), [S]);
+  const rank = useMemo(() => new Map(S.ranked.map((r, i) => [r.h.cnes, { i, r }])), [S]);
   const qs = useMemo(() => lo.hospitals.map((h) => h.q12).filter((x) => x > 0).sort((a, b) => a - b), [lo]);
   const pctl = (n: number) => { let i = 0; while (i < qs.length && qs[i] < n) i++; return qs.length ? i / qs.length : 0; };
   const list = useMemo(() => {
@@ -699,7 +702,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ufs = [...new Set(lo.hospitals.map((x) => x.uf).filter(Boolean) as string[])].sort();
   return (
     <div className="page fade-in lx-page-fill">
-      <Head ls={ls} lo={lo} title="Hospitais" sub={<><b>{fmtN(list.filter((x) => x.q12).length)} hospitais</b>{terr && mine.length && !uf ? ` ${doLugar(mine)}` : uf ? ` ${deUF(uf)}` : ""} fazem {lo.fam?.proc} pelo SUS{lo.hospitals[0]?.ref_comp ? <>, nos 12 meses até {compLabel(lo.hospitals[0].ref_comp)}</> : null}. {ord === "rel" ? <>Primeiro os de índice mais alto, com os pesos do seu canal: {CANAIS[S.canal].l.toLowerCase()}.</> : ord === "acr" ? "Primeiro os que mais ganharam procedimentos em um ano." : "Primeiro os de maior volume."}</>}
+      <Head ls={ls} lo={lo} title="Hospitais" sub={<><b>{fmtN(list.filter((x) => x.q12).length)} hospitais</b>{terr && mine.length && !uf ? ` ${doLugar(mine)}` : uf ? ` ${deUF(uf)}` : ""} fazem {lo.fam?.proc} pelo SUS{lo.hospitals[0]?.ref_comp ? <>, nos 12 meses até {compLabel(lo.hospitals[0].ref_comp)}</> : null}. {ord === "rel" ? <>Primeiro os que juntam mais volume, crescimento, {S.comEdital ? "edital " : ""}e congresso no estado.</> : ord === "acr" ? "Primeiro os que mais ganharam procedimentos em um ano." : "Primeiro os de maior volume."}</>}
         right={<ExportMenu n={list.length} items={[
           { k: "Planilha (Excel)", d: "Todas as colunas da Lonora", run: () => exportCsv(`Hospitais · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Procedimentos em 12 meses", "12 meses anteriores", "Variação", "Endovascular 12m", "Cirurgia aberta 12m", "Valor SUS 12m (R$)", "Compras públicas ligadas"], list.map((x) => [x.name, x.cnes, x.city, x.uf, x.q12, x.qprev, x.growth == null ? "" : Math.round(x.growth * 100) + "%", x.endo12, x.open12, x.v12, lo.buysOf(x).length])) },
         ]} />} />
@@ -716,7 +719,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="lx-md-list"><div className="lx-md-scroll">
             {list.slice(0, mo.n).map((x) => (
               <button key={x.cnes} className={`lx-doc ${x.cnes === sel ? "on" : ""}`} onClick={() => nav.go("hospitais", x.cnes)}>
-                <span className="lx-doc-n">{x.name}<small>{x.city || "Cidade não informada"} · {x.uf}{ord === "rel" && rank.get(x.cnes) ? ` · índice ${rank.get(x.cnes)!.total}` : ""}</small><span className="lo-thesis">{thesisOf(lo, x, pctl(x.q12), Q.daConta(x.cnes)).t}</span></span>
+                <span className="lx-doc-n">{x.name}<small>{x.city || "Cidade não informada"} · {x.uf}</small><span className="lo-thesis">{thesisOf(lo, x, pctl(x.q12), Q.daConta(x.cnes)).t}</span></span>
                 <span className="lo-doc-n">{ord === "acr" && lo.full ? <><b>{x.q12 - x.qprev >= 0 ? "+" : ""}{fmtN(x.q12 - x.qprev)}</b><small>procedimentos</small></> : x.q12 ? <><b>{fmtN(x.q12)}</b><small>{x.q12 === 1 ? "procedimento" : "procedimentos"}</small>{x.growth != null ? <em className={x.growth >= 0 ? "lo-up" : "lo-down"}>{pct(x.growth)}</em> : null}</> : <small>sem registro no SUS em 12 meses</small>}</span>
               </button>
             ))}
@@ -741,8 +744,9 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                         h.q12 ? { k: "O que faz", v: h.q12, u: h.q12 === 1 ? "procedimento" : "procedimentos", s: `${lo.fam?.proc && lo.fam.proc !== "procedimentos" ? lo.fam.proc.replace(/^procedimentos /, "") + ", " : ""}pelo SUS em 12 meses${h.growth != null ? `, ${pct(h.growth)} em um ano` : ""}` } : h.qprev ? { k: "O que fez", v: h.qprev, u: h.qprev === 1 ? "procedimento" : "procedimentos", s: "nos 12 meses anteriores; sem registro no período atual" } : null,
                         who.length ? { k: "Quem sobe ao palco", v: who.length, u: who.length === 1 ? "médico" : "médicos", s: dt ? `${dt === who.length ? (dt === 1 ? "já falou" : "todos já falaram") : `${dt} já ${dt === 1 ? "falou" : "falaram"}`} da sua linha em congresso` : "já deu aula em congresso da área".replace("deu", who.length === 1 ? "deu" : "deram") } : eq?.n ? { k: "A equipe", v: eq.n, u: eq.n === 1 ? "especialista" : "especialistas", s: "da área no cadastro do hospital" } : null,
                         f.eq ? { k: "Com que estrutura", v: f.eq, u: f.eq === 1 ? "equipamento" : "equipamentos", s: `${equipOf(lo.fam).label}${f.habs.length ? "; habilitado para a linha" : ""}` } : f.habs.length ? { k: "Com que estrutura", v: "Habilitado", s: "para a linha, no cadastro do Ministério da Saúde" } : null,
-                        sc ? { k: "Índice do hospital", v: sc.total, u: "de 100", s: `${sc.total >= 70 ? "alta relevância" : sc.total >= 45 ? "relevante" : "acompanhar"} para ${lo.fam?.short.toLowerCase()}; só fatos da instituição` } : null)} />
-                    <Guia chave={h.cnes} mapa={[["Quem já deu aula", "Equipe no palco"], ["O tamanho deste hospital", "Tamanho"], ["O que a Lonora notou", "Destaques"], ["Quem atende", "Convênios"], ["O que o hospital tem", "Estrutura"], ["Onde a equipe já falou", "Congressos"], ["Mês a mês", "Mês a mês"], ["O que é feito aqui", "Procedimentos"], ["De onde vem o índice", "Índice"], ["Compras públicas", "Compras"]]} />
+                        (() => { const l = lugarDe(lo, h); return l ? { k: "Que lugar ocupa", ...l } : null; })(),
+                        sc?.next.length ? { k: "Congressos por perto", v: sc.next.length, u: sc.next.length === 1 ? "congresso" : "congressos", s: `da área ${emUF(h.uf)}, com data nos próximos 12 meses` } : null)} />
+                    <Guia chave={h.cnes} mapa={[["Quem já deu aula", "Equipe no palco"], ["O tamanho deste hospital", "Tamanho"], ["O que a Lonora notou", "Destaques"], ["Quem atende", "Convênios"], ["O que o hospital tem", "Estrutura"], ["Onde a equipe já falou", "Congressos"], ["Mês a mês", "Mês a mês"], ["O que é feito aqui", "Procedimentos"], ["Por que ele vem nesta ordem", "Motivos"], ["Compras públicas", "Compras"]]} />
                     <p className="lo-cad">{facts(h.est?.legal_name && h.est.legal_name !== h.name ? h.est.legal_name : null, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : null)}</p>
                     {who.length ? <div className="ix-box"><div className="ix-box-h">Quem já deu aula</div><Gente list={who} go={(id) => nav.go(THEMES[ls.area] ? "perfis" : "medicos", id)} max={6} /></div> : null}
                     {h.q12 ? <div className="ix-box"><div className="ix-box-h">O tamanho deste hospital</div>
@@ -783,11 +787,10 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                     {!byProc.length && serSt !== "ok" ? <p className="ix-empty">Lendo os procedimentos…</p> : !byProc.length ? <p className="ix-empty">O último registro do SUS nesta linha é anterior aos 12 meses mostrados.</p> : null}
                   </div>
                   <div className="ix-box">
-                    <div className="ix-box-h">De onde vem o índice</div>
-                    {sc?.s.filter((x) => x.pts > 0).map((x) => <div key={x.k} className="lo-sig"><span className="lo-sig-g"><Arc v={(x.pts / x.max) * 100} size={44} tone="mix"><b style={{ fontSize: 13 }}>{x.pts}</b></Arc><small>de {x.max}</small></span><span><em>{x.k}</em>{x.fact}</span></div>)}
-                    {sc?.s.some((x) => !x.pts && !x.na) ? <p className="lo-evid">Ainda não somam no índice: {sc.s.filter((x) => !x.pts && !x.na).map((x) => x.k.toLowerCase()).join(" e ")}.</p> : null}
-                    {sc?.s.filter((x) => x.na).map((x) => <p key={x.k} className="lo-evid">{x.k} fora da conta: {x.fact.charAt(0).toLowerCase() + x.fact.slice(1)}. O índice usa os outros critérios, sem perder pontos por isso.</p>)}
-                    <p className="ix-note">Índice do hospital ({sc?.total}/100{sc && sc.cob < sc.de ? `, com ${sc.cob} de ${sc.de} critérios` : ""}), calculado só com fatos públicos sobre a instituição. Não avalia pessoas.</p>
+                    <div className="ix-box-h">Por que ele vem nesta ordem</div>
+                    {sc?.s.filter((x) => !x.na && x.pts > 0).map((x) => <div key={x.k} className="lo-mot"><i className={x.k === "Crescimento" && (h.growth ?? 0) < 0 ? "cai" : ""} /><span><em>{FATO_DE[x.k] || x.k}</em>{x.fact}.</span></div>)}
+                    {sc?.s.filter((x) => x.na || !x.pts).map((x) => <p key={x.k} className="lo-evid">{x.fact}.</p>)}
+                    <p className="ix-note">São estes fatos que decidem quem aparece primeiro na lista. O que mais pesa é quanto o hospital faz; fato sem dado não conta contra ele. Só dados públicos da instituição, nunca de pessoas nem da qualidade do atendimento.</p>
                   </div>
                 </div>
                 <div className="ix-box">
@@ -1230,13 +1233,13 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       </div>
       {Q.some((x) => !x.rows.length) ? <div className="lo-oq-ok">{Q.filter((x) => !x.rows.length).map((x) => <Instead key={x.id} tone="agua"><b>{x.q}</b> {x.empty}</Instead>)}</div> : null}
       <section className="lo-oq-all">
-        <button className="lo-oq-tg" onClick={() => setAll(!all)}><span>Todos os hospitais, pelo índice</span><small>Volume, crescimento, editais e agenda científica no estado, somados de 0 a 100 · {fmtN(rank.length)} hospitais</small><em>{all ? "Fechar" : "Abrir"}</em></button>
+        <button className="lo-oq-tg" onClick={() => setAll(!all)}><span>Todos os hospitais, com o motivo</span><small>Primeiro os que juntam mais volume, crescimento, {S.comEdital ? "edital " : ""}e congresso no estado · {fmtN(rank.length)} hospitais</small><em>{all ? "Fechar" : "Abrir"}</em></button>
         {all ? <div className="lo-oq-rank">
-          {rank.slice(0, 150).map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><b>{x.total}</b><span><strong>{x.h.name}</strong><small>{place(x.h.city, x.h.uf)} · {x.s.filter((y) => y.pts).map((y) => y.k.toLowerCase()).join(" · ") || "poucos sinais"}</small></span></button>)}
-          <div className="lo-oq-exp"><Xls n={rank.length} onClick={() => exportCsv(`Oportunidades · ${lo.fam?.short}`, ["Hospital", "Cidade", "UF", "Índice do hospital", ...(S.ranked[0]?.s.map((x) => x.k) || []), "Motivos"], rank.map((x) => [x.h.name, x.h.city, x.h.uf, x.total, ...x.s.map((y) => (y.na ? "" : y.pts)), x.s.map((y) => y.fact).join(" | ")]))} /></div>
+          {rank.slice(0, 150).map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><b>{fmtN(x.h.q12)}<small>em 12 meses</small></b><span><strong>{x.h.name}</strong><small>{place(x.h.city, x.h.uf)}. {motivo(lo, x, false)}</small></span></button>)}
+          <div className="lo-oq-exp"><Xls n={rank.length} onClick={() => exportCsv(`Oportunidades · ${lo.fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Motivos"], rank.map((x) => [x.h.name, x.h.city, x.h.uf, x.h.q12, x.s.map((y) => y.fact).join(" | ")]))} /></div>
         </div> : null}
       </section>
-      <Src>SIH/SUS, CNES, PNCP e agenda de congressos, cruzados por regras fixas. Índice só de instituições; nenhuma avaliação de pessoas.</Src>
+      <Src>SIH/SUS, CNES, PNCP e agenda de congressos, cruzados por regras fixas. A ordem usa só fatos da instituição; nenhuma avaliação de pessoas.</Src>
     </div>
   );
 }
@@ -1600,12 +1603,39 @@ export { PERFIS, CANAIS, usePrefs } from "../prefs";
 export type { Perfil, Canal, Prefs } from "../prefs";
 import { PERFIS, CANAIS, USE, usePrefs, type Perfil, type Canal, type Prefs } from "../prefs";
 
+/** Por que o hospital vem na frente, em português. A conta que ordena (score) nunca vira número na tela: "82 de 100" não diz nada a quem lê. */
+function motivo(lo: LO, r: { h: Hospital; open: unknown[]; buys: unknown[]; next: unknown[]; s: Signal[] }, comVol = true): string {
+  const { h } = r, g = h.growth, l: string[] = [], tem: string[] = [], quer = comVol ? 3 : 2, linha = lo.fam?.members ? "das suas linhas" : "da linha";
+  if (comVol && h.q12) l.push(`fez ${nProc(h.q12, lo.fam?.proc)} em 12 meses`);
+  if (g != null && g >= 0.05) l.push(`${cresceu(g)} em um ano`);
+  if (r.s.some((x) => x.k === "Edital público")) { if (r.open.length) tem.push(r.open.length === 1 ? "edital aberto" : `${r.open.length} editais abertos`); else if (r.buys.length) l.push(`publicou edital ${linha} nos últimos 2 anos`); }
+  const lug = l.length + tem.length < quer ? lugarDe(lo, h) : null;
+  if (lug?.u === "do Brasil") l.push(`é o ${lug.v} do Brasil em volume`);
+  if (l.length + tem.length < (comVol ? 3 : 1) && r.next.length) tem.push(`congresso da área ${emUF(h.uf)} nos próximos 12 meses`);
+  if (tem.length) l.push(`tem ${tem.join(" e ")}`);
+  return cap1(l.length > 1 ? `${l.slice(0, -1).join(", ")}${tem.length > 1 ? "," : " e"} ${l[l.length - 1]}` : l[0] || "");
+}
+/** "cresceu 57%"; acima de 300%, "fez 4 vezes o volume anterior": ninguém lê "4,0×" */
+const cresceu = (g: number) => (g > 3 ? `fez ${(1 + g).toFixed(1).replace(".", ",").replace(",0", "")} vezes o volume anterior` : `cresceu ${pct(g).replace("+", "")}`);
+const FATO_DE: Record<string, string> = { "Volume SUS": "Quanto faz", "Crescimento": "Como evoluiu", "Edital público": "Editais", "Agenda científica no estado": "Congressos no estado" };
+/** Lugar do hospital pelo volume do SUS: no país, se for dos 50 maiores; senão, no estado. Só fato da instituição. */
+function lugarDe(lo: LO, h: Hospital): { v: string; u: string; s: string } | null {
+  if (!h.q12) return null;
+  const com = lo.hospitals.filter((x) => x.q12 > 0), br = com.filter((x) => x.q12 > h.q12).length + 1;
+  const oQ = `pelo volume no SUS em 12 meses`;
+  if (br <= 50) return { v: `${br}º`, u: "do Brasil", s: `${oQ}, entre ${fmtN(com.length)} hospitais com esta linha` };
+  const uf = com.filter((x) => x.uf === h.uf), e = uf.filter((x) => x.q12 > h.q12).length + 1;
+  if (!h.uf || !UF_NAMES[h.uf]) return null;
+  if (uf.length === 1) return { v: "Único", u: deUF(h.uf), s: "a registrar esta linha no SUS em 12 meses" };
+  return e <= Math.max(3, Math.ceil(uf.length / 2)) ? { v: `${e}º`, u: deUF(h.uf), s: `${oQ}, entre ${fmtN(uf.length)} hospitais com esta linha` } : null;
+}
+
 /** Tese de uma conta em uma linha (fatos com fonte; sem recomendação comercial). */
 function thesisOf(lo: LO, h: Hospital, pctl?: number, who?: Pessoa[]): { t: string; s: SrcK[] } {
   const f = hospFacts(lo, h.cnes);
   const parts: { t: string; s: SrcK }[] = [];
   if (f.open.length) parts.push({ t: `edital público aberto agora`, s: "PNCP" });
-  if (h.growth != null && h.growth >= 0.2) parts.push({ t: `cresceu ${pct(h.growth).replace("+", "")} em um ano`, s: "SUS" });
+  if (h.growth != null && h.growth >= 0.2) parts.push({ t: `${cresceu(h.growth)} em um ano`, s: "SUS" });
   // com nome: "3 especialistas" sozinho não diz nada a quem vai visitar a conta (a ficha impressa segue sem nomes)
   const spk = who ? who.length : (lo.linksBy.byCnes.get(h.cnes) || []).length;
   if (spk) {
@@ -1710,14 +1740,14 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     contas: (
       <section key="a" className="lo-bf-sec s-acc">
         <div className="lo-bf-k">Hospitais · {scope}</div>
-        {contas[0] ? <h3>{contas[0].h.name} lidera: {decap1(thesisOf(lo, contas[0].h, pctl(contas[0].h.q12), Q.daConta(contas[0].h.cnes)).t)}.</h3> : <h3>Amplie os estados: nestes estados o SUS ainda não registrou {proc} no período.</h3>}
+        {contas[0] ? <h3>{contas[0].h.name} vem primeiro: {decap1(motivo(lo, contas[0]))}.</h3> : <h3>Amplie os estados: nestes estados o SUS ainda não registrou {proc} no período.</h3>}
         {contas.length ? <div className="lo-bf-rings">
           <ShareRing size={62} v={contas.reduce((x, r) => x + r.h.q12, 0) / Math.max(1, recV)} label={`${contas.length} hospitais no volume ${doLugar(p.ufs)}`} sub={`${fmtN(contas.reduce((x, r) => x + r.h.q12, 0))} ${proc}`} />
           <ShareRing size={62} v={contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length / contas.length} label="Com especialistas que palestram" sub={`${contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length} de ${contas.length} hospitais`} />
         </div> : null}
         {contas.map((r) => { const th = thesisOf(lo, r.h, pctl(r.h.q12), Q.daConta(r.h.cnes)); return (
           <a key={r.h.cnes} className="lo-bf-row" onClick={() => nav.go("hospitais", r.h.cnes)}>
-            <span className="lo-bf-n" title="Índice do hospital (0–100): volume, crescimento, editais e agenda científica no estado, só com fatos públicos sobre a instituição">{r.total}<small>de 100</small></span>
+            <span className="lo-bf-n">{fmtN(r.h.q12)}<small>em 12 meses</small></span>
             <span><b>{r.h.name}</b><small>{r.h.city}/{r.h.uf} · {th.t}</small></span>
           </a>
         ); })}
@@ -1773,7 +1803,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         t={lo.noSus ? <>{lo.fam?.short} não tem código próprio no SUS. A leitura desta linha vem dos congressos e da ciência.</> : lo.soAmb ? <>{lo.fam?.short} é feito no ambulatório, sem internação. O volume por unidade está em Hospitais; aqui, os congressos da linha.</> : <>{maiu(noLugar(p.ufs))}, o SUS pagou <b className="p">{fmtN(p.ufs.length ? recV : T.tot)} {proc}</b> em 12 meses{T.g != null ? (p.ufs.length ? <>{terr.length === 1 && topUF ? <>, volume que <b className={topUF.g! >= 0 ? "a" : "l"}>{moveu(topUF.g!)}</b> em um ano</> : null}. No Brasil, o volume <b className={T.g >= 0 ? "a" : "l"}>{moveu(T.g)}</b> em um ano</> : <>, volume que <b className={T.g >= 0 ? "a" : "l"}>{moveu(T.g)}</b> em um ano</>) : null}.{topUF && topUF.g! > 0 && (!p.ufs.length || terr.length > 1) ? <> {OUF(topUF.uf)} é onde mais cresce, entre os {p.ufs.length ? "seus estados" : "estados de maior volume"}: <b className="a">{pct(topUF.g!)}</b>.</> : null}</>}
         list={fatos(
           topC ? { k: "Próximo congresso", v: topC.daysTo || "agora", u: topC.daysTo ? (topC.daysTo === 1 ? "dia" : "dias") : undefined, s: short(topC.c.name) + (topC.predicted ? ", data prevista" : ""), go: () => nav.go("eventos", topC.c.id) } : null,
-          contas[0] ? { k: "Hospital de índice mais alto", v: contas[0].total, u: "de 100", s: contas[0].h.name, go: () => nav.go("hospitais", contas[0].h.cnes) } : null,
+          contas[0] ? { k: "Hospital que vem primeiro", v: contas[0].h.q12, u: "procedimentos", s: `${contas[0].h.name}, em 12 meses pelo SUS`, go: () => nav.go("hospitais", contas[0].h.cnes) } : null,
           recR ? { k: "Pagos pelo SUS", v: brlShort(recR), s: `12 meses até ${compLabel(lo.hospitals[0]?.ref_comp)}; reembolso, não faturamento` } : null,
           lo.ans?.ready && ansR ? { k: "Pagos por planos", v: brlShort(ansR), s: `${compLabel(lo.ans.from)} a ${compLabel(lo.ans.to)}, ANS` } : null)} />
       <LinesStrip ls={ls} nav={nav} />
@@ -1784,7 +1814,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-use-g">{USE[p.perfil].map(([t, d, pg], i) => <button key={i} onClick={() => (pg === "print" ? printBrief() : nav.go(pg))}><em>{String(i + 1).padStart(2, "0")}</em><b>{t}</b><small>{d}</small></button>)}</div>
       </section>
       <p className="lo-bf-foot">Como a Lonora chega a essas conclusões: <a onClick={() => nav.go("metodo")}>método, bases e limites →</a></p>
-      <Src>Fatos de bases públicas oficiais (SIH/SUS, CNES, PNCP, programações científicas, OpenAlex, ClinicalTrials.gov), cruzados por regras fixas e auditáveis. Índice só para instituições; congressos e pessoas, só fatos.</Src>
+      <Src>Fatos de bases públicas oficiais (SIH/SUS, CNES, PNCP, programações científicas, OpenAlex, ClinicalTrials.gov), cruzados por regras fixas e auditáveis. A ordem dos hospitais usa só fatos da instituição; congressos e pessoas, só fatos.</Src>
     </div>
   );
 }
@@ -1859,7 +1889,7 @@ export function LoMethod({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-method-grid">
         <section><h3>De onde vêm os dados</h3><p><b>Produção SUS</b> (SIH/DATASUS): procedimentos aprovados por hospital e mês. <b>CNES</b>: habilitações, equipamentos, leitos e especialistas de cada estabelecimento. <b>ANS · D-TISS</b>: internações pagas por planos de saúde, por município do hospital, com a mesma lista de procedimentos (tabela TUSS) de cada linha; só 12 meses fechados e completos. <b>PNCP</b>: editais e preços homologados de órgãos públicos, sem nome de fornecedor na tela (o CNPJ do fornecedor fica em tabela privada, só para mostrar a cada cliente a própria participação). <b>Programações científicas</b> publicadas pelos congressos. <b>OpenAlex</b> e <b>ClinicalTrials.gov</b>: ciência e estudos clínicos com centro no Brasil.</p></section>
         <section><h3>Como as bases se encontram</h3><p>Palestrante → hospital: nome e especialidade iguais aos do cadastro público, candidato único no país (na dúvida, não liga). Hospital → mercado: volume SUS da linha de produto. Congresso → mercado: soma do volume dos hospitais onde atuam os palestrantes.</p></section>
-        <section><h3>Congressos e índice do hospital</h3><p><b>Congressos</b>: a Lonora não avalia, não classifica nem recomenda congressos. Mostra só fatos das programações públicas (tamanho, aulas do tema, hospitais onde os palestrantes atuam e o volume do SUS deles, peso do estado), sempre dizendo de qual edição é a programação usada. <b>Índice do hospital</b> (0–100): volume no SUS, medido contra o maior hospital do país na linha (em escala que não deixa um gigante apagar os outros), crescimento (só com base anterior de 30 ou mais), edital público do próprio hospital e agenda científica no estado. Os pesos seguem o canal de venda que você escolheu: licitação 40/20/25/15 · público e privado 40/25/15/20 · distribuidores 45/30/5/20 · hospitais privados 50/30/0/20. Critério sem dado sai da conta e o peso dele vai para os outros: falta de dado nunca vira nota baixa. Cada ponto mostra o fato que o gerou. Nunca há nota, posição ou avaliação de pessoas.</p></section>
+        <section><h3>Congressos e ordem dos hospitais</h3><p><b>Congressos</b>: a Lonora não avalia, não classifica nem recomenda congressos. Mostra só fatos das programações públicas (tamanho, aulas do tema, hospitais onde os palestrantes atuam e o volume do SUS deles, peso do estado), sempre dizendo de qual edição é a programação usada. <b>Ordem dos hospitais</b>: uma conta fixa com quatro fatos da instituição decide quem aparece primeiro. Volume no SUS, medido contra o maior hospital do país na linha (em escala que não deixa um gigante apagar os outros), crescimento (só com base anterior de 30 ou mais), edital público do próprio hospital e agenda científica no estado. Os pesos seguem o canal de venda que você escolheu: licitação 40/20/25/15 · público e privado 40/25/15/20 · distribuidores 45/30/5/20 · hospitais privados 50/30/0/20. Crescimento e edital valem conforme o tamanho do hospital, para que um hospital com poucos casos não passe à frente dos grandes. Critério sem dado sai da conta e o peso dele vai para os outros: falta de dado nunca conta contra o hospital. A tela mostra o motivo, não o número da conta. Nunca há nota, posição ou avaliação de pessoas.</p></section>
         <section><h3>Fato, projeção e estimativa</h3><p>A Lonora mostra três tipos de número, sempre com selo: <b>Fato</b> (dado oficial publicado pela fonte, com data), <b>Projeção</b> (tendência calculada sobre a série oficial, com faixa provável de 95% de confiança; o resultado real pode ficar fora da faixa) e <b>Estimativa</b> (valor mínimo observado, como a cirurgia particular informada à CIHA, ou categoria aproximada, como uma NCM que junta duas linhas). Projeção e estimativa nunca são apresentadas como fato, e números de fontes diferentes não são somados.</p></section>
         <section><h3>Curadoria humana</h3><p>A tecnologia lê as bases e a inteligência artificial ajuda a localizar programações. Pessoas da equipe Lonora pesquisam, conferem e corrigem: nomes repetidos, congressos duvidosos, programações difíceis de ler. Os números e as conclusões seguem regras fixas, sem inteligência artificial.</p></section>
         <section><h3>Como a projeção é feita</h3><p>Sempre rotuladas como projeção. Tendência por mínimos quadrados com correção de sazonalidade (36 meses ou mais) e faixa de previsão de 95% (inclui a incerteza da própria tendência). Supõem que a tendência continue; não preveem mudanças de política.</p></section>
@@ -1884,7 +1914,7 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const eq = Object.values(cap?.equip || {}).filter((e) => equipOf(lo.fam).re.test(e.d));
   const ppl = lo.peopleOf.get(h.cnes);
   const spk = [...(lo.linksBy.byCnes.get(h.cnes) || [])].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  const sc = S.score(h);
+  const lug = lugarDe(lo, h), sc = S.score(h);
   const t = today();
   const atas = f.buys.filter((b) => b.valid_until && b.valid_until >= t).sort((a, b) => (a.valid_until || "").localeCompare(b.valid_until || ""));
   const recent = f.buys.filter((b) => !isOpen(b)).sort((a, b) => (b.published_at || "").localeCompare(a.published_at || "")).slice(0, 3);
@@ -1912,7 +1942,7 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <p>{[h.city && `${h.city}/${h.uf}`, h.est?.kind, `CNES ${h.cnes}`, h.est?.cnpj ? `CNPJ ${h.est.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : null].filter(Boolean).join(" · ")}</p>
           {h.est?.legal_name && h.est.legal_name !== h.name ? <p className="lo-vs-dim">Razão social: {h.est.legal_name}</p> : null}
         </header>
-        <section className="lo-vs-thesis"><Diamante size={16} /><div><em>O hospital em uma linha</em><b>{th.t}.</b></div><span className="lo-vs-ix">Índice do hospital<b>{sc.total}</b><small>de 100 · só fatos sobre a instituição</small></span></section>
+        <section className="lo-vs-thesis"><Diamante size={16} /><div><em>O hospital em uma linha</em><b>{th.t}.</b></div>{lug ? <span className="lo-vs-ix">Pelo volume no SUS<b>{lug.v}</b><small>{lug.u}</small></span> : null}</section>
         <section className="lo-vs-kpis">
           <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} no SUS · 12 meses</span>
           <span><b className={h.growth == null ? "" : h.growth >= 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>contra os 12 meses anteriores</span>

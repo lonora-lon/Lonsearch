@@ -26,7 +26,7 @@ export default function Termos() {
       <p>Enquanto um congresso não publica a programação nova, a Lonora pode mostrar o histórico da edição anterior, sempre com o ano e o selo “edição passada”. Isso não significa que os mesmos temas ou palestrantes estarão na próxima edição.</p>
 
       <h2>5. Sem indicação nem avaliação</h2>
-      <p>O índice de 0 a 100 existe só para instituições e segue pesos fixos explicados na tela. Congressos e pessoas não recebem nota, posição nem recomendação. O conteúdo é informativo: não é recomendação de compra, patrocínio, investimento, conduta médica nem parecer jurídico. A decisão é de quem a toma.</p>
+      <p>A ordem em que os hospitais aparecem segue uma conta fixa, só com fatos públicos da instituição, explicada no sistema. Congressos e pessoas não recebem nota, posição nem recomendação. O conteúdo é informativo: não é recomendação de compra, patrocínio, investimento, conduta médica nem parecer jurídico. A decisão é de quem a toma.</p>
 
       <h2>6. Uso permitido</h2>
       <p>Uso interno pela empresa contratante, para planejamento, pesquisa de mercado, educação e relacionamento profissional. Relatórios podem ser compartilhados dentro da empresa com a fonte preservada.</p>

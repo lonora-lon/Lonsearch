@@ -50,7 +50,7 @@
 
 /* lista à esquerda, folha à direita: a lista acompanha, a folha corre com a página */
 .lx-page-fill { height: auto !important; display: block !important; } .lx-md { display: grid !important; grid-template-columns: minmax(248px, 300px) minmax(0, 1fr) !important; gap: clamp(26px, 3.4cqi, 52px) !important; align-items: start; min-height: 0 !important; margin-top: 14px; }
-.lx-md-list { position: sticky; top: 12px; padding: 0 !important; } .lx-md-list > .lx-md-scroll { max-height: calc(100dvh - 118px); overflow-y: auto; gap: 0 !important; padding: 4px 6px 60px 0; scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 74px), transparent); mask-image: linear-gradient(180deg, transparent, #000 14px, #000 calc(100% - 74px), transparent); } .lx-md-list > .lx-md-scroll::-webkit-scrollbar { display: none; }
+.lx-md-list { position: sticky; top: 12px; padding: 0 !important; } .lx-md-list > .lx-md-scroll { max-height: calc(100dvh - 118px); overflow-y: auto; gap: 0 !important; padding: 4px 6px 60px 0; scrollbar-width: none; } .lx-md-list > .lx-md-scroll::-webkit-scrollbar { display: none; }
 .lx-md-detail { padding: 0 !important; overflow: visible !important; } .lx-md-detail .lx-md-scroll { overflow: visible !important; gap: 0 !important; display: block !important; }
 .lx-doc { width: 100%; padding: 14px 16px !important; border-radius: 18px !important; align-items: flex-start !important; background: none !important; box-shadow: none !important; transition: background .3s, color .3s; } .lx-doc:hover { background: rgba(255, 255, 255, .75) !important; } .lx-doc-n { font-size: 15px !important; font-weight: 520 !important; letter-spacing: -.018em; line-height: 1.3; } .lx-doc-n small { margin-top: 2px; font-size: 13px !important; font-weight: 400 !important; } .lx-doc .lo-thesis { margin-top: 5px; font-size: 13px !important; line-height: 1.42; letter-spacing: 0; color: var(--muted) !important; }
 .lx-doc.on { background: var(--noite-luz) !important; color: #fff !important; box-shadow: 0 24px 40px -26px rgba(10, 23, 51, .8) !important; } .lx-doc.on small, .lx-doc.on .lo-thesis, .lx-doc.on .lo-doc-n small { color: rgba(244, 245, 247, .72) !important; } .lx-doc.on b, .lx-doc.on .lx-doc-n { color: #fff !important; } .lx-doc.on em { color: #5EE3D0 !important; } .lx-doc.on em.lo-down { color: #FDC68C !important; }
@@ -58,7 +58,7 @@
 
 /* temas */
 .ix-themes { gap: 0 clamp(20px, 2.6cqi, 36px) !important; }
-@media (max-width: 1080px) { .lx-md-list { position: static; } .lx-md-list > .lx-md-scroll { max-height: none; -webkit-mask-image: none; mask-image: none; padding-bottom: 0; } }
+@media (max-width: 1080px) { .lx-md-list { position: static; } .lx-md-list > .lx-md-scroll { max-height: none; padding-bottom: 0; } }
 @media (max-width: 860px) {
   .lx-md { grid-template-columns: minmax(0, 1fr) !important; } .fo-top { grid-template-columns: minmax(0, 1fr); margin: 14px 0 16px; } .fo-tr { justify-content: flex-start; margin-top: 8px; } .fo-capa { padding: 26px 22px; border-radius: 26px; } .fo-ac a, .fo-ac button { min-height: 44px; }
   .frame[data-sel="1"] .fo-top.lo-head { display: none; } .lx-doc { padding: 16px 0 !important; border-radius: 0 !important; border-top: 1px solid var(--hr) !important; } .lx-doc.on { background: none !important; color: var(--ink) !important; box-shadow: none !important; } .lx-doc.on small, .lx-doc.on .lo-thesis, .lx-doc.on .lo-doc-n small { color: var(--muted) !important; } .lx-doc.on b, .lx-doc.on .lx-doc-n { color: var(--ink) !important; } .lx-doc.on em { color: var(--p-agua-d) !important; } .lx-doc.on em.lo-down { color: var(--p-lar-d) !important; }
@@ -124,7 +124,7 @@
 
 /* ═══ 11ª rodada (22/12/2026): a página que se entende de relance — depois de olhar cada tela com os 30 usuários ═══ */
 /* atalhos da página: ficam à mão enquanto ela corre */
-.gu { position: sticky; top: 0; z-index: 8; display: flex; gap: 2px; margin: 18px 0 -10px; padding: 9px 0; overflow-x: auto; scrollbar-width: none; background: linear-gradient(180deg, rgba(243, 246, 252, .97) 74%, rgba(243, 246, 252, 0)); } .gu::-webkit-scrollbar { display: none; } .gu[hidden] { display: none; }
+.gu { position: sticky; top: 0; z-index: 8; display: flex; gap: 2px; margin: 18px 0 -10px; padding: 9px 0; overflow-x: auto; scrollbar-width: none; } .gu::-webkit-scrollbar { display: none; } .gu[hidden] { display: none; }
 .gu button { flex: none; min-height: 36px; padding: 0 13px; border: 0; border-radius: 99px; background: none; font: inherit; font-size: 14px; color: var(--muted); white-space: nowrap; cursor: pointer; transition: color .25s, background .25s, box-shadow .25s; } .gu button:first-child { margin-left: -13px; } .gu button:hover { color: var(--ink); } .gu button.on { background: #fff; color: var(--ink); font-weight: 520; box-shadow: 0 0 0 1px rgba(10, 23, 51, .06), 0 10px 22px -16px rgba(10, 23, 51, .5); } .gu button.on:first-child { margin-left: 0; }
 .page h2, .page h3, .ix-box-h { scroll-margin-top: 76px; }
 @media (max-width: 860px) { .page { overflow-x: clip; } }
@@ -159,7 +159,7 @@
 @media print { .gu, .lo-al-fim { display: none !important; } }
 @media (max-width: 860px) { .lo-sr-row.due .lo-sr-k { display: none; } .lo-sr-k { max-width: none; } }
 .lo-bf-sec > .lo-bf-n2 { grid-column: 1 / -1; }
-.gu.fx { box-shadow: 0 -36px 0 rgba(243, 246, 252, .97); }
+.gu.fx { background: #f3f6fc; box-shadow: 0 -36px 0 #f3f6fc, 0 1px 0 var(--hr); }
 @media (max-width: 640px) { .lo-buy-h { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; } .lo-buy-h > b { grid-column: 1 / -1; grid-row: 2; } .lo-buy-h > .lo-save { grid-column: 3; grid-row: 1; } }
 @media (max-width: 640px) { .page .em-pv { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; gap: 8px 14px !important; align-items: start; } .page .em-pv > span:first-child { grid-area: 1 / 1 !important; } .page .em-pv > b { grid-area: 1 / 2 !important; text-align: right !important; } .page .em-pv > b .lo-un { display: block; } .page .em-pv > .lo-pill { grid-area: 2 / 1 !important; justify-self: start !important; } }
 
@@ -204,3 +204,10 @@
 /* rolagem fina, no tom da página */
 .page, .side, .main { scrollbar-color: rgba(10, 23, 51, .18) transparent; }
 .lo-pulse.big { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; } .lo-detect { margin-top: clamp(38px, 4.6cqi, 60px); }
+
+/* motivos do hospital: o fato em português no lugar da nota */
+.lo-mot { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--hr); font-size: 15px; line-height: 1.5; color: var(--ink-2); } .ix-box-h + .lo-mot { border-top: 0; }
+.lo-mot i { width: 7px; height: 7px; border-radius: 99px; background: var(--p-agua); transform: translateY(-1px); } .lo-mot i.cai { background: var(--p-lar); }
+.lo-mot em { display: block; font-style: normal; font-size: 13px; color: var(--muted); }
+.lo-oq-rank > button { grid-template-columns: 92px minmax(0, 1fr) !important; } .lo-oq-rank > button > b { text-align: left !important; } .lo-oq-rank > button > b small { display: block; font-weight: 400; }
+@media (min-width: 861px) { .lx-md-detail .fo-ps { gap: 20px; } .lx-md-detail .fo-ps li b u { display: block; margin-top: 3px; font-size: 14px; letter-spacing: -.01em; } .lx-md-detail .fo-ps li small { font-size: 13px; letter-spacing: -.01em; white-space: nowrap; } }
