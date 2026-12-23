@@ -1,6 +1,6 @@
 /**
  * GUARDIÃO: roda as provas, grava o resultado na Sala de controle e sai com erro se algo não bater.
- *   npx tsx scripts/guardiao.ts regras contas telas     (DRY=1 não grava)
+ *   npx tsx scripts/guardiao.ts regras contas telas desenho     (DRY=1 não grava)
  */
 import { spawnSync } from "node:child_process";
 import { gw } from "../lib/gateway";
@@ -8,6 +8,7 @@ const P: Record<string, { cmd: string; nome: string; re: RegExp }> = {
   regras: { cmd: "scripts/guardiao/regras.ts", nome: "Guardião · regras", re: /([\d.]+) certas, ([\d.]+) erradas/ },
   contas: { cmd: "scripts/prova.ts", nome: "Guardião · contas", re: /([\d.]+) conferências certas, ([\d.]+) erradas/ },
   telas: { cmd: "scripts/guardiao/telas.ts", nome: "Guardião · telas", re: /([\d.]+) conferências certas, ([\d.]+) erradas/ },
+  desenho: { cmd: "scripts/guardiao/desenho.ts", nome: "Guardião · desenho", re: /([\d.]+) conferências certas, ([\d.]+) erradas/ },
 };
 (async () => {
   let ruim = 0; const num = (s?: string) => Number((s || "0").replace(/\./g, ""));

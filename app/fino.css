@@ -10,7 +10,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .lo-btn:active, .lo-btn-ghost:active, .btn:active, .fp-btn:active, .sys-top button:active { transform: scale(.975); }
 
 /* rótulos: frase normal, discretos */
-.lx-eyebrow, .ix-box-h, .lo-bf-k, .nav-label, .fp-k, .lo-al-h, .lo-pulse-l, .lo-verdict-h, .lo-facts-k, .lo-gf-k, .lo-use-h, .label { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--muted); }
+.lx-eyebrow, .ix-box-h, .lo-bf-k, .nav-label, .fp-k, .lo-al-h, .lo-pulse-l, .lo-verdict-h, .lo-use-h, .label { font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--muted); }
 .nav-label { font-size: 13px !important; color: var(--faint); padding-left: 12px; }
 .fp-k { font-size: 13px !important; }
 .lx-kpis span, .lo-pulse-st span { letter-spacing: 0; line-height: 1.35; }
@@ -21,9 +21,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .page-head p, .lo-head p { font-size: 15px !important; line-height: 1.5 !important; max-width: 640px; margin-top: 8px; text-wrap: pretty; }
 .lo-head .lx-eyebrow { margin-bottom: 6px; }
 .lo-head .page-head { gap: 18px 36px; }
-.lo-head-r { flex-direction: row !important; flex-wrap: wrap !important; justify-content: flex-end; align-items: center !important; gap: 8px !important; flex: 0 1 auto; max-width: 580px; }
-.lo-head-meta { flex-wrap: wrap; }
-.lo-bf-top h1 { letter-spacing: -.042em; }
 
 /* topo do sistema: texto simples; só o estado ao vivo e a tela ativa têm corpo */
 .sys-top { gap: 2px; min-height: 58px; }
@@ -34,10 +31,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 .live-pill { font-size: 13px !important; margin-right: 6px; }
 
 /* superfícies: menos contorno, sombra mais funda e mais suave */
-.ix-box, .ix-card, .lo-bf-sec, .lo-oq-c, .lo-al-tl, .lo-al-next, .lo-al-hero, .lx-md-list, .lx-md-detail { border-radius: 28px !important; border-color: rgba(255,255,255,.7) !important; box-shadow: 0 30px 60px -48px rgba(10, 23, 51,.42) !important; }
-.lo-prof h2, .lx-md-detail h2 { font-weight: 500 !important; letter-spacing: -.035em !important; font-size: clamp(22px, 1.9vw, 28px) !important; line-height: 1.12; text-wrap: balance; }
-.lo-visit-btn { white-space: nowrap; flex: none; align-self: flex-start; }
-.ix-prof { align-items: flex-start !important; }
+.ix-box, .ix-card, .lo-bf-sec, .lo-oq-c, .lo-al-tl, .lo-al-next, .lx-md-list, .lx-md-detail { border-radius: 28px !important; border-color: rgba(255,255,255,.7) !important; box-shadow: 0 30px 60px -48px rgba(10, 23, 51,.42) !important; }
+.lx-md-detail h2 { font-weight: 500 !important; letter-spacing: -.035em !important; font-size: clamp(22px, 1.9vw, 28px) !important; line-height: 1.12; text-wrap: balance; }
 .lx-kpis b { letter-spacing: -.035em; font-weight: 400; }
 .lo-bf-row small, .ix-li small { line-height: 1.45; }
 .lo-sr-main { grid-template-columns: 172px minmax(0, 1fr) 150px; }
@@ -53,9 +48,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 }
 /* até 1240: o cabeçalho desce em uma linha de controles, sempre à esquerda */
 @media (max-width: 1240px) {
-  .lo-head .page-head, .lo-bf-top { flex-direction: column !important; align-items: flex-start !important; gap: 16px !important; }
-  .lo-head-r, .lo-bf-actions { justify-content: flex-start !important; align-items: center !important; max-width: none; flex-direction: row !important; flex-wrap: wrap !important; }
-  .lo-head-meta { justify-content: flex-start; }
+  .lo-head .page-head { flex-direction: column !important; align-items: flex-start !important; gap: 16px !important; }
 }
 @media (max-width: 1080px) {
   .sys-top .sys-out { display: none !important; } .sys-top { min-height: 52px; padding-top: 8px !important; }
@@ -69,7 +62,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .page-head h1, .lo-head h1 { font-size: 32px !important; }
   .sys-top { flex-wrap: nowrap !important; gap: 4px; } .sys-top .qs-btn { min-width: 0; flex: 1; min-height: 44px; } .sys-top button { min-height: 44px; }
   .live-pill small { display: none; } .live-pill { margin: 0; }
-  .ix-box { padding: 20px 18px !important; } .ix-box, .ix-card, .lo-bf-sec, .lo-oq-c, .lo-al-tl, .lo-al-next, .lo-al-hero, .lx-md-list, .lx-md-detail { border-radius: 22px !important; }
+  .ix-box { padding: 20px 18px !important; } .ix-box, .ix-card, .lo-bf-sec, .lo-oq-c, .lo-al-tl, .lo-al-next, .lx-md-list, .lx-md-detail { border-radius: 22px !important; }
   /* filtros em pílula rolam para o lado em vez de quebrar em três linhas */
   .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: none; } .seg::-webkit-scrollbar { display: none; } .seg button { flex: none; white-space: nowrap; min-height: 40px; }
   .input, input, select, textarea { font-size: 16px; }
@@ -95,8 +88,6 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 
 /* ───── edição passada: selo e faixa (histórico nunca parece notícia) ───── */
 .tx-past { display: inline-block; padding: 1px 8px; border-radius: 999px; background: rgba(245, 154, 74, .14); color: #A8560F !important; font-weight: 600; white-space: nowrap; }
-.lo-past { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 12px 16px; margin: 0 0 14px; border-radius: 14px; background: rgba(245, 154, 74, .10); color: #7A4310; font-size: 14px; line-height: 1.45; }
-.lo-past b { font-weight: 650; }
 
 .lo-sr-det { grid-column: 1 / -1; padding: 0 20px 14px 208px; } @media (max-width: 900px) { .lo-sr-det { padding: 0 16px 14px; } }
 /* ───── tudo que abre por cima (components/Pop.tsx) ───── */

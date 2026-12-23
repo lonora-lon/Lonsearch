@@ -57,7 +57,7 @@ const chrome = () => { try { const d = "/opt/pw-browsers", v = readdirSync(d).fi
 export async function telas(url: string, casos = CASOS): Promise<Res & { lidos: number }> {
   let ok = 0, lidos = 0; const bad: string[] = [], b = await chromium.launch({ executablePath: chrome() });
   for (const c of casos) {
-    const nome = `${c.area}/${c.linhas.join("+")}/${c.ufs.join("+") || "Brasil"}`, R = await conta(c), visto = new Map<string, Map<string, string[]>>();
+    const nome = `${c.area}/${c.linhas.join("+")}/${c.ufs.join("+") || "Brasil"}`, R = await conta(c), visto = new Map<string, Map<string, string[]>>(), frases = new Map<string, Map<string, Set<string>>>();
     const cx = await b.newContext({ viewport: { width: c.w, height: 900 }, isMobile: c.w < 700, reducedMotion: "reduce", locale: "pt-BR" });
     await cx.addInitScript(([a, l, u]: any) => { if (location.protocol === "about:") return; for (const x of ["previa@lonora.local", "dono"]) localStorage.setItem(`lonora.prefs.${x}`, JSON.stringify({ perfil: "marketing", ufs: u })); localStorage.setItem(`lonora.linhas.${a}`, JSON.stringify(l)); }, [c.area, c.linhas, c.ufs] as any);
     const p = await cx.newPage(); let pg = ""; p.on("pageerror", (e) => bad.push(`${nome} ${pg}: a tela deu erro (${e.message.slice(0, 120)})`));
@@ -67,6 +67,9 @@ export async function telas(url: string, casos = CASOS): Promise<Res & { lidos: 
       if (process.env.SABOTA === pg) await p.evaluate(() => { const e = document.querySelector<HTMLElement>('[data-n^="vol|"]'); if (e) e.textContent = "123.456"; });
       const l = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-n]")].map((e) => [e.dataset.n!, e.textContent || ""] as const)), tem = new Set(l.map((x) => x[0].split("|")[0]));
       for (const [k, t] of l) { const id = k.split("|")[0], v = ler(id, t); lidos++; if (!CARIMBOS[id as keyof typeof CARIMBOS]) bad.push(`${nome} ${pg}: etiqueta desconhecida ${k}`); let m = visto.get(k); if (!m) visto.set(k, (m = new Map())); m.set(v, [...new Set([...(m.get(v) || []), pg])]); }
+      // frases com número, tenham ou não carimbo: a mesma frase, em outra tela, tem de trazer o mesmo número
+      const fr = await p.evaluate(() => { const o: string[] = [], R = document.querySelector(".page") as HTMLElement, ja = new Set<Element>(), w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT); let n: Node | null; while ((n = w.nextNode())) { let e = n.parentElement!; if (!/\d/.test(n.textContent || "") || e.closest("svg, script, style, option, [data-vivo], time") || !e.offsetParent) continue; while (e !== R && /inline|contents/.test(getComputedStyle(e).display)) e = e.parentElement!; if (ja.has(e)) continue; ja.add(e); o.push(e.innerText.replace(/\s+/g, " ").trim().slice(0, 260)); } return o; });
+      for (const t of fr) { if (/\d\.\d{1,2}%|\bNaN\b|undefined|Infinity|Invalid Date|\[object/.test(t)) bad.push(`${nome} ${pg}: texto quebrado "${t.slice(0, 90)}"`); if (/\d{1,2}:\d\d/.test(t)) continue; const k = t.replace(/[+−-]?\d[\d.,]*/g, "#"); if ((k.match(/[a-zà-ú]{3,}/gi) || []).length < 4) continue; let m = frases.get(k); if (!m) frases.set(k, (m = new Map())); let q = m.get(pg); if (!q) m.set(pg, (q = new Set())); q.add((t.match(/[+−-]?\d[\d.,]*/g) || []).join(" · ")); }
       for (const [id, on] of Object.entries(ONDE)) if (on.includes(pg) && !tem.has(id) && !(pg === "personal" && c.w < 700 && id === "hosp_vol") && !(id === "falou" && c.linhas.length > 1)) bad.push(`${nome} ${pg}: a tela não mostra "${(CARIMBOS as any)[id]}"`);
     }
     for (const [k, m] of visto) {
@@ -74,6 +77,7 @@ export async function telas(url: string, casos = CASOS): Promise<Res & { lidos: 
       if (m.size > 1) bad.push(`${rot} aparece com valores diferentes: ${[...m].map(([v, ps]) => `${v} em ${ps.join(", ")}`).join(" × ")}`); else ok++;
       const r = R.get(k); if (r != null) { const v = [...m.keys()]; if (v.every((x) => x === r)) ok++; else bad.push(`${rot}: a tela diz ${v.join(" e ")}, a conta dá ${r}`); }
     }
+    for (const [k, m] of frases) { const u = [...m].filter(([, q]) => q.size === 1).map(([a, q]) => [a, [...q][0]] as const); if (u.length < 2) continue; if (new Set(u.map((x) => x[1])).size > 1) bad.push(`${nome}: a mesma frase com números diferentes: "${k.slice(0, 110)}" ${u.map(([a, v]) => `${v} em ${a}`).join(" × ")}`); else ok++; }
     console.log(`${nome}: ${visto.size} números, ${[...visto].filter(([, m]) => [...m.values()].flat().length > 1).length} deles em mais de uma tela · erros até aqui ${bad.length}`);
     await cx.close();
   }

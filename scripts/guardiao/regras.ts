@@ -5,7 +5,7 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
 import { variacao, passou, MIN_PREV } from "../../lib/intel/firme";
@@ -81,6 +81,10 @@ export function regras(): Res {
     ["refaz a fatia do tema (use temaPorAno ou fatia)", /talkOf\([^)]*\)\)\.length ?\/ ?\w+\.length/],
   ];
   for (const p of [...arq("components"), ...arq("lib/intel"), ...arq("app")]) { if (LUGAR.test(p)) continue; readFileSync(p, "utf8").split("\n").forEach((l, i) => { for (const [n, re, menos] of PROIBE) if (re.test(l) && !(menos && menos.test(l)) && !/GUARDIAO-OK/.test(l)) bad.push(`${p}:${i + 1} ${n}`); else ok++; }); }
+  // trava do número novo: conta quantos números cada tela escreve sem carimbo; passou do que já foi conferido, a publicação para
+  const SOLTO = /(carimbo\([^}]*\}\s*>\s*)?\{(?:f|fmtN|pct|parte|p1|n1|money|brl)\(/g, conta: Record<string, number> = {}; for (const p of arq("components")) { if (LUGAR.test(p)) continue; const n = [...readFileSync(p, "utf8").matchAll(SOLTO)].filter((m) => !m[1]).length; if (n) conta[p] = n; }
+  const LISTA = "scripts/guardiao/soltos.json"; if (process.env.APROVA === "1") writeFileSync(LISTA, JSON.stringify(conta, null, 1) + "\n"); const visto = JSON.parse(readFileSync(LISTA, "utf8")) as Record<string, number>;
+  for (const [p, n] of Object.entries(conta)) if (n > (visto[p] || 0)) bad.push(`${p}: ${n - (visto[p] || 0)} número novo sem carimbo. Leve a conta para o Livro e use carimbo(); se for detalhe de uma ficha só, confira e aprove com APROVA=1`); else ok++;
   const tudo = arq("components").concat(arq("lib/intel")).map((p) => readFileSync(p, "utf8")).join("\n");
   for (const id of Object.keys(CARIMBOS)) is(`carimbo ${id} em uso`, tudo.includes(`carimbo("${id}"`));
   return { ok, bad };

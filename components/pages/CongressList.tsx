@@ -41,7 +41,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
       <Facts list={[
         { v: soon.length, l: soon.length === 1 ? "congresso nos próximos 12 meses" : "congressos nos próximos 12 meses", tone: "piscina", wave: perMonth },
         next ? { txt: <><Num v={daysUntil(next.start_date) || 1} /> <small style={{ fontSize: 13 }}>{(daysUntil(next.start_date) || 1) === 1 ? "dia" : "dias"}</small></> , l: `para ${next.name.length > 46 ? next.name.slice(0, 44) + "…" : next.name}`, tone: "roxo", gauge: Math.max(6, 100 - ((daysUntil(next.start_date) || 0) / 365) * 100), go: () => nav.go("eventos", next.id) } : null,
-        { v: withProg, l: "programações lidas palestra a palestra", tone: "agua", gauge: (withProg / Math.max(1, past.length)) * 100 },
+        { v: withProg, l: "programações lidas aula por aula", tone: "agua", gauge: (withProg / Math.max(1, past.length)) * 100 },
         { v: new Set(rows.map((c) => c.state).filter(Boolean)).size, l: "estados com congresso na base", tone: "laranja", gauge: (new Set(rows.map((c) => c.state).filter(Boolean)).size / 27) * 100 },
       ]} />
 

@@ -14,7 +14,6 @@ import { variaUF, temaPorAno, MIN_AULAS, MIN_CONG } from "./livro";
 import type { Pessoa } from "./Quem";
 
 /** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
-export const PAL = { agua: "#1FC8B0", aguaD: "#0E9E8A", pisc: "#1EA8E0", piscD: "#1288BE", roxo: "#8B6CF0", roxoD: "#6E4FE0", lar: "#F59A4A", larD: "#D9782A" };
 export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos";
 export const SRC_COLOR: Record<Src, string> = { SUS: "#1EA8E0", CNES: "#1FC8B0", PNCP: "#F59A4A", Congressos: "#8B6CF0", Ciência: "#B9A6F7", Estudos: "#7FE0D2" };
 /** Nome em linguagem de negócio (a sigla fica no detalhe, para quem quiser conferir a fonte). */
@@ -144,7 +143,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], past: pv ? y : undefined, w: (pv ? 560 : 800) - (x.daysTo || 0) / 2,
       k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} ${edWhere(x)}`,
       title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}${pv ? `: ${edWait(x)}` : ""}`,
-      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} aulas sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
+      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} aulas e ${x.speakers} palestrantes; ${x.famTalks} aulas sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
       chips: [{ s: "Congressos", t: `${x.famTalks} aulas do tema${pv ? ` em ${y}` : ""}` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
@@ -154,8 +153,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of fut.filter((x) => !x.predicted && (x.c.first_seen_at || "") >= ago30 && (x.c.first_seen_at || "") > bootEnd)) {
     out.push({ id: `novo:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 760 - (x.daysTo || 0) / 10,
       k: "Novo", kl: `anunciado · ${emDias(x.daysTo, x.status === "acontecendo")}`, title: x.c.name,
-      body: `Congresso anunciado, na agenda da Lonora desde ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.pillars[3].fact}.`,
-      chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.pillars[3].fact }] : [])] });
+      body: `Congresso anunciado, na agenda da Lonora desde ${new Date(x.c.first_seen_at).toLocaleDateString("pt-BR")}${x.c.city ? `, em ${x.c.city}/${x.c.state}` : ""}. ${x.ufFact}.`,
+      chips: [{ s: "Congressos", t: "novo na agenda" }, ...(x.ufShare ? [{ s: "SUS" as Src, t: x.ufFact }] : [])] });
   }
   const filesNew = new Map<string, string>();
   for (const f of (ls as any).files || []) if (ls.gradeIds?.has(f.congress_id) && (f.captured_at || "") >= ago30 && !filesNew.has(f.congress_id)) filesNew.set(f.congress_id, f.captured_at);
@@ -163,8 +162,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
       k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} na programação`, title: `${x.c.name}: programação disponível`,
-      body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dia${x.daysTo === 1 ? "" : "s"} antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
-      chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${parte(x.reachShare)} do volume SUS onde os palestrantes atuam` }] : [])] });
+      body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dia${x.daysTo === 1 ? "" : "s"} antes do evento: ${x.talks} aulas, ${x.speakers} palestrantes. ${x.famTalks ? `${x.famTalks} ${x.famTalks === 1 ? "aula foi" : "aulas foram"} sobre o tema da linha` : "Nenhuma aula sobre o tema da linha"}.`,
+      chips: [{ s: "Congressos", t: `${x.talks} aulas` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${parte(x.reachShare)} do volume SUS onde os palestrantes atuam` }] : [])] });
   }
   const H = lo.hospitals.filter((h) => h.q12 > 0);
   const total = H.reduce((a, h) => a + h.q12, 0) || 1;

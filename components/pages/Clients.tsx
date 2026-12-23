@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Sheet } from "../Pop";
 import { AREA_META } from "./Home";
 import type { Area } from "../store";
 import { Facts, Instead, facts } from "../Live";
@@ -42,6 +43,9 @@ export default function Clients() {
   const [err, setErr] = useState(""), [cts, setCts] = useState<Ct[]>([]);
   const loadCt = () => emp("admin_plans").then((r) => r.results && setCts(r.results));
   const [temp, setTemp] = useState<{ email: string; pass: string } | null>(null);
+  const [ok, setOk] = useState("");
+  const copia = (t: string, k: string) => { navigator.clipboard?.writeText(t).then(() => { setOk(k); setTimeout(() => setOk(""), 2500); }).catch(() => alert("O navegador não deixou copiar. Selecione o texto e copie.")); };
+  const mostra = (email: string, j: any) => { if (!j) return; if (j.temp_password) setTemp({ email, pass: j.temp_password }); else alert("O acesso foi salvo, mas a senha não veio na resposta. Toque em “Nova senha” para gerar outra."); };
   const [form, setForm] = useState<{ name: string; plan: string; areas: Area[]; family: string; cnpj: string }>({ name: "", plan: "piloto", areas: ["vascular"], family: "Aorta", cnpj: "" });
   const load = async () => {
     const r = await fetch("/api/clients", { cache: "no-store" });
@@ -89,16 +93,20 @@ export default function Clients() {
     if (!email) return;
     const name = prompt("Nome da pessoa (opcional):")?.trim() || null;
     const j = await post({ user: { email, name, org_id: org.id, role: "cliente" } });
-    if (j?.temp_password) setTemp({ email, pass: j.temp_password });
+    mostra(email, j);
   };
   if (err) return <div className="page"><div className="lo-empty"><b>{err}</b></div></div>;
   if (!data) return <div className="page" style={{ display: "grid", placeItems: "center" }}><span className="live"><span className="dot on" />Abrindo clientes e pedidos…</span></div>;
   return (
     <div className="page fade-in">
       <div className="page-head"><div><div className="lx-eyebrow lo-eyebrow">Lonora · Administração</div><h1>Clientes e acessos</h1><p>Cada empresa vê só os próprios salvos e nunca sabe quem mais é cliente. Senhas ficam cifradas; a provisória aparece uma única vez.</p></div></div>
-      {temp ? (
-        <div className="lo-temp"><b>Acesso criado para {temp.email}</b><span>Senha provisória (copie agora, não aparece de novo): <code>{temp.pass}</code></span><small>Envie por um canal seguro e peça para a pessoa trocar a senha no primeiro acesso.</small><button className="btn" onClick={() => setTemp(null)}>Ok, copiei</button></div>
-      ) : null}
+      {temp ? <Sheet label="Senha provisória" onClose={() => setTemp(null)} width={520} className="cl-sn">
+        <h2>Senha provisória pronta</h2>
+        <p>Copie agora: por segurança, ela não aparece de novo. Se perder, gere outra.</p>
+        <dl><div><dt>Endereço</dt><dd>{window.location.origin}/login</dd></div><div><dt>E-mail</dt><dd>{temp.email}</dd></div><div><dt>Senha</dt><dd><code>{temp.pass}</code></dd></div></dl>
+        <div className="b"><button className="btn btn-black" autoFocus onClick={() => copia(temp.pass, "senha")}>{ok === "senha" ? "Copiada" : "Copiar a senha"}</button><button className="btn" onClick={() => copia(`Acesso à Lonora\n${window.location.origin}/login\nE-mail: ${temp.email}\nSenha provisória: ${temp.pass}\nTroque a senha no primeiro acesso.`, "tudo")}>{ok === "tudo" ? "Copiado" : "Copiar tudo para enviar"}</button></div>
+        <small>Envie por um canal seguro. Para ver como o cliente vê, abra o endereço em uma janela anônima e entre com estes dados.</small>
+      </Sheet> : null}
       {(() => {
         const all = data.leads || [], open = all.filter((l) => l.status !== "descartado"), novos = open.filter((l) => l.status === "novo");
         const late = novos.filter((l) => due(l.created_at).getTime() < Date.now()), month = open.filter((l) => Date.now() - Date.parse(l.created_at) < 30 * 864e5);
@@ -137,7 +145,7 @@ export default function Clients() {
               {us.map((u) => (
                 <div key={u.id} className="ix-row lo-user">
                   <span>{u.name ? `${u.name} · ` : ""}{u.email}<small className="lo-dim"> · {u.last_login_at ? `último acesso ${new Date(u.last_login_at).toLocaleDateString("pt-BR")}` : "ainda não entrou"}</small></span>
-                  <button className="btn" onClick={async () => { if (confirm(`Gerar nova senha provisória para ${u.email}?`)) { const j = await post({ user: { id: u.id, name: u.name, active: u.active, reset: true } }); if (j?.temp_password) setTemp({ email: u.email, pass: j.temp_password }); } }}>Nova senha</button>
+                  <button className="btn" onClick={async () => { if (confirm(`Gerar nova senha provisória para ${u.email}?`)) { const j = await post({ user: { id: u.id, name: u.name, active: u.active, reset: true } }); mostra(u.email, j); } }}>Nova senha</button>
                   <button className="btn" onClick={() => post({ user: { id: u.id, name: u.name, org_id: u.org_id, active: !u.active } })}>{u.active ? "Bloquear" : "Liberar"}</button>
                 </div>
               ))}

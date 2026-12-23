@@ -67,7 +67,6 @@ export function Linha({ x, tema, go, quem, perfil }: { quem?: { id: string; name
 }
 /** ícone fino de cada linha da capa */
 export const Pt = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{k === "c" ? <><path d="M5 21V6l7-3 7 3v15M3 21h18" /><path d="M12 8v5M9.5 10.5h5M10 21v-4h4v4" /></> : k === "p" ? <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" /></> : <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>}</svg>;
-export const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** três fios (palco, hospital, mercado) correm separados e se encontram onde o médico atende: a luz só nasce ali */
 /** `cel` + `resumo`: no celular a parte vem fechada, já com a resposta escrita; um toque abre o detalhe. Nada some, e a página fica curta. */
 export function Sec({ t, s, more, children, className = "", cel, resumo, sl }: { /** d = descoberta (duas ou mais bases cruzadas) · c = dado de fonte oficial */ sl?: "d" | "c"; t: React.ReactNode; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string; cel?: boolean; resumo?: string }) {

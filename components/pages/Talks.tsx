@@ -206,7 +206,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
           <div className="lx-md-scroll">
             {list.slice(0, mo.n).map((x) => (
               <button key={x.id} className={`lx-doc ${x.id === sel ? "on" : ""}`} onClick={() => nav.go("medicos", x.id)}>
-                <span className="lx-doc-n">{x.name}<small>{facts(cnt(x.congs.size, "congresso", "congressos"), cnt(x.talks, "palestra", "palestras"), cnt(x.lead, "mesa", "mesas"))}</small></span>
+                <span className="lx-doc-n">{x.name}<small>{facts(cnt(x.congs.size, "congresso", "congressos"), cnt(x.talks, "aula", "aulas"), cnt(x.lead, "mesa", "mesas"))}</small></span>
               </button>
             ))}
             <MoreBtn total={list.length} m={mo} />

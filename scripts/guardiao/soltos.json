@@ -1,0 +1,20 @@
+{
+ "components/Ambulatorio.tsx": 10,
+ "components/Conferido.tsx": 1,
+ "components/Quem.tsx": 1,
+ "components/insights.ts": 16,
+ "components/leituraArquivo.ts": 12,
+ "components/pages/BrazilMap.tsx": 3,
+ "components/pages/Congressos.tsx": 9,
+ "components/pages/Empresa.tsx": 2,
+ "components/pages/Intel.tsx": 52,
+ "components/pages/Leitura.tsx": 6,
+ "components/pages/Lines.tsx": 17,
+ "components/pages/Lonora.tsx": 161,
+ "components/pages/Lonora2.tsx": 17,
+ "components/pages/Palco.tsx": 1,
+ "components/pages/Personal.tsx": 54,
+ "components/pages/PersonalArea.tsx": 2,
+ "components/pages/Pesquisa.tsx": 7,
+ "components/pages/Privados.tsx": 6
+}

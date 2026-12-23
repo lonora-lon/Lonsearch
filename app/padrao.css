@@ -20,9 +20,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 body { background: transparent; font-family: var(--font); font-optical-sizing: auto; letter-spacing: -.008em; color: var(--ink); }
 /* títulos: mesma mão da capa */
 h1, h2, h3 { font-family: var(--font); }
-.page-head h1, .lo-head h1, .lo-bf-top h1 { font-weight: 560 !important; letter-spacing: -.045em !important; }
+.page-head h1, .lo-head h1 { font-weight: 560 !important; letter-spacing: -.045em !important; }
 /* a marca é a única coisa que usa a letra do logotipo */
-.lo-word, .hq-logo, .lg-top > a { font-family: "Outfit Variable", var(--font); }
+.hq-logo, .lg-top > a { font-family: "Outfit Variable", var(--font); }
 /* superfícies de noite do sistema: mesma cor e mesma luz */
 .ps-cover, .hq-right { background: var(--noite) !important; }
 ::selection { background: rgba(46, 128, 255, .22); }
@@ -46,11 +46,9 @@ h1, h2, h3 { font-family: var(--font); }
 @media (max-width: 640px) { .ix-row:has(> b > .lo-un) { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; } .ix-row:has(> b > .lo-un) > b { grid-column: 1 / -1; text-align: left; } }
 .hq-logo small { font-family: var(--font); }
 .hq-area span small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
-.lo-nm { font-weight: 560; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(10, 23, 51, .2); text-decoration-thickness: 1px; text-underline-offset: 4px; } .lo-nm:hover { color: #1478B0; }
-.lo-net-t { color: #5B3FC4 !important; }
 .em-pq summary q { display: block; margin: 3px 0 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); quotes: "“" "”"; }
 .lx-doc .lo-thesis { font-weight: 400; }
-@media (max-width: 640px) { .lo-bf-kpis .k b { font-size: 20px !important; white-space: nowrap; } .lo-bf-kpis .k b small { font-size: 13px; } .lo-bf-actions button { white-space: nowrap; font-size: 13px !important; padding-left: 12px !important; padding-right: 12px !important; } }
+@media (max-width: 640px) { .lo-bf-kpis .k b { font-size: 20px !important; white-space: nowrap; } .lo-bf-kpis .k b small { font-size: 13px; } }
 
 /* barra de rolagem: fina, da cor do papel, nunca a cinza do navegador */
 * { scrollbar-width: thin; scrollbar-color: rgba(10, 23, 51, .2) transparent; }

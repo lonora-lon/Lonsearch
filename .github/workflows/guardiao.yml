@@ -23,7 +23,7 @@ concurrency:
 jobs:
   guardiao:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 110
     env:
       GATEWAY: https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway
     steps:
@@ -53,4 +53,4 @@ jobs:
           npx playwright-core install --with-deps chromium
           LONORA_PREVIEW=1 npx next dev -H 127.0.0.1 -p 3111 > /tmp/app.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3111/ && break; sleep 2; done
-          URL=http://127.0.0.1:3111 npx tsx scripts/guardiao.ts telas || { tail -40 /tmp/app.log; exit 1; }
+          URL=http://127.0.0.1:3111 npx tsx scripts/guardiao.ts telas desenho || { tail -40 /tmp/app.log; exit 1; }

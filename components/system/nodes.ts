@@ -172,7 +172,7 @@ export const NODES: Node[] = [
   { id: "gd_regras", col: 5, label: "Testa as contas antes de publicar", sub: "a cada versão nova", what: "Casos com resposta conhecida, 20 mil variações sorteadas e a leitura do próprio código: ninguém refaz uma conta fora do lugar. Uma falha e a versão nova não vai ao ar.", from: "Livro dos números.", to: "Telas.", live: guarda("Guardião · regras", 24 * 40) },
   { id: "gd_entrega", col: 5, label: "Segura o dado estranho", sub: "a cada leitura dos motores", what: "Recalcula os totais e confere antes de valer. Se o volume der um salto, se faltar hospital ou se a soma não fechar, desfaz sozinho e o cliente segue vendo a última versão boa.", from: "Produção do SUS, especialistas, estrutura e planos.", to: "Telas.", rule: "Editais, ciência e congressos não passam por esta porta: são conferidos depois, pelas contas do dia.", live: guarda("Guardião · entrega", 24 * 9) },
   { id: "gd_contas", col: 5, label: "Refaz as contas por outro caminho", sub: "todo dia", what: "Cada linha, cada estado e cada congresso recalculados direto do banco, sem usar o código das telas, e comparados.", from: "Todas as bases.", to: "Telas.", live: guarda("Guardião · contas", 48) },
-  { id: "gd_telas", col: 5, label: "Abre as telas e compara", sub: "todo dia e a cada publicação", what: "Entra como cliente, lê os números escritos em 12 telas, no computador e no celular, e vê se o mesmo assunto está igual em todas e igual à conta.", from: "Telas prontas.", to: "Você, se algo não bater.", rule: "Confere por amostra: seis combinações de especialidade, linha e estado.", live: guarda("Guardião · telas", 48) },
+  { id: "gd_telas", col: 5, label: "Abre as telas e compara", sub: "todo dia e a cada publicação", what: "Entra como cliente, lê os números escritos em 12 telas, procura a mesma frase com valor diferente e texto por cima de texto, no computador e no celular, e vê se o mesmo assunto está igual em todas e igual à conta.", from: "Telas prontas.", to: "Você, se algo não bater.", rule: "Confere por amostra: seis combinações de especialidade, linha e estado.", live: guarda("Guardião · telas", 48) },
 
   // 6 · telas
   { id: "t_brief", col: 6, label: "Briefing executivo", sub: "porta de entrada do cliente", what: "Três conclusões com base: congressos dos próximos 12 meses, hospitais e território.", from: "Todas as regras.", to: "Cliente." },
@@ -199,7 +199,6 @@ export const EDGES: [string, string][] = [
   ["b_ans", "gd_entrega"], ["gd_entrega", "t_contas"], ["gd_entrega", "t_terr"], ["gd_entrega", "t_brief"], ["g_growth", "gd_regras"], ["g_tax", "gd_regras"], ["gd_regras", "t_brief"], ["gd_regras", "t_contas"], ["gd_regras", "t_sig"], ["s_web", "r_vig"],
   ["o_gha", "r_vig"], ["r_vig", "b_cong"],
 ];
-export const COLS = ["Fontes públicas", "Orquestração", "Motores e robôs", "Banco de dados", "Regras (sem IA)", "Guardião", "Telas"];
 export const areaL = (a: string) => AREA_META[a as Area]?.label || a;
 export const STATE_L: Record<State, string> = { ok: "funcionando", run: "rodando agora", warn: "atrasado ou parcial", err: "erro", idle: "sem dado ainda", plan: "planejado" };
 

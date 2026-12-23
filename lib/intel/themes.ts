@@ -168,7 +168,6 @@ export const temaDaLinha = (area: string, fam?: { id: string; label: string; sho
   if (!THEMES[area] || !fam || fam.members) return "";
   return Object.entries(TEMA_LINHA[area] || {}).find(([, l]) => l === fam.id)?.[0] || `linha:${fam.id}`;
 };
-export const themeById = (area: string) => new Map((THEMES[area] || []).map((t) => [t.id, t]));
 
 // Brasil em mosaico (coluna, linha) — mapa leve, sem desenhar fronteiras
 export const UF_TILES: Record<string, [number, number]> = {
