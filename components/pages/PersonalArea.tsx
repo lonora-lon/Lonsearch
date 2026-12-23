@@ -76,4 +76,3 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
     </div>
   );
 }
-export default PersonalArea;

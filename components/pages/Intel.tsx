@@ -768,7 +768,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
         </Q>
         <Q q={`Em que estado mais se fala de ${tn}?`} base="estados com 15+ aulas" tall>
           {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => emUF(u)).join(" e ")}</b>: {n1(ufSorted[0][1])}% das aulas {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
-          <BrazilTiles values={ufShare} fmt={(n) => `${n}%`} />
+          <BrazilTiles values={ufShare} fmt={(n) => `${n1(n)}%`} />
           <p className="ix-note">Cada número = quanto das aulas do estado foi sobre {tn}. Média geral: {n1(national)}%.{mostTalksUf ? ` Em quantidade, o maior número foi ${emUF(mostTalksUf[0])}: ${mostTalksUf[1]} ${mostTalksUf[1] === 1 ? "aula" : "aulas"} do tema.` : ""}</p>
         </Q>
         <Q q={`Em quantos congressos ${tn} aparece?`} base={`base: ${congAll.size} congressos`}>
@@ -807,7 +807,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <p className="ix-note">Os nomes, de A a Z, estão em “Quem falou do tema”, nesta mesma página.</p>
         </Q>
         <Q q={`Onde falta ${tn}?`} base={`média dos estados: ${n1(national)}%`}>
-          <p className="ix-ans">{gapsUf.length ? <>{gapsUf.some((u) => !ufShare.get(u)) ? <>Nas programações lidas, <N>{tn}</N> ainda não aparece <b>{gapsUf.filter((u) => !ufShare.get(u)).slice(0, 3).map((u) => emUF(u)).join(", ").replace(/, ([^,]*)$/, " e $1")}</b>. </> : null}{gapsUf.some((u) => ufShare.get(u)) ? <>Está abaixo da média <b>{gapsUf.filter((u) => ufShare.get(u)).slice(0, 3).map((u) => `${emUF(u)} (${ufShare.get(u)}%)`).join(", ")}</b>.</> : null}</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>
+          <p className="ix-ans">{gapsUf.length ? <>{gapsUf.some((u) => !ufShare.get(u)) ? <>Nas programações lidas, <N>{tn}</N> ainda não aparece <b>{gapsUf.filter((u) => !ufShare.get(u)).slice(0, 3).map((u) => emUF(u)).join(", ").replace(/, ([^,]*)$/, " e $1")}</b>. </> : null}{gapsUf.some((u) => ufShare.get(u)) ? <>Está abaixo da média <b>{gapsUf.filter((u) => ufShare.get(u)).slice(0, 3).map((u) => `${emUF(u)} (${n1(ufShare.get(u)!)}%)`).join(", ")}</b>.</> : null}</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>
           <div className="ix-stack">
             <div><div className="ix-sub">Congressos com grade lida e sem {tn}</div>{gapsCong.slice(0, 6).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}{!gapsCong.length ? <p className="ix-empty">Todos os congressos com grade lida abordaram o tema.</p> : null}</div>
           </div>

@@ -1111,9 +1111,6 @@ body {
 /* território: o mapa acompanha a leitura do painel do estado */
 @media (min-width: 1101px) { .lo-map > .lo-br { position: sticky; top: 16px; } }
 /* diamante em linha: marcador das informações premium */
-.lo-gem { display: inline-block; vertical-align: -2px; margin-right: 7px; color: #6b7a90; flex: none; }
-.ix-box-h .lo-gem, .lo-bf-k .lo-gem, .lx-eyebrow .lo-gem { color: #8a7cf0; }
-.lo-bf-sec:first-child .lo-gem { color: #c9c2ff; }
 /* congressos: só fatos, nunca nota */
 .lo-cmp-v b.na, .lo-cmp-grid b.na { color: var(--faint); font-weight: 300; }
 .lo-detect-h h2 { display: flex; align-items: center; }
@@ -1124,7 +1121,6 @@ body {
 .sys-top button { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 550; color: var(--ink-2); background: rgba(255,255,255,.55); border: 0; border-radius: 999px; padding: 6px 13px; cursor: pointer; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 1px 3px rgba(10, 23, 51,.06); backdrop-filter: blur(10px); }
 .sys-top button:hover { background: rgba(255,255,255,.85); }
 .sys-top button.on { background: var(--tinta); color: #fff; }
-.sys-top button.on .lo-gem { color: #b9b0ff; }
 .sys { --ok: #16a34a; --run: #6d5ef0; --warn: #d97706; --err: #dc2626; --idle: #a3acb8; }
 .sys .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex: none; background: var(--idle); }
 .sys .ok { --c: var(--ok); } .sys .run { --c: var(--run); } .sys .warn { --c: var(--warn); } .sys .err { --c: var(--err); } .sys .idle { --c: var(--idle); }
@@ -1154,7 +1150,6 @@ body {
 .lo-vs-h p { margin: 0; font-size: 13px; color: var(--ink-2); }
 .lo-vs-dim { color: var(--muted) !important; font-size: 13px; }
 .lo-vs-thesis { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; margin: 24px 0 18px; padding: 16px 18px; background: #f5f7fa; border-radius: 16px; }
-.lo-vs-thesis .lo-gem { color: #8a7cf0; }
 .lo-vs-thesis em { display: block; font-style: normal; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); margin-bottom: 3px; }
 .lo-vs-thesis b { font-size: 16px; font-weight: 550; line-height: 1.4; }
 .lo-vs-ix { text-align: right; font-size: 12px; color: var(--muted); }
@@ -1197,7 +1192,6 @@ body {
 .lo-share-t b { font-size: 16px; font-weight: 550; }
 .lo-share-t small { font-size: 12px; color: var(--muted); line-height: 1.45; }
 .lo-share.off { gap: 12px; align-items: flex-start; padding: 14px 18px; }
-.lo-share.off .lo-gem { color: #8a7cf0; margin-top: 2px; }
 .lo-share.off span { font-size: 13px; color: var(--muted); line-height: 1.5; }
 .lo-share.off b { display: block; color: var(--ink); font-weight: 600; font-size: 13px; }
 
@@ -1207,7 +1201,6 @@ body {
 /* ── Roteiro por perfil ── */
 .lo-use { margin: 18px 0 6px; background: rgba(255,255,255,.6); border-radius: 22px; padding: 16px 18px; }
 .lo-use-h { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-bottom: 10px; }
-.lo-use-h .lo-gem { color: #8a7cf0; }
 .lo-use-g { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
 .lo-use-g button { display: flex; flex-direction: column; gap: 3px; text-align: left; font: inherit; border: 0; background: rgba(255,255,255,.8); border-radius: 16px; padding: 13px 14px; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
 .lo-use-g button:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(10, 23, 51,.07); }
@@ -1304,7 +1297,6 @@ body {
 .lo-bf-sec:first-child .lo-sr text { fill: var(--calm-ink) !important; }
 .lo-bf-sec:first-child .lo-sr b { color: var(--calm-ink) !important; }
 .lo-bf-sec:first-child .lo-sr small { color: var(--calm-mute) !important; }
-.lo-bf-sec:first-child .lo-gem { color: var(--c-lav) !important; }
 .lo-bf-sec h3 { font-size: 18px !important; font-weight: 400 !important; line-height: 1.38 !important; letter-spacing: -0.015em !important; }
 .lo-bf-n { font-weight: 300 !important; }
 .lo-bf-grid { gap: 18px !important; }
@@ -1352,8 +1344,6 @@ body {
 .main { position: relative; }
 .main::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; z-index: 5; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(124,207,220,.0) 30%, rgba(124,207,220,.75) 50%, rgba(154,157,186,0) 70%, transparent); background-size: 220% 100%; animation: calmScan 7s linear infinite; }
 @keyframes calmScan { from { background-position: 120% 0; } to { background-position: -120% 0; } }
-.lo-gem { animation: calmTwinkle 5s ease-in-out infinite; }
-@keyframes calmTwinkle { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ── Compras: faixa de preço estática (não é controle) ── */
@@ -1502,7 +1492,6 @@ body {
 .lo-bf-sec::before { content: ""; position: absolute; left: 26px; right: 26px; top: 0; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--acc), transparent); }
 .lo-bf-sec.s-cong { --acc: #8B6CF0; } .lo-bf-sec.s-acc { --acc: #1EA8E0; } .lo-bf-sec.s-ter { --acc: #1288BE; }
 .lo-bf-sec .lo-bf-k::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: var(--acc); margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--acc) 18%, transparent); }
-.lo-bf-sec .lo-bf-k .lo-gem { display: none; }
 .lo-bf-sec.s-acc .lo-bf-n { color: #1288BE !important; }
 .lo-bf-n.up { color: #0E9E8A !important; } .lo-bf-n.down { color: #D9782A !important; }
 .lo-bf-sec.s-cong .lo-bf-n { color: #6E4FE0 !important; }
@@ -1513,7 +1502,6 @@ body {
 .nav-group.g-2 .nav-item svg, .nav-group.g-3 .nav-item svg { color: #1288BE; opacity: .85; }
 .nav-item.active svg { color: #fff !important; }
 .ix-box-h::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 99px; background: linear-gradient(135deg, var(--c-aqua), var(--c-lav)); margin-right: 8px; vertical-align: 1px; }
-.ix-box-h .lo-gem { display: none; }
 
 /* congressos: data com o tom do tempo, marca de comparação, botão e bandeja */
 .lo-cmp-x { margin-left: auto; font: inherit; font-size: 13px; border: 0; background: rgba(255,255,255,.7); border-radius: 99px; padding: 4px 12px; cursor: pointer; color: var(--calm-2); letter-spacing: 0; text-transform: none; }

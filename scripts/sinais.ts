@@ -18,6 +18,8 @@ const DRY = process.env.DRY === "1";
 const PURGE = process.env.PURGE === "1";
 // BASE=1: a regra ou a base mudou por NOSSA causa (correção), não o mercado: o que nasce entra na linha de base e o que some não vira notícia. Nada é apagado.
 const BASE = process.env.BASE === "1";
+// REFAZ=1: reescreve o boletim DESTA semana com as contas de hoje (mesma edição, mesmos "novos" e "encerrados"); usar só quando a regra de cálculo mudou
+const REFAZ = process.env.REFAZ === "1";
 const chunk = <T,>(l: T[], n: number) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
 
 async function write(table: string, rows: any[], onConflict: string) {
@@ -85,14 +87,14 @@ async function main() {
       // boletim semanal: a 1ª execução da semana congela a edição
       const did = `${fam.id}:${week}`;
       if (PURGE && !DRY) await gw([{ action: "remove", table: "lo_digests", payload: { id: did } }]);
-      const digs = await readAll<any>("lo_digests", "id,edition,week_start", (q: any) => q.eq("family", fam.id));
-      if (!digs.some((d) => d.id === did)) {
+      const digs = await readAll<any>("lo_digests", "id,edition,week_start,stats", (q: any) => q.eq("family", fam.id)), atual = digs.find((d) => d.id === did);
+      if (!atual || REFAZ) {
         const firstSeen = new Map(prev.map((p) => [p.id, p.first_seen]));
         const novos = BASE ? 0 : rows.filter((r) => !firstSeen.has(r.id)).length;
         const top = diversify(ins, 5).map((x) => ({ id: x.id, tone: x.tone, k: x.k, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go }));
         // próximos congressos com o tema na programação, por DATA (a Lonora não classifica congressos)
         const nextCong = ci.filter((x) => x.future && !x.partial && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, famTalks: x.famTalks, hosp: x.famHosp.length, status: x.status, base: x.prevBase ? (x.base?.start_date || "").slice(0, 4) : null }));
-        await write("lo_digests", [{ id: did, family: fam.id, area, edition: (Math.max(0, ...digs.map((d) => d.edition || 0)) + 1), week_start: week, stats: { ...stats, novos, encerrados: PURGE || BASE ? 0 : ended.length, ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
+        await write("lo_digests", [{ id: did, family: fam.id, area, edition: atual?.edition ?? Math.max(0, ...digs.map((d) => d.edition || 0)) + 1, week_start: week, stats: { ...stats, novos: atual?.stats?.novos ?? novos, encerrados: atual?.stats?.encerrados ?? (PURGE || BASE ? 0 : ended.length), ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
       }
       console.log(`${area}/${fam.id}: ${rows.length} sinais (${rows.filter((r) => !pm.has(r.id)).length} novos, ${ended.length} encerrados)`);
     }
