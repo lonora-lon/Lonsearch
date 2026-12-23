@@ -14,7 +14,8 @@ import { type LO, talkOf, equipOf, MIN_PREV, p1, pct, moveu, dosP } from "../lon
 import { lessons, edWait, edWhere, type CI } from "../congressIntel";
 import { SRC_COLOR, SRC_HINT, SRC_LABEL, type Src as SrcK } from "../insights";
 import { THEMES, emUF, oUF, OUF } from "@/lib/intel/themes";
-import { SaveBtn, useMe } from "../me";
+import { useMe } from "../me";
+import { Acompanhar } from "../acompanho";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { safeHref, today, fmtRange } from "../ui";
 import { facts, dayLabel, Instead } from "../Live";
@@ -156,14 +157,14 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
   };
   return (
     <div className="cg-doc">
-      <Capa nome k={<span className={`cg-when s-${x.status}`}><i />{falta(x)}</span>} t={x.c.name} list={passos}
+      <Capa pg="eventos" nome k={<span className={`cg-when s-${x.status}`}><i />{falta(x)}</span>} t={x.c.name} list={passos}
         p={<p>{quando(x)}<br />{[x.c.venue, x.c.city, x.c.state && ufName(x.c.state) !== x.c.city ? ufName(x.c.state) : null].filter(Boolean).join(", ") || "Local a confirmar"}{x.predicted ? " (local da última edição)" : ""}</p>}
         nota={passos.length ? (x.prevBase ? <><b>{edWait(x).replace(/^a/, "A")}.</b> Até lá, tudo nesta página é da edição de {ano}{x.baseGap ? ` (as de ${x.baseGap} não estão na base)` : ""}.</> : x.status === "realizada" ? <>Programação lida, edição de {ano}.</> : <><b>A programação desta edição já saiu</b> e foi lida.</>)
-          : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.{x.c.state && x.ufShare ? <> Enquanto isso: {oUF(x.c.state)} faz {pc(x.ufShare)} {dosP(proc)} {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
+          : <>{x.status === "realizada" ? <><b>A programação desta edição está em pesquisa.</b> Quando for localizada e conferida, aparece aqui quem falou, o quê e onde atende.</> : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.</>}{x.c.state && x.ufShare ? <> Enquanto isso: {oUF(x.c.state)} faz {pc(x.ufShare)} {dosP(proc)} {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
         acts={<>
           {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>
-          {!x.predicted ? <SaveBtn kind="congresso" refId={x.c.id} label={x.c.name} /> : null}
+          {!x.predicted ? <Acompanhar k="congresso" id={x.c.id} l={x.c.name} area={ls.area} /> : null}
         </>} />
       <p className="cg-ind">Leitura da Lonora com informação pública. Não é material oficial do congresso nem fala em nome dele. Programação oficial, cotas e inscrição: só com o organizador{site ? <>, no <a href={safeHref(site)} target="_blank" rel="noreferrer">site oficial ↗</a></> : null}.</p>
       <Guia chave={x.c.id} mapa={[["Quem ", "Quem fala"], ["Os hospitais por trás", "Hospitais"], ["O que esse encontro", "Cruzamentos"], ["O tema, edição", "Edições"], ["O tema dentro", "O tema na grade"], ["Os outros nomes", "Outros nomes"], ["O mercado", "Mercado"], ["Na mesma data", "Mesma data"]]} />
@@ -176,7 +177,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       </Sec> : x.base ? <Sec t="Onde os palestrantes atendem">{lo.miss?.includes("Vínculos") || lo.miss?.includes("Especialistas") ? <Instead>O cadastro de hospitais não respondeu agora. Recarregue em instantes.</Instead> : <Instead>Os palestrantes desta programação ainda não têm vínculo único no cadastro de hospitais. A ligação só é feita quando não há dúvida de quem é a pessoa.</Instead>}</Sec> : null}
 
       {reach.length || why.length ? <div className="ps-two">
-        {reach.length ? <Sec t="Os hospitais por trás do palco" s={`Onde atende quem ${deu ? "deu" : "dá"} aula, pelo volume de ${proc} no SUS em 12 meses.`}>
+        {reach.length ? <Sec sl="d" t="Os hospitais por trás do palco" s={`Onde atende quem ${deu ? "deu" : "dá"} aula, pelo volume de ${proc} no SUS em 12 meses.`}>
           <div className="ps-div cg-h">{reach.slice(0, 7).filter((r) => r.h).map((r) => <button key={r.h!.cnes} onClick={() => nav.go("hospitais", r.h!.cnes)}><span>{r.h!.name}<small>{place(r.h!.city, r.h!.uf)}</small></span><i><u style={{ width: `${Math.max(2, (r.h!.q12 / (reach[0].h?.q12 || 1)) * 100)}%` }} /></i><b>{f(r.h!.q12)}</b></button>)}</div>
           {reach.length > 7 ? <p className="ps-note">E mais {s1(reach.length - 7, "hospital", "hospitais")} com volume da linha.</p> : null}
         </Sec> : null}
@@ -204,14 +205,63 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
         {x.overlap.length ? <Sec t="Na mesma data" s="Outros congressos da área nos mesmos dias, ou até três dias antes e depois.">
           <div className="cg-mesma">{x.overlap.slice(0, 5).map((o) => <button key={o.id} onClick={() => nav.go("eventos", o.id)}><span><b>{o.name}</b><small>{fmtRange(o.start_date, o.end_date)} · {place(o.city, o.state)}</small></span><Go /></button>)}</div>
         </Sec> : null}
-        {x.c.state ? <Sec t={`O mercado ${emUF(x.c.state)}`} s="O estado que recebe o congresso, mês a mês no SUS."><Pulse lo={lo} uf={x.c.state} compact /></Sec> : null}
+        {x.c.state ? <Sec sl="c" t={`O mercado ${emUF(x.c.state)}`} s="O estado que recebe o congresso, mês a mês no SUS."><Pulse lo={lo} uf={x.c.state} compact /></Sec> : null}
       </div> : null}
     </div>
   );
 }
 
+/**
+ * A linha do ano (23/12): escolher e ver ficam na mesma tela. Em cima, o ano em um fio, com um ponto por congresso na data certa;
+ * embaixo, os congressos na ordem da data. A luz corre até o escolhido e desce para a capa, que troca logo abaixo.
+ */
+function Linha({ list, sel, cmp, tema, porData, abre }: { list: CI[]; sel: string; cmp: string[]; tema: string; porData: boolean; abre: (id: string) => void }) {
+  const faixa = useRef<HTMLDivElement>(null), ja = useRef(false);
+  const l = useMemo(() => (porData ? [...list].sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")) : list), [list, porData]);
+  const i = l.findIndex((x) => x.c.id === sel);
+  // régua: do mês do primeiro ao mês do último; cada ponto na data de verdade
+  const R = useMemo(() => {
+    const ds = l.map((x) => x.c.start_date!).sort(), a = ds[0], z = ds[ds.length - 1], y0 = Number(a.slice(0, 4)), m0 = Number(a.slice(5, 7)) - 1;
+    let n = (Number(z.slice(0, 4)) - y0) * 12 + Number(z.slice(5, 7)) - 1 - m0 + 1; n = Math.max(n, 6);
+    const pos = (d: string) => (((Number(d.slice(0, 4)) - y0) * 12 + Number(d.slice(5, 7)) - 1 - m0 + (Number(d.slice(8, 10)) - 1) / 31) / n) * 100;
+    return { pos, meses: Array.from({ length: n }, (_, k) => ({ m: (m0 + k) % 12, y: y0 + Math.floor((m0 + k) / 12), k })) };
+  }, [l]);
+  useEffect(() => {
+    const f0 = faixa.current, e = f0?.children[i] as HTMLElement | undefined; if (!f0 || !e) return;
+    const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // para sempre no começo de um cartão: nada aparece cortado na borda
+    const w = e.getBoundingClientRect().width, n = Math.max(1, Math.round(f0.clientWidth / w)), k = Math.max(0, Math.min(l.length - n, i - Math.floor((n - 1) / 2)));
+    f0.scrollTo({ left: k * w, behavior: ja.current && !calmo ? "smooth" : "auto" }); ja.current = true;
+  }, [i, l]);
+  const passo = (d: number) => { const x = l[i + d]; if (x) abre(x.c.id); };
+  const luz = i >= 0 ? R.pos(l[i].c.start_date!) : 0, muitos = R.meses.length > 14;
+  return (
+    <nav className="ln" aria-label="Agenda de congressos" onKeyDown={(e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); passo(e.key === "ArrowRight" ? 1 : -1); } }}>
+      <div className="ln-top">
+        <div className="ln-regua" style={{ ["--x" as any]: `${luz}%`, ["--v" as any]: i < 0 ? 0 : 1 }} aria-hidden="true">
+          <i className="fio" /><i className="corre" /><i className="luz" />
+          {l.map((x) => <button key={x.c.id} tabIndex={-1} title={`${marca(x.c.name)}, ${x.predicted ? "previsto para " : ""}${x.predicted ? MESL[Number(x.c.start_date!.slice(5, 7)) - 1] : fmtD(x.c.start_date)}`} className={`${x.predicted ? "p" : ""} ${x.c.id === sel ? "on" : ""}`} style={{ left: `${R.pos(x.c.start_date!)}%` }} onClick={() => abre(x.c.id)} />)}
+          <div className="ms">{R.meses.map((m) => <span key={m.k} className={muitos && m.k && (m.k === 1 || m.m % 3) ? "off" : ""}>{MES[m.m]}{m.k === 0 || m.m === 0 ? <b>{m.y}</b> : null}</span>)}</div>
+        </div>
+        <div className="ln-set"><button onClick={() => passo(-1)} disabled={i <= 0} aria-label="Congresso anterior"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4.5 6.500 10l5.500 5.500" /></svg></button><button onClick={() => passo(1)} disabled={i >= l.length - 1} aria-label="Próximo congresso"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.500 13.500 10 8 15.500" /></svg></button></div>
+      </div>
+      <div className="ln-faixa" ref={faixa}>{l.map((x) => {
+        const d = x.c.start_date!, e = x.c.end_date || d, m = MESL[Number(d.slice(5, 7)) - 1], on = x.c.id === sel, passada = x.prevBase || x.status === "realizada";
+        return (
+          <button key={x.c.id} className={`ln-it ${on ? "on" : ""} ${x.predicted ? "p" : ""}`} aria-current={on ? "true" : undefined} onClick={() => abre(x.c.id)}>
+            <span className="d">{x.predicted ? <><b className="m">{m}</b><small>data prevista</small></> : <><b>{Number(d.slice(8, 10))}</b><small>{e !== d && e.slice(0, 7) === d.slice(0, 7) ? `a ${Number(e.slice(8, 10))} ` : ""}de {m}{porData ? "" : ` de ${d.slice(0, 4)}`}</small></>}</span>
+            <strong>{marca(x.c.name)}</strong>
+            <span className="l">{x.c.city || ufName(x.c.state)}{x.status === "acontecendo" ? <em className="ag"> · agora</em> : null}</span>
+            <span className={`t ${x.famTalks ? (passada ? "tx-past" : "tx-cur") : ""}`}>{x.famTalks ? `${s1(x.famTalks, "aula", "aulas")} ${tema} em ${yr(x)}` : x.base ? `Sem aula ${tema} em ${yr(x)}` : x.status === "realizada" ? "Programação em pesquisa" : "Aguardando programação"}</span>
+            {cmp.includes(x.c.id) ? <span className="ck" title="Na comparação">✓</span> : null}
+          </button>
+        ); })}</div>
+    </nav>
+  );
+}
+
 export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
-  const ci = useCI(ls, lo), capa = useRef<HTMLDivElement>(null);
+  const ci = useCI(ls, lo), capa = useRef<HTMLDivElement>(null), topo = useRef<HTMLDivElement>(null), antes = useRef("");
   // congressos atraem o país todo: a agenda abre no Brasil inteiro; "Meu recorte" fica a um clique
   const sc = useUfScope(true), uf = sc.uf;
   const [when, setWhen] = useState<"prox" | "real">("prox"), [cmp, setCmp] = useState<string[]>([]), [ord, setOrd] = useState<CgSort>("data"), [showCmp, setShowCmp] = useState(false), [mais, setMais] = useState(false);
@@ -224,7 +274,12 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     return [...l].sort((a, b) => (ord === "data" ? byDate(a, b) : Number(!a.base) - Number(!b.base) || key(b) - key(a) || byDate(a, b)));
   }, [ci, when, uf, t, ord]); // eslint-disable-line react-hooks/exhaustive-deps
   const escolha = ci.find((x) => x.c.id === nav.sel);
-  useEffect(() => { const e = capa.current; if (!nav.sel || !e) return; if (e.getBoundingClientRect().top < 0) e.scrollIntoView({ block: "start", behavior: "smooth" }); }, [nav.sel]);
+  useEffect(() => { const e = capa.current; if (!nav.sel || !e) return; const y = e.getBoundingClientRect().top;
+    // a ficha do congresso escolhido fica sempre à vista: volta ao começo dela, ou sobe a linha do ano para o topo da tela
+    if (y < 0) (innerWidth > 860 && topo.current ? topo.current : e).scrollIntoView({ block: "start", behavior: "smooth" }); else if (innerWidth > 860 && y > innerHeight * 0.56) topo.current?.scrollIntoView({ block: "start", behavior: "smooth" }); }, [nav.sel]);
+  // quem chega por link em um congresso que já aconteceu (ou de outro estado) encontra a linha do ano no lugar certo
+  useEffect(() => { if (!escolha) return; const w = escolha.future ? "prox" : "real"; if (w !== when) setWhen(w); if (!sc.inScope(escolha.c.state)) sc.setUf(sc.mine.length ? "__br" : ""); }, [escolha?.c.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { antes.current = nav.sel || ""; }, [nav.sel]);
   if (!lo.ready) return <Wait lo={lo} />;
   const fam = lo.fam, tema = fam?.members ? "das suas linhas" : `sobre ${fam?.short.toLowerCase()}`;
   // abre no primeiro da agenda que já traz o tema; se nenhum traz, no primeiro da agenda
@@ -241,7 +296,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <article key={x.c.id} className={`cg-it ${x.c.id === sel?.c.id ? "on" : ""} ${x.famTalks ? "t" : ""} ${x.predicted ? "p" : ""} ${x.base ? (x.prevBase || x.status === "realizada" ? "ant" : "atu") : ""}`}>
       <button onClick={() => nav.go("eventos", x.c.id)} aria-current={x.c.id === sel?.c.id ? "true" : undefined}>
         <span className="d"><b>{x.predicted ? MES[Number(x.c.start_date!.slice(5, 7)) - 1] : x.c.start_date!.slice(8, 10)}</b><small>{x.status === "acontecendo" ? "agora" : x.predicted ? "previsto" : ord === "data" ? "" : `${MES[Number(x.c.start_date!.slice(5, 7)) - 1]} ${x.c.start_date!.slice(2, 4)}`}</small><small className="so-cel">{x.predicted ? "" : `${MES[Number(x.c.start_date!.slice(5, 7)) - 1]} ${x.c.start_date!.slice(0, 4)}`}</small></span>
-        <span className="n"><b className="ap">{marca(x.c.name)}</b><b className="in">{x.c.name}</b><small><span className="so-cel">{place(x.c.city, x.c.state)}</span><span className="so-pc">{x.c.city || ufName(x.c.state)}</span></small><em>{x.famTalks ? <>{s1(x.famTalks, "aula", "aulas")}<i> {tema}, <Tm>{edWhere(x)}</Tm></i></> : x.base ? <i className="v">sem aula {tema} <Tm>{edWhere(x)}</Tm></i> : <i className="v">aguardando programação</i>}</em></span>
+        <span className="n"><b className="ap">{marca(x.c.name)}</b><b className="in">{x.c.name}</b><small><span className="so-cel">{place(x.c.city, x.c.state)}</span><span className="so-pc">{x.c.city || ufName(x.c.state)}</span></small><em>{x.famTalks ? <>{s1(x.famTalks, "aula", "aulas")}<i> {tema}, <Tm>{edWhere(x)}</Tm></i></> : x.base ? <i className="v">sem aula {tema} <Tm>{edWhere(x)}</Tm></i> : <i className="v">{x.status === "realizada" ? "programação em pesquisa" : "aguardando programação"}</i>}</em></span>
         {cmp.includes(x.c.id) ? <span className="ck" title="Na comparação">✓</span> : null}
       </button>
       {x.famTalks ? <p><Nomes list={gente(x)} max={3} go={(id) => nav.go("perfis", id)} /></p> : null}
@@ -252,18 +307,19 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <header className="cg-top">
         <h1>Congressos</h1>
         <div className="cg-tr">
-          <div className="seg"><button className={when === "prox" ? "on" : ""} onClick={() => setWhen("prox")}>Próximos</button><button className={when === "real" ? "on" : ""} onClick={() => setWhen("real")}>Já realizados</button></div>
+          <div className="seg"><button className={when === "prox" ? "on" : ""} onClick={() => { setWhen("prox"); nav.go("eventos"); }}>Próximos</button><button className={when === "real" ? "on" : ""} onClick={() => { setWhen("real"); nav.go("eventos"); }}>Já realizados</button></div>
           <UfSelect s={sc} ufs={ufs} />
           <select className="lx-select" value={ord} onChange={(e) => setOrd(e.target.value as CgSort)} aria-label="Ordenar por">{(Object.keys(CG_SORT) as CgSort[]).map((k) => <option key={k} value={k}>{CG_SORT[k]}</option>)}</select>
           <FamPicker />
         </div>
-        <p>{list.length ? <>{when === "prox" ? <><b>{s1(list.length, "congresso", "congressos")}</b> no calendário dos próximos meses. </> : <><b>{s1(list.length, "congresso realizado", "congressos realizados")}</b> nos últimos 2 anos. </>}{comT ? <>{when === "prox" ? "Em" : "Em"} <b className="r">{comT}</b> {comT === 1 ? "deles" : "deles"} já houve aula {tema}.</> : <>Nenhuma programação lida trouxe aula {tema} até agora.</>}</> : <>Nenhum congresso {uf && uf !== "__br" ? emUF(uf) : "nos seus estados"} neste período. Troque para Brasil inteiro para ver a agenda toda.</>}</p>
+        <p>{list.length ? <>{when === "prox" ? (() => { const p = list.filter((x) => x.predicted).length, d = list.length - p; return <>{d ? <><b>{s1(d, "congresso", "congressos")}</b> com data marcada</> : null}{d && p ? " e " : ""}{p ? <><b>{p}</b> {p === 1 ? "previsto" : "previstos"} pelo histórico</> : null}. </>; })() : <><b>{s1(list.length, "congresso realizado", "congressos realizados")}</b> nos últimos 2 anos. </>}{comT ? <>{when === "prox" ? "Em" : "Em"} <b className="r">{comT}</b> {comT === 1 ? "deles" : "deles"} já houve aula {tema}.</> : <>Nenhuma programação lida trouxe aula {tema} até agora.</>}</> : <>Nenhum congresso {uf && uf !== "__br" ? emUF(uf) : "nos seus estados"} neste período. Troque para Brasil inteiro para ver a agenda toda.</>}</p>
       </header>
+      <div ref={topo} className="cg-topo">{list.length && sel ? <Linha list={list.some((x) => x.c.id === sel.c.id) ? list : [...list, sel]} sel={sel.c.id} cmp={cmp} tema={tema} porData={ord === "data"} abre={(id) => nav.go("eventos", id)} /> : null}</div>
       {list.length ? <nav className={`cg-ano ${ord === "data" ? (list.length > 16 ? "cheio" : "") : "uma"}`} aria-label="Agenda de congressos">{grupos.map((g, i) => <section key={g.k}><h3>{g.l}{g.y && g.y !== (grupos[i - 1]?.y || "") ? <small>{g.y}</small> : null}</h3><div>{g.x.map(item)}</div></section>)}</nav> : null}
-      <div className="cg-pe"><span>Só fatos públicos, por data. A Lonora não avalia, não recomenda e não fala em nome dos congressos.</span><button disabled={!list.length} onClick={() => exportCsv(`Congressos · ${lo.fam?.short}`, ["Congresso", "Início", "Cidade", "UF", "Situação", "Programação usada", "Palestras", "Palestrantes", "Dias", "Palestras do tema", "% do tema na programação", "Hospitais na rede", "% do volume SUS da rede", "% do volume SUS do estado"], list.map((x) => [x.c.name, x.c.start_date, x.c.city, x.c.state, x.status, x.base ? (x.prevBase ? `edição de ${yr(x)}` : "esta edição") : "não publicada", x.base ? x.talks : "", x.base ? x.speakers : "", x.base ? x.days : "", x.base ? x.famTalks : "", x.base ? Math.round(x.famShare * 1000) / 10 : "", x.base ? x.reachHosp.length : "", x.base ? Math.round(x.reachShare * 1000) / 10 : "", Math.round(x.ufShare * 1000) / 10]))}>Exportar planilha</button></div>
       {vis.length < list.length ? <button className="ps-mais cg-mais" onClick={() => setMais(true)}>Ver os {list.length} realizados</button> : null}
       {comp.length >= 2 && showCmp ? <Compara lo={lo} comp={comp} close={() => setShowCmp(false)} /> : null}
-      <div ref={capa} className="cg-anc">{sel ? <Ficha key={sel.c.id} ls={ls} lo={lo} x={sel} nav={nav} inCmp={cmp.includes(sel.c.id)} toggle={() => toggle(sel.c.id)} /> : null}</div>
+      <div ref={capa} className="cg-anc" data-dir={sel && antes.current && (ci.find((x) => x.c.id === antes.current)?.c.start_date || "") > (sel.c.start_date || "") ? "volta" : "vai"}>{sel ? <Ficha key={sel.c.id} ls={ls} lo={lo} x={sel} nav={nav} inCmp={cmp.includes(sel.c.id)} toggle={() => toggle(sel.c.id)} /> : null}</div>
+      <div className="cg-pe"><span>Só fatos públicos, por data. A Lonora não avalia, não recomenda e não fala em nome dos congressos.</span>{THEMES[ls.area] ? <button onClick={() => nav.go("calendario")}>Ver o ano em barras e por estado</button> : null}<button disabled={!list.length} onClick={() => exportCsv(`Congressos · ${lo.fam?.short}`, ["Congresso", "Início", "Cidade", "UF", "Situação", "Programação usada", "Palestras", "Palestrantes", "Dias", "Palestras do tema", "% do tema na programação", "Hospitais na rede", "% do volume SUS da rede", "% do volume SUS do estado"], list.map((x) => [x.c.name, x.c.start_date, x.c.city, x.c.state, x.status, x.base ? (x.prevBase ? `edição de ${yr(x)}` : "esta edição") : "não publicada", x.base ? x.talks : "", x.base ? x.speakers : "", x.base ? x.days : "", x.base ? x.famTalks : "", x.base ? Math.round(x.famShare * 1000) / 10 : "", x.base ? x.reachHosp.length : "", x.base ? Math.round(x.reachShare * 1000) / 10 : "", Math.round(x.ufShare * 1000) / 10]))}>Exportar planilha</button></div>
       {comp.length ? (
         <div className="lo-tray" role="region" aria-label="Comparação">
           <span className="lo-tray-k">Comparar</span>

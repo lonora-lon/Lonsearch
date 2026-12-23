@@ -11,6 +11,7 @@ import { trackOpen } from "./usage";
 import { QuickSearch } from "./QuickSearch";
 import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isBid, combineFams } from "./lonora";
 import { MeProvider, useMe } from "./me";
+import { usePrefs } from "./prefs";
 import { Marca, Prism } from "./Brand";
 import { lugares, APOIO } from "./menu";
 import { VivoMini } from "./Vivo";
@@ -165,6 +166,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   // telas de Inteligência só existem nas áreas com dicionário de temas; telas Lonora só com família configurada;
   // telas do robô e de clientes só para o dono
   let page: Page = ["novidades", "perfis", "temas", "calendario", "pergunte"].includes(asked) && !THEMES[area] ? "congressos" : asked;
+  // palestrantes moram em uma página só; o endereço antigo abre a mesma pessoa
+  if (page === "medicos" && THEMES[area]) page = "perfis";
   if (LONORA_PAGES.includes(page) && !fam) page = THEMES[area] ? "personal" : "congressos";
   if (OWNER_PAGES.includes(page) && !isOwner) page = fam ? "visao" : "congressos";
   // nada do cliente fica guardado (lib/guarda.ts): endereço antigo dessas telas abre a primeira página
@@ -191,7 +194,8 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
 
   useEffect(() => { if (sel && (page === "hospitais" || page === "eventos") && !sel.startsWith("prev:")) trackOpen(area, page === "hospitais" ? "h" : "c", sel, todayBR()); }, [area, page, sel]);
   const live = ls.congresses.filter((c) => c.status !== "descartado");
-  const openBuys = lo.buys.filter(isBid).length;
+  const { prefs: prefsMenu } = usePrefs();
+  const meusUf = prefsMenu?.ufs || [], openBuys = lo.buys.filter((b) => isBid(b) && (!meusUf.length || (!!b.uf && meusUf.includes(b.uf)))).length; // o mesmo recorte de estados da tela
   const { saved } = useMe();
   // 10 lugares (components/menu.tsx): o que repetia assunto virou aba do mesmo lugar; nada saiu
   const L = lugares({ dono: isOwner, fam: !!fam, temas: !!THEMES[area] });

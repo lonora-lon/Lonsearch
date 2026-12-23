@@ -77,8 +77,8 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   return (
     <div className="fp">
       {grande ? (
-        <section className={`fp-g ${tudo ? "tudo" : ""} ${tudo || !viu ? "chama" : ""}`} aria-label="O que você acompanha">
-          <div className="fp-g-t"><b>{tudo ? "Comece por aqui" : "O que você acompanha"}</b><span>{tudo ? "Você está vendo tudo. Escolha e a Lonora fala só do que é seu." : "Todas as telas seguem esta escolha."}</span></div>
+        <section className={`fp-g ${tudo ? "tudo" : ""} ${tudo || !viu ? "chama" : ""}`} aria-label="Suas linhas e seus estados">
+          <div className="fp-g-t"><b>{tudo ? "Comece por aqui" : "O seu mercado"}</b><span>{tudo ? "Você está vendo tudo. Escolha e a Lonora fala só do que é seu." : "Todas as telas seguem esta escolha."}</span></div>
           <button type="button" className="fp-g-c" onClick={() => abre()} aria-haspopup="dialog"><small>Suas linhas</small><b>{all && fams.length > 1 ? `Todas as ${fams.length} linhas` : enumera(fams.filter((f) => sel.includes(f.id)).map((f) => f.short), 3)}</b></button>
           <button type="button" className="fp-g-c" onClick={() => abre("ufs")} aria-haspopup="dialog"><small>{pu.length === 1 ? "Seu estado" : "Seus estados"}</small><b>{pu.length ? enumera(pu.map(ufName), 3) : "Brasil inteiro"}</b></button>
           <button type="button" className="fp-g-go" onClick={() => abre()} aria-haspopup="dialog"><Ajuste />{tudo ? "Escolher agora" : "Alterar"}</button>

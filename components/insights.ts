@@ -6,7 +6,7 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase, Trial } from "./lonora";
-import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, doBR, p1, moveu } from "./lonora";
+import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, doBR, p1, moveu, cresceu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { acentos } from "@/lib/intel/acentos";
 import { lessons, edYear, edWait, edWhere, type CI } from "./congressIntel";
@@ -220,7 +220,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const noBuy = pncpOn && !buys.length;
     out.push({ id: `alta:${h.cnes}`, tone: "alta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 700 + Math.min(1, h.growth) * 50 + (h.q12 / total) * 3000,
       k: pct(h.growth), kl: `${fam.proc} · 12 meses`,
-      title: `${h.name}: cresceu ${pct(h.growth).replace("+", "")} em um ano${noBuy ? ", sem edital público" : ""}`,
+      title: `${h.name}: ${cresceu(h.growth!)} em um ano${noBuy ? ", sem edital público" : ""}`,
       body: `Foram ${fmt(h.q12)} ${fam.proc} pelo SUS nos últimos 12 meses contra ${fmt(h.qprev)} antes (${doBR(h.q12 / total)}).${noBuy ? " Nenhum edital público ligado ao CNPJ no período: o dado aberto não mostra por qual canal o material é adquirido." : buys.length ? ` ${buys.length} compra${buys.length === 1 ? "" : "s"} pública${buys.length === 1 ? "" : "s"} ligada${buys.length === 1 ? "" : "s"} ao CNPJ.` : ""}`,
       chips: [...hospChips(h), ...(buys.length ? [{ s: "PNCP" as Src, t: `${buys.length} compra${buys.length === 1 ? "" : "s"} no CNPJ` }] : [])] });
   }

@@ -25,11 +25,11 @@ export type Lugar = { id: Page; l: string; i: React.ReactNode; g: string; tabs: 
 export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; temas: boolean }): Lugar[] {
   const L: (Lugar | false)[] = [
     (fam || temas) && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
-    fam && { id: "briefing", l: "Novidades", i: IC.novo, g: "Início", tabs: [["briefing", "Resumo executivo"], ["alertas", "O que mudou"], ...(dono ? [["visao", "Radar"] as [Page, string]] : []), ["descobertas", "Sinais de mercado"]] },
-    { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O tema em cada congresso"]] as [Page, string][] : []), ["congressos", "Agenda"], ["programacoes", "Programações"], ...(temas ? [["calendario", "Calendário"] as [Page, string]] : [])] },
-    { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [...(temas ? [["perfis", "Perfis por tema"] as [Page, string]] : []), ["medicos", "Todos os médicos"], ["palestras", "Todas as palestras"]] },
+    fam && { id: "briefing", l: "Novidades", i: IC.novo, g: "Início", tabs: [["briefing", "Resumo executivo"], ["alertas", "O que mudou"], ["boletim", "Boletim da semana"], ...(dono ? [["visao", "Radar"] as [Page, string]] : []), ["descobertas", "Sinais de mercado"]] },
+    { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O ano dos congressos"]] as [Page, string][] : []), ["programacoes", "Programações"], ["congressos", fam ? "Todas as edições" : "Agenda"], ...(temas && !fam ? [["calendario", "Calendário"] as [Page, string]] : [])] },
+    { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [[temas ? "perfis" : "medicos", "Palestrantes"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },
-    fam && { id: "hospitais", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["hospitais", "Todos os hospitais"], ["palco", "Hospitais no palco"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },
+    fam && { id: "palco", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["palco", "Hospitais no palco"], ["hospitais", "Todos os hospitais"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },
     fam && { id: "mapa", l: "Território", i: IC.mapa, g: "Mercado", tabs: [["mapa", "Território"], ["leitura", "Leitura do mercado"]] },
     fam && { id: "compras", l: "Compras públicas", i: IC.compras, g: "Mercado", tabs: [["compras", "Compras públicas"]] },
     fam && { id: "ciencia", l: "Ciência e regulação", i: IC.ciencia, g: "Mercado", tabs: [["ciencia", "Publicações e estudos"], ["pesquisadores", "Fora dos palcos"], ["regulacao", "Anvisa e comércio exterior"]] },
@@ -39,4 +39,4 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
   return L.filter(Boolean) as Lugar[];
 }
 /** telas de apoio, sem lugar no menu, e onde elas acendem */
-export const APOIO: Partial<Record<Page, Page>> = { boletim: "briefing", novidades: "briefing", pergunte: "personal", ficha: "eventos", visita: "hospitais", metodo: "briefing", motores: "sistema" };
+export const APOIO: Partial<Record<Page, Page>> = { medicos: "perfis", calendario: "eventos", novidades: "briefing", pergunte: "personal", ficha: "eventos", visita: "hospitais", metodo: "briefing", motores: "sistema" };

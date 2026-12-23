@@ -1,4 +1,5 @@
 "use client";
+import { Check } from "../Selo";
 /**
  * Telas e peças dos motores da Sala de controle v03:
  *  · HospitalPayers  — quem o hospital atende (CNES ST), ambulatório SUS (SIA) e cirurgia particular/plano (CIHA, piso)
@@ -172,7 +173,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Regulação e comércio" sub={<>O caminho oficial dos produtos {um ? `de ${tema}` : "das suas linhas"} no Brasil: o que a Anvisa liberou, que problemas foram notificados, o que entrou no SUS e quanto vem de fora.</>} />
-      {!carregou && !temAlgo ? <Waiting>Lendo Anvisa, Conitec e comércio exterior…</Waiting> : temAlgo ? <Capa
+      {!carregou && !temAlgo ? <Waiting>Lendo Anvisa, Conitec e comércio exterior…</Waiting> : temAlgo ? <Capa pg="regulacao"
         t={valid ? <>{valid === 1 ? "Um produto" : <><b className="p">{fmtN(valid)} produtos</b></>} de {um ? tema : "suas linhas"} {valid === 1 ? "tem" : "têm"} registro válido para vender no Brasil{holders > 1 && um ? <>, de pelo menos <b>{holders} empresas</b></> : null}.{imp ? <> A importação {imp.g == null ? <>somou <b>{usd(imp.v)}</b> em 12 meses</> : Math.abs(imp.g) < 0.03 ? <><b>ficou estável</b> em um ano</> : <><b className={imp.g > 0 ? "a" : "l"}>{imp.g > 0 ? "subiu" : "caiu"} {Math.round(Math.abs(imp.g) * 100)}%</b> em um ano</>}.</> : null}</>
           : imp ? <>O Brasil importou <b>{usd(imp.v)}</b> em 12 meses na categoria fiscal desta linha{imp.g != null ? <>, {imp.g > 0 ? "alta" : "queda"} de {Math.round(Math.abs(imp.g) * 100)}%</> : null}.</> : ult ? <>A decisão mais recente do SUS sobre esta linha: <b>{acentos(ult.title.toLowerCase())}</b>{ult.recommendation ? `, ${ult.recommendation.toLowerCase()}` : ""}.</> : <>Notificações de segurança desta linha, ano a ano.</>}
         list={fatos(
@@ -196,12 +197,12 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
 
       {cntR.length || tvY.length > 1 ? <div className="ix-grid2">
         {cntR.length ? <div className="ix-box">
-          <div className="ix-box-h">Quanto risco o produto traz<small className="ix-h-s">classe definida pela Anvisa</small></div>
+          <div className="ix-box-h"><Check size={17} /> Quanto risco o produto traz<small className="ix-h-s">classe definida pela Anvisa</small></div>
           {cntR.map((x) => <div key={x.risk} className="ix-row"><span>{({ I: "Classe I, risco baixo", II: "Classe II, risco médio", III: "Classe III, risco alto", IV: "Classe IV, risco máximo" } as Record<string, string>)[x.risk] || `Classe ${x.risk}`}{x.one ? <small className="lo-dim" style={{ display: "block" }}>{x.n_holders} empresa{x.n_holders === 1 ? "" : "s"}, fabricação em {x.n_countries} {x.n_countries === 1 ? "país" : "países"}</small> : null}</span><b>{fmtN(x.n_valid)}<small className="lo-un"> registro{x.n_valid === 1 ? "" : "s"}</small></b></div>)}
           <p className="ix-note">Quanto maior a classe, mais exigências para liberar.{cntR.length > 1 ? " A mesma empresa pode estar em mais de uma classe." : ""} Produtos de nome técnico ambíguo ficam fora da conta.</p>
         </div> : null}
         {tvY.length > 1 ? <div className="ix-box">
-          <div className="ix-box-h">Problemas notificados à Anvisa<small className="ix-h-s">por ano</small></div>
+          <div className="ix-box-h"><Check size={17} /> Problemas notificados à Anvisa<small className="ix-h-s">por ano</small></div>
           <LineChart values={tvY} labels={years.map(String)} height={150} fmt={(n) => `${fmtN(n)} aviso${n === 1 ? "" : "s"}`} />
           {tvTop.map(([t, n]) => <div key={t} className="ix-row"><span>{acentos(t.charAt(0) + t.slice(1).toLowerCase())}</span><b>{fmtN(n)}<small className="lo-un"> aviso{n === 1 ? "" : "s"}</small></b></div>)}
           <p className="ix-note">Queixas técnicas e eventos adversos, por categoria, somando todos os anos do gráfico. Um aviso não confirma defeito; o arquivo público não traz empresa, modelo nem lote.</p>
@@ -209,7 +210,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       </div> : null}
 
       {cx.length ? <div className="ix-box">
-        <div className="ix-box-h">O que entra e sai do país<small className="ix-h-s">dólares por mês</small>
+        <div className="ix-box-h"><Check size={17} /> O que entra e sai do país<small className="ix-h-s">dólares por mês</small>
           <span className="lo-seg" style={{ marginLeft: "auto" }}><button className={flow === "import" ? "on" : ""} onClick={() => setFlow("import")}>Importação</button><button className={flow === "export" ? "on" : ""} onClick={() => setFlow("export")}>Exportação</button></span></div>
         {cxSeries.length > 2 ? <LineChart values={cxSeries} labels={yms.map((m) => compLabel(m))} height={190} fmt={usd} /> : <p className="ix-empty">O Brasil não registrou {flow === "export" ? "exportação" : "importação"} nesta categoria no período.</p>}
         {ncms.map((x) => <div key={x.ncm} className="ix-row"><span>{x.label}<small className="lo-dim" style={{ display: "block" }}>código fiscal {x.ncm.replace(/(\d{4})(\d{2})(\d{2})/, "$1.$2.$3")}{(x.families || []).length > 1 ? "; a categoria inclui outra linha" : ""}</small></span></div>)}

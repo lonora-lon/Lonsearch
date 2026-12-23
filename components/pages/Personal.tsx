@@ -8,8 +8,9 @@
  * Congresso só como fato e por data: nunca nota, ordem de valor ou "vá".
  * Todo número traz quem, o quê, quando e o caminho direto (components/Quem.tsx); nomes de A a Z, só com a aula pública.
  */
-import { Descoberta, BASE_N } from "../Selo";
+import { Descoberta, BASE_N, Diamante, Check } from "../Selo";
 import { Tm } from "../Tempo";
+import { Uso } from "../Folha";
 import { useAmb, ondeLeu } from "../Ambulatorio";
 import { Encontros, type Ligado } from "../Encontros";
 import { Marca } from "../Brand";
@@ -17,13 +18,15 @@ import React, { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
 import { type LO, type Hospital, compLabel, brl, pct, isOpen, isCred, itemsValue, pagos, moveu, p1, MIN_PREV } from "../lonora";
-import { useSignals, useCI, useTerritory, hospFacts, LineChart, projectOLS, nextComps, Onboarding, MyShare, Src, Wait } from "./Lonora";
+import { useSignals, useCI, useTerritory, hospFacts, LineChart, projectOLS, nextComps, Onboarding, MyShare, Src, Wait, motivo } from "./Lonora";
 import { priceGroups, bidVsMarket } from "../insights";
 import { lessons, edYear, edWait, edWhere, type CI } from "../congressIntel";
 import { talkOf } from "../lonora";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
 import { usePrefs, type Prefs } from "../prefs";
 import { SaveBtn, useMe } from "../me";
+import { useAcompanho } from "../acompanho";
+import { EXAMPLES } from "./Intel";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { today } from "../ui";
 import { readAll } from "@/lib/supa";
@@ -66,10 +69,10 @@ export const Pt = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden
 export const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 /** três fios (palco, hospital, mercado) correm separados e se encontram onde o médico atende: a luz só nasce ali */
 /** `cel` + `resumo`: no celular a parte vem fechada, já com a resposta escrita; um toque abre o detalhe. Nada some, e a página fica curta. */
-export function Sec({ t, s, more, children, className = "", cel, resumo }: { t: React.ReactNode; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string; cel?: boolean; resumo?: string }) {
+export function Sec({ t, s, more, children, className = "", cel, resumo, sl }: { /** d = descoberta (duas ou mais bases cruzadas) · c = dado de fonte oficial */ sl?: "d" | "c"; t: React.ReactNode; s?: React.ReactNode; more?: { l: string; go: () => void }; children: React.ReactNode; className?: string; cel?: boolean; resumo?: string }) {
   const [ab, setAb] = useState(false), dobra = !!cel && !!resumo;
-  if (dobra && !ab) return <section className={`ps-sec ps-db ${className}`}><button onClick={() => setAb(true)} aria-expanded={false}><span><h2><Tm>{t}</Tm></h2><p><Tm>{resumo}</Tm></p></span><i aria-hidden="true" /></button></section>;
-  return <section className={`ps-sec ${className}`}><header><div><h2><Tm>{t}</Tm></h2>{s ? <p><Tm>{s}</Tm></p> : null}</div>{dobra ? <button className="ps-more" onClick={() => setAb(false)}>Fechar</button> : more ? <button className="ps-more" onClick={more.go}>{more.l}<Go /></button> : null}</header>{children}{dobra && more ? <button className="ps-more fim" onClick={more.go}>{more.l}<Go /></button> : null}</section>;
+  if (dobra && !ab) return <section className={`ps-sec ps-db ${className}`}><button onClick={() => setAb(true)} aria-expanded={false}><span><h2>{sl === "d" ? <Diamante size={19} /> : sl === "c" ? <Check size={18} /> : null}<Tm>{t}</Tm></h2><p><Tm>{resumo}</Tm></p></span><i aria-hidden="true" /></button></section>;
+  return <section className={`ps-sec ${className}`}><header><div><h2>{sl === "d" ? <Diamante size={21} /> : sl === "c" ? <Check size={20} /> : null}<Tm>{t}</Tm></h2>{s ? <p><Tm>{s}</Tm></p> : null}</div>{dobra ? <button className="ps-more" onClick={() => setAb(false)}>Fechar</button> : more ? <button className="ps-more" onClick={more.go}>{more.l}<Go /></button> : null}</header>{children}{dobra && more ? <button className="ps-more fim" onClick={more.go}>{more.l}<Go /></button> : null}</section>;
 }
 export const Go = () => <svg className="go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 
@@ -90,6 +93,31 @@ export function Rings({ list }: { list: { v: number; l: string; s: string; c: st
       </svg>
       <ul>{list.map((x, i) => <li key={x.l} style={{ ["--c" as any]: x.c, ["--v" as any]: on ? Math.min(1, x.v) : 0 }} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(null)}><b>{x.v > 0 && x.v < 0.01 ? "<1" : <Num v={Math.round(x.v * 100)} />}%</b><span><Tm>{x.l}</Tm><small>{x.s}</small></span></li>)}</ul>
     </div>
+  );
+}
+
+/** Pergunte à base: a dúvida do dia, sem procurar tela por tela */
+export function Pergunte({ area, go }: { area: string; go: (q: string) => void }) {
+  const [q, setQ] = useState(""), ex = EXAMPLES[area]; if (!ex) return null;
+  return (
+    <form className="ps-ask" onSubmit={(e) => { e.preventDefault(); if (q.trim().length > 2) go(q.trim()); }}>
+      <label><Encontro size={22} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Pergunte à base. ${ex.ph}`} aria-label="Pergunte à base" /></label><button type="submit" disabled={q.trim().length < 3}>Perguntar</button>
+      <div>{ex.list.slice(0, 3).map((x) => <button key={x} type="button" onClick={() => go(x)}>{x}</button>)}</div>
+    </form>
+  );
+}
+/** O que a pessoa acompanha: um fato por hospital ou congresso. A escolha fica só no navegador dela */
+function Sigo({ lo, ci, S, nav, area, theme }: { lo: LO; ci: CI[]; S: ReturnType<typeof useSignals>; nav: Nav; area: string; theme: string }) {
+  const { list, toggle } = useAcompanho(area), by = new Map(lo.hospitals.map((h) => [h.cnes, h]));
+  if (!list.length) return <p className="ps-sg0"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.200" /><path d="M10 6.800v6.400M6.800 10h6.400" /></svg><span><b>Acompanhe o que importa para você.</b> Um toque em um hospital ou congresso e ele passa a abrir esta página.</span><button onClick={() => nav.go("palco")}>Escolher hospital</button><button onClick={() => nav.go("eventos")}>Escolher congresso</button></p>;
+  return (
+    <Sec t="Você acompanha" s="O que vale saber hoje de cada um. Esta lista fica guardada só neste navegador." more={{ l: "O que mudou neles", go: () => nav.go("alertas") }}>
+      <div className="ps-sg">{list.slice(0, 9).map((x) => {
+        const h = x.k === "hospital" ? by.get(x.id) : null, c = x.k === "congresso" ? ci.find((y) => y.c.id === x.id) : null;
+        const fato = h ? (h.q12 ? motivo(lo, { h, ...S.score(h) }) : "Sem registro destas linhas no SUS em 12 meses") : c ? `${c.status === "acontecendo" ? "Acontecendo agora" : c.future ? `Em ${s1(c.daysTo ?? 0, "dia", "dias")}` : "Já aconteceu"}. ${c.famTalks ? `${s1(c.famTalks, "aula", "aulas")} ${theme} ${edWhere(c)}` : c.base ? `Sem aula ${theme} ${edWhere(c)}` : c.future ? "Aguardando programação" : "Programação em pesquisa"}` : "Fora das linhas que você está vendo agora";
+        return <article key={x.k + x.id}><button onClick={() => nav.go(x.k === "hospital" ? "hospitais" : "eventos", x.id)}><small>{x.k === "hospital" ? facts("Hospital", h ? [h.city, h.uf].filter(Boolean).join("/") : null) : "Congresso"}</small><b>{h?.name || (c ? short(c.c.name) : x.l.split(" · ")[0])}</b><span><Tm>{fato}{/[.!]$/.test(fato) ? "" : "."}</Tm></span></button><button className="x" title="Deixar de acompanhar" aria-label={`Deixar de acompanhar ${x.l}`} onClick={() => toggle(x.k, x.id, x.l)}>×</button></article>;
+      })}</div>
+    </Sec>
   );
 }
 
@@ -345,8 +373,11 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           </div>
         <Rings list={rings} />
         <footer className="ps-pe"><small>{day.charAt(0).toUpperCase() + day.slice(1)}</small><span className="ps-acts"><button onClick={() => nav.go("leitura")}>Leitura do mercado</button><button onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><button onClick={() => window.print()}>Salvar em PDF</button></span></footer>
+        <Uso pg="personal" />
       </section>
-      <Guia mapa={[["A ligação", "A ligação de hoje"], ["Próximos congressos", "Congressos"], ["O que pede atenção", "Prazos"], ["O seu mercado", "Mercado"], ["O mercado", "Mercado"], ["As suas contas", "Suas contas"], ["Os maiores hospitais", "Hospitais"], ["Onde o palco", "Palco e hospitais"], ["Quem puxou", "O que mudou"], ["Por quanto saiu", "Preços"], ["O assunto", "Tendência"], ["Pronto", "Levar"]]} />
+      <Pergunte area={ls.area} go={(q) => nav.go("pergunte", q)} />
+      <Sigo lo={lo} ci={ci} S={S} nav={nav} area={ls.area} theme={theme} />
+      <Guia mapa={[["Você acompanha", "Você acompanha"], ["A ligação", "A ligação de hoje"], ["Próximos congressos", "Congressos"], ["O que pede atenção", "Prazos"], ["O seu mercado", "Mercado"], ["O mercado", "Mercado"], ["As suas contas", "Suas contas"], ["Os maiores hospitais", "Hospitais"], ["Onde o palco", "Palco e hospitais"], ["Quem puxou", "O que mudou"], ["Por quanto saiu", "Preços"], ["O assunto", "Tendência"], ["Pronto", "Levar"]]} />
       {lig ? <section className="ps-lg">
         <header><h2><Encontro size={26} />A ligação <em className="gc">de hoje</em></h2><p>O mesmo nome no palco e {lig.a.mine ? "na sua conta" : (ufs.length ? (ufs.length === 1 ? "em um dos maiores hospitais do estado" : "em um dos maiores hospitais dos seus estados") : "em um dos maiores hospitais do país")}. {lig.n > 1 ? "Amanhã, outra." : ""}</p><Descoberta de={[BASE_N.Congressos, BASE_N.CNES, BASE_N.SUS]} /></header>
         <Fios n={lig.nx ? 5 : 4} />
@@ -368,7 +399,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           ))}</div> : <p className="ps-calm">Nada vence nos próximos 45 dias e os maiores hospitais seguem no ritmo de um ano atrás. As fontes são conferidas todo dia.</p>}
         </Sec>
         <div>
-        {D.vol ? <Sec t={ufs.length ? "O seu mercado, mês a mês" : "O mercado, mês a mês"} cel={cel} resumo={`${f(D.vol)} ${proc} em 12 meses${D.g != null ? `, ${pct(D.g)} em um ano` : ""}`} s={<>{proc.charAt(0).toUpperCase() + proc.slice(1)} {pagos(proc)} pelo SUS · {scope}</>} more={{ l: "Território", go: () => nav.go("mapa") }}>
+        {D.vol ? <Sec sl="c" t={ufs.length ? "O seu mercado, mês a mês" : "O mercado, mês a mês"} cel={cel} resumo={`${f(D.vol)} ${proc} em 12 meses${D.g != null ? `, ${pct(D.g)} em um ano` : ""}`} s={<>{proc.charAt(0).toUpperCase() + proc.slice(1)} {pagos(proc)} pelo SUS · {scope}</>} more={{ l: "Território", go: () => nav.go("mapa") }}>
           <LineChart values={D.v} labels={[...months.map(compLabel), ...pLab]} proj={D.pr?.p} band={D.pr?.band} height={210} />
           <div className="ps-nums">
             <span><b>{f(D.vol)}</b>em 12 meses</span>
@@ -376,14 +407,14 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             {D.pr ? <span className="r"><b>≈ {f(D.pr.sum)}</b><Nature k="projecao" /> 6 meses, entre {f(D.pr.lo)} e {f(D.pr.hi)}</span> : null}
           </div>
         </Sec> : null}
-        {pays.length ? <Sec t="Quem paga" cel={cel} resumo={pays.map((x) => `${x.l} ${x.k === "estimativa" ? "no mínimo " : ""}${f(x.v)}`).join(" · ")} s="Fontes diferentes, lado a lado. Os períodos não são iguais, por isso não se somam.">
+        {pays.length ? <Sec sl="c" t="Quem paga" cel={cel} resumo={pays.map((x) => `${x.l} ${x.k === "estimativa" ? "no mínimo " : ""}${f(x.v)}`).join(" · ")} s="Fontes diferentes, lado a lado. Os períodos não são iguais, por isso não se somam.">
           <div className="ps-pay">{pays.map((x) => <div key={x.l}><span><b>{x.l}</b><small>{x.s}</small></span><em>{x.k === "estimativa" ? "no mínimo " : ""}{f(x.v)}</em><Thread v={(x.v / maxPay) * 100} tone={x.tone} /></div>)}</div>
           <p className="ps-note">{facts(benN ? `${benN >= 1e6 ? `${(benN / 1e6).toFixed(1).replace(".", ",")} milhões` : f(benN)} de pessoas com plano médico em ${ufs.length ? (ufs.length === 1 ? "seu estado" : "seus estados") : "todo o país"}` : null, payAcc ? `${payAcc} de ${accs.length} hospitais ${payAcc === 1 ? "atende" : "atendem"} particular ou plano` : null, !ans && fam?.members ? "para ver os planos de saúde, escolha uma linha só" : null)}</p>
         </Sec> : null}
         </div>
       </div>
 
-      {accs.length ? <Sec t={own ? "As suas contas" : ufs.length ? (ufs.length === 1 ? "Os maiores hospitais do estado" : "Os maiores hospitais dos seus estados") : "Os maiores hospitais do país"} s={own ? "Volume, ritmo, gente no palco e compra pública, hospital por hospital." : "Volume, ritmo, gente no palco e compra pública, hospital por hospital."} more={{ l: "Todos os hospitais", go: () => nav.go("hospitais") }}>
+      {accs.length ? <Sec sl="d" t={own ? "As suas contas" : ufs.length ? (ufs.length === 1 ? "Os maiores hospitais do estado" : "Os maiores hospitais dos seus estados") : "Os maiores hospitais do país"} s={own ? "Volume, ritmo, gente no palco e compra pública, hospital por hospital." : "Volume, ritmo, gente no palco e compra pública, hospital por hospital."} more={{ l: "Todos os hospitais", go: () => nav.go("hospitais") }}>
         <div className="ps-acc">
           {(mais || accs.length <= curta + 1 ? accs : accs.slice(0, curta)).map((a) => {
             const v = ser?.get(a.h.cnes), F = hospFacts(lo, a.h.cnes), who = Q.daConta(a.h.cnes), tm = who.length, nx = D.accCols.find((x) => D.cell(a.h.cnes, x).n), q = pace(a.h.cnes), fl = flags?.get(a.h.cnes);
@@ -417,20 +448,20 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       </Sec> : null}
 
       <div className="ps-two">
-        {D.up.length || D.down.length ? <Sec t="Quem puxou a mudança" cel={cel} resumo={facts(D.up[0] ? `${D.up[0].h.name} +${f(D.up[0].d)}` : null, D.down[0] ? `${D.down[0].h.name} −${f(-D.down[0].d)}` : null)} s={`${D.net === 0 ? "Altas e quedas se compensaram" : `Saldo de ${D.net > 0 ? "+" : "−"}${f(Math.abs(D.net))} ${proc} em um ano`}, somando ${f(D.movers)} hospitais.`}>
+        {D.up.length || D.down.length ? <Sec sl="c" t="Quem puxou a mudança" cel={cel} resumo={facts(D.up[0] ? `${D.up[0].h.name} +${f(D.up[0].d)}` : null, D.down[0] ? `${D.down[0].h.name} −${f(-D.down[0].d)}` : null)} s={`${D.net === 0 ? "Altas e quedas se compensaram" : `Saldo de ${D.net > 0 ? "+" : "−"}${f(Math.abs(D.net))} ${proc} em um ano`}, somando ${f(D.movers)} hospitais.`}>
           <div className="ps-div">
             {D.up.map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><span>{x.h.name}<small>{x.h.uf}{x.h.qprev ? "" : " · começou neste período"}</small></span><i className="up"><u style={{ width: `${(x.d / barMax) * 100}%` }} /></i><b className="a">+{f(x.d)}</b></button>)}
             {D.down.map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><span>{x.h.name}<small>{x.h.uf}</small></span><i className="dn"><u style={{ width: `${(-x.d / barMax) * 100}%` }} /></i><b className="l">−{f(-x.d)}</b></button>)}
           </div>
         </Sec> : null}
-        {prices.length || (client && lo.buys.length) ? <Sec t="Por quanto saiu nos editais" s="Preço típico dos editais públicos com resultado e a faixa onde está metade deles." cel={cel} resumo={prices.length ? listE(prices.map((g) => `${g.label}: ${brl(g.med)}`)) : "A sua participação nos editais"} more={{ l: "Compras públicas", go: () => nav.go("compras") }}>
+        {prices.length || (client && lo.buys.length) ? <Sec sl="c" t="Por quanto saiu nos editais" s="Preço típico dos editais públicos com resultado e a faixa onde está metade deles." cel={cel} resumo={prices.length ? listE(prices.map((g) => `${g.label}: ${brl(g.med)}`)) : "A sua participação nos editais"} more={{ l: "Compras públicas", go: () => nav.go("compras") }}>
           <div className="ps-pr">{prices.map((g) => { const at = (v: number) => `${Math.max(0, Math.min(100, ((v - g.min) / Math.max(1, g.max - g.min)) * 100))}%`; return <div key={g.label}><span><b>{g.label}</b><small>{g.n} editais em {s1(g.ufs, "estado", "estados")}</small></span><em>{brl(g.med)}<small>{brl(g.p25)} a {brl(g.p75)}</small></em><i aria-hidden="true"><u style={{ left: at(g.p25), width: `calc(${at(g.p75)} - ${at(g.p25)})` }} /><s style={{ left: at(g.med) }} /></i></div>; })}</div>
           <MyShare lo={lo} />
         </Sec> : null}
       </div>
 
       <div className="ps-two">
-        {thermo.length ? <Sec t="O assunto está crescendo?" cel={cel} resumo={dS ? `No palco, de ${dS.a.toFixed(1).replace(".", ",")}% das aulas em ${dS.from} para ${dS.b.toFixed(1).replace(".", ",")}% em ${dS.to}` : dP ? `Artigos do Brasil: ${dP.a} em ${dP.from}, ${dP.b} em ${dP.to}` : "Palco, artigos e estudos, ano a ano"} s={verdict || "As três curvas do tema, ano a ano."} more={{ l: "Ciência", go: () => nav.go("ciencia") }}>
+        {thermo.length ? <Sec sl="d" t="O assunto está crescendo?" cel={cel} resumo={dS ? `No palco, de ${dS.a.toFixed(1).replace(".", ",")}% das aulas em ${dS.from} para ${dS.b.toFixed(1).replace(".", ",")}% em ${dS.to}` : dP ? `Artigos do Brasil: ${dP.a} em ${dP.from}, ${dP.b} em ${dP.to}` : "Palco, artigos e estudos, ano a ano"} s={verdict || "As três curvas do tema, ano a ano."} more={{ l: "Ciência", go: () => nav.go("ciencia") }}>
           <div className="ps-th">{thermo.map((x) => <Mini key={x.l} {...x} years={D.years} />)}<div className="yr"><span />{D.years.map((y) => <i key={y}>{y}</i>)}<span /></div></div>
           <p className="ps-note">Palco: só anos com 100 ou mais aulas lidas. Artigos de {D.years[4]} ainda estão entrando nas bases.</p>
         </Sec> : null}

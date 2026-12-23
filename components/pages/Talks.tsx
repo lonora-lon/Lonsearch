@@ -17,7 +17,7 @@ type LS = ReturnType<typeof useLS>;
 const tidy = (s?: string | null) => (s || "").replace(/[\u3164\u115F\u1160\u00A0]+/g, " ").replace(/\s{2,}/g, " ").trim();
 const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const ROLE: Record<string, string> = { convidado: "Na lista oficial", palestrante: "Palestrante", moderador: "Moderador", coordenador: "Coordenador", debatedor: "Debatedor", presidente: "Presidente", secretario: "Secretário", "secretário": "Secretário", apresentador: "Apresentador", conferencista: "Conferencista" };
-const roleLabel = (r: string) => ROLE[r] || (r ? r[0].toUpperCase() + r.slice(1) : "Palestrante");
+export const roleLabel = (r: string) => ROLE[r] || (r ? r[0].toUpperCase() + r.slice(1) : "Palestrante");
 export const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
 
 /** Linha da base: palestra + congresso + médico. */
@@ -148,16 +148,11 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
       </div>
       <div className="lx-table lx-scroll">
-        <div className="lx-row lx-base lx-headrow"><span>Data</span><span>Congresso</span><span>Médico</span><span>Tema</span><span>Papel</span></div>
-        {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Carregando palestras…" : all.length ? "Esse filtro não encontra palestra. Limpe a busca ou troque o período." : "As programações desta área entram aqui assim que forem lidas."}</div> : null}
-        {list.slice(0, limit).map((t) => (
-          <div key={t.id} className="lx-row lx-base">
-            <span className="lx-date">{dateLabel(t.c.start_date, t.c.end_date)}</span>
-            <span className="lx-talk"><a className="lx-person" onClick={() => nav.go("programacoes", t.c.id)}>{t.c.name}</a><small>{placeLabel(t.c)}</small></span>
-            <span><a className="lx-person" onClick={() => nav.go("medicos", t.person_id)}>{t.medico}</a></span>
-            <span className="lx-talk">{t.talk || t.session || "sem título na programação"}</span>
-            <span><span className={`lx-role ${isLead(t.role) ? "lead" : ""}`}>{roleLabel(t.role)}</span></span>
-          </div>
+        {!list.length ? <div className="lx-empty">{!ls.peopleReady ? "Abrindo as palestras…" : all.length ? "Esse filtro não encontra palestra. Limpe a busca ou troque o período." : "As programações desta área entram aqui assim que forem lidas."}</div> : null}
+        {[...list.slice(0, limit).reduce((m, t) => { (m.get(t.c.id) || m.set(t.c.id, []).get(t.c.id)!).push(t); return m; }, new Map<string, Talk[]>())].map(([id, l]) => (
+          <section key={id} className="tk-g"><header><a onClick={() => nav.go("programacoes", id)}>{l[0].c.name}</a><small>{dateLabel(l[0].c.start_date, l[0].c.end_date)}, {placeLabel(l[0].c)}</small></header>
+            {l.map((t) => <div key={t.id}><span>{t.talk || t.session || "sem título na programação"}</span><a onClick={() => nav.go("medicos", t.person_id)}>{t.medico}</a><small>{facts(roleLabel(t.role), dayLabel(t.day), t.start_time?.slice(0, 5))}</small></div>)}
+          </section>
         ))}
         {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais · {(list.length - limit).toLocaleString("pt-BR")} na lista</button></div> : null}
       </div>

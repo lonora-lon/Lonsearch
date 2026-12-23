@@ -1,5 +1,6 @@
 "use client";
 import { acentos } from "@/lib/intel/acentos";
+import { semMarca } from "@/lib/intel/semMarca";
 import ITENS from "@/lib/intel/itens-fora.json";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, assina, supa } from "@/lib/supa";
@@ -127,9 +128,11 @@ export const daTela = (fam: string, desc?: string | null) => {
  *  (sem isso, prazo e data de resultado à meia-noite apareciam um dia antes). Data sem hora fica ao meio-dia. */
 export const brt = (v?: string | null): string | null => (!v ? null : /T00:00/.test(v) || v.length === 10 ? `${v.slice(0, 10)}T12:00:00-03:00` : `${v.slice(0, 19)}-03:00`);
 /** Deixa no edital só o que é da linha; sem nenhum item da linha, o edital não existe para a Lonora. */
+/** aspas e travessões que o portal grava em código de Windows aparecem como quadradinho */
+const aspas = (s: string) => (s || "").replace(/[\u0091\u0092]/g, "'").replace(/[\u0093\u0094]/g, "\"").replace(/[\u0096\u0097]/g, "-").replace(/[\u0080-\u009f]/g, " ");
 export function cleanBuy(b: Purchase): Purchase | null {
   const f = b.id.split(":")[0];
-  const items = (b.items || []).filter((i) => itemOk(f, i.descricao) && daTela(f, i.descricao)).map((i) => ({ ...i, f }));
+  const items = (b.items || []).filter((i) => itemOk(f, i.descricao) && daTela(f, i.descricao)).map((i) => ({ ...i, descricao: aspas(i.descricao), f }));
   if ((b.items || []).length && !items.length) return null;
   if (/\bagua e esgoto|saneamento|motobomba|materiais? eletricos?\b/i.test(`${b.orgao_name} ${b.title}`.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) return null; // "cabo de conexão" de painel elétrico não é de cateter
   // lance simbólico (centavos, R$ 1) não é preço de dispositivo
@@ -267,7 +270,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
   return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
-    works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: multi ? uniqBy(trials, (t) => t.nct || t.id) : trials,
+    works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: (multi ? uniqBy(trials, (t) => t.nct || t.id) : trials).map((t) => ({ ...t, title: semMarca(t.title) })),
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
     ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, nucleo: true, miss };
 }
@@ -487,6 +490,8 @@ export const pagos = (proc?: string | null) => (/^(cirurgias|artroplastias|inter
 /** "dos procedimentos" · "das artroplastias" */
 export const dosP = (proc?: string | null) => (pagos(proc) === "pagas" ? "das" : "dos");
 /** variação dentro de frase: "ficou estável" · "subiu 8%" · "caiu 3%" */
+/** "cresceu 57%"; acima de 300%, "fez 4 vezes o volume anterior": ninguém lê "4,0×" */
+export const cresceu = (g: number) => (g > 3 ? `fez ${(1 + g).toFixed(1).replace(".", ",").replace(",0", "")} vezes o volume anterior` : `cresceu ${pct(g).replace("+", "")}`);
 export const moveu = (v: number) => (Math.round(v * 100) === 0 ? "ficou estável" : v > 0 ? (v > 3 ? `chegou a ${pct(v)}` : `subiu ${Math.round(v * 100)}%`) : `caiu ${Math.round(-v * 100)}%`);
 export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : "−"}${Math.abs(Math.round(v * 100))}%`);
 

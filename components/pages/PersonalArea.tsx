@@ -13,7 +13,7 @@ import { useIntel, LegalNote } from "./Intel";
 import { themeById } from "@/lib/intel/themes";
 import { today, fmtRange, buildSeries } from "../ui";
 import { isLead } from "./Talks";
-import { Sec, Pt, Rings, s1, short, inDays } from "./Personal";
+import { Pergunte, Sec, Pt, Rings, s1, short, inDays } from "./Personal";
 import { Gente, tituloAula, type Pessoa } from "../Quem";
 import "./personal.css";
 
@@ -54,6 +54,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
         </div>
         {D.temas.length > 1 ? <Rings list={D.temas.slice(0, 4).map((x, i) => ({ v: x.n / D.aulas, l: `das participações foram sobre ${x.l.charAt(0).toLowerCase() + x.l.slice(1)}`, s: `${f(x.n)} de ${f(D.aulas)}`, c: cor[i] }))} /> : null}
       </section>
+      <Pergunte area={ls.area} go={(q) => nav.go("pergunte", q)} />
 
       {D.fut.length + D.prev.length ? <Sec className="ps-gr" t={<>Próximos <em className="gc">congressos</em></>} s="Em ordem de data. Toque em um para ver a ficha." more={{ l: "Agenda completa", go: () => nav.go("congressos") }}>
         <div className="ps-lin">

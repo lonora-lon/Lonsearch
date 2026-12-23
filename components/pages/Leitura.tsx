@@ -40,24 +40,24 @@ export function LoReading({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in ps lt">
       <Head ls={ls} lo={lo} title="Leitura do mercado" sub="O retrato da sua linha, já escrito, para o plano do ano e para a reunião." right={<UfSelect s={sc} ufs={ufs} />} />
-      <Capa t={t.manchete} prova="Leitura do mercado" list={t.fatos}
+      <Capa pg="leitura" t={t.manchete} prova="Leitura do mercado" list={t.fatos}
         acts={<><button onClick={() => baixa("ppt")} disabled={!!indo}>{indo === "ppt" ? "Montando…" : "Baixar PowerPoint"}</button><button onClick={() => baixa("xls")} disabled={!!indo}>{indo === "xls" ? "Montando…" : "Baixar Excel"}</button></>} />
       {erro ? <p className="ps-note" role="alert">O arquivo não saiu desta vez. Toque de novo para baixar.</p> : null}
       <Sec t={<>O mercado em <em className="gc">{t.frases.length === 4 ? "quatro frases" : t.frases.length === 1 ? "uma frase" : `${["", "", "duas", "três"][t.frases.length]} frases`}</em></>}>
         <dl className="lt-fr">{t.frases.map((q) => <div key={q.q}><dt>{q.q}</dt><dd>{q.t}</dd></div>)}</dl>
       </Sec>
-      {L.estados.length > 1 ? <Sec t="Estado por estado" s={`Procedimentos em 12 meses, até ${t.ate}, e o que cada estado pesa no Brasil.`} more={{ l: "Ver no mapa", go: () => nav.go("mapa") }}>
+      {L.estados.length > 1 ? <Sec sl="c" t="Estado por estado" s={`Procedimentos em 12 meses, até ${t.ate}, e o que cada estado pesa no Brasil.`} more={{ l: "Ver no mapa", go: () => nav.go("mapa") }}>
         <ol className="lt-es">{L.estados.slice(0, 12).map((e) => <li key={e.uf}><b>{UF_NAMES[e.uf] || e.uf}</b><i aria-hidden="true"><u style={{ width: `${(e.vol / mE) * 100}%` }} /></i><span className="n"><b>{f(e.vol)}</b> {e.vol === 1 ? "procedimento" : "procedimentos"}</span><span>{parte(e.share)} do Brasil{e.g != null ? `, ${pct(e.g)} em um ano` : ""}</span><span>{s1(e.hosp, "hospital", "hospitais")}</span></li>)}</ol>
         {L.estados.length > 12 ? <p className="ps-note">Os 12 maiores de {L.estados.length}. O arquivo em Excel traz todos.</p> : null}
       </Sec> : null}
-      <Sec t="Hospital por hospital" s={!gente ? "Por volume no SUS, do maior para o menor." : `Por volume no SUS, com quem atende ali e deu aula ${t.tema} nos últimos 24 meses, ou vai dar. De A a Z.`} more={{ l: "Todos os hospitais", go: () => nav.go("hospitais") }}>
+      <Sec sl="d" t="Hospital por hospital" s={!gente ? "Por volume no SUS, do maior para o menor." : `Por volume no SUS, com quem atende ali e deu aula ${t.tema} nos últimos 24 meses, ou vai dar. De A a Z.`} more={{ l: "Todos os hospitais", go: () => nav.go("hospitais") }}>
         <ol className={`lt-hs ${gente ? "" : "so"}`}>{topo.map((h) => { const q = quem(h.cnes); return <li key={h.cnes}><div><button onClick={() => nav.go("hospitais", h.cnes)}>{h.name}</button><small>{[h.city, h.uf].filter(Boolean).join("/")}</small></div><div className="v"><i aria-hidden="true"><u style={{ width: `${(h.q12 / mH) * 100}%` }} /></i><span><b>{f(h.q12)}</b> {h.q12 === 1 ? "procedimento" : "procedimentos"}{h.growth != null ? `, ${pct(h.growth)} em um ano` : ""}</span></div>{gente ? <p>{q.length ? <Nomes list={q} go={perfil} max={3} /> : <span className="fr">Ninguém nos últimos 24 meses</span>}</p> : null}</li>; })}</ol>
       </Sec>
       {L.meses.length > 11 ? <Sec t="Mês a mês" s={`Procedimentos por mês${t.br ? "" : `, ${t.onde[0].toLowerCase()}${t.onde.slice(1)}`}.`}>
         <LineChart values={L.meses.map((m) => m.v)} labels={L.meses.map((m) => compLabel(m.c))} height={220} fmt={(n) => `${f(n)} no mês`} />
         {t.fora ? <p className="ps-note">{t.fora}</p> : null}
       </Sec> : null}
-      {L.tema.some((x) => x.tema) || L.ciencia.length ? <Sec t="O assunto, ano a ano" s="Quanto ele ocupa na soma dos congressos lidos e quanto se publica no Brasil.">
+      {L.tema.some((x) => x.tema) || L.ciencia.length ? <Sec sl="d" t="O assunto, ano a ano" s="Quanto ele ocupa na soma dos congressos lidos e quanto se publica no Brasil.">
         <div className="lt-as">
           {L.tema.some((x) => x.tema) ? <div><h3>No palco</h3><ol className="r">{L.tema.map((x) => <li key={x.ano}><b>{x.ano}</b><i aria-hidden="true"><u style={{ width: `${(x.share / mT) * 100}%` }} /></i><span><b>{parte(x.share)}</b> das aulas<small>{f(x.tema)} de {f(x.aulas)}</small></span></li>)}</ol></div> : null}
           {L.ciencia.length ? <div><h3>Em publicações</h3><ol className="a">{L.ciencia.map((x) => <li key={x.ano}><b>{x.ano}</b><i aria-hidden="true"><u style={{ width: `${(x.n / mC) * 100}%` }} /></i><span><b>{f(x.n)}</b> {x.n === 1 ? "artigo" : "artigos"}<small>com autor no Brasil</small></span></li>)}</ol></div> : null}
