@@ -90,7 +90,7 @@
 
 # LonSearch — contexto do projeto (base)
 
-Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora (dono: Thiago Ferrari).
+Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora (dono: Thiago).
 São **4 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 4 círculos.
 Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
 
@@ -448,7 +448,7 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Vigia de programações** (`worker/vigia.ts`, `lib/crawler/vigia.ts`): abre o link das programações conferidas pela equipe (`raw.manual_program`) até o congresso acabar, avisa o que mudou na Sala de controle e **nunca troca sozinho**. Guarda em `ls_investigations` com `engine='vigia'` (vigiando · mudou · visto). Programação nova da equipe precisa entrar com o link da página do congresso em `origins`.
 - **Programações chegam pelo Claude** (decisão do Thiago): ele manda arquivo ou link, o Claude padroniza, mostra o resumo com as dúvidas, grava só depois do ok e sempre com o link da fonte. A Central de acervo é a reserva.
 - **Acerto da ligação médico e hospital**: `scripts/guardiao/ligacao.ts` mede contra a instituição declarada em artigos e grava `lib/intel/ligacao.json` (548 médicos: estado igual em 94,5%; pelo menos 9 em cada 10 ligações por nome idêntico certas). Mudou a regra de ligação → rodar de novo.
-- **Governança**: Thiago Vinicius Ferrari é Diretor de Governança de Dados e Inteligência de Mercado (`LEGAL.gov`): "define os critérios e supervisiona a curadoria". Não escrever que ele valida ou responde por cada dado. Ele não é o encarregado (Resolução CD/ANPD 18/2024, arts. 18 a 21): `LEGAL.dpo` só com ato formal assinado.
+- **Governança**: o nome do Thiago NÃO aparece no site, nas páginas legais nem no sistema (pedido dele, 23/12/2026); as páginas dizem "A governança de dados da Lonora" (`GOV` em `lib/legal.ts`): "define os critérios e supervisiona a curadoria". Não escrever que ele valida ou responde por cada dado. Ele não é o encarregado (Resolução CD/ANPD 18/2024, arts. 18 a 21): `LEGAL.dpo` só com ato formal assinado.
 - **Topo**: "Conferido hoje, HH:MM" (`components/Conferido.tsx`) no lugar de "Ao vivo"; abre quando cada base foi lida. `/seguranca` é pública. Prazo de edital e congresso vão para o calendário (`lib/ics.ts`).
 - **Personal**: quadro hospital × bases (`Quadro`); as partes de análise vêm fechadas com a resposta escrita, em toda largura.
 - **Marca** na cor dos botões (`--marca: var(--tinta)`), branca no escuro. O cérebro é só um pouco maior que o L (1,18 vez).

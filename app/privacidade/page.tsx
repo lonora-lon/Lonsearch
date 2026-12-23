@@ -1,6 +1,6 @@
 import { LegalPage, Who, Mail } from "@/components/LegalPage";
 import TitularForm from "@/components/TitularForm";
-import { LEGAL } from "@/lib/legal";
+import { GOV, LEGAL } from "@/lib/legal";
 export const metadata = { title: "Privacidade · Lonora", description: "Quais dados a Lonora usa, de onde vêm, por quê e como pedir correção ou exclusão." };
 
 export default function Privacidade() {
@@ -14,7 +14,7 @@ export default function Privacidade() {
       <h2 id="quem">Quem responde pelos dados</h2>
       <p>A Lonora é mantida por <Who />. É ela quem decide como os dados descritos aqui são usados (controladora, na linguagem da Lei 13.709/2018, a LGPD). {LEGAL.dpo ? <>Encarregado pelo tratamento de dados pessoais: {LEGAL.dpo}, </> : <>Canal para titulares e para a Autoridade Nacional de Proteção de Dados (ANPD): </>}<Mail s="Dados pessoais na Lonora" />.</p>
       {!LEGAL.company ? <p>Razão social, CNPJ e endereço entram nesta página antes da abertura comercial. Até lá, são informados a qualquer pessoa que tenha dados aqui e peça pelo <a href="#pedido">formulário</a>.</p> : null}
-      <p><b>Governança dos dados:</b> {LEGAL.gov.name}, {LEGAL.gov.role}, define os critérios de leitura, cruzamento e apresentação das informações e supervisiona a curadoria. A responsabilidade pelo tratamento dos dados é da empresa.</p>
+      <p><b>Critérios:</b> {GOV} define os critérios de leitura, cruzamento e apresentação das informações e supervisiona a curadoria. A responsabilidade pelo tratamento dos dados é da empresa.</p>
 
       <h2 id="medicos">Médicos e palestrantes</h2>
       <p>Usamos somente estes dados:</p>

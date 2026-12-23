@@ -1,5 +1,5 @@
 import { LegalPage, Who, Mail } from "@/components/LegalPage";
-import { LEGAL } from "@/lib/legal";
+import { GOV } from "@/lib/legal";
 export const metadata = { title: "Segurança · Lonora", description: "Como a Lonora protege o acesso, separa as empresas e confere os números." };
 export default function Seguranca() {
   return (
@@ -27,7 +27,7 @@ export default function Seguranca() {
       <h2>Se algo der errado</h2>
       <p>Falha de segurança ou suspeita: use o <Mail s="Segurança na Lonora" />. Havendo incidente com risco relevante a pessoas, avisamos os afetados e a Autoridade Nacional de Proteção de Dados no prazo da Resolução CD/ANPD 15/2024.</p>
       <h2>Quem responde</h2>
-      <p>A Lonora é mantida por <Who />. <b>{LEGAL.gov.name}</b>, {LEGAL.gov.role}, define os critérios e supervisiona a curadoria. O que fazemos com dados de pessoas está em <a href="/privacidade">Privacidade</a>; as regras de uso, nos <a href="/termos">Termos</a>.</p>
+      <p>A Lonora é mantida por <Who />. {GOV} define os critérios e supervisiona a curadoria. O que fazemos com dados de pessoas está em <a href="/privacidade">Privacidade</a>; as regras de uso, nos <a href="/termos">Termos</a>.</p>
       <p>Precisa responder a um questionário de segurança da sua empresa? Peça pelo <Mail s="Questionário de segurança" />.</p>
     </LegalPage>
   );
