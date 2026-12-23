@@ -393,7 +393,7 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Duas fases** em `loadLonoraRaw`: núcleo (hospitais, produção, vínculos, leituras dos motores) abre Congressos; o resto vem depois. Tela que usa o resto espera `lo.done`.
 - **"Não lida" não existe na tela**: edição futura = "Aguardando programação"; passada = "Em pesquisa".
 - **Mapa vivo no celular**: mapa de pé em cima, conversa embaixo (`.mv.cel`), até 1080 px.
-- **Site, `#bastidor`**: o trabalho por trás (mostra a dificuldade sem dizer "não copie"). Situações fictícias avisadas; contagens reais e datadas. Nunca prometer tamanho de equipe.
+- **Site, `#bastidor`**: o trabalho por trás (mostra a dificuldade sem dizer "não copie"). Sem frase de aviso embaixo (o Thiago mandou tirar em 23/12): quem avisa é o rótulo "Um exemplo do que chega", o mês no título das contagens e a linha "Imagens e telas ilustrativas" do rodapé; não tirar esses três. Nunca prometer tamanho de equipe.
 
 ## Etapa 1: a Lonora não guarda dado do cliente, hospitais no palco e a voz do congresso (23/12/2026) — não quebrar
 - **Nada que pareça CRM** (ordem do Thiago): carteira, lista salva, produtos, decisões, etapas, relatórios guardados e exportação para CRM estão fora da tela. O interruptor é `GUARDA_CLIENTE` em `lib/guarda.ts` (desligado): o servidor também recusa gravar (403). Nada foi apagado do banco. A Lonora guarda só o acesso: login, contrato, aceite dos termos e registro de acesso. Linhas e estados ficam no navegador. Só religar se ele pedir.
