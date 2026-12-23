@@ -404,3 +404,9 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 
 ## Site: troca de cena lisa (23/12/2026) — não quebrar
 - `#plataforma` do `/conheca`: a cena troca por classe (`on`, `foi`, `go`) com transição de `transform` e `opacity`, nunca por conta a cada quadro da rolagem. Clique no menu troca na hora. Nunca `opacity` nem `will-change` em `.pl-chao` (achata as torres do mapa). Seção fora da tela pausa a animação (`.fora`).
+
+## Leitura do mercado e Prova do número (23/12/2026) — não quebrar
+- **Prova do número**: `lib/intel/prova.ts` (fonte, período, conta e limite de cada número, pela chave do nome na tela) e `components/Prova.tsx` (botão na `Capa`). Número sem entrada no registro não ganha botão. Nome de fato novo na capa → conferir se precisa de prova.
+- **Leitura do mercado** (`#/<área>/leitura`, aba do Território): `montaLeitura` (conta) e `textos` (frases) em `lib/intel/leitura.ts`; tela, PowerPoint e Excel usam os mesmos textos. Fala do MERCADO: congresso só somado, nunca pelo nome. Nome de médico só na tela; o arquivo leva quantidades. Montado no navegador, nada guardado.
+- Fatia do tema por ano nunca vira "subiu" ou "caiu": os congressos lidos mudam de um ano para o outro.
+- `pptxgenjs` precisa do `IgnorePlugin` no next.config e do `overrides` de `image-size`.

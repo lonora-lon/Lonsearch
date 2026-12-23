@@ -330,7 +330,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in ps">
       {loaded && !prefs ? <Onboarding initial={null} hospUFs={[...new Set(lo.hospitals.map((h) => h.uf).filter(Boolean) as string[])].sort()} onDone={save} /> : null}
-      <div className="ps-bar"><FamPicker /><span className="ps-acts"><button onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><button onClick={() => window.print()}>Salvar em PDF</button></span></div>
+      <div className="ps-bar"><FamPicker /><span className="ps-acts"><button onClick={() => nav.go("leitura")}>Leitura do mercado</button><button onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><button onClick={() => window.print()}>Salvar em PDF</button></span></div>
 
       <section className="ps-cover">
         <div className="ps-aur" aria-hidden="true"><i /><i /><i /></div>

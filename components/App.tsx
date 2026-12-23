@@ -54,6 +54,7 @@ const LoDecisions = T(() => empresa().then((m) => m.LoDecisions));
 const LoReports = T(() => empresa().then((m) => m.LoReports));
 const LoPersonal = T(() => import("./pages/Personal").then((m) => m.LoPersonal));
 const LoLines = T(() => import("./pages/Lines").then((m) => m.LoLines));
+const LoReading = T(() => import("./pages/Leitura").then((m) => m.LoReading));
 const LoStage = T(() => import("./pages/Palco").then((m) => m.LoStage));
 const LoPrivate = T(() => import("./pages/Privados").then((m) => m.LoPrivate));
 const LoResearchers = T(() => import("./pages/Pesquisa").then((m) => m.LoResearchers));
@@ -68,9 +69,9 @@ const Runs = T(() => import("./pages/Runs").then((m) => m.default));
 const Sources = T(() => import("./pages/Sources").then((m) => m.default));
 
 export type Page = "congressos" | "programacoes" | "palestras" | "medicos" | "radar" | "buscas" | "fontes" | "novidades" | "perfis" | "temas" | "calendario" | "pergunte" | "ficha" | "nomes"
-  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal" | "decisoes" | "relatorios" | "particular" | "pesquisadores" | "palco";
-const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores", "palco"];
-const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores", "palco"];
+  | "visao" | "hospitais" | "compras" | "ciencia" | "oportunidades" | "motores" | "salvos" | "clientes" | "descobertas" | "mapa" | "eventos" | "boletim" | "briefing" | "metodo" | "sistema" | "visita" | "alertas" | "regulacao" | "portfolio" | "acervo" | "linhas" | "personal" | "decisoes" | "relatorios" | "particular" | "pesquisadores" | "palco" | "leitura";
+const PAGES: Page[] = ["congressos", "programacoes", "palestras", "medicos", "radar", "buscas", "fontes", "novidades", "perfis", "temas", "calendario", "pergunte", "ficha", "nomes", "visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "salvos", "clientes", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "sistema", "visita", "alertas", "regulacao", "portfolio", "acervo", "linhas", "personal", "decisoes", "relatorios", "particular", "pesquisadores", "palco", "leitura"];
+const LONORA_PAGES: Page[] = ["visao", "hospitais", "compras", "ciencia", "oportunidades", "motores", "descobertas", "mapa", "eventos", "boletim", "briefing", "metodo", "visita", "alertas", "regulacao", "portfolio", "personal", "particular", "pesquisadores", "palco", "leitura"];
 const OWNER_PAGES: Page[] = ["radar", "buscas", "fontes", "nomes", "clientes", "sistema", "acervo"];
 // ao entrar numa área, a primeira tela é a Personal (área sem família cai na agenda de congressos)
 const asPage = (p?: string): Page => (PAGES.includes(p as Page) ? (p as Page) : "personal");
@@ -285,6 +286,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "linhas" ? <LoLines ls={ls} lo={lo} nav={nav} />
             : page === "decisoes" ? <LoDecisions ls={ls} lo={lo} nav={nav} />
             : page === "relatorios" ? <LoReports ls={ls} lo={lo} nav={nav} />
+            : page === "leitura" ? <LoReading ls={ls} lo={lo} nav={nav} />
             : page === "palco" ? <LoStage ls={ls} lo={lo} nav={nav} />
             : page === "particular" ? <LoPrivate ls={ls} lo={lo} nav={nav} />
             : page === "pesquisadores" ? <LoResearchers ls={ls} lo={lo} nav={nav} />

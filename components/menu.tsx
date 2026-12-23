@@ -30,7 +30,7 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [...(temas ? [["perfis", "Perfis por tema"] as [Page, string]] : []), ["medicos", "Todos os médicos"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },
     fam && { id: "hospitais", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["hospitais", "Todos os hospitais"], ["palco", "Hospitais no palco"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },
-    fam && { id: "mapa", l: "Território", i: IC.mapa, g: "Mercado", tabs: [["mapa", "Território"]] },
+    fam && { id: "mapa", l: "Território", i: IC.mapa, g: "Mercado", tabs: [["mapa", "Território"], ["leitura", "Leitura do mercado"]] },
     fam && { id: "compras", l: "Compras públicas", i: IC.compras, g: "Mercado", tabs: [["compras", "Compras públicas"]] },
     fam && { id: "ciencia", l: "Ciência e regulação", i: IC.ciencia, g: "Mercado", tabs: [["ciencia", "Publicações e estudos"], ["pesquisadores", "Fora dos palcos"], ["regulacao", "Anvisa e comércio exterior"]] },
     GUARDA_CLIENTE && !dono && { id: "salvos", l: "Minha empresa", i: IC.empresa, g: "Sua empresa", tabs: [...(fam ? [["salvos", "Minha lista"], ["portfolio", "Carteira e produtos"]] as [Page, string][] : []), ["decisoes", "Decisões"], ["relatorios", "Relatórios guardados"], ["linhas", "Minhas linhas"]] },

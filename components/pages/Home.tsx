@@ -210,6 +210,7 @@ const GROUPS: { t: string; tone: string; i: React.ReactNode; qs: Q[] }[] = [
   ] },
   { t: "Território", tone: "pisc", i: ic(<><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.4" /></>), qs: [
     { q: "Em que estados o meu mercado está crescendo?", p: "mapa" },
+    { q: "Como levo o retrato do meu mercado para a reunião?", p: "leitura" },
     { q: "Onde há volume e quase não há congresso?", p: "mapa" },
     { q: "Que registros da Anvisa e importações mexem com a minha linha?", p: "regulacao" },
   ] },
