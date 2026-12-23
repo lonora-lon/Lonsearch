@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GUARDA_CLIENTE, GRAVA, RECUSA } from "@/lib/guarda";
 import { gwSession } from "@/lib/session";
 import { gwPublic } from "@/lib/gateway";
 import { PREVIEW, localHost } from "@/lib/preview";
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const action = String(b?.action || "");
   if (!ACTIONS.has(action)) return NextResponse.json({ error: "ação inválida" }, { status: 400 });
+  if (!GUARDA_CLIENTE && GRAVA.has(action)) return NextResponse.json({ error: RECUSA }, { status: 403 });
   const body: Record<string, unknown> = { action };
   for (const k of FIELDS) if (b[k] !== undefined) body[k] = b[k];
   const local = PREVIEW && process.env.LS_SECRET && localHost((await headers()).get("host"));

@@ -202,11 +202,11 @@ const GROUPS: { t: string; tone: string; i: React.ReactNode; qs: Q[] }[] = [
     { q: "Ele continua falando do tema ou faz tempo que não aparece?", p: "perfis", c: "eventos" },
     { q: "Que aulas sobre o meu assunto já aconteceram?", p: "palestras", c: null, f: "palestras" },
   ] },
-  { t: "Contas", tone: "agua", i: ic(<><path d="M4 21V8l8-5 8 5v13" /><path d="M9 21v-6h6v6M12 8v4M10 10h4" /></>), qs: [
+  { t: "Hospitais", tone: "agua", i: ic(<><path d="M4 21V8l8-5 8 5v13" /><path d="M9 21v-6h6v6M12 8v4M10 10h4" /></>), qs: [
     { q: "Quais hospitais mais fazem a minha linha e quais estão crescendo?", p: "hospitais" },
     { q: "Quais deles atendem particular e plano de saúde?", p: "hospitais" },
     { q: "Que equipamentos, leitos e especialistas cada um tem?", p: "hospitais" },
-    { q: "O que eu levo pronto para a próxima visita?", p: "hospitais" },
+    { q: "Quem do hospital sobe ao palco, e quando?", p: "palco" },
   ] },
   { t: "Território", tone: "pisc", i: ic(<><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.4" /></>), qs: [
     { q: "Em que estados o meu mercado está crescendo?", p: "mapa" },
@@ -239,7 +239,7 @@ function Questions({ areas, cur, pick, enter, client }: { areas: Area[]; cur: Ar
   return (
     <section className="hq-sec" id="hq-perguntas">
       <div className="hq-sec-h">
-        <div><h2>Comece por <em className="gc">uma pergunta</em></h2><p>São as perguntas que a indústria faz antes de um congresso, de uma visita ou de um edital. Cada uma abre direto na tela que responde.</p></div>
+        <div><h2>Comece por <em className="gc">uma pergunta</em></h2><p>São as perguntas que a indústria faz antes de um congresso ou de um edital. Cada uma abre direto na tela que responde.</p></div>
         {areas.length > 1 ? <div className="hq-tabs" role="group" aria-label="Especialidade das perguntas">{areas.map((a) => <button key={a} className={a === cur ? "on" : ""} aria-pressed={a === cur} style={{ ["--ac" as any]: AREA_META[a].color }} onClick={() => pick(a)}><i />{AREA_META[a].label}</button>)}</div> : null}
       </div>
       <div className={`hq-qs n${Math.min(3, list.length)}`}>

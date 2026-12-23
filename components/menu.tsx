@@ -1,3 +1,4 @@
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 import type { Page } from "./App";
 
 /**
@@ -28,12 +29,12 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
     { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O tema em cada congresso"]] as [Page, string][] : []), ["congressos", "Agenda"], ["programacoes", "Programações"], ...(temas ? [["calendario", "Calendário"] as [Page, string]] : [])] },
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [...(temas ? [["perfis", "Perfis por tema"] as [Page, string]] : []), ["medicos", "Todos os médicos"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },
-    fam && { id: "hospitais", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["hospitais", "Contas-chave"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },
+    fam && { id: "hospitais", l: "Hospitais", i: IC.hospital, g: "Mercado", tabs: [["hospitais", "Todos os hospitais"], ["palco", "Hospitais no palco"], ["oportunidades", "Oportunidades"], ["particular", "Particular e planos"]] },
     fam && { id: "mapa", l: "Território", i: IC.mapa, g: "Mercado", tabs: [["mapa", "Território"]] },
     fam && { id: "compras", l: "Compras públicas", i: IC.compras, g: "Mercado", tabs: [["compras", "Compras públicas"]] },
     fam && { id: "ciencia", l: "Ciência e regulação", i: IC.ciencia, g: "Mercado", tabs: [["ciencia", "Publicações e estudos"], ["pesquisadores", "Fora dos palcos"], ["regulacao", "Anvisa e comércio exterior"]] },
-    !dono && { id: "salvos", l: "Minha empresa", i: IC.empresa, g: "Sua empresa", tabs: [...(fam ? [["salvos", "Minha lista"], ["portfolio", "Carteira e produtos"]] as [Page, string][] : []), ["decisoes", "Decisões"], ["relatorios", "Relatórios guardados"], ["linhas", "Minhas linhas"]] },
-    dono && { id: "sistema", l: "Sala de controle", i: IC.sala, g: "Só para você", tabs: [["sistema", "Tudo funcionando"], ["clientes", "Clientes e acessos"], ["linhas", "Linhas dos clientes"], ["relatorios", "Relatórios guardados"], ["buscas", "Buscas e registros"], ["radar", "Radar de notícias"], ["nomes", "Nomes a revisar"], ["acervo", "Acervo"], ["fontes", "Fontes"]] },
+    GUARDA_CLIENTE && !dono && { id: "salvos", l: "Minha empresa", i: IC.empresa, g: "Sua empresa", tabs: [...(fam ? [["salvos", "Minha lista"], ["portfolio", "Carteira e produtos"]] as [Page, string][] : []), ["decisoes", "Decisões"], ["relatorios", "Relatórios guardados"], ["linhas", "Minhas linhas"]] },
+    dono && { id: "sistema", l: "Sala de controle", i: IC.sala, g: "Só para você", tabs: [["sistema", "Tudo funcionando"], ["clientes", "Clientes e acessos"], ["linhas", "Linhas dos clientes"], ["buscas", "Buscas e registros"], ["radar", "Radar de notícias"], ["nomes", "Nomes a revisar"], ["acervo", "Acervo"], ["fontes", "Fontes"]] },
   ];
   return L.filter(Boolean) as Lugar[];
 }

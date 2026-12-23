@@ -549,7 +549,7 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
       {parsed?.intent === "fora" ? (
         <div className="ix-understood ix-fora">
           <span>Esta busca responde sobre congressos, palestras e palestrantes. Perguntas de mercado (hospitais, volume do SUS, crescimento, editais e preços) estão nas telas de inteligência de mercado:</span>
-          <button className="ix-tag" onClick={() => nav.go(parsed.mkt === "compras" ? "compras" : parsed.mkt === "hospitais" ? "hospitais" : "mapa")}>{parsed.mkt === "compras" ? "Abrir Compras públicas →" : parsed.mkt === "hospitais" ? "Abrir Contas-chave →" : "Abrir Território →"}</button>
+          <button className="ix-tag" onClick={() => nav.go(parsed.mkt === "compras" ? "compras" : parsed.mkt === "hospitais" ? "hospitais" : "mapa")}>{parsed.mkt === "compras" ? "Abrir Compras públicas →" : parsed.mkt === "hospitais" ? "Abrir Hospitais →" : "Abrir Território →"}</button>
         </div>
       ) : parsed ? (
         <div className="ix-understood">

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { GUARDA_CLIENTE, GRAVA, RECUSA } from "@/lib/guarda";
 import { empresaSession } from "@/lib/empresa";
 export const dynamic = "force-dynamic";
 // Área da empresa. Só passam as ações e os campos desta lista; a empresa vem do token, nunca do pedido.
@@ -7,6 +8,7 @@ const CAMPOS = ["id", "area", "family", "sig_id", "title", "cnes", "verdict", "d
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({})), action = String(b?.action || "");
   if (!ACOES.has(action)) return NextResponse.json({ error: "ação inválida" }, { status: 400 });
+  if (!GUARDA_CLIENTE && GRAVA.has(action)) return NextResponse.json({ error: RECUSA }, { status: 403 });
   const body: Record<string, unknown> = { action };
   for (const k of CAMPOS) if (b[k] !== undefined) body[k] = b[k];
   const { httpStatus, ...r } = await empresaSession(body);

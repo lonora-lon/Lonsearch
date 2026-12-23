@@ -30,7 +30,7 @@ export function Sheet({ label, onClose, children, width = 760, className = "" }:
       </div>
     </div>, document.body);
 }
-export function Menu({ anchor, onClose, children, width = 300, className = "", role = "menu", hover }: { anchor: React.RefObject<HTMLElement | null>; onClose: () => void; children: React.ReactNode; width?: number; className?: string; role?: string; hover?: boolean }) {
+export function Menu({ anchor, onClose, children, width = 300, className = "", role = "menu", hover, left }: { anchor: React.RefObject<HTMLElement | null>; onClose: () => void; children: React.ReactNode; width?: number; className?: string; role?: string; hover?: boolean; /** encosta na esquerda do botão */ left?: boolean }) {
   const box = useRef<HTMLDivElement>(null), close = useRef(onClose); close.current = onClose;
   const [at, setAt] = useState<{ left: number; top: number; w: number; max: number } | null>(null);
   useLayoutEffect(() => {
@@ -40,12 +40,12 @@ export function Menu({ anchor, onClose, children, width = 300, className = "", r
       if (r.bottom < 0 || r.top > H) { close.current(); return; }
       const below = H - r.bottom - 20, up = r.top - 20, down = below >= Math.min(h, 260) || below >= up;
       const max = Math.max(120, down ? below : up);
-      setAt({ left: Math.max(12, Math.min(r.right - w, W - w - 12)), top: down ? r.bottom + 8 : Math.max(12, r.top - 8 - Math.min(h, max)), w, max });
+      setAt({ left: Math.max(12, Math.min(left ? r.left : r.right - w, W - w - 12)), top: down ? r.bottom + 8 : Math.max(12, r.top - 8 - Math.min(h, max)), w, max });
     };
     place(); const t = requestAnimationFrame(place);
     window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
     return () => { cancelAnimationFrame(t); window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
-  }, [anchor, width]);
+  }, [anchor, width, left]);
   useEffect(() => {
     const off = (e: PointerEvent) => { const t = e.target as Node; if (!box.current?.contains(t) && !anchor.current?.contains(t)) close.current(); };
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") { close.current(); anchor.current?.focus?.(); } };

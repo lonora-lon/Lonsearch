@@ -4,6 +4,7 @@ import { useMe } from "./me";
 import { Menu } from "./Pop";
 import { ETAPAS } from "./jornada";
 import type { Insight } from "./insights";
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 import "./empresa.css";
 
 /** Área privada da empresa: o que ela respondeu sobre cada sinal e a etapa de cada conta. Nada daqui entra na base comum. */
@@ -21,7 +22,7 @@ let st: St = { ret: [], contas: [], ok: false }; const ouve = new Set<() => void
 const muda = (n: Partial<St>) => { st = { ...st, ...n }; ouve.forEach((f) => f()); };
 export const relerContas = () => emp("stage_list").then((r) => r.results && muda({ contas: r.results }));
 export function useEmpresa() {
-  const { me } = useMe(), cli = me?.role === "cliente";
+  const { me } = useMe(), cli = GUARDA_CLIENTE && me?.role === "cliente";
   const s = useSyncExternalStore((f) => { ouve.add(f); return () => ouve.delete(f); }, () => st, () => st);
   useEffect(() => { if (!cli || st.ok || lendo) return; lendo = true; Promise.all([emp("feedback_list"), emp("stage_list")]).then(([a, b]) => { lendo = false; if (!a.error && !b.error) muda({ ret: a.results || [], contas: b.results || [], ok: true }); }); }, [cli]);
   return { ...s, cli };

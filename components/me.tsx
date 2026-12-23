@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import type { Area } from "./store";
 import { donoDoCofre, esvaziaCofre, respira } from "@/lib/cofre";
 import type { Line, Decision } from "./lines";
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 
 export type Role = "dono" | "cliente" | "robo";
 export type Me = {
@@ -46,7 +47,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
   const loadSaved = useCallback(async () => {
     try { const r = await fetch("/api/saved", { cache: "no-store" }); if (r.ok) setSaved((await r.json()).results || []); } catch {}
   }, []);
-  useEffect(() => { if (me?.role === "cliente") loadSaved(); }, [me, loadSaved]);
+  useEffect(() => { if (GUARDA_CLIENTE && me?.role === "cliente") loadSaved(); }, [me, loadSaved]);
   const [lines, setLines] = useState<Line[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);
   useEffect(() => {
@@ -77,7 +78,7 @@ export function MeProvider({ children }: { children: React.ReactNode }) {
 export function SaveBtn({ kind, refId, label }: { kind: Saved["kind"]; refId: string; label: string }) {
   const { me, isSaved, toggleSave } = useMe();
   const [busy, setBusy] = useState(false);
-  if (me?.role !== "cliente") return null;
+  if (!GUARDA_CLIENTE || me?.role !== "cliente") return null;
   const on = !!isSaved(kind, refId);
   return (
     <button className={`lo-save ${on ? "on" : ""}`} disabled={busy} onClick={async (e) => { e.stopPropagation(); setBusy(true); try { await toggleSave(kind, refId, label); } finally { setBusy(false); } }}>

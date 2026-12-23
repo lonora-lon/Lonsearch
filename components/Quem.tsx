@@ -52,7 +52,7 @@ export type Quem = ReturnType<typeof useQuem>;
 /** "Ana Souza, João Lima e mais 2" */
 export const nomes = (l: Pessoa[], max = 3) => { const a = l.slice(0, max).map((x) => x.name), r = l.length - a.length; return r > 0 ? `${a.join(", ")} e mais ${r}` : a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} e ${a[a.length - 1]}`; };
 
-export const tituloAula = (x?: string | null) => (!x?.trim() || CARGO.test(x) ? "Participação na programação" : fim(x));
+export const tituloAula = (x?: string | null) => (!x?.trim() || CARGO.test(x) ? "Participação na programação" : fim(x.replace(/^\s*\d{1,2}\.\s+(?=\p{L})/u, "")));
 /** Nomes na própria frase: citou "12 médicos", os nomes estão ali. Os primeiros à vista e o resto abre no lugar, sem trocar de tela. */
 export function Nomes({ list, go, max = 4 }: { list: { id: string; name: string }[]; go?: (id: string) => void; max?: number }) {
   const [all, setAll] = useState(false); if (!list.length) return null;

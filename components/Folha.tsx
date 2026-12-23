@@ -7,7 +7,7 @@ import { Num } from "./Live";
 import { Fios } from "./Fios";
 
 /** o que cada fato é: nasceu de cruzamento (diamante) ou veio pronto de fonte oficial (check). Os demais ficam sem sinal */
-const CRUZA = new Set(["Onde eles atendem", "O peso no mercado", "Quem sobe ao palco", "Índice da conta", "Conta de índice mais alto", "Com estrutura e pouco volume", "Sem congresso à vista", "No cadastro de hospitais", "Já no palco", "Sem edital da linha"]);
+const CRUZA = new Set(["Onde eles atendem", "O peso no mercado", "Quem sobe ao palco", "Índice do hospital", "Hospital de índice mais alto", "Com estrutura e pouco volume", "Sem congresso à vista", "No cadastro de hospitais", "Já no palco", "Sem edital da linha"]);
 const OFICIAL = new Set(["O que faz", "O que fez", "Com que estrutura", "A equipe", "Publicados em um ano", "Pagos pelo SUS", "Pagos por planos", "Produção no SUS", "Editais públicos", "Liberados pela Anvisa", "Problemas notificados", "Importação", "Última decisão no SUS", "Valor aprovado", "Maior unidade"]);
 export type Fato = { k: string; v: number | string | null | undefined; u?: string; s?: string; pre?: string; suf?: string; dig?: number; go?: () => void };
 export const fatos = (...l: (Fato | null | undefined | false)[]) => (l.filter(Boolean) as Fato[]).filter((x) => x.v != null && x.v !== "" && x.v !== 0).slice(0, 4);

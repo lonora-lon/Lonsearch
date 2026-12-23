@@ -42,10 +42,10 @@ export default function Termos() {
       </ul>
 
       <h2>8. Dados pessoais</h2>
-      <p>Pelos dados públicos da base, a Longecta responde como controladora, como explica a <a href="/privacidade">página de privacidade</a>. Quando a sua empresa exporta ou usa esses dados por conta própria, ela passa a responder como controladora desse uso. Pela carteira, pelo portfólio e pelas anotações que a sua empresa grava, ela é a controladora e a Longecta é a operadora, seguindo as instruções dela. Se um profissional pedir a retirada do nome, a sua empresa também deve parar de usar o dado exportado quando for avisada.</p>
+      <p>Pelos dados públicos da base, a Longecta responde como controladora, como explica a <a href="/privacidade">página de privacidade</a>. Quando a sua empresa exporta ou usa esses dados por conta própria, ela passa a responder como controladora desse uso. Se um profissional pedir a retirada do nome, a sua empresa também deve parar de usar o dado exportado quando for avisada.</p>
 
       <h2>9. Confidencialidade</h2>
-      <p>O que a sua empresa grava na Lonora é confidencial e não é usado para outro cliente. A Lonora não informa quem são os clientes. A participação da empresa nos editais aparece só para ela mesma, sem nome de outras empresas.</p>
+      <p>A Lonora não pede nem guarda dado comercial da sua empresa. Os dados do acesso e do contrato são confidenciais e não são usados para outro cliente. A Lonora não informa quem são os clientes.</p>
 
       <h2>10. Propriedade intelectual</h2>
       <p>A marca, o sistema, os cruzamentos e a organização da base pertencem à Longecta. Os dados públicos continuam públicos. Programações, logos e textos dos congressos pertencem a quem os publicou: a Lonora registra fatos e leva ao endereço original.</p>

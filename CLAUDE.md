@@ -394,3 +394,10 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **"Não lida" não existe na tela**: edição futura = "Aguardando programação"; passada = "Em pesquisa".
 - **Mapa vivo no celular**: mapa de pé em cima, conversa embaixo (`.mv.cel`), até 1080 px.
 - **Site, `#bastidor`**: o trabalho por trás (mostra a dificuldade sem dizer "não copie"). Situações fictícias avisadas; contagens reais e datadas. Nunca prometer tamanho de equipe.
+
+## Etapa 1: a Lonora não guarda dado do cliente, dossiê e hospitais no palco (23/12/2026) — não quebrar
+- **Nada que pareça CRM** (ordem do Thiago): carteira, lista salva, produtos, decisões, etapas, relatórios guardados e exportação para CRM estão fora da tela. O interruptor é `GUARDA_CLIENTE` em `lib/guarda.ts` (desligado): o servidor também recusa gravar (403). Nada foi apagado do banco. A Lonora guarda só o acesso: login, contrato, aceite dos termos e registro de acesso. Linhas e estados ficam no navegador. Só religar se ele pedir.
+- **Dossiê do congresso** (`components/dossie.ts`, botão `DossieBtn`): montado no navegador, baixa e fica com a pessoa. Marketing (com todas as aulas do tema, quem falou, hospitais com quem é de lá, edições), diretoria (uma página), compliance (só o evento: nenhum dado de mercado, hospital ou médico, nunca "aprovado") e Excel. Sempre com a edição de que saem os números no pé, em laranja ou verde. Só fatos: nada de "defender", "indicar" ou retorno prometido. PowerPoint por `pptxgenjs`, carregado só no clique; Excel por `fflate`.
+- **Hospitais no palco** (`components/pages/Palco.tsx`, aba em Hospitais): hospital por volume no SUS, pessoas de A a Z, aula e congresso com a cor do tempo. Abre pronto pelos estados e pela linha.
+- **Aneurisma nem sempre é aorta**: a regra da linha aorta (`talk` em lonora.ts) deixa fora safena, poplítea, visceral, hepática, carótida, FAV e pseudoaneurisma, salvo se o título citar aorta, toracoabdominal ou ilíaca.
+- Teste: gerar os arquivos de todos os congressos e ler um a um (texto quebrado, página estourada, dado de mercado no de compliance).

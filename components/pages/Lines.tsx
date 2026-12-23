@@ -4,6 +4,7 @@
  * das programações (sem IA). A tela mostra o que a programação discute sobre a linha — fato documentado, nunca
  * preferência, prescrição ou recomendação de congresso. Privado: uma empresa não vê as linhas da outra.
  */
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -242,6 +243,7 @@ export function LinesStrip({ ls, nav }: { ls: LS; nav: Nav }) {
   const mine = lines.filter((l) => l.area === ls.area);
   const rows = useMemo(() => mine.map((l) => { const all = lineTalks(l, ls.apps, ls.byId, decisions), t = all.filter((x) => x.counted); return { l, n: t.length, c: new Set(t.map((x) => x.congress.id)).size, pend: all.filter((x) => x.klass === "revisao" && !x.decision).length }; }), [mine.map((l) => l.id + l.version).join(), ls.apps, decisions]);
   if (me?.role !== "cliente") return null;
+  if (!GUARDA_CLIENTE) return null;
   if (!mine.length) return <button className="ln-strip-cta" onClick={() => nav.go("linhas")}><b>Monte a Lonora pelas suas linhas.</b><span>Cadastre o que a empresa vende e veja quantas aulas das programações discutem cada linha →</span></button>;
   return (
     <div className="ln-strip">

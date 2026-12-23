@@ -15,6 +15,8 @@ import { lessons, edWait, edWhere, type CI } from "../congressIntel";
 import { SRC_COLOR, SRC_HINT, SRC_LABEL, type Src as SrcK } from "../insights";
 import { THEMES, emUF } from "@/lib/intel/themes";
 import { SaveBtn, useMe } from "../me";
+import { GUARDA_CLIENTE } from "@/lib/guarda";
+import { DossieBtn } from "../DossieBtn";
 import { safeHref, today, fmtRange } from "../ui";
 import { facts, dayLabel, Instead } from "../Live";
 import { Nomes, tituloAula } from "../Quem";
@@ -85,7 +87,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
   const [acc, setAcc] = useState<{ cnes: string; status: string }[] | null>(null);
   useEffect(() => { setAll(false); setAll2(false); }, [x.c.id]);
   useEffect(() => {
-    if (me?.role !== "cliente") return; let alive = true;
+    if (!GUARDA_CLIENTE || me?.role !== "cliente") return; let alive = true;
     fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "accounts_list" }) }).then((r) => r.json()).then((j) => alive && setAcc(j.results || [])).catch(() => alive && setAcc([]));
     return () => { alive = false; };
   }, [me?.role]);
@@ -160,6 +162,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
         nota={passos.length ? (x.prevBase ? <><b>{edWait(x).replace(/^a/, "A")}.</b> Até lá, tudo nesta página é da edição de {ano}{x.baseGap ? ` (as de ${x.baseGap} não estão na base)` : ""}.</> : x.status === "realizada" ? <>Programação lida, edição de {ano}.</> : <><b>A programação desta edição já saiu</b> e foi lida.</>)
           : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.{x.c.state && x.ufShare ? <> Enquanto isso: {ufName(x.c.state)} faz {pc(x.ufShare)} dos {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
         acts={<>
+          <DossieBtn ls={ls} lo={lo} x={x} talks={I.talks as any} />
           {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>
           <button onClick={() => { document.body.classList.add("print-cg"); setTimeout(() => { window.print(); document.body.classList.remove("print-cg"); }, 60); }}>Salvar em PDF</button>

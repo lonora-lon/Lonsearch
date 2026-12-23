@@ -1,0 +1,8 @@
+/* Hospitais no palco: um hospital por faixa, o nome dele à esquerda e as pessoas ao lado. Papel contínuo, sem caixa. */
+.pk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 26px 0 6px; } .pk-bar .lx-search { flex: 1 1 320px; max-width: 520px; }
+.pk-l > section { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 2.4fr); gap: 0 clamp(26px, 4cqi, 64px); padding: 30px 0 18px; border-top: 1px solid rgba(10, 23, 51, .12); } .pk-l > section:first-child { border-top: 0; }
+.pk-l header { padding-top: 2px; } .pk-l header button { display: block; padding: 0; border: 0; background: none; font: inherit; font-size: 21px; font-weight: 560; letter-spacing: -.032em; line-height: 1.22; text-align: left; color: var(--ink); cursor: pointer; } .pk-l header button:hover { color: var(--p); }
+.pk-l header span { display: block; margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--muted); } .pk-l header span b { font-weight: 560; color: var(--ink); }
+.pk-l .cg-gente article { padding: 4px 0 22px; border-top: 0; } .pk-l .cg-gente .nm { font-size: 17px; } .pk-l .cg-gente p.on { font-size: 13px; color: var(--muted); } .pk-l .cg-gente p.on a { color: #1478B0; cursor: pointer; } .pk-l .cg-gente p.on a:hover { text-decoration: underline; }
+.pk-l > section > .ps-mais { grid-column: 2; justify-self: start; margin: 0 0 8px; } .pk-d { margin: 30px 0 0; }
+@container (max-width: 760px) { .pk-l > section { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 26px 0 12px; } .pk-l > section > .ps-mais { grid-column: 1; } }

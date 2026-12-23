@@ -6,17 +6,17 @@ import { useMe } from "./me";
 export type Perfil = "vendas" | "marketing" | "inteligencia" | "direcao";
 export const PERFIS: Record<Perfil, { l: string; d: string; order: ("congressos" | "contas" | "territorio")[] }> = {
   // congressos sempre primeiro: é o diferencial da Lonora (o resto segue a ordem do perfil)
-  vendas: { l: "Vendas e relacionamento", d: "Contas-chave da minha região", order: ["congressos", "contas", "territorio"] },
+  vendas: { l: "Vendas e relacionamento", d: "Os hospitais da minha região", order: ["congressos", "contas", "territorio"] },
   marketing: { l: "Marketing e produto", d: "Agenda científica, temas e território", order: ["congressos", "contas", "territorio"] },
   inteligencia: { l: "Inteligência de mercado", d: "Como o mercado se move, e onde", order: ["congressos", "territorio", "contas"] },
   direcao: { l: "Direção comercial", d: "Crescimento e cobertura do território", order: ["congressos", "territorio", "contas"] },
 };
 /** Roteiro de uso por perfil: três hábitos, cada um levando à tela certa. */
 export const USE: Record<Perfil, [string, string, string][]> = {
-  vendas: [["Antes de cada visita", "Abra a conta e gere a ficha de visita: estrutura, equipe, editais e agenda numa página.", "hospitais"], ["Toda segunda", "Veja o que mudou nas suas contas e nos editais da linha.", "alertas"], ["No seu CRM", "Exporte as contas-chave do território no formato Salesforce ou Veeva.", "hospitais"]],
+  vendas: [["Antes do congresso", "Abra Hospitais no palco: quem de cada hospital fala, sobre o quê e em qual congresso.", "palco"], ["Toda segunda", "Veja o que mudou nos hospitais e nos editais da linha.", "alertas"], ["Quem está no palco", "Veja quem dos hospitais dos seus estados fala nos próximos congressos.", "palco"]],
   marketing: [["Planejamento de eventos", "Compare congressos pelos fatos da programação e veja o plano de sessões do tema.", "eventos"], ["Toda segunda", "Veja programações publicadas e congressos anunciados.", "alertas"], ["Mensagem por território", "Use o mapa para ver onde o volume cresce e onde não há agenda científica.", "mapa"]],
   inteligencia: [["Leitura do mercado", "Território: volume, crescimento e capacidade por estado.", "mapa"], ["Toda segunda", "Veja o que nasceu, mudou e se encerrou, com a evidência de cada sinal.", "alertas"], ["Método e limites", "Como cada número é calculado e o que as bases não mostram.", "metodo"]],
-  direcao: [["Cobertura do território", "Onde está o volume e onde ele cresce acima do Brasil.", "mapa"], ["Contas que puxam o mercado", "Ordene as contas por maior acréscimo em 12 meses.", "hospitais"], ["Resumo para a diretoria", "Exporte este briefing em PDF.", "print"]],
+  direcao: [["Cobertura do território", "Onde está o volume e onde ele cresce acima do Brasil.", "mapa"], ["Hospitais que puxam o mercado", "Ordene os hospitais por maior acréscimo em 12 meses.", "hospitais"], ["Resumo para a diretoria", "Exporte este briefing em PDF.", "print"]],
 };
 export type Canal = "licitacao" | "distribuidor" | "privado" | "misto";
 export const CANAIS: Record<Canal, { l: string; d: string; w: [number, number, number, number] }> = {

@@ -21,7 +21,7 @@ export function QuickSearch({ ls, lo, go, fam, ask }: { ls: LS; lo: LO; go: (p: 
     const s = normTxt(q.trim()); if (s.length < 2) return [];
     const words = s.split(/\s+/), has = (t: string) => { const n = normTxt(t); return words.every((w) => n.includes(w)); };
     const out: Hit[] = [];
-    for (const [uf, name] of Object.entries(UF_NAMES)) if (has(`${name} ${uf}`) && (s.length > 2 || normTxt(uf) === s)) out.push({ k: "uf" + uf, t: name, s: "Território: volume, crescimento, contas e agenda", tag: "Estado", go: () => go("mapa", uf) });
+    for (const [uf, name] of Object.entries(UF_NAMES)) if (has(`${name} ${uf}`) && (s.length > 2 || normTxt(uf) === s)) out.push({ k: "uf" + uf, t: name, s: "Território: volume, crescimento, hospitais e agenda", tag: "Estado", go: () => go("mapa", uf) });
     if (fam) for (const h of lo.hospitals) if (h.q12 && has(`${h.name} ${h.city || ""} ${h.cnes} ${h.est?.legal_name || ""}`)) out.push({ k: "h" + h.cnes, t: h.name, s: `${[h.city, h.uf].filter(Boolean).join("/")} · ${h.q12.toLocaleString("pt-BR")} ${lo.fam?.proc} em 12 meses`, tag: "Conta", go: () => go("hospitais", h.cnes) });
     const t = today(), ago2 = String(Number(t.slice(0, 4)) - 2) + t.slice(4);
     for (const c of ls.congresses) if (c.status !== "descartado" && (c.start_date || "") >= ago2 && has(`${c.name} ${c.city || ""} ${c.state || ""}`)) out.push({ k: "c" + c.id, t: c.name, s: `${c.start_date ? new Date(c.start_date + "T12:00").toLocaleDateString("pt-BR") : "data a confirmar"} · ${[c.city, c.state].filter(Boolean).join("/")}`, tag: (c.start_date || "") >= t ? "Congresso" : "Congresso realizado", go: () => go(fam ? "eventos" : "congressos", c.id) });

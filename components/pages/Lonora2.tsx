@@ -25,6 +25,7 @@ import { Nature } from "../Nature";
 import { acentos } from "@/lib/intel/acentos";
 import { AcervoLeitor } from "./AcervoLeitor";
 import { EtapaConta, Trilha, relerContas, useEmpresa } from "../empresa";
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { ETAPAS, CAMINHO, caminhoOf, etapaOf } from "../jornada";
 
 const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -96,7 +97,7 @@ export function HospitalPayers({ lo, h }: { lo: LO; h: Hospital }) {
 /* ───────────── carteira: status do hospital para a empresa (privado) ───────────── */
 const ACC_ST: [string, string][] = [["alvo", "Alvo"], ["negociacao", "Em negociação"], ["ativa", "Conta ativa"], ["inativa", "Inativa"], ["perdida", "Perdida"]];
 export function AccountTag({ cnes, label }: { cnes: string; label: string }) {
-  const { me } = useMe();
+  const { me: eu } = useMe(), me = GUARDA_CLIENTE ? eu : null; // desligado em lib/guarda.ts
   const [cur, setCur] = useState<{ id: string; status: string } | null | undefined>(undefined);
   useEffect(() => {
     if (me?.role !== "cliente") return;
@@ -146,7 +147,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
     readAll<TV>("lo_techvig", "family,year,kind,tech_name,n", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => { if (alive) { setTv(r); done("tv"); } }).catch(() => alive && done("tv", "erro"));
     readAll<Comex>("lo_comex", "ncm,ym,flow,label,families,fob,qty", (q: any) => q.overlaps("families", fids)).then((r) => { if (alive) { setCx([...new Map(r.map((x) => [`${x.ncm}|${x.ym}|${x.flow}`, x])).values()]); done("cx"); } }).catch(() => alive && done("cx", "erro"));
     readAll<Conitec>("lo_conitec", "id,family,title,recommendation,decided_at,url", (q: any) => q.in("family", fids) /* AUDIT-OK: linhas da área */).then((r) => alive && setCt(r)).catch(() => {});
-    if (me?.role === "cliente") priv("my_devices").then((j) => alive && setMine(j)); else setMine(null);
+    if (GUARDA_CLIENTE && me?.role === "cliente") priv("my_devices").then((j) => alive && setMine(j)); else setMine(null);
     return () => { alive = false; };
   }, [fid, me?.role]);
   const valid = cnt.reduce((a, x) => a + x.n_valid, 0), holders = Math.max(0, ...cnt.map((x) => x.n_holders));

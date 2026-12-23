@@ -1,4 +1,5 @@
 "use client";
+import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { Tm } from "../Tempo";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
@@ -67,6 +68,7 @@ export function useCongelar(ls: LS, lo: LO) {
 }
 export function Congelar({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const go = useCongelar(ls, lo), [busy, setBusy] = useState(false);
+  if (!GUARDA_CLIENTE) return null;
   return <button className="lo-btn-ghost" disabled={busy} title="Guarda estes números com data, filtros e fontes. O relatório guardado não muda mais." onClick={async () => { setBusy(true); const id = await go(); setBusy(false); if (id) nav.go("relatorios", id); }}>{busy ? "Guardando…" : "Guardar relatório"}</button>;
 }
 export function LoReports({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {

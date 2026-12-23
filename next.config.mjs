@@ -5,6 +5,8 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   typescript: { ignoreBuildErrors: false },
   poweredByHeader: false,
+  // o gerador de PowerPoint (dossiê) cita módulos do Node que nunca usa no navegador
+  webpack: (c, { isServer, webpack }) => { if (!isServer) c.plugins.push(new webpack.IgnorePlugin({ resourceRegExp: /^node:(fs|https)$/ })); return c; },
   // página pública: arquivo próprio (public/conheca/index.html), sem o peso do sistema
   async rewrites() { return { beforeFiles: [{ source: "/conheca", destination: "/conheca/index.html" }] }; },
   async headers() {
