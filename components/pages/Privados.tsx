@@ -45,7 +45,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const V = (r: R) => (quem === "part" ? r.part : quem === "plano" ? r.plano : r.part + r.plano);
   const vis = (r: R) => (quem === "tudo" ? mask(r.part + r.plano) : fmtN(V(r)));
   const full = (d?.key === key ? d.rows : []).map((r) => { const e = d!.est.get(r.cnes); return { ...r, name: nomeHosp(e?.name || e?.legal_name || `Hospital de cadastro ${r.cnes} (nome ainda não localizado)`, e?.city), city: e?.city, uf: e?.uf || r.uf, edital: !!((e?.cnpj && org.has(e.cnpj)) || (e?.owner_cnpj && org.has(e.owner_cnpj))), sus: sus.get(r.cnes) || 0 }; });
-  const sco = full.filter((r) => sc.inScope(r.uf) && V(r) > 0 && (quem === "tudo" || !junto(r))), list = sco.filter((r) => !fora || !r.edital).sort((a, b) => V(b) - V(a) || a.name.localeCompare(b.name, "pt-BR"));
+  const sco = full.filter((r) => sc.inScope(r.uf) && V(r) > 0 && (quem === "tudo" || !junto(r))), list = sco.filter((r) => !fora || !r.edital).sort((a, b) => Number(/^Hospital de cadastro/.test(a.name)) - Number(/^Hospital de cadastro/.test(b.name)) || V(b) - V(a) || a.name.localeCompare(b.name, "pt-BR"));
   const tot = sco.reduce((a, r) => a + V(r), 0), sem = sco.filter((r) => !r.edital), semSus = sco.filter((r) => !r.sus);
   return (
     <div className="page fade-in">
@@ -63,7 +63,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Compra por edital" : "Sem edital localizado"}</span><b>{vis(r)}<small className="lo-un"> procedimentos</small></b>
             </div>); })}
           <MoreBtn total={list.length} m={mo} />
-          {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Neste recorte, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}
+          {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Nestes estados, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}
           <p className="ix-note">Quem compra sem edital costuma decidir por avaliação técnica, padronização e contrato direto. A falta de edital não prova compra privada: pode ser outro CNPJ da mesma rede. Volumes abaixo de 5 aparecem como “menos de 5” e, nesses casos, particular e planos não são separados, para proteger pacientes.</p>
         </div></>}
       <Src>Fonte: comunicação de internação e atendimento por fonte pagadora (CIHA/DATASUS), cadastro CNES e PNCP. Piso observado: nunca somado à ANS nem ao SUS.</Src>

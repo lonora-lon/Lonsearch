@@ -1,5 +1,5 @@
 "use client";
-import { acentos } from "@/lib/intel/acentos";
+import { itemClaro } from "@/lib/intel/itemClaro";
 import { useMemo, useState } from "react";
 import type { LO, Purchase } from "./lonora";
 import { talkOf, brl } from "./lonora";
@@ -69,11 +69,11 @@ export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id:
     </div>
   );
 }
-const un = (u: string | undefined, n: number) => { const t = (u || "unidade").toLowerCase().trim(); return /^(un|und|unid|unidade)\b/.test(t) || /1[.,]?0* unidade/.test(t) ? (n === 1 ? "unidade" : "unidades") : t; };
+export const un = (u: string | undefined, n: number) => { const t = (u || "unidade").toLowerCase().trim(); return /^(un|und|unid|unidade)\b/.test(t) || /1[.,]?0* unidade/.test(t) ? (n === 1 ? "unidade" : "unidades") : t; };
 /** O que o edital pede, por quanto, até quando e o link oficial. */
 export function Edital({ b, max = 2 }: { b: Purchase; max?: number }) {
   const [all, setAll] = useState(false), it = b.items || [], u = safeHref(b.url || "");
-  const cap = (s: string) => { const t = acentos(s).replace(/^\s*(c[óo]digo ghc:?\s*\d+\s*)?(especifica[çc][ãa]o:\s*)?/i, "").replace(/\s+/g, " ").trim(); const up = (t.match(/[A-ZÀ-Ý]/g) || []).length, lw = (t.match(/[a-zà-ý]/g) || []).length; const l = up > lw * 1.5 ? t.charAt(0) + t.slice(1).toLowerCase() : t; return l.length > 150 ? l.slice(0, 147).replace(/\s\S*$/, "") + "…" : l; };
+  const cap = (s: string) => itemClaro(s); // texto completo no edital oficial
   return (
     <div className="qm">
       <ul>{(all ? it : it.slice(0, max)).map((x, i) => <li key={i}><b>{cap(x.descricao || "")}</b><span>{[x.qtd ? `${Number(x.qtd).toLocaleString("pt-BR")} ${un(x.unidade, Number(x.qtd))}` : "", x.valor_unit_est ? `${brl(x.valor_unit_est)}${Number(x.qtd) === 1 ? "" : " cada"}, estimado` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>

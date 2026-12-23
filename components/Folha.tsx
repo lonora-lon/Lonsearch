@@ -8,6 +8,8 @@ export type Fato = { k: string; v: number | string | null | undefined; u?: strin
 export const fatos = (...l: (Fato | null | undefined | false)[]) => (l.filter(Boolean) as Fato[]).filter((x) => x.v != null && x.v !== "" && x.v !== 0).slice(0, 4);
 export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
   if (!list.length) return null;
+  // "R$ 22,9 milhões": o número grande e a unidade pequena, na mesma linha
+  list = list.map((p) => { const m = !p.u && typeof p.v === "string" ? p.v.match(/^(.*\d) (mil|milhão|milhões|bilhão|bilhões|mi|bi)$/) : null; return m ? { ...p, v: m[1], u: m[2] } : p; });
   return <>{fio && list.length > 2 ? <Fios n={list.length} /> : null}
     <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span>{p.s}</span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
 }

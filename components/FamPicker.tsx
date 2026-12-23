@@ -8,7 +8,7 @@ const ufName = (u: string) => UF_NAMES[u] || u;
 
 /**
  * O RECORTE é um só (arquivo mãe, pp. 48–50): linhas de produto + estados + perfil e canal. Várias linhas ou "Todas"
- * são consolidadas com contagem distinta (hospital, edital e palestra entram uma vez só). Recortes salvos por equipe
+ * são consolidadas com contagem distinta (hospital, edital e palestra entram uma vez só). Combinações salvas por equipe
  * (Diretoria, Vendas, Marketing…) guardam tudo junto, neste navegador. "Ajustar recorte" abre este mesmo painel.
  */
 type Saved = { name: string; ids: string[]; ufs?: string[]; canal?: Canal; perfil?: Perfil };
@@ -69,21 +69,21 @@ export function FamPicker() {
   return (
     <div className="fp">
       <button type="button" className="fp-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog">
-        <span className="fp-k">Recorte</span>
+        <span className="fp-k">Vendo</span>
         <b>{fams.length > 1 ? lineLabel : fam?.short}<em> · {ufLabel}</em></b>
         {!all && n > 2 ? <span className="fp-n">{n}</span> : null}
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
       </button>
       {open ? (
-        <Sheet label="Seu recorte" onClose={() => setOpen(false)}>
-          <div className="fp-h"><b>Seu recorte</b><span>Linhas, estados e como sua empresa vende. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
+        <Sheet label="O que você quer ver" onClose={() => setOpen(false)}>
+          <div className="fp-h"><b>O que você quer ver</b><span>Marque as linhas, os estados e como a sua empresa vende. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
           {saved.length ? (
             <div className="fp-saved">
-              <span className="fp-k">Recortes salvos</span>
+              <span className="fp-k">Combinações salvas</span>
               {saved.map((s) => (
                 <span key={s.name} className="fp-chip">
                   <button type="button" onClick={() => load(s)}>{s.name}<small>{s.ids.length} linha{s.ids.length === 1 ? "" : "s"}{s.ufs?.length ? ` · ${s.ufs.length} UF` : ""}</small></button>
-                  <button type="button" className="x" aria-label={`Apagar recorte ${s.name}`} onClick={() => store(saved.filter((x) => x.name !== s.name))}>×</button>
+                  <button type="button" className="x" aria-label={`Apagar ${s.name}`} onClick={() => store(saved.filter((x) => x.name !== s.name))}>×</button>
                 </span>
               ))}
             </div>
@@ -106,7 +106,7 @@ export function FamPicker() {
           </div>
           <div className="fp-f">
             <div className="fp-save"><input value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveAs()} placeholder="Salvar como… (ex.: Vendas)" maxLength={40} /><button type="button" className="lo-btn-ghost" disabled={!name.trim() || !draft.length} onClick={saveAs}>Salvar</button></div>
-            <button type="button" className="lo-btn" disabled={!draft.length || !changed} onClick={apply}>{draft.length ? "Aplicar recorte" : "Marque uma linha"}</button>
+            <button type="button" className="lo-btn" disabled={!draft.length || !changed} onClick={apply}>{draft.length ? "Mostrar" : "Marque uma linha"}</button>
           </div>
         </Sheet>
       ) : null}

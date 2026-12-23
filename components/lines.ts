@@ -16,7 +16,7 @@ export type Decision = { line_id: string; talk_key: string; decision: "aprovado"
 export type Klass = "direta" | "relacionada" | "revisao" | "fora";
 export type LineTalk = { key: string; congress: Congress; title: string; session: string | null; day: string | null; start: string | null; people: { id: string; role: string }[]; klass: Klass; ev: string; counted: boolean; decision?: Decision["decision"] };
 
-export const KLASS_L: Record<Klass, string> = { direta: "Menção direta", relacionada: "Aplicação relacionada", revisao: "Em revisão", fora: "Fora do recorte" };
+export const KLASS_L: Record<Klass, string> = { direta: "Menção direta", relacionada: "Aplicação relacionada", revisao: "Em revisão", fora: "Fora da conta" };
 export const nrm = (s?: string | null) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** termo casa no começo de palavra (aceita plural e flexão: "endoprotese" pega "endoproteses") */

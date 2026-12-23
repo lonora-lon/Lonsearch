@@ -366,3 +366,13 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Credenciamento contínuo** nunca conta como edital com prazo (Oportunidades diz à parte quem mantém).
 - **Tendência de tema** só vira manchete com 3+ congressos lidos nos dois anos.
 - Contagem ao lado de filtro respeita o recorte. Sigla repetida no fim do nome do hospital sai em `nomeHosp`. Artigo já datado do ano que vem fica fora do gráfico por ano.
+
+## 11ª rodada: a tela julgada pelo olho (22/12/2026) — não quebrar
+- O Thiago pediu que a simulação dos 30 usuários julgasse **o que aparece, o formato, a linguagem e a estrutura**, não o volume de dados. Nota baixa por falta de dado não vale.
+- **Linguagem**: nunca "recorte" na tela. O botão do topo é **Vendo** (linha · estados); no texto, o lugar por extenso (`noLugar`, `doLugar` em `lib/intel/themes.ts`: "Em São Paulo e no Paraná"). "Preço típico", nunca "preço do meio". Sinal é frase inteira ("Hospital X: ata de preços vence em 30 dias"), com o motivo à vista e "De onde vem" para as fontes. "Decidir", não "Responder".
+- **Atalhos da página** (`components/Guia.tsx`): página longa tem fila de atalhos que acompanha a rolagem e só aponta para parte que está na tela. Mudou um título → conferir o `mapa` da página.
+- **Celular**: no Personal, as partes de análise vêm fechadas com a resposta escrita (`Sec` com `cel` e `resumo`); um toque abre. Comandos do topo em uma fila só, depois do título. Capa com fatos em 2 colunas.
+- **Abre na linha da pessoa**: Temas e Palestrantes já abrem no tema da linha (`temaDaLinha`); "Todos os temas" a um toque.
+- **Ordem**: Compras abre com os editais abertos, depois preços e atas. O que mudou só traz o que é novo; o que saiu da lista fica no fim, fechado, com o motivo. "O que vem aí" segue a data.
+- **Item de edital** passa por `itemClaro` (`lib/intel/itemClaro.ts`): "Endoprótese de aorta: abdominal, bifurcada". Texto completo só no edital oficial.
+- **Edital com hora** fecha na hora (`isOpen`), igual em todas as telas.

@@ -41,11 +41,11 @@ export function Resposta({ x, area, family }: { x: Insight; area: string; family
   const go = async (verdict: Verd, decision?: string) => { const e = await responder({ sig_id: x.id, title: x.title, area, family, cnes: x.cnes || null, verdict, decision }); if (e) setErr(e); else { setOpen(false); setEsc(false); setErr(""); } };
   return (
     <>
-      <button ref={at} className={`em-resp ${cur ? "on" : ""}`} onClick={() => { setOpen(!open); setTxt(cur?.decision || ""); setEsc(false); }} aria-haspopup="menu" aria-expanded={open}>{cur ? VERD[cur.verdict] : "Responder"}</button>
+      <button ref={at} className={`em-resp ${cur ? "on" : ""}`} onClick={() => { setOpen(!open); setTxt(cur?.decision || ""); setEsc(false); }} aria-haspopup="menu" aria-expanded={open}>{cur ? VERD[cur.verdict] : "Decidir"}</button>
       {open ? <Menu anchor={at} onClose={() => setOpen(false)} width={290} className="em-menu" role="dialog">
-        {esc ? <div className="em-dec"><b>Qual decisão saiu deste sinal?</b><textarea autoFocus rows={3} maxLength={1500} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: mandar uma segunda pessoa ao congresso" /><div><button className="lo-btn-ghost" onClick={() => setEsc(false)}>Voltar</button><button className="lo-btn" disabled={!txt.trim()} onClick={() => go("decidi", txt.trim())}>Salvar decisão</button></div></div>
+        {esc ? <div className="em-dec"><b>O que vocês decidiram?</b><textarea autoFocus rows={3} maxLength={1500} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: mandar uma segunda pessoa ao congresso" /><div><button className="lo-btn-ghost" onClick={() => setEsc(false)}>Voltar</button><button className="lo-btn" disabled={!txt.trim()} onClick={() => go("decidi", txt.trim())}>Salvar decisão</button></div></div>
           : <>{(Object.keys(VERD) as Verd[]).map((v) => <button key={v} className={`em-op ${cur?.verdict === v ? "on" : ""}`} onClick={() => (v === "decidi" ? setEsc(true) : go(v))}>{VERD[v]}</button>)}
-            {cur ? <button className="em-op dim" onClick={() => { desfazer(cur.id); setOpen(false); }}>Limpar resposta</button> : null}</>}
+            {cur ? <button className="em-op dim" onClick={() => { desfazer(cur.id); setOpen(false); }}>Desfazer</button> : null}</>}
         {err ? <p className="em-err">{err}</p> : <p className="em-nota">Só a sua empresa vê.</p>}
       </Menu> : null}
     </>

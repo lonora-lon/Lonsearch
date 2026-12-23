@@ -153,6 +153,11 @@ export const themesOf = (area: string, text: string): string[] => {
   if (!list || !text) return [];
   return list.filter((t) => t.re.test(text)).map((t) => t.id);
 };
+/** tema dos congressos que corresponde à linha da pessoa: Palestrantes e Temas já abrem nele. Várias linhas ou sem par claro: vazio. */
+export const temaDaLinha = (area: string, fam?: { id: string; label: string; short: string; members?: unknown } | null): string => {
+  const l = THEMES[area]; if (!l || !fam || fam.members) return "";
+  return (l.find((t) => t.id === fam.id) || l.find((t) => t.re.test(fam.short)) || l.find((t) => t.re.test(fam.label)))?.id || "";
+};
 export const themeById = (area: string) => new Map((THEMES[area] || []).map((t) => [t.id, t]));
 
 // Brasil em mosaico (coluna, linha) — mapa leve, sem desenhar fronteiras
@@ -172,3 +177,9 @@ export const UF_NAMES: Record<string, string> = {
 const UF_O = new Set(["AC", "AM", "AP", "CE", "DF", "ES", "MA", "MS", "MT", "PA", "PR", "PI", "RJ", "RN", "RS", "TO"]), UF_A = new Set(["BA", "PB"]);
 export const emUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "no" : UF_A.has(u) ? "na" : "em"} ${UF_NAMES[u]}` : "no estado");
 export const deUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "do" : UF_A.has(u) ? "da" : "de"} ${UF_NAMES[u]}` : "do estado");
+
+const juntar = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
+/** o lugar dito como gente fala: "em São Paulo e no Paraná" · "nos seus 5 estados" · "no Brasil" (nunca "no seu recorte") */
+export const noLugar = (ufs: string[]) => (!ufs.length ? "no Brasil" : ufs.length <= 3 ? juntar(ufs.map(emUF)) : `nos seus ${ufs.length} estados`);
+export const doLugar = (ufs: string[]) => (!ufs.length ? "do Brasil" : ufs.length <= 3 ? juntar(ufs.map(deUF)) : `dos seus ${ufs.length} estados`);
+export const maiu = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

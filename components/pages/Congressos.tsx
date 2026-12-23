@@ -4,6 +4,7 @@
  * O ano inteiro à vista → a capa do congresso escolhido, com o caminho do palco ao mercado → quem falou, o quê e onde atende.
  * Só fatos, por data. Nunca nota, ranking ou indicação. "Edição passada" é dito uma vez, na capa, e o ano vai no título de cada parte.
  */
+import { Guia } from "../Guia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -102,7 +103,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
     const hist = [...x.editions].filter((e) => e.start_date).sort((a, b) => a.start_date!.localeCompare(b.start_date!)).map((e) => { const g = lessons(talks.filter((a) => a.congress_id === e.id) as any), n = g.filter(isF).length; return { y: e.start_date!.slice(0, 4), n: g.length, fam: n, share: g.length ? n / g.length : 0 }; }).filter((h) => h.n >= 20);
     return { rows, aulasT, reach, hist, hBy, nm };
   }, [I.talks, x, lo, ls.people]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { rows, aulasT, reach, hist, hBy, nm } = D;
+  const { rows, aulasT, reach, hist, nm } = D;
   const deu = x.prevBase || x.status === "realizada", perfil = (id: string) => nav.go(THEMES[ls.area] ? "perfis" : "medicos", id);
   const do_ = rows.filter((r) => r.tema), resto = rows.filter((r) => !r.tema && r.cn.length), lista = do_.length ? do_ : resto;
   const lim = 9, vis = all ? lista : lista.slice(0, lim), outros = do_.length ? resto : [];
@@ -162,6 +163,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
           <button onClick={() => { document.body.classList.add("print-cg"); setTimeout(() => { window.print(); document.body.classList.remove("print-cg"); }, 60); }}>Salvar em PDF</button>
           {!x.predicted ? <SaveBtn kind="congresso" refId={x.c.id} label={x.c.name} /> : null}
         </>} />
+      <Guia chave={x.c.id} mapa={[["Quem ", "Quem fala"], ["Os hospitais por trás", "Hospitais"], ["O que esse encontro", "Cruzamentos"], ["O tema, edição", "Edições"], ["O tema dentro", "O tema na grade"], ["Os outros nomes", "Outros nomes"], ["O mercado", "Mercado"], ["Na mesma data", "Mesma data"]]} />
 
       {x.base && lista.length ? <Sec className="ps-gr cg-p" t={do_.length ? <>{deu ? "Quem falou" : "Quem vai falar"} <em className="gc">{tema}</em></> : <>{deu ? "Quem deu aula" : "Quem vai dar aula"} e <em className="gc">onde atende</em></>} s={do_.length ? `${edWhere(x).replace(/^n/, "N")}, com a aula e o hospital de cada um. De A a Z, sem avaliação de pessoas.` : `Nenhuma aula foi ${tema} ${edWhere(x)}. Estes são os palestrantes localizados em hospital, de A a Z.`}>
         {do_.length && aulasT.length > 1 ? <div className="seg cg-seg"><button className={ord === "pessoa" ? "on" : ""} onClick={() => setOrd("pessoa")}>Por pessoa</button><button className={ord === "hora" ? "on" : ""} onClick={() => setOrd("hora")}>Na ordem da programação</button></div> : null}

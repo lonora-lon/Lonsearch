@@ -20,7 +20,7 @@ const p1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }
 /** Quem publica sobre a linha e não foi localizado nas programações lidas: A a Z, fatos com fonte, sem nota. */
 export function LoResearchers({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ids = famIds(lo.fam).join(), [d, setD] = useState<{ k: string; v: Fora } | null>(null), [err, setErr] = useState(false);
-  const [q, setQ] = useState(""), [cn, setCn] = useState(false), [min, setMin] = useState(2), mo = useMore(`${ids}|${q}|${cn}|${min}`);
+  const [q, setQ] = useState(""), [cn, setCn] = useState(false), [min, setMin] = useState(2), mo = useMore(`${ids}|${q}|${cn}|${min}`, 24);
   useEffect(() => { if (!ids) return; let on = true; setErr(false); fetch(`/api/pesquisadores?area=${ls.area}&linhas=${ids}`).then(async (r) => { if (!r.ok) throw new Error(); const v = await r.json(); if (on) setD({ k: ids, v }); }).catch(() => on && setErr(true)); return () => { on = false; }; }, [ids, ls.area]);
   if (!lo.ready) return <Wait lo={lo} />;
   const v = d?.k === ids ? d.v : null, s = normTxt(q), list = (v?.lista || []).filter((p) => p.n >= min && (!cn || p.cnes) && (!s || normTxt(`${p.nome} ${p.inst.join(" ")} ${p.cnes?.onde.join(" ") || ""}`).includes(s)));

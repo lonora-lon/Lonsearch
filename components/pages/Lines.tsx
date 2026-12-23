@@ -143,7 +143,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                 <label className="w2">Termos da tecnologia <small>(se o título cita, é menção direta)</small><input value={String(edit.terms || "")} onChange={(e) => setEdit({ ...edit, terms: e.target.value as any })} placeholder="endoprótese, evar, tevar, stent graft" /></label>
                 <label className="w2">Aplicações <small>(se o título cita, é relacionada)</small><input value={String(edit.apps || "")} onChange={(e) => setEdit({ ...edit, apps: e.target.value as any })} placeholder="aneurisma de aorta, dissecção, endoleak" /></label>
                 <label className="w2">Exclusões <small>(nunca entra)</small><input value={String(edit.excl || "")} onChange={(e) => setEdit({ ...edit, excl: e.target.value as any })} placeholder="carótida, intracraniano" /></label>
-                <label>Recorte<select value={edit.mode || "direta"} onChange={(e) => setEdit({ ...edit, mode: e.target.value as any })}><option value="direta">Só menções diretas</option><option value="ampliada">Diretas + aplicações relacionadas</option></select></label>
+                <label>O que conta<select value={edit.mode || "direta"} onChange={(e) => setEdit({ ...edit, mode: e.target.value as any })}><option value="direta">Só menções diretas</option><option value="ampliada">Diretas + aplicações relacionadas</option></select></label>
               </div>
               {preview ? <p className="ln-prev"><b>{fmtN(preview.filter((t) => t.klass === "direta").length)}</b> menções diretas · <b>{fmtN(preview.filter((t) => t.klass === "relacionada").length)}</b> relacionadas · <b>{fmtN(preview.filter((t) => t.klass === "revisao").length)}</b> para revisar, nas programações desta área.</p> : null}
               <div className="ln-act"><button className="lo-btn" onClick={save}>Salvar linha</button><button className="lo-btn-ghost" onClick={() => setEdit(null)}>Cancelar</button>
@@ -170,7 +170,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                     <Donut parts={[{ k: "direta", v: comp.direta, c: K_COLOR.direta }, { k: "relacionada", v: comp.relacionada, c: K_COLOR.relacionada }, { k: "revisao", v: comp.revisao, c: K_COLOR.revisao }, { k: "recusada", v: comp.recusada, c: K_COLOR.recusada }]} total={comp.direta + comp.relacionada + comp.revisao + comp.recusada} label="aulas lidas" />
                     <div className="ln-leg">{(["direta", "relacionada", "revisao", "recusada"] as const).map((k) => <span key={k}><i style={{ background: K_COLOR[k] }} />{k === "recusada" ? "Recusadas por você" : KLASS_L[k]}<b>{fmtN(comp[k])}</b></span>)}</div>
                   </div>
-                  <p className="ix-note"><b>{fmtN(counted.length)}</b> entram na conta. Recorte: {cur ? (cur.mode === "ampliada" ? "diretas + relacionadas" : "só menções diretas (relacionadas ficam fora)") : "o de cada linha"}. Em revisão só conta se você confirmar.</p>
+                  <p className="ix-note"><b>{fmtN(counted.length)}</b> entram na conta: {cur ? (cur.mode === "ampliada" ? "diretas + relacionadas" : "só menções diretas (relacionadas ficam fora)") : "o de cada linha"}. Em revisão só conta se você confirmar.</p>
                 </div>
                 <div className="ix-box">
                   <div className="ix-box-h">Aulas da linha por ano <Nature k="fato" /></div>

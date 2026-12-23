@@ -188,7 +188,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           <div className="ix-box-h">Os registros da sua empresa</div>
           {!mine.configured ? <p className="ix-empty">Com o CNPJ da empresa cadastrado, os seus registros na Anvisa aparecem aqui, com validade. Peça à equipe Lonora.</p>
             : myF.length ? myF.map((d) => <div key={d.reg} className="ix-li"><b>{d.trade_name}</b><small>{[d.tech_name, `classe ${d.risk}`, d.maker, d.country, `registro ${d.reg}`, d.valid && (d.valid.toUpperCase() === "VIGENTE" ? "vigente" : `validade ${d.valid}`)].filter(Boolean).join(" · ")}</small></div>)
-            : <p className="ix-empty">Os registros da sua empresa estão em outras linhas. Troque a linha no Recorte para vê-los.</p>}
+            : <p className="ix-empty">Os registros da sua empresa estão em outras linhas. Troque a linha no botão Vendo, no topo, para vê-los.</p>}
           <p className="ix-note">Só a sua empresa vê esta lista. Registros de outras empresas nunca aparecem.</p>
         </div>
       ) : null}
