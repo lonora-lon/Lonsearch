@@ -113,16 +113,27 @@ export function itemOk(fam: string, desc?: string | null): boolean {
   if (RX.salvo.test(d)) return true;
   return !RX.todas.test(h) && (!f?.tem || f.tem.test(d));
 }
+/** Peneira só das telas (23/12/2026): o que passou pelo motor e não é produto da linha. Carrinho de emergência, eletrodo descartável de
+ *  eletrocardiograma e desfibrilador de parede apareciam como edital de "ritmo". O motor não muda; quando puder mudar, isto vai para itens-fora.json. */
+const TELA = /^\W*(LOTE \d+\W*)?(CARR(INH)?O (DE|MACA)|ESCADA|MODELO ANAT|CATETER NASAL|DISPOSITIVO DE ACESSO INTRAOSS|CANCELAD|KIT PARA DETERMINA|ELETRODO LABORAT|ESTETOSC|CONECTOR TIPO JACARE|CURATIVO FILME|COLCHAO)/;
+const PAREDE = /CARDIOVERS|DESFIBRIL/, IMPLANTAVEL = /IMPLANT|\bCDI\b|RESSINC|CAMERAL|SUBCUTAN|TRANSVEN|ENDOCARD|EPICARD|CARDIOVASCULAR/;
+const ECG = /\bECG\b|ELETROCARDIOG|PRECORDIAL|^\W*(DUZENTOS|OITENTA|SETENTA|CENTO)|ELETRODOS? (CARDIOLOGICO|DESCART|MULTIFUNC)|GEL (SOLIDO|CONDUTOR)|CIRCUITO VENTILATORIO|^\W*CABO DE CONEX(?!.*ABLA)/;
+export const daTela = (fam: string, desc?: string | null) => {
+  const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); if (TELA.test(d)) return false;
+  if (fam === "coronaria") return !/^\W*PARAFUSO OSSEO/.test(d);
+  return fam !== "ritmo" || !(ECG.test(d.slice(0, 90)) || (PAREDE.test(d.slice(0, 90)) && !IMPLANTAVEL.test(d.slice(0, 260))));
+};
 /** O PNCP publica em horário de Brasília sem dizer o fuso, e o banco guarda como UTC: devolve o fuso certo
  *  (sem isso, prazo e data de resultado à meia-noite apareciam um dia antes). Data sem hora fica ao meio-dia. */
 export const brt = (v?: string | null): string | null => (!v ? null : /T00:00/.test(v) || v.length === 10 ? `${v.slice(0, 10)}T12:00:00-03:00` : `${v.slice(0, 19)}-03:00`);
 /** Deixa no edital só o que é da linha; sem nenhum item da linha, o edital não existe para a Lonora. */
 export function cleanBuy(b: Purchase): Purchase | null {
   const f = b.id.split(":")[0];
-  const items = (b.items || []).filter((i) => itemOk(f, i.descricao)).map((i) => ({ ...i, f }));
+  const items = (b.items || []).filter((i) => itemOk(f, i.descricao) && daTela(f, i.descricao)).map((i) => ({ ...i, f }));
   if ((b.items || []).length && !items.length) return null;
+  if (/\bagua e esgoto|saneamento|motobomba|materiais? eletricos?\b/i.test(`${b.orgao_name} ${b.title}`.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) return null; // "cabo de conexão" de painel elétrico não é de cateter
   // lance simbólico (centavos, R$ 1) não é preço de dispositivo
-  const prices = (b.prices || []).filter((p) => Number(p.unit) >= 5 && itemOk(f, p.descricao)).map((p) => ({ ...p, f }));
+  const prices = (b.prices || []).filter((p) => Number(p.unit) >= 5 && itemOk(f, p.descricao) && daTela(f, p.descricao)).map((p) => ({ ...p, f }));
   return { ...b, items, prices: prices.length ? prices : null, published_at: brt(b.published_at), opens_at: brt(b.opens_at), closes_at: brt(b.closes_at), result_at: brt(b.result_at), valid_until: brt(b.valid_until) };
 }
 /** O mesmo edital em duas linhas = um edital só, com os itens das duas (cada item lembra a sua linha). */
@@ -180,9 +191,11 @@ export function nomeHosp(n?: string | null, city?: string | null): string {
   t = acentos(t).replace(/(\S.*\S)\s+\((?:mantenedora|filial|matriz)\)$/i, "$1");
   return t || String(n);
 }
+/** "Secretaria -PB Saúde" → "Secretaria - PB Saúde"; "Fundo Municipal de Saúde - FMS" → sem a sigla, que só repete as iniciais */
+const arruma = (t: string) => { const x = t.replace(/\b[A-Z](?: [A-Z]){1,4}\b/g, (m) => m.replace(/ /g, "")).replace(/(?<=\S )(Ao|Aos|De|Da|Do|Das|Dos|E|Em|Para)(?= )/g, (m) => m.toLowerCase()).replace(/\s+-(?=\S)/g, " - ").replace(/\s{2,}/g, " ").trim(), m = x.match(/^(.{12,}?)\s+-\s+([A-Za-z]{3,8})$/); if (!m) return x; const ini = m[1].split(/\s+/).filter((w) => w.length > 2).map((w) => w.normalize("NFD")[0].toLowerCase()).join(""); let i = 0; for (const c of m[2].toLowerCase()) { i = ini.indexOf(c, i) + 1; if (!i) return m[2].length > 5 && /^[A-Z][a-z]+$/.test(m[2]) ? m[1] : x; } return m[2].length < 5 ? m[1] : x; };
 export function niceName(s?: string | null): string {
   const t = String(s || "").trim();
-  if (!t || /[a-zà-ú]/.test(t)) return acentos(t); // já vem com minúsculas: respeita a grafia da fonte e só repõe acento
+  if (!t || /[a-zà-ú]/.test(t)) return arruma(acentos(t)); // já vem com minúsculas: respeita a grafia da fonte e só repõe acento
   const parts = t.split(/(\s+|-|\/)/);
   return parts.map((w, i) => {
     const core = w.replace(/[^A-ZÀ-Ú0-9.]/g, ""), word = core.replace(/\./g, "");
@@ -192,7 +205,7 @@ export function niceName(s?: string | null): string {
     if (i > 0 && SMALL.has(word)) return fix(core.toLowerCase());
     if (ACC[word]) return fix(ACC[word]);
     return fix(core.charAt(0) + core.slice(1).toLowerCase());
-  }).join("").replace(/^[\s\S]*$/, (x) => acentos(x));
+  }).join("").replace(/^[\s\S]*$/, (x) => arruma(acentos(x)));
 }
 
 /** Carga das bases da família (navegador ou motor de sinais em Node). */
@@ -465,13 +478,17 @@ export const isBid = (b: Purchase) => isOpen(b) && !isCred(b);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "a próxima carga");
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valor não informado" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 /** Fração em % com uma casa e vírgula: 0,054 → "5,4". */
+/** "0,3% do Brasil"; parte pequena demais para arredondar nunca vira zero */
+export const doBR = (v: number) => `${v > 0 && v < 0.0005 ? "menos de 0,1" : p1(v)}% do Brasil`;
 export const p1 = (v: number) => (Math.round(v * 1000) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 /** Variação em texto. Nunca "0%" nem "+1.689%": perto de zero é "estável"; acima de 300% vira "18×" (base pequena, quem mostra diz de quanto para quanto). */
 /** "pagos" ou "pagas": o nome da linha manda no gênero ("cirurgias de linfedema pagas"). */
 export const pagos = (proc?: string | null) => (/^(cirurgias|artroplastias|interna|emboliza|angioplastias)/i.test(proc || "") ? "pagas" : "pagos");
+/** "dos procedimentos" · "das artroplastias" */
+export const dosP = (proc?: string | null) => (pagos(proc) === "pagas" ? "das" : "dos");
 /** variação dentro de frase: "ficou estável" · "subiu 8%" · "caiu 3%" */
 export const moveu = (v: number) => (Math.round(v * 100) === 0 ? "ficou estável" : v > 0 ? (v > 3 ? `chegou a ${pct(v)}` : `subiu ${Math.round(v * 100)}%`) : `caiu ${Math.round(-v * 100)}%`);
-export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : ""}${Math.round(v * 100)}%`);
+export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : "−"}${Math.abs(Math.round(v * 100))}%`);
 
 /** Troca de família (seletor no topo das telas Lonora). */
 /** Dados Lonora da área/família aberta (para cruzar em telas fora do Lonora.tsx, ex.: perfis). */

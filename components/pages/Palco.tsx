@@ -25,7 +25,7 @@ import "./congressos.css";
 import "./palco.css";
 
 const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
-export type Fala = { pid: string; nome: string; aula: string; tema: boolean; cid: string; cong: string; ano: string; ja: boolean; nx: CI | null };
+export type Fala = { pid: string; nome: string; aula: string; ses?: string | null; tema: boolean; cid: string; cong: string; ano: string; ja: boolean; nx: CI | null };
 export type NoPalco = { cnes: string; nome: string; cidade: string | null; uf: string | null; q12: number; growth: number | null; falas: Fala[] };
 
 /** cada hospital com volume da linha e as aulas de quem atende nele: próximos congressos e os dos últimos 24 meses */
@@ -42,7 +42,7 @@ export function noPalco(ls: LS, lo: LO, talks: any[], ci: CI[], t = today()): No
       for (const cnes of lo.linksBy.byPerson.get(pid) || []) {
         const h = hBy.get(cnes); if (!h?.q12) continue;
         let o = out.get(cnes); if (!o) out.set(cnes, (o = { cnes, nome: h.name, cidade: h.city, uf: h.uf, q12: h.q12, growth: h.growth, falas: [] }));
-        o.falas.push({ pid, nome: n, aula: l.talk, tema: talkOf(lo.fam, l.talk, l.session), cid, cong: short(c.name), ano: c.start_date.slice(0, 4), ja, nx: volta.get(cid) || null });
+        o.falas.push({ pid, nome: n, aula: l.talk, ses: l.session, tema: talkOf(lo.fam, l.talk, l.session), cid, cong: short(c.name), ano: c.start_date.slice(0, 4), ja, nx: volta.get(cid) || null });
       }
     }
   }
@@ -67,13 +67,13 @@ export function LoStage({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     const by = new Map<string, Fala[]>(); for (const x of h.falas) if (vale(x)) by.set(x.pid, [...(by.get(x.pid) || []), x]);
     return [...by.values()].map((l) => { const o = [...l].sort((a, b) => Number(b.tema) - Number(a.tema) || Number(!!b.nx) - Number(!!a.nx) || b.ano.localeCompare(a.ano) || a.aula.localeCompare(b.aula, "pt-BR")); return { f: o[0], mais: l.length - 1 }; }).sort((a, b) => a.f.nome.localeCompare(b.f.nome, "pt-BR"));
   };
-  const baixa = () => exportCsv(`Hospitais no palco · ${fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Médico", "Aula", "Fala da linha", "Congresso", "Ano da edição", "Próxima edição", "Data"], list.flatMap((h) => h.falas.filter(vale).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => [h.nome, h.cidade, h.uf, h.q12, x.nome, tituloAula(x.aula), x.tema ? "Sim" : "Não", x.cong, x.ano, x.nx?.c.name || "", x.nx ? (x.nx.predicted ? "data prevista" : x.nx.c.start_date) : ""])));
+  const baixa = () => exportCsv(`Hospitais no palco · ${fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Médico", "Aula", "Fala da linha", "Congresso", "Ano da edição", "Próxima edição", "Data"], list.flatMap((h) => h.falas.filter(vale).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => [h.nome, h.cidade, h.uf, h.q12, x.nome, tituloAula(x.aula, x.ses), x.tema ? "Sim" : "Não", x.cong, x.ano, x.nx?.c.name || "", x.nx ? (x.nx.predicted ? "data prevista" : x.nx.c.start_date) : ""])));
   return (
     <div className="page fade-in ps cg pk">
-      <Head ls={ls} lo={lo} title="Hospitais no palco" sub="Quem de cada hospital dá aula, sobre o quê, em qual congresso e quando ele volta." right={<><UfSelect s={sc} ufs={ufs} /><Xls n={list.length} onClick={baixa} /></>} />
+      <Head ls={ls} lo={lo} title="Hospitais no palco" sub="Quem de cada hospital dá aula, sobre o quê, em qual congresso e quando o congresso volta." right={<><UfSelect s={sc} ufs={ufs} /><Xls n={list.length} onClick={baixa} /></>} />
       {base.length ? <>
         <Capa t={<>{onde}, <b className="a">{s1(base.length, "hospital tem", "hospitais têm")}</b> médico que {comTema.length && !tudo ? <>já deu aula {tema}</> : "já deu aula em congresso"}.</>}
-          p={prox ? <p>O próximo congresso com alguém desses hospitais é <a role="link" tabIndex={0} onClick={() => nav.go("eventos", prox.c.id)}>{short(prox.c.name)}</a>, {quando(prox)}.</p> : undefined}
+          p={prox ? <p>O próximo congresso onde alguém desses hospitais já falou: <a role="link" tabIndex={0} onClick={() => nav.go("eventos", prox.c.id)}>{short(prox.c.name)}</a>, {quando(prox)}.</p> : undefined}
           list={fatos({ k: "Onde eles atendem", v: base.length, u: base.length === 1 ? "hospital" : "hospitais", s: `que ${base.length === 1 ? "faz" : "fazem"} ${fam?.proc || "procedimentos"} pelo SUS` }, { k: "Quem sobe ao palco", v: medicos.size, u: medicos.size === 1 ? "médico" : "médicos", s: "nos congressos dos últimos 24 meses e nos próximos" }, { k: "Congressos que voltam", v: voltam.size, u: voltam.size === 1 ? "congresso" : "congressos", s: "com data marcada ou prevista" })} />
         <div className="pk-bar"><label className="lx-search"><input value={q} onChange={(e) => { setQ(e.target.value); setN(12); }} placeholder="Buscar hospital, cidade, médico ou congresso" /></label>
           {comTema.length ? <div className="seg"><button className={tudo ? "" : "on"} onClick={() => { setTudo(false); setN(12); }}>Só a sua linha</button><button className={tudo ? "on" : ""} onClick={() => { setTudo(true); setN(12); }}>Todos os assuntos</button></div> : null}</div>
@@ -82,8 +82,8 @@ export function LoStage({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <section key={h.cnes}>
             <header><button onClick={() => nav.go("hospitais", h.cnes)}>{h.nome}</button><span>{[h.cidade, h.uf].filter(Boolean).join("/")}</span><span><b>{f(h.q12)}</b> {h.q12 === 1 ? "procedimento" : "procedimentos"} em 12 meses{h.growth != null ? `, ${pct(h.growth)}` : ""}</span></header>
             <div className="cg-gente">{v.map(({ f: x, mais }) => (
-              <article key={x.pid}><button className="nm" onClick={() => perfil(x.pid)}>{x.nome}</button><p>{tituloAula(x.aula)}</p>
-                <p className="on"><Tm>{x.ja ? `${x.cong.replace(/\s*(19|20)\d\d\s*$/, "")}, edição de ${x.ano}` : `${x.cong}, na programação desta edição`}</Tm>{x.nx ? <> · <a role="link" tabIndex={0} onClick={() => nav.go("eventos", x.nx!.c.id)}>{x.ja ? "volta " : ""}{quando(x.nx).replace("previsto para", "em edição prevista para")}</a></> : null}</p>
+              <article key={x.pid}><button className="nm" onClick={() => perfil(x.pid)}>{x.nome}</button><p>{tituloAula(x.aula, x.ses)}{x.tema && x.ses && !tudo && fam && !fam.talk.test(x.aula) && !/^(Na sessão|Em simp|Partic)/.test(tituloAula(x.aula, x.ses)) ? <small>, na sessão “{tituloAula(x.ses)}”</small> : null}</p>
+                <p className="on"><Tm>{x.ja ? `${x.cong.replace(/\s*(19|20)\d\d\s*$/, "")}, edição de ${x.ano}` : `${x.cong}, na programação desta edição`}</Tm>{x.nx ? <> · <a role="link" tabIndex={0} onClick={() => nav.go("eventos", x.nx!.c.id)}>{x.ja ? "o congresso volta " : ""}{quando(x.nx).replace("previsto para daqui a", x.ja ? "em cerca de" : "previsto para daqui a")}</a></> : null}</p>
                 {mais ? <p className="mm">e mais {s1(mais, "aula", "aulas")}</p> : null}</article>))}</div>
             {g.length > 3 ? <button className="ps-mais" onClick={() => setAbre((s) => { const o = new Set(s); o.has(h.cnes) ? o.delete(h.cnes) : o.add(h.cnes); return o; })}>{ab ? "Mostrar menos" : `Ver os ${g.length} médicos`}</button> : null}
           </section>); })}</div>

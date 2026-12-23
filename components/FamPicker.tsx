@@ -1,9 +1,10 @@
 "use client";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Sheet } from "./Pop";
 import { useFam, LoCtx, type Family } from "./lonora";
 import { usePrefs, PERFIS, CANAIS, type Perfil, type Canal } from "./prefs";
 import { UF_NAMES } from "@/lib/intel/themes";
+import "./fampicker.css";
 const ufName = (u: string) => UF_NAMES[u] || u;
 
 /**
@@ -39,7 +40,11 @@ export function LineChecklist({ fams, draft, setDraft }: { fams: Family[]; draft
   );
 }
 
-export function FamPicker() {
+const VIU = "lonora.escolha.viu";
+const Ajuste = () => <svg className="aj" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>;
+const enumera = (l: string[], max: number) => (l.length <= max ? l.join(", ").replace(/, ([^,]*)$/, " e $1") : `${l.slice(0, max).join(", ")} e mais ${l.length - max}`);
+/** grande = a faixa que abre a Personal: a escolha em duas perguntas, sempre à vista. Nas outras telas, o mesmo painel em um botão. */
+export function FamPicker({ grande }: { grande?: boolean }) {
   const { fams, fam, sel, setSel } = useFam();
   const lo = useContext(LoCtx);
   const { prefs, save } = usePrefs();
@@ -49,14 +54,17 @@ export function FamPicker() {
   const [canal, setCanal] = useState<Canal>("licitacao");
   const [perfil, setPerfil] = useState<Perfil>("marketing");
   const [saved, setSaved] = useState<Saved[]>([]);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(""), [viu, setViu] = useState(true), foco = useRef<"" | "ufs">("");
+  useEffect(() => { try { setViu(!!localStorage.getItem(VIU)); } catch {} }, []);
+  useEffect(() => { if (!open) return; try { localStorage.setItem(VIU, "1"); } catch {} setViu(true); if (foco.current) setTimeout(() => document.getElementById("fp-ufs")?.scrollIntoView({ block: "center", behavior: "smooth" }), 120); }, [open]);
+  const abre = (f: "" | "ufs" = "") => { foco.current = f; setOpen(true); };
   useEffect(() => { const on = () => setOpen(true); window.addEventListener("lonora:recorte", on); return () => window.removeEventListener("lonora:recorte", on); }, []);
   useEffect(() => { if (open) { setDraft(sel); setUfs(prefs?.ufs || []); setCanal(prefs?.canal || "licitacao"); setPerfil(prefs?.perfil || "marketing"); setSaved(readSaved()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fams.length) return null;
   const allUFs = [...new Set((lo?.hospitals || []).map((h) => h.uf).filter(Boolean) as string[])].sort();
   const n = sel.length, all = n === fams.length;
   const lineLabel = all ? "Todas as linhas" : n === 1 ? fam?.short : n === 2 ? fams.filter((f) => sel.includes(f.id)).map((f) => f.short).join(" + ") : `${fams.find((f) => f.id === sel[0])?.short} e mais ${n - 1}`;
-  const pu = prefs?.ufs || [];
+  const pu = prefs?.ufs || [], tudo = all && fams.length > 1 && !pu.length;
   const ufLabel = !pu.length ? "Brasil" : pu.length <= 3 ? pu.join(", ") : `${pu.length} estados`;
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const changed = !same(draft, sel) || !same(ufs, pu) || canal !== (prefs?.canal || "licitacao") || perfil !== (prefs?.perfil || "marketing");
@@ -68,12 +76,18 @@ export function FamPicker() {
   const ambu = fams.filter((f) => draft.includes(f.id) && (f.id === "diag_vasc" || f.id === "diag_cardio"));
   return (
     <div className="fp">
-      <button type="button" className="fp-btn" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="dialog">
-        <span className="fp-k">Vendo</span>
+      {grande ? (
+        <section className={`fp-g ${tudo ? "tudo" : ""} ${tudo || !viu ? "chama" : ""}`} aria-label="O que você acompanha">
+          <div className="fp-g-t"><b>{tudo ? "Comece por aqui" : "O que você acompanha"}</b><span>{tudo ? "Você está vendo tudo. Escolha e a Lonora fala só do que é seu." : "Todas as telas seguem esta escolha."}</span></div>
+          <button type="button" className="fp-g-c" onClick={() => abre()} aria-haspopup="dialog"><small>Suas linhas</small><b>{all && fams.length > 1 ? `Todas as ${fams.length} linhas` : enumera(fams.filter((f) => sel.includes(f.id)).map((f) => f.short), 3)}</b></button>
+          <button type="button" className="fp-g-c" onClick={() => abre("ufs")} aria-haspopup="dialog"><small>{pu.length === 1 ? "Seu estado" : "Seus estados"}</small><b>{pu.length ? enumera(pu.map(ufName), 3) : "Brasil inteiro"}</b></button>
+          <button type="button" className="fp-g-go" onClick={() => abre()} aria-haspopup="dialog"><Ajuste />{tudo ? "Escolher agora" : "Alterar"}</button>
+        </section>
+      ) : <button type="button" className={`fp-btn ${tudo ? "chama" : ""}`} onClick={() => abre()} aria-expanded={open} aria-haspopup="dialog" title="Escolher linhas e estados">
+        <Ajuste /><span className="fp-k">Vendo</span>
         <b>{fams.length > 1 ? lineLabel : fam?.short}<em> · {ufLabel}</em></b>
-        {!all && n > 2 ? <span className="fp-n">{n}</span> : null}
-        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" /></svg>
-      </button>
+        <span className="fp-al">{tudo ? "Escolher" : "Alterar"}</span>
+      </button>}
       {open ? (
         <Sheet label="O que você quer ver" onClose={() => setOpen(false)}>
           <div className="fp-h"><b>O que você quer ver</b><span>Marque as linhas, os estados e como a sua empresa vende. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
@@ -89,7 +103,7 @@ export function FamPicker() {
             </div>
           ) : null}
           {fams.length > 1 ? <><div className="fp-sec">1 · Linhas de produto</div><LineChecklist fams={fams} draft={draft} setDraft={setDraft} /></> : null}
-          <div className="fp-sec">{fams.length > 1 ? "2 · " : ""}Estados</div>
+          <div className="fp-sec" id="fp-ufs">{fams.length > 1 ? "2 · " : ""}Estados</div>
           <div className="fp-ufs">
             <button type="button" className={!ufs.length ? "on" : ""} onClick={() => setUfs([])}>Brasil inteiro</button>
             {allUFs.map((u) => <button type="button" key={u} className={ufs.includes(u) ? "on" : ""} title={ufName(u)} onClick={() => setUfs(ufs.includes(u) ? ufs.filter((x) => x !== u) : [...ufs, u])}>{u}</button>)}

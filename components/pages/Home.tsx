@@ -11,7 +11,7 @@ import { todayBR } from "@/lib/crawler/dates";
 import React, { useEffect, useRef, useState } from "react";
 import { supa, readAll } from "@/lib/supa";
 import type { Area } from "../store";
-import { Brain } from "../Brand";
+import { Brain, Marca } from "../Brand";
 import { useMe } from "../me";
 import { FAMILIES } from "../lonora";
 import { THEMES } from "@/lib/intel/themes";
@@ -134,7 +134,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
       <section className="hq-top">
         <div className="hq-left">
           <header className="hq-bar">
-            <span className="hq-logo"><i><Brain size={20} stroke={1.5} /></i>Lonora{me?.org?.name ? <small>{me.org.name}</small> : null}</span>
+            <span className="hq-logo"><Marca h={36} />{me?.org?.name ? <small>{me.org.name}</small> : null}</span>
             <button className="hq-out" onClick={() => logout()}>Sair</button>
           </header>
           <div className="hq-hi">

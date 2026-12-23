@@ -121,7 +121,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
 @media (prefers-reduced-motion: reduce) { .pp-back, .pp-sheet { animation: none; } }
 
 /* ───── menu de 10 lugares e abas: menos caixa, mais ar ───── */
-.nav-group { gap: 3px !important; } .nav-item { padding: 10px 13px !important; font-size: 15px !important; gap: 12px !important; } .nav-item svg { width: 18px; height: 18px; }
+.nav-group { gap: 3px !important; } .nav-item { padding: 10px 12px !important; font-size: 15px !important; gap: 11px !important; letter-spacing: -.012em; } .nav-item svg { width: 18px; height: 18px; }
 .nav-group .nav-label { padding: 0 13px; margin-bottom: 4px; }
 .cg-tabs { gap: 26px !important; padding-bottom: 0; margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; } .cg-tabs::-webkit-scrollbar { display: none; }
 .cg-tabs button { position: relative; flex: none; height: 40px !important; padding: 0 1px !important; border-radius: 0 !important; font-size: 15px !important; color: var(--muted) !important; white-space: nowrap; transition: color .2s; } .cg-tabs button:hover { color: var(--ink) !important; background: none !important; }

@@ -156,3 +156,11 @@
 @media (max-width: 640px) { .ps .ps-two { gap: 0 !important; } .ps > .ps-sec:not(.ps-db) + .ps-two > .ps-db:first-child, .ps > .ps-sec:not(.ps-db) + .ps-db { margin-top: 34px !important; } }
 /* celular: os quatro números em duas colunas, cada um com o seu fio; a capa cabe quase inteira na primeira olhada */
 @media (max-width: 640px) { .ps-rings { display: block !important; } .ps-rings svg { display: none; } .ps-rings ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 18px; } .ps-rings li { position: relative; display: block !important; padding-top: 11px; } .ps-rings li::before, .ps-rings li::after { content: ""; position: absolute; top: 0; left: 0; height: 1.5px; width: 100%; border-radius: 9px; background: rgba(255, 255, 255, .1); } .ps-rings li::after { width: calc(var(--v) * 100%); background: var(--c); transition: width 1.6s cubic-bezier(.16, 1, .3, 1); } .ps-rings li b { font-size: 22px; } .ps-rings li > span { display: block; margin-top: 2px; } }
+
+/* topo com respiro: a escolha, a capa e as ações, cada uma no seu lugar (23/12) */
+.ps .ps-bar { margin: 22px 0 30px; } .ps-cover { padding: clamp(30px, 4.4cqi, 64px) clamp(28px, 4.4cqi, 64px) clamp(22px, 2.4cqi, 32px); }
+.ps-lead h1 { margin-bottom: 20px; } .ps-lead p { line-height: 1.5; } .ps-pts { margin-top: 34px !important; gap: 28px !important; }
+.ps-pe { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; margin-top: 6px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, .1); } .ps-pe > small { font-size: 14px; color: rgba(244, 245, 247, .62); }
+.ps-pe .ps-acts { gap: 6px; flex-wrap: wrap; width: auto; margin-right: -12px; } .ps-pe .ps-acts button { padding: 0 14px; color: rgba(244, 245, 247, .82); } .ps-pe .ps-acts button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+@container (max-width: 620px) { .ps .ps-bar { margin: 14px 0 22px; } .ps-pe .ps-acts { margin: 0 -10px; } .ps-pe .ps-acts button { padding: 0 10px; } }
+@media print { .ps-pe .ps-acts { display: none; } }

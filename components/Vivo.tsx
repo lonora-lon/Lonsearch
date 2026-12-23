@@ -12,13 +12,13 @@ import "./vivo.css";
  */
 type Run = { motor: string; status: string; finished_at: string | null; started_at: string; accepted: number };
 const NOME: [RegExp, string, string][] = [
-  [/^M05 /, "Editais públicos", "PNCP"], [/^M05/, "Contratos públicos", "PNCP"], [/^M02/, "Produção do SUS", "DATASUS"], [/^M03 /, "Hospitais", "CNES"], [/^M03/, "Mantenedoras", "Receita"], [/^M04/, "Estrutura e especialistas", "CNES"], [/^M01/, "Procedimentos", "SIGTAP"],
+  [/^M05 /, "Editais públicos", "PNCP"], [/^M05/, "Contratos públicos", "PNCP"], [/^M02/, "Produção do SUS", "DATASUS"], [/^M03 /, "Hospitais", "CNES"], [/^M03/, "Grupos que mantêm os hospitais", "Receita Federal"], [/^M04/, "Estrutura e especialistas", "CNES"], [/^M01/, "Procedimentos", "SIGTAP"],
   [/^M06 /, "Planos de saúde", "ANS"], [/^M06/, "Beneficiários", "ANS"], [/^M09 /, "Publicações", "OpenAlex"], [/^M09/, "Publicações", "PubMed"], [/^M10/, "Estudos clínicos", "ClinicalTrials.gov"], [/^M15/, "Registros sanitários", "Anvisa"], [/^M16/, "Ambulatório", "SIA/SUS"], [/^M17/, "Comércio exterior", "Comex Stat"], [/^M22/, "Atendimento particular", "CNES e CIHA"],
 ];
 const nome = (m: string) => NOME.find(([r]) => r.test(m));
 // só os relógios exatos (pg_cron do banco): a conferência de hora em hora e o robô de cada área. Os motores do GitHub atrasam
 // horas em relação à agenda, então entram pela entrega de verdade, nunca por contagem regressiva
-const AGENDA: [string, string][] = [["7 * * * *", "Conferência dos cruzamentos"]];
+const AGENDA: [string, string][] = [["7 * * * *", "Nova conferência"]];
 const ROBO: Record<string, [string, string]> = { vascular: ["0 9 * * *", "0 13 * * *"], urologia: ["20 9 * * *", "20 13 * * *"], cardiologia: ["40 9 * * *", "40 13 * * *"], oncologia: ["0 10 * * *", "0 14 * * *"], endocrinologia: ["20 10 * * *", "20 14 * * *"], ortopedia: ["40 10 * * *", "40 14 * * *"], hematologia: ["0 11 * * *", "0 15 * * *"] };
 const H = 3600e3, brDay = (t: number) => new Date(t - 3 * H).toISOString().slice(0, 10);
 const ago = (t: number, now: number) => { const m = Math.max(0, Math.round((now - t) / 6e4)); return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} ${Math.round(m / 1440) === 1 ? "dia" : "dias"}`; };
@@ -72,5 +72,5 @@ export function Vivo({ ls }: { ls: LS }) {
 /** Versão do menu: sempre à vista, em todas as telas. */
 export function VivoMini({ ls }: { ls: LS }) {
   const v = useVivo(ls), nx = v.fila[0], u = v.ultimos[0]; if (!nx) return null;
-  return <div className="vv-mini"><Anel at={nx.at} on={!!v.rodando} /><p>{v.rodando ? <><small>Lendo agora</small><b>{v.rodando}</b></> : <><small>{nx.l} em</small><Relogio at={nx.at} /></>}{u ? <em>{u.l}, {ago(u.at, Date.now())}</em> : null}</p></div>;
+  return <div className="vv-mini"><Anel at={nx.at} on={!!v.rodando} /><p>{v.rodando ? <><small>Lendo agora</small><b>{v.rodando}</b></> : <><small>{nx.l} em</small><Relogio at={nx.at} /></>}{u ? <em>Última leitura {ago(u.at, Date.now())}</em> : null}</p></div>;
 }

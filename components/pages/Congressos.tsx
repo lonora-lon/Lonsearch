@@ -10,10 +10,10 @@ import { Guia } from "../Guia";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, talkOf, equipOf, MIN_PREV, p1, pct, moveu } from "../lonora";
+import { type LO, talkOf, equipOf, MIN_PREV, p1, pct, moveu, dosP } from "../lonora";
 import { lessons, edWait, edWhere, type CI } from "../congressIntel";
 import { SRC_COLOR, SRC_HINT, SRC_LABEL, type Src as SrcK } from "../insights";
-import { THEMES, emUF } from "@/lib/intel/themes";
+import { THEMES, emUF, oUF, OUF } from "@/lib/intel/themes";
 import { SaveBtn, useMe } from "../me";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { safeHref, today, fmtRange } from "../ui";
@@ -70,7 +70,7 @@ function Compara({ lo, comp, close }: { lo: LO; comp: CI[]; close: () => void })
                 return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">ainda não publicada</b>}</span>;
               });
             })()}
-            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>palestras do tema que uma pessoa assiste inteiras</> : <b className="na">{x.base ? "a programação não traz horário de fim" : "ainda não publicada"}</b>}</span>)}
+            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>aulas do tema que uma pessoa assiste inteiras</> : <b className="na">{x.base ? "a programação não traz horário de fim" : "ainda não publicada"}</b>}</span>)}
             <span className="lo-cmp-k">Território</span>{comp.map((x) => <span key={x.c.id + "u"} className="lo-cmp-v"><b>{p1(x.ufShare)}%<small> do volume</small></b>{x.c.state ? ufName(x.c.state) : "local a confirmar"}</span>)}
           </div>
           <p className="ix-note">A ordem das colunas é a ordem em que você marcou; "hospitais novos" e "palestrantes novos" somam só o que cada congresso acrescenta aos anteriores. Palestra com vários palestrantes conta uma vez.</p>
@@ -128,7 +128,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
   if (nBuy) why.push({ s: "PNCP", t: <><b>{s1(nBuy, "hospital", "hospitais")}</b> {nBuy === 1 ? "publicou" : "publicaram"} edital com itens da linha nos últimos 2 anos{abertos.length ? <>. Com prazo aberto agora: <Nomes list={abertos.filter((r) => r.h).map((r) => ({ id: r.h!.cnes, name: r.h!.name }))} max={3} go={(id) => nav.go("hospitais", id)} /></> : null}.</> });
   if (nTr) why.push({ s: "Estudos", t: <><b>{s1(nTr, "hospital", "hospitais")}</b> {nTr === 1 ? "é centro" : "são centros"} de estudo clínico ativo da linha: <Nomes list={reach.filter((r) => r.trials.length && r.h).map((r) => ({ id: r.h!.cnes, name: r.h!.name }))} max={3} go={(id) => nav.go("hospitais", id)} />.</> });
   if (volta.length) why.push({ s: "Congressos", t: <><b>{s1(volta.length, "palestrante", "palestrantes")}</b> já {volta.length === 1 ? "está" : "estão"} em outra programação dos próximos meses: <Nomes list={volta.map((r) => ({ id: r.pid, name: r.name }))} max={3} go={perfil} />.</> });
-  if (x.c.state && x.ufShare) why.push({ s: "SUS", t: <>{ufName(x.c.state)}, onde o congresso acontece, faz <b>{pc(x.ufShare)}</b> dos {proc} do Brasil{ufG != null ? <>, volume que <b>{moveu(ufG)}</b> em um ano</> : null}.</> });
+  if (x.c.state && x.ufShare) why.push({ s: "SUS", t: <>{OUF(x.c.state)}, onde o congresso acontece, faz <b>{pc(x.ufShare)}</b> {dosP(proc)} {proc} do Brasil{ufG != null ? <>, volume que <b>{moveu(ufG)}</b> em um ano</> : null}.</> });
 
   /* como o tema aparece na programação */
   const c = x.clash, mine = (acc || []).filter((a) => a.status !== "perdida" && a.status !== "inativa"), inGrid = mine.filter((a) => x.reachHosp.includes(a.cnes));
@@ -147,7 +147,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
     return (
       <article key={r.pid}>
         <button className="nm" onClick={() => perfil(r.pid)}>{r.name}</button>
-        {r.aulas.slice(0, 2).map((a) => <p key={a.key}>{tituloAula(a.talk)}{a.day || a.start ? <small> {facts(dayLabel(a.day), a.start ? a.start.slice(0, 5) : null)}</small> : null}</p>)}
+        {r.aulas.slice(0, 2).map((a) => <p key={a.key}>{tituloAula(a.talk, (a as any).session)}{a.day || a.start ? <small> {facts(dayLabel(a.day), a.start ? a.start.slice(0, 5) : null)}</small> : null}</p>)}
         {r.aulas.length > 2 ? <p className="mm">e mais {s1(r.aulas.length - 2, "aula", "aulas")}</p> : null}
         {r.cn.length ? <div className="at"><button onClick={() => nav.go("hospitais", r.cn[0])} disabled={!h}>{h?.name || estName(lo, r.cn)}</button><span>{facts(h ? place(h.city, h.uf) : estCity(lo, r.cn), h?.q12 ? `${s1(h.q12, "procedimento", "procedimentos")} em 12 meses${h.growth != null ? `, ${pct(h.growth)}` : ""}` : null, F?.open.length ? "edital aberto" : null, r.cn.length > 1 ? `mais ${s1(r.cn.length - 1, "local", "locais")}` : null)}</span></div> : null}
         {r.nx ? <div className="nx"><span>Também em</span><button onClick={() => nav.go("eventos", r.nx!.congress_id)}>{marca(r.nx.c.name)}</button><span>{fmtD(r.nx.c.start_date)}</span></div> : null}
@@ -159,7 +159,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       <Capa nome k={<span className={`cg-when s-${x.status}`}><i />{falta(x)}</span>} t={x.c.name} list={passos}
         p={<p>{quando(x)}<br />{[x.c.venue, x.c.city, x.c.state && ufName(x.c.state) !== x.c.city ? ufName(x.c.state) : null].filter(Boolean).join(", ") || "Local a confirmar"}{x.predicted ? " (local da última edição)" : ""}</p>}
         nota={passos.length ? (x.prevBase ? <><b>{edWait(x).replace(/^a/, "A")}.</b> Até lá, tudo nesta página é da edição de {ano}{x.baseGap ? ` (as de ${x.baseGap} não estão na base)` : ""}.</> : x.status === "realizada" ? <>Programação lida, edição de {ano}.</> : <><b>A programação desta edição já saiu</b> e foi lida.</>)
-          : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.{x.c.state && x.ufShare ? <> Enquanto isso: {ufName(x.c.state)} faz {pc(x.ufShare)} dos {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
+          : <><b>A programação ainda não foi publicada.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.{x.c.state && x.ufShare ? <> Enquanto isso: {oUF(x.c.state)} faz {pc(x.ufShare)} {dosP(proc)} {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
         acts={<>
           {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>

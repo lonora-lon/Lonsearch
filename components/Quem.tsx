@@ -27,10 +27,10 @@ const curto = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
 export function useQuem(ls: LS, lo: LO, talks: any[]) {
   return useMemo(() => {
     const hoje = todayBR(), name = new Map<string, string>(talks.map((t) => [t.person_id, t.medico]));
-    const by = new Map<string, { talk: string; cid: string; d: string; theme: boolean; dir: boolean; past: boolean }[]>();
+    const by = new Map<string, { talk: string; ses?: string | null; cid: string; d: string; theme: boolean; dir: boolean; past: boolean }[]>();
     for (const l of lessons(talks as any)) {
       const cid = l.key.split("|")[0], c = ls.byId.get(cid); if (!c || c.status === "descartado") continue;
-      const o = { talk: l.talk, cid, d: c.start_date || "", past: (c.end_date || c.start_date || "") < hoje, theme: talkOf(lo.fam, l.talk, l.session) && !CARGO.test(l.talk), dir: !!lo.fam && lo.fam.talk.test(l.talk) };
+      const o = { talk: l.talk, ses: l.session, cid, d: c.start_date || "", past: (c.end_date || c.start_date || "") < hoje, theme: talkOf(lo.fam, l.talk, l.session) && !CARGO.test(l.talk), dir: !!lo.fam && lo.fam.talk.test(l.talk) };
       for (const p of l.people) { const a = by.get(p); if (a) a.push(o); else by.set(p, [o]); }
     }
     /** quem dá aula: com um congresso, só as aulas dele; sem, a aula da linha mais recente (ou a mais recente) */
@@ -39,7 +39,7 @@ export function useQuem(ls: LS, lo: LO, talks: any[]) {
       for (const id of new Set(ids)) {
         const l = (by.get(id) || []).filter((x) => !cid || x.cid === cid); if (!l.length) continue;
         const b = [...l].sort((a, z) => Number(z.theme) - Number(a.theme) || Number(z.dir) - Number(a.dir) || Number(CARGO.test(a.talk)) - Number(CARGO.test(z.talk)) || z.d.localeCompare(a.d))[0];
-        out.push({ id, name: name.get(id) || "", talk: !b.talk?.trim() || CARGO.test(b.talk) ? "Participação na programação" : fim(b.talk), cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, direto: b.theme && b.dir, past: b.past, n: l.length });
+        out.push({ id, name: name.get(id) || "", talk: tituloAula(b.talk, b.ses), cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, direto: b.theme && b.dir, past: b.past, n: l.length });
       }
       // primeiro quem falou do tema da linha, depois os outros; dentro de cada grupo, de A a Z (nunca por quantidade)
       return out.filter((x) => x.name).sort((a, z) => Number(z.theme) - Number(a.theme) || a.name.localeCompare(z.name, "pt-BR"));
@@ -52,7 +52,14 @@ export type Quem = ReturnType<typeof useQuem>;
 /** "Ana Souza, João Lima e mais 2" */
 export const nomes = (l: Pessoa[], max = 3) => { const a = l.slice(0, max).map((x) => x.name), r = l.length - a.length; return r > 0 ? `${a.join(", ")} e mais ${r}` : a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} e ${a[a.length - 1]}`; };
 
-export const tituloAula = (x?: string | null) => (!x?.trim() || CARGO.test(x) ? "Participação na programação" : fim(x.replace(/^\s*\d{1,2}\.\s+(?=\p{L})/u, "")));
+/** rótulo que não diz o assunto: "Simpósio satélite", "Sala 1", "Mesa redonda 3" */
+const MUDO = /^(simp[óo]sio sat[ée]lite|(sala|mesa[- ]redonda|mesa|bloco|sess[ãa]o|m[óo]dulo|painel|audit[óo]rio)\s*:?\s*(\d+|[ivx]+|moderna|plen[áa]ria|audit[óo]rio.*)?)$/i;
+/** a aula de alguém como se diz: o título; sem título próprio, a sessão em que a pessoa falou */
+export const tituloAula = (x?: string | null, sessao?: string | null) => {
+  const t = (x || "").replace(/^\s*\d{1,2}\.\s+(?=\p{L})/u, "").trim(); if (t && !CARGO.test(t) && !MUDO.test(t)) return fim(t);
+  const s = (sessao || "").trim(); if (s.length > 5 && !CARGO.test(s) && !MUDO.test(s) && s !== t) return `Na sessão “${fim(s)}”`;
+  return MUDO.test(t) && /^simp/i.test(t) ? "Em simpósio satélite" : "Participação na programação";
+};
 /** Nomes na própria frase: citou "12 médicos", os nomes estão ali. Os primeiros à vista e o resto abre no lugar, sem trocar de tela. */
 export function Nomes({ list, go, max = 4 }: { list: { id: string; name: string }[]; go?: (id: string) => void; max?: number }) {
   const [all, setAll] = useState(false); if (!list.length) return null;
@@ -65,7 +72,7 @@ export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id:
   if (!list.length) return null;
   return (
     <div className="qm">
-      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">Falou da sua linha</em> : null}{p.talk}{semCong ? null : <> · <span className={p.past === false ? "tx-cur" : "tx-past"}>{p.cong}{p.cong.includes(p.year) ? "" : `, ${p.year}`}</span></>}</span></li>)}</ul>
+      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">{p.direto === false ? "Em sessão da sua linha" : "Falou da sua linha"}</em> : null}{p.talk}{semCong ? null : <> · <span className={p.past === false ? "tx-cur" : "tx-past"}>{p.cong}{p.cong.includes(p.year) ? "" : `, ${p.year}`}</span></>}</span></li>)}</ul>
       {list.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${list.length - max} ${list.length - max === 1 ? "nome" : "nomes"}`}</button> : null}
     </div>
   );

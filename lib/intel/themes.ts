@@ -175,6 +175,11 @@ export const UF_NAMES: Record<string, string> = {
 };
 /** "no Rio de Janeiro", "na Bahia", "em São Paulo" · e com "de": "do Rio de Janeiro", "da Bahia", "de São Paulo" */
 const UF_O = new Set(["AC", "AM", "AP", "CE", "DF", "ES", "MA", "MS", "MT", "PA", "PR", "PI", "RJ", "RN", "RS", "TO"]), UF_A = new Set(["BA", "PB"]);
+/** com artigo, como sujeito: "a Bahia", "o Paraná", "São Paulo" */
+export const oUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "o " : UF_A.has(u) ? "a " : ""}${UF_NAMES[u]}` : "o estado");
+export const OUF = (u?: string | null) => { const t = oUF(u); return t.charAt(0).toUpperCase() + t.slice(1); };
+/** "Inovação, IA e tecnologia" no meio da frase: minúsculas, mas sigla continua sigla */
+export const minus = (t: string) => t.replace(/\S+/g, (w) => (/^[A-ZÀ-Ý]{2,}[,;.]?$/.test(w) ? w : w.toLowerCase()));
 export const emUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "no" : UF_A.has(u) ? "na" : "em"} ${UF_NAMES[u]}` : "no estado");
 export const deUF = (u?: string | null) => (u && UF_NAMES[u] ? `${UF_O.has(u) ? "do" : UF_A.has(u) ? "da" : "de"} ${UF_NAMES[u]}` : "do estado");
 

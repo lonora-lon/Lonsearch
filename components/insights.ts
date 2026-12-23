@@ -6,8 +6,9 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase, Trial } from "./lonora";
-import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, p1, moveu } from "./lonora";
+import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, doBR, p1, moveu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
+import { acentos } from "@/lib/intel/acentos";
 import { lessons, edYear, edWait, edWhere, type CI } from "./congressIntel";
 import type { Pessoa } from "./Quem";
 
@@ -44,6 +45,8 @@ export type Insight = { first_seen?: string; k_prev?: string | null; k: string; 
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
 const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+/** "arco cirúrgico" → "arcos cirúrgicos": só as palavras do equipamento, até a preposição */
+const plural = (t: string, n: number) => (n === 1 ? t : t.replace(/^\S+(?: (?!para\b|de\b|com\b|com|p\/)\S+)*/, (x) => x.split(" ").map((w) => (/[aeiou]$/i.test(w) ? `${w}s` : w)).join(" ")));
 const uf = (u?: string | null) => (u ? UF_NAMES[u] || u : "estado não informado");
 const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const days = (iso: string, from: string) => Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(from)) / 864e5);
@@ -138,10 +141,10 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   for (const x of [...fut].filter((x) => !x.partial && x.famTalks >= 3).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4)) {
     const y = edYear(x), pv = x.prevBase;
     out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], past: pv ? y : undefined, w: (pv ? 560 : 800) - (x.daysTo || 0) / 2,
-      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} ${edWhere(x)}`,
+      k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} ${edWhere(x)}`,
       title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}${pv ? `: ${edWait(x)}` : ""}`,
-      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} palestras sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
-      chips: [{ s: "Congressos", t: `${x.famTalks} palestras do tema${pv ? ` em ${y}` : ""}` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
+      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} palestras e ${x.speakers} palestrantes; ${x.famTalks} aulas sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
+      chips: [{ s: "Congressos", t: `${x.famTalks} aulas do tema${pv ? ` em ${y}` : ""}` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
   // (a primeira semana de cada área é a importação do histórico — não é notícia)
@@ -158,7 +161,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   // grade nova só de congresso que AINDA VAI acontecer (programação de evento passado não é notícia)
   for (const x of ci.filter((x) => !x.predicted && x.future && filesNew.has(x.c.id) && x.base?.id === x.c.id && x.famTalks > 0)) {
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
-      k: `${x.famTalks}`, kl: `palestras sobre ${fam.short.toLowerCase()} na programação`, title: `${x.c.name}: programação disponível`,
+      k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} na programação`, title: `${x.c.name}: programação disponível`,
       body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dia${x.daysTo === 1 ? "" : "s"} antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
       chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume SUS onde os palestrantes atuam` }] : [])] });
   }
@@ -192,7 +195,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000, due: d ?? undefined,
       k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da linha, estimado" : "edital aberto",
       title: d != null && d >= 0 && d <= 120 ? `${h.name}: edital fecha ${d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`}` : `${h.name}: edital aberto`,
-      body: `Edital aberto${d != null && d >= 0 ? `, ${d > 180 ? `com prazo até ${new Date(Date.now() + d * 864e5).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" })}` : d === 0 ? "encerra hoje" : `encerra em ${d} dia${d === 1 ? "" : "s"}`}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${p1(h.q12 / total)}% do Brasil).`,
+      body: `Edital aberto${d != null && d >= 0 ? `, ${d > 180 ? `com prazo até ${new Date(Date.now() + d * 864e5).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" })}` : d === 0 ? "encerra hoje" : `encerra em ${d} dia${d === 1 ? "" : "s"}`}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${doBR(h.q12 / total)}).`,
       chips: [{ s: "PNCP", t: `${open.length} edita${open.length === 1 ? "l aberto" : "is abertos"}${itemsValue(b) ? ` · itens ${brl(itemsValue(b))}` : ""}` }, ...hospChips(h)] });
   }
   // 2 · Recompra prevista: ata de registro de preços perto do fim
@@ -202,7 +205,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (d < 0 || d > 150) continue;
     const h = lo.hospitals.find((x) => x.est && lo.buysOf(x).includes(b));
     out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d, due: d,
-      k: `${d}d`, kl: "para vencer, data estimada",
+      k: d <= 0 ? "Hoje" : `${d}d`, kl: d <= 0 ? "vence, data estimada" : "para vencer, data estimada",
       title: `${b.orgao_name || "Órgão público"}: ata de preços vence ${d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`}`,
       body: `${[b.city, b.uf].filter(Boolean).join("/") || "Órgão público"}: ata homologada em ${(b.result_at || (b.prices || []).map((x) => x.at || "").sort().pop() || "").slice(0, 10).split("-").reverse().join("/")}, válida por até 1 ano${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
       chips: [{ s: "PNCP", t: `${(b.prices || []).length} preço${(b.prices || []).length === 1 ? "" : "s"} homologado${(b.prices || []).length === 1 ? "" : "s"}` }, ...(h ? hospChips(h).slice(0, 2) : [])] });
@@ -218,7 +221,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `alta:${h.cnes}`, tone: "alta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 700 + Math.min(1, h.growth) * 50 + (h.q12 / total) * 3000,
       k: pct(h.growth), kl: `${fam.proc} · 12 meses`,
       title: `${h.name}: cresceu ${pct(h.growth).replace("+", "")} em um ano${noBuy ? ", sem edital público" : ""}`,
-      body: `Foram ${fmt(h.q12)} ${fam.proc} pelo SUS nos últimos 12 meses contra ${fmt(h.qprev)} antes (${p1((h.q12 / total))}% do Brasil).${noBuy ? " Nenhum edital público ligado ao CNPJ no período: o dado aberto não mostra por qual canal o material é adquirido." : buys.length ? ` ${buys.length} compra${buys.length === 1 ? "" : "s"} pública${buys.length === 1 ? "" : "s"} ligada${buys.length === 1 ? "" : "s"} ao CNPJ.` : ""}`,
+      body: `Foram ${fmt(h.q12)} ${fam.proc} pelo SUS nos últimos 12 meses contra ${fmt(h.qprev)} antes (${doBR(h.q12 / total)}).${noBuy ? " Nenhum edital público ligado ao CNPJ no período: o dado aberto não mostra por qual canal o material é adquirido." : buys.length ? ` ${buys.length} compra${buys.length === 1 ? "" : "s"} pública${buys.length === 1 ? "" : "s"} ligada${buys.length === 1 ? "" : "s"} ao CNPJ.` : ""}`,
       chips: [...hospChips(h), ...(buys.length ? [{ s: "PNCP" as Src, t: `${buys.length} compra${buys.length === 1 ? "" : "s"} no CNPJ` }] : [])] });
   }
   // 4 · Capacidade instalada x produção (só os 12 mais equipados, para não virar lista)
@@ -234,7 +237,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `cap:${h.cnes}`, tone: "alerta", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 400 + n,
       k: `${n}`, kl: "equipamentos-chave instalados",
       title: `${h.name}: tem estrutura e ainda faz pouco pelo SUS`,
-      body: `Tem habilitação (${hb.map((x) => x.d.toLowerCase()).slice(0, 2).join("; ")}) e ${eq.map((e) => `${e.n} ${e.d.toLowerCase()}`).join(", ")}, mas registrou ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses. Capacidade instalada acima da produção registrada no SUS.`,
+      body: `Tem habilitação (${hb.map((x) => acentos(x.d.toLowerCase())).slice(0, 2).join("; ")}) e ${eq.map((e) => `${e.n} ${plural(acentos(e.d.toLowerCase()), e.n)}`).join(", ")}, mas registrou ${fmt(h.q12)} ${fam.proc} pelo SUS em 12 meses. Capacidade instalada acima da produção registrada no SUS.`,
       chips: [{ s: "CNES", t: `${hb.length} habilitaç${hb.length === 1 ? "ão" : "ões"} da linha` }, { s: "CNES", t: eq.map((e) => e.d).slice(0, 2).join(" · ") }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
   }
   // 5 · Palco: hospital cujos especialistas palestram sobre a família
@@ -267,7 +270,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
       k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
       title: `${uf(u)}: tem volume e ainda não tem congresso com o tema`,
       body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem anunciado para os próximos 12 meses.`,
-      chips: [{ s: "SUS", t: `${Math.round(share * 100)}% do Brasil` }, { s: "Congressos", t: "tema fora das programações lidas no estado" }] });
+      chips: [{ s: "SUS", t: doBR(share) }, { s: "Congressos", t: "tema fora das programações lidas no estado" }] });
   }
   // 7 · Estudo clínico recrutando em hospital da base
   for (const h of H) {
@@ -276,7 +279,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `est:${h.cnes}`, tone: "conexao", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 550 + tr.length * 30,
       k: `${tr.length}`, kl: `estudo${tr.length === 1 ? "" : "s"} clínico${tr.length === 1 ? "" : "s"} ativo${tr.length === 1 ? "" : "s"}`,
       title: `${h.name}: participa de estudo clínico do tema`,
-      body: `${tr[0].title}${tr[0].phase ? ` (${tr[0].phase.replace(/PHASE/g, "fase ").toLowerCase()})` : ""}. Hospital com ${fmt(h.q12)} ${fam.proc} em 12 meses.`,
+      body: `${tr[0].title}${tr[0].phase && tr[0].phase !== "NA" ? ` (${tr[0].phase.replace(/PHASE/g, "fase ").toLowerCase()})` : ""}. Hospital com ${fmt(h.q12)} ${fam.proc} em 12 meses.`,
       chips: [{ s: "Estudos", t: `${tr.length} ativo${tr.length === 1 ? "" : "s"} · ClinicalTrials.gov` }, { s: "SUS", t: `${fmt(h.q12)} em 12 meses` }] });
   }
   // 9 · Preço homologado (agregado e anônimo)
@@ -297,17 +300,17 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     // aula distinta (não participação): três palestrantes na mesma aula contam uma
     const les = lessons(talks as any);
     const yOf = new Map(talks.map((t) => [t.congress_id, (t.c.start_date || "").slice(0, 4)]));
-    const share = (yy: number) => { const l = les.filter((x) => yOf.get(x.key.split("|")[0]) === String(yy)); return l.length >= 50 ? l.filter((x) => talkOf(fam, x.talk, x.session)).length / l.length : null; };
+    const share = (yy: number) => { const l = les.filter((x) => yOf.get(x.key.split("|")[0]) === String(yy)); return l.length >= 50 && new Set(l.map((x) => x.key.split("|")[0])).size >= 3 ? l.filter((x) => talkOf(fam, x.talk, x.session)).length / l.length : null; };
     const yA = share(y) != null ? y : y - 1, a = share(yA), b = share(yA - 1);
     const q = H.reduce((s, h) => s + h.q12, 0);
     if (a != null && b && lo.natG != null) {
       const dc = (a - b) / b, ds = lo.natG;
       const same = Math.sign(dc) === Math.sign(ds);
       out.push({ id: "tema:sus", tone: same ? "alta" : "alerta", go: ["eventos"], w: 650,
-        k: pct(dc), kl: `peso do tema nos congressos, de ${yA - 1} para ${yA}`,
+        k: `${p1(a)}%`, kl: `das aulas lidas de ${yA} falam do tema; eram ${p1(b)}% em ${yA - 1}`,
         title: `${fam.short}: ${same ? (dc > 0 ? "cresce nos congressos e no SUS" : "perde espaço nos congressos e no SUS") : dc > 0 ? "cresce nos congressos, mas não no SUS" : "cresce no SUS, mas não nos congressos"}`,
-        body: `De ${yA - 1} para ${yA}, o peso do tema nas programações realizadas ${moveu(dc)}; em 12 meses, o volume pago pelo SUS ${moveu(ds)}. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
-        chips: [{ s: "Congressos", t: `${p1(a)}% das palestras` }, { s: "SUS", t: `${fmt(q)} em 12 meses` }] });
+        body: `Nas programações lidas, o tema foi de ${p1(b)}% das aulas em ${yA - 1} para ${p1(a)}% em ${yA}; em 12 meses, o volume pago pelo SUS ${moveu(ds)}. ${same ? "Agenda científica e prática clínica alinhadas." : dc > 0 ? "A conversa científica cresce mais que a prática registrada no SUS." : "A prática registrada no SUS cresce mais que a presença do tema nos congressos."}`,
+        chips: [{ s: "Congressos", t: `${p1(a)}% das aulas` }, { s: "SUS", t: `${fmt(q)} em 12 meses` }] });
     }
   }
   // foco: poucos sinais por tipo (os mais fortes), para não virar lista

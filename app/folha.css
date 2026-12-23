@@ -70,7 +70,7 @@
 .lo-cad { margin: 16px 4px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .ix-h-s { margin-left: 10px; font-size: 14px; font-weight: 400; letter-spacing: -.005em; color: var(--muted); }
 /* a cor do tempo: programação passada = laranja, programação atual = verde piscina; nos fundos escuros, o tom claro de cada uma */
-:root { --passada: var(--p-lar-d); --atual: var(--p-agua-d); } .fo-capa, .ps-cover, .lo-bf-dark { --passada: var(--p-lar); --atual: var(--p-agua); }
+:root { --passada: var(--p-lar-d); --atual: var(--p-agua-d); } .fo-capa, .ps-cover, .nu, .lo-bf-dark { --passada: var(--p-lar); --atual: var(--p-agua); }
 .tx-past, .tx-cur { display: inline !important; padding: 0 !important; background: none !important; font-weight: 550 !important; white-space: normal !important; } .tx-past, .cg-it .tx-past { color: var(--passada) !important; } .tx-cur, .cg-it .tx-cur { color: var(--atual) !important; }
 /* na agenda, as aulas de cada congresso seguem a mesma cor */
 .cg-it.ant.t em { color: var(--passada) !important; } .cg-it.ant.t em::before { background: var(--passada) !important; } .cg-it.atu.t em { color: var(--atual) !important; } .cg-it.atu.t em::before { background: var(--atual) !important; }
@@ -186,3 +186,21 @@
 .nat .sl-c { margin-left: -2px; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .sl-d .g, .sl-n svg { animation: none; } }
 .live-pill.off { color: var(--p-lar-d) !important; background: rgba(245, 154, 74, .1) !important; border-color: rgba(245, 154, 74, .3) !important; } .live-pill.off i { background: var(--p-lar) !important; animation: none !important; }
+
+/* ═══ acabamento fino (23/12): não muda estrutura, só o jeito de responder ao olho e ao toque ═══ */
+.lo-bf-sec.s-cong > .lo-bf-n2 { margin-bottom: 16px; } .lo-bf-rings .lo-sr { background: none !important; box-shadow: none !important; border: 0 !important; padding: 6px 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+::selection { background: rgba(139, 108, 240, .2); }
+.page h2, .page h3 { text-wrap: balance; } .page p, .page small, .page li { text-wrap: pretty; }
+.page a[href]:not([class]) { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* o toque responde na hora, sem salto */
+.fo-bt, .seg button, .gu button, .ps-acts button, .lo-more, .ps-mais, .cg-tabs button, .nav-item { transition: background .22s var(--ease), color .22s var(--ease), transform .22s var(--ease); } .fo-bt:active, .ps-acts button:active, .lo-more:active, .ps-mais:active, .nav-item:active { transform: scale(.98); }
+/* linha de lista: o nome acende e a linha avança um fio, nunca uma caixa */
+@media (hover: hover) { .ix-li > b, .lo-bf-row b, .lt-hs button, .lo-hrow b { transition: color .2s; } .ix-li:hover > b, .lo-bf-row:hover b, .lt-hs li:hover button { color: #1478B0 !important; } }
+/* cada parte da página chega suave conforme a leitura; quem prefere menos movimento, e o papel, veem tudo parado */
+@media screen and (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
+  .page > section:not(.fo-capa):not(.nu):not(.ps-cover):not(.lo-visit), .page > .ix-box, .page > .ps-two > section, .lo-bf-grid > .lo-bf-sec, .ps > .ps-gr { animation: chega linear both; animation-timeline: view(); animation-range: entry 0% entry 22%; }
+  @keyframes chega { from { opacity: .001; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+} }
+/* rolagem fina, no tom da página */
+.page, .side, .main { scrollbar-color: rgba(10, 23, 51, .18) transparent; }
+.lo-pulse.big { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 !important; } .lo-detect { margin-top: clamp(38px, 4.6cqi, 60px); }

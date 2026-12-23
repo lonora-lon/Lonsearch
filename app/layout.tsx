@@ -10,7 +10,7 @@ import "@fontsource-variable/outfit";
 export const metadata: Metadata = {
   title: "Lonora",
   description: "Lonora · inteligência que conecta ciência, mercado e decisões",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

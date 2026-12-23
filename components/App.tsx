@@ -11,7 +11,7 @@ import { trackOpen } from "./usage";
 import { QuickSearch } from "./QuickSearch";
 import { useLonora, LOAD_BASES, FAMILIES, FamCtx, LoCtx, isBid, combineFams } from "./lonora";
 import { MeProvider, useMe } from "./me";
-import { Prism } from "./Brand";
+import { Marca, Prism } from "./Brand";
 import { lugares, APOIO } from "./menu";
 import { VivoMini } from "./Vivo";
 import { respira } from "@/lib/cofre";
@@ -241,7 +241,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
           </div>
         ) : null}
         <aside className="side">
-          <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Prism size={30} /><div className="lo-word">Lonora<sup>™</sup></div></a>
+          <a href="#/" className="brand lo-brand" style={{ textDecoration: "none" }} title="Voltar à tela inicial"><Marca h={36} /></a>
           {me?.role === "cliente" && me.org ? <div className="lo-org">{me.org.name}<small>{me.user.email}</small></div> : null}
           <div className="area-cur"><span className="region-dot" style={{ background: AREA_META[area].color }} /><b>{AREA_META[area].label}</b>{areaIds.length > 1 ? <a href="#/" title="Voltar à tela inicial para escolher outra área">Trocar</a> : null}</div>
           {GROUPS.map((g) => (

@@ -3,7 +3,7 @@
  * O assunto é o MERCADO: congresso só entra somado (nunca nome, comparação ou indicação de um). Nome de médico fica na tela; o arquivo leva só a quantidade.
  */
 import type { LS } from "@/components/store";
-import { type LO, MIN_PREV, talkOf, p1, moveu, compLabel } from "@/components/lonora";
+import { type LO, MIN_PREV, talkOf, p1, moveu, dosP, compLabel } from "@/components/lonora";
 import { UF_NAMES, maiu, noLugar } from "./themes";
 import { lessons, type CI } from "@/components/congressIntel";
 import { noPalco, type NoPalco } from "@/components/pages/Palco";
@@ -56,9 +56,9 @@ export function textos(L: Leitura, lo: LO) {
   ].filter(Boolean) as { k: string; v: string; u: string; s: string }[];
   const u = L.tema[L.tema.length - 1], ci = L.ciencia[L.ciencia.length - 1];
   const frases = [
-    nh > 2 ? { q: "Onde está concentrado", t: `${s1(L.metade, "hospital faz", "hospitais fazem")} metade dos ${proc}. O maior é ${L.hs[0].name}, com ${f(L.hs[0].q12)}.` } : nh ? { q: "Quem faz", t: `${junta(L.hs.map((h) => `${h.name} (${f(h.q12)})`))}.` } : null,
+    nh > 2 ? { q: "Onde está concentrado", t: `${s1(L.metade, "hospital faz", "hospitais fazem")} metade ${dosP(proc)} ${proc}. O maior é ${L.hs[0].name}, com ${f(L.hs[0].q12)}.` } : nh ? { q: "Quem faz", t: `${junta(L.hs.map((h) => `${h.name} (${f(h.q12)})`))}.` } : null,
     L.g != null ? { q: "Para onde vai", t: `O volume ${moveu(L.g)} em um ano${!br && L.gBR != null ? `. No Brasil, ${moveu(L.gBR)}` : ""}.` } : null,
-    L.palco.size ? { q: "Quem fala do assunto", t: `Em ${L.palco.size === nh ? (nh === 1 ? "um hospital" : `todos os ${f(nh)} hospitais`) : `${f(L.palco.size)} dos ${f(nh)} hospitais`} atende pelo menos um médico que deu ou vai dar aula ${tema}. São ${s1(L.todos.size, "médico", "médicos")}.`.replace("São 1 médico", "É 1 médico") } : null,
+    L.palco.size ? { q: "Quem fala do assunto", t: `Em ${L.palco.size === nh ? (nh === 1 ? "um hospital" : `todos os ${f(nh)} hospitais`) : `${f(L.palco.size)} dos ${f(nh)} hospitais`} atende pelo menos um médico que deu aula ${tema} nos últimos 24 meses, ou vai dar. São ${s1(L.todos.size, "médico", "médicos")}.`.replace("São 1 médico", "É 1 médico") } : null,
     u && u.tema ? { q: "Quanto se fala dele", t: `${f(u.tema)} das ${f(u.aulas)} aulas lidas de ${u.ano} foram ${tema}, ${parte(u.share)} do total.`.replace(/^1 das (.+?) foram/, "1 das $1 foi") } : ci ? { q: "Quanto se pesquisa", t: `${s1(ci.n, "artigo publicado", "artigos publicados")} em ${ci.ano} com autor no Brasil.` } : null,
   ].filter(Boolean) as { q: string; t: string }[];
   const fora = L.fora.length ? `${junta(L.fora.map((x) => UF_NAMES[x] || x))} ${L.fora.length === 1 ? "ficou" : "ficaram"} fora da comparação entre anos e do mês a mês: a fonte oficial ainda não publicou todos os meses.` : "";

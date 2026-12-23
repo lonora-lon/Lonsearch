@@ -1,9 +1,10 @@
+import { Marca } from "./Brand";
 import "../app/legal.css";
 import { LEGAL } from "@/lib/legal";
 export function LegalPage({ on, title, sub, children }: { on: "p" | "t"; title: string; sub: string; children: React.ReactNode }) {
   return (
     <main className="lg">
-      <div className="lg-top"><a href="/conheca">Lonora</a><nav><a href="/privacidade" className={on === "p" ? "on" : ""}>Privacidade</a><a href="/termos" className={on === "t" ? "on" : ""}>Termos de uso</a></nav></div>
+      <div className="lg-top"><a href="/conheca" aria-label="Lonora, página inicial"><Marca h={32} /></a><nav><a href="/privacidade" className={on === "p" ? "on" : ""}>Privacidade</a><a href="/termos" className={on === "t" ? "on" : ""}>Termos de uso</a></nav></div>
       <h1>{title}</h1><p className="sub">{sub} Versão de {LEGAL.versionLabel}.</p>
       {children}
     </main>

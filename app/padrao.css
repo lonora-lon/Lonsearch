@@ -4,7 +4,7 @@
   --font-inter: "Inter Variable";
   --font: "Inter Variable", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
   /* escuro: um só */
-  --noite: #050e26; --tinta: #0a1733; --tinta-h: #18305f;
+  --marca: #294955; --noite: #050e26; --tinta: #0a1733; --tinta-h: #18305f;
   --luz-1: rgba(118, 104, 255, .34); --luz-2: rgba(46, 128, 255, .34); --luz-3: rgba(31, 200, 176, .20);
   --noite-luz: radial-gradient(70% 120% at 0% 0%, var(--luz-1), transparent 62%), radial-gradient(70% 120% at 100% 100%, var(--luz-2), transparent 62%), radial-gradient(40% 70% at 100% 0%, var(--luz-3), transparent 70%), var(--noite);
   /* claro: um só */

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Brain } from "@/components/Brand";
+import { Marca } from "@/components/Brand";
 import { Bridge, useStep } from "@/components/pages/Bridge";
 import "@/components/pages/home.css";
 
@@ -25,7 +25,7 @@ export default function Login() {
     <div className="hq hq-in">
       <section className="hq-top">
         <div className="hq-left">
-          <header className="hq-bar"><a href="/conheca" className="hq-logo"><i><Brain size={20} stroke={1.5} /></i>Lonora</a></header>
+          <header className="hq-bar"><a href="/conheca" className="hq-logo"><Marca h={36} /></a></header>
           <div>
             <div className="hq-hi">
               <h1>Entre na <em className="gc">sua conta.</em></h1>

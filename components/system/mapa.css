@@ -19,4 +19,4 @@
 .mv-g { display: flex; flex-wrap: wrap; gap: 8px; } .mv-g button, .mv-volta { min-height: 44px; padding: 0 15px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .08); font: inherit; font-size: 14.5px; color: #cfeaff; text-align: left; } .mv-volta { margin: -4px 0 12px; }
 @media (min-width: 700px) { .mv-e { grid-template-columns: 190px minmax(0, 1fr); } .mv-e > span:first-child { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .mv-c section button i { animation: none !important; } }
-.mv-m svg, .mv-m svg * { stroke: #fff; } .sys-foot { font-size: 13px; color: var(--muted); margin: 14px 2px 6px; }
+.mv { --marca: #fff; } .sys-foot { font-size: 13px; color: var(--muted); margin: 14px 2px 6px; }

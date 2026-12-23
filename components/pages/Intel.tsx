@@ -12,7 +12,7 @@ import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, type Talk } from "./Talks";
-import { THEMES, themesOf, themeById, temaDaLinha, UF_TILES, UF_NAMES, emUF } from "@/lib/intel/themes";
+import { THEMES, themesOf, themeById, temaDaLinha, UF_TILES, UF_NAMES, emUF, minus } from "@/lib/intel/themes";
 import { useFam } from "../lonora";
 import { Guia } from "../Guia";
 import { PersonHospitals, PersonWorks, LineChart } from "./Lonora";
@@ -197,7 +197,7 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-filters">
           {owner ? <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de palestras</button></div> : null}
           <div className="seg"><button className={!rec ? "on" : ""} onClick={() => setRec(false)}>Todos</button><button className={rec ? "on" : ""} onClick={() => setRec(true)}>Em {RECURRENT} ou mais congressos</button></div>
-          <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>Falaram de {t.label.toLowerCase()}</option>)}</select>
+          <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>Falaram de {minus(t.label)}</option>)}</select>
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{ufsCom.map((u) => <option key={u} value={u}>Congressos {emUF(u)}</option>)}</select>
         </div>
       </div>
@@ -394,7 +394,7 @@ export function IntelCalendar({ ls, nav }: { ls: LS; nav: Nav }) {
             {predicted.map((s) => (
               <div key={s.id} className="ix-g-row pred">
                 <span className="ix-g-name">{s.label}<small>previsto · {s.basis}</small></span>
-                <div className="ix-g-track"><span className="ix-g-bar pred" style={{ left: `${(doy(s.predicted!) / days) * 100}%` }} /><em className="ix-g-d" style={doy(s.predicted!) / days > 0.8 ? { right: `calc(${100 - (doy(s.predicted!) / days) * 100}% + 10px)` } : { left: `calc(${(doy(s.predicted!) / days) * 100}% + 34px)` }}>data prevista</em></div>
+                <div className="ix-g-track"><span className="ix-g-bar pred" style={{ left: `${(doy(s.predicted!) / days) * 100}%` }} /><em className="ix-g-d" style={doy(s.predicted!) / days > 0.8 ? { right: `calc(${100 - (doy(s.predicted!) / days) * 100}% + 10px)` } : { left: `calc(${(doy(s.predicted!) / days) * 100}% + 34px)` }}>por volta de {["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][Number(s.predicted!.slice(5, 7)) - 1]}</em></div>
               </div>
             ))}
             {!list.length && !predicted.length ? <div className="lx-empty">A agenda de {year} ainda está sendo publicada.</div> : null}
@@ -719,8 +719,8 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
       if (!past) continue;
       const p = talkBy.get(past.id)!; if (!p.th) continue;
       const sh = (p.th / p.all) * 100;
-      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
-      else if (s.predicted && s.predicted <= lim) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `na edição de ${(past.start_date || "").slice(0, 4)}, o tema foi ${sh.toFixed(0)}% das palestras`, share: sh });
+      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `na edição de ${(past.start_date || "").slice(0, 4)}, ${sh < 0.5 ? "o tema apareceu pouco: menos de 1% das palestras" : `o tema foi ${sh.toFixed(0)}% das palestras`}`, share: sh });
+      else if (s.predicted && s.predicted <= lim) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `na edição de ${(past.start_date || "").slice(0, 4)}, ${sh < 0.5 ? "o tema apareceu pouco: menos de 1% das palestras" : `o tema foi ${sh.toFixed(0)}% das palestras`}`, share: sh });
     }
     return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8); // por data: a Lonora não aponta congresso
   }, [ls.congresses, talksOnly, cur]);
@@ -761,7 +761,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <p className="ix-note">{congWith.size / Math.max(1, congAll.size) >= 0.7 ? "Assunto central: aparece em quase todo congresso." : congWith.size / Math.max(1, congAll.size) >= 0.4 ? "Presença média: aparece em boa parte dos congressos." : "Tema de nicho: concentrado em poucos congressos."}</p>
         </Q>
         <Q q={`${tn} já chegou aos congressos regionais?`} base={`${fmtN(scopeBase("Nacional e internacional"))} palestras nacionais · ${fmtN(scopeBase("Regional e estadual"))} regionais`}>
-          <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : !sNat && sReg ? <>Até aqui, só neles. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e ainda não apareceu nas programações nacionais lidas.</> : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e só {sReg.toFixed(0)}% nos regionais: está chegando agora.</>}</p>
+          <p className="ix-ans">{!scopeBase("Regional e estadual") || !scopeBase("Nacional e internacional") ? "Falta base de um dos lados para comparar." : !sNat && sReg ? <>Até aqui, só neles. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e ainda não apareceu nas programações nacionais lidas.</> : sReg >= sNat * 0.8 ? <>Sim. <N>{tn}</N> é {sReg.toFixed(0)}% das palestras nos regionais e {sNat.toFixed(0)}% nos nacionais: assunto já espalhado.</> : sReg < 0.5 ? <>Ainda não. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e ainda não aparece nas programações regionais lidas.</> : <>Está chegando. <N>{tn}</N> é {sNat.toFixed(0)}% das palestras nos nacionais e {sReg.toFixed(0)}% nos regionais.</>}</p>
           <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} /><b>{sNat.toFixed(0)}%</b></div>
           <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} /><b>{sReg.toFixed(0)}%</b></div>
         </Q>
@@ -792,7 +792,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <p className="ix-note">Os nomes, de A a Z, estão em “Quem falou do tema”, nesta mesma página.</p>
         </Q>
         <Q q={`Onde falta ${tn}?`} base={`média dos estados: ${national.toFixed(0)}%`}>
-          <p className="ix-ans">{gapsUf.length ? <><N>{tn}</N> está abaixo da média em <b>{gapsUf.slice(0, 3).map((u) => `${UF_NAMES[u]} (${ufShare.get(u)}%)`).join(", ")}</b>.</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>
+          <p className="ix-ans">{gapsUf.length ? <>{gapsUf.some((u) => !ufShare.get(u)) ? <>Nas programações lidas, <N>{tn}</N> ainda não aparece <b>{gapsUf.filter((u) => !ufShare.get(u)).slice(0, 3).map((u) => emUF(u)).join(", ").replace(/, ([^,]*)$/, " e $1")}</b>. </> : null}{gapsUf.some((u) => ufShare.get(u)) ? <>Está abaixo da média <b>{gapsUf.filter((u) => ufShare.get(u)).slice(0, 3).map((u) => `${emUF(u)} (${ufShare.get(u)}%)`).join(", ")}</b>.</> : null}</> : <><N>{tn}</N> está bem distribuído entre os estados.</>}</p>
           <div className="ix-stack">
             <div><div className="ix-sub">Congressos com grade lida e sem {tn}</div>{gapsCong.slice(0, 6).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}{!gapsCong.length ? <p className="ix-empty">Todos os congressos com grade lida abordaram o tema.</p> : null}</div>
           </div>

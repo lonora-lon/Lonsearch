@@ -39,7 +39,7 @@ export function useLS(area: Area = "vascular") {
   const [connected, setConnected] = useState(false);
   const [files, setFiles] = useState<ProgramFile[]>([]);
   /** a fonte é sempre quem publicou: endereço que aponta para a nossa cópia guardada volta a ser o endereço de origem (nunca citar a Lonora como fonte de uma programação) */
-  const congresses = useMemo(() => { const de = new Map(files.map((f) => [f.public_url, f.source_url || f.found_on || null])); return congBase.map((c) => (c.program_url?.includes("/ls-programas/") ? { ...c, program_url: de.get(c.program_url) || c.official_url || null } : c)); }, [congBase, files]);
+  const congresses = useMemo(() => { const de = new Map(files.map((f) => [f.public_url, f.source_url || f.found_on || null])); return congBase.map((c) => (c.program_url?.includes("/ls-programas/") ? { ...c, program_url: de.get(c.program_url) || c.official_url || null } : c)).map((c) => (c.name?.includes("|") ? { ...c, name: c.name.replace(/\s*\|\s*/g, " · ") } : c)); }, [congBase, files]);
   const [invs, setInvs] = useState<Investigation[]>([]);
 
   const areaRef = useRef(area); areaRef.current = area;
