@@ -6,13 +6,14 @@ import { talkOf, brl } from "./lonora";
 import { lessons } from "./congressIntel";
 import type { LS } from "./store";
 import { safeHref } from "./ui";
+import { todayBR } from "@/lib/crawler/dates";
 import "./quem.css";
 
 /**
  * Regra do Thiago (22/12/2026): número sem nome não serve. Todo "3 especialistas", "2 editais" ou "1 estudo" vem com
  * quem, o quê, quando e o caminho direto, na mesma tela. Nomes sempre de A a Z, só com o fato público (aula, congresso, ano).
  */
-export type Pessoa = { id: string; name: string; talk: string; cid: string; cong: string; year: string; theme: boolean; n: number; /** o tema está no próprio título, não só na sessão */ direto?: boolean };
+export type Pessoa = { id: string; name: string; talk: string; cid: string; cong: string; year: string; theme: boolean; n: number; /** a edição já aconteceu (laranja) ou ainda vai acontecer (verde piscina) */ past?: boolean; /** o tema está no próprio título, não só na sessão */ direto?: boolean };
 /** título que é cargo ou abertura, não aula: nunca aparece como tema */
 const CARGO = /^(apresenta[çc][ãa]o|abertura|encerramento|discuss[ãa]o|debate|debatedor|mesa|presidente|vice|moderador|coordena|secret[áa]ri|perguntas|palestrante|convidad|homenage|gincana|quiz|prova\b|sorteio|coffee|almo[çc]o|coquetel|boas[- ]vindas|entrega de|assembleia)|presidente d[oa]|gincana|homenagem|special tribute/i;
 /** título cortado pela fonte ("...influência da"): termina com reticências, nunca no meio da frase */
@@ -25,11 +26,11 @@ const curto = (n: string) => n.split(/\s[–—-]\s/)[0].trim();
 /** aulas por pessoa, uma vez só para a tela inteira */
 export function useQuem(ls: LS, lo: LO, talks: any[]) {
   return useMemo(() => {
-    const name = new Map<string, string>(talks.map((t) => [t.person_id, t.medico]));
-    const by = new Map<string, { talk: string; cid: string; d: string; theme: boolean; dir: boolean }[]>();
+    const hoje = todayBR(), name = new Map<string, string>(talks.map((t) => [t.person_id, t.medico]));
+    const by = new Map<string, { talk: string; cid: string; d: string; theme: boolean; dir: boolean; past: boolean }[]>();
     for (const l of lessons(talks as any)) {
       const cid = l.key.split("|")[0], c = ls.byId.get(cid); if (!c || c.status === "descartado") continue;
-      const o = { talk: l.talk, cid, d: c.start_date || "", theme: talkOf(lo.fam, l.talk, l.session) && !CARGO.test(l.talk), dir: !!lo.fam && lo.fam.talk.test(l.talk) };
+      const o = { talk: l.talk, cid, d: c.start_date || "", past: (c.end_date || c.start_date || "") < hoje, theme: talkOf(lo.fam, l.talk, l.session) && !CARGO.test(l.talk), dir: !!lo.fam && lo.fam.talk.test(l.talk) };
       for (const p of l.people) { const a = by.get(p); if (a) a.push(o); else by.set(p, [o]); }
     }
     /** quem dá aula: com um congresso, só as aulas dele; sem, a aula da linha mais recente (ou a mais recente) */
@@ -38,7 +39,7 @@ export function useQuem(ls: LS, lo: LO, talks: any[]) {
       for (const id of new Set(ids)) {
         const l = (by.get(id) || []).filter((x) => !cid || x.cid === cid); if (!l.length) continue;
         const b = [...l].sort((a, z) => Number(z.theme) - Number(a.theme) || Number(z.dir) - Number(a.dir) || Number(CARGO.test(a.talk)) - Number(CARGO.test(z.talk)) || z.d.localeCompare(a.d))[0];
-        out.push({ id, name: name.get(id) || "", talk: !b.talk?.trim() || CARGO.test(b.talk) ? "Participação na programação" : fim(b.talk), cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, direto: b.theme && b.dir, n: l.length });
+        out.push({ id, name: name.get(id) || "", talk: !b.talk?.trim() || CARGO.test(b.talk) ? "Participação na programação" : fim(b.talk), cid: b.cid, cong: curto(ls.byId.get(b.cid)?.name || ""), year: b.d.slice(0, 4), theme: b.theme, direto: b.theme && b.dir, past: b.past, n: l.length });
       }
       // primeiro quem falou do tema da linha, depois os outros; dentro de cada grupo, de A a Z (nunca por quantidade)
       return out.filter((x) => x.name).sort((a, z) => Number(z.theme) - Number(a.theme) || a.name.localeCompare(z.name, "pt-BR"));
@@ -64,7 +65,7 @@ export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id:
   if (!list.length) return null;
   return (
     <div className="qm">
-      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">Falou da sua linha</em> : null}{p.talk}{semCong ? "" : ` · ${p.cong}${p.cong.includes(p.year) ? "" : `, ${p.year}`}`}</span></li>)}</ul>
+      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">Falou da sua linha</em> : null}{p.talk}{semCong ? null : <> · <span className={p.past === false ? "tx-cur" : "tx-past"}>{p.cong}{p.cong.includes(p.year) ? "" : `, ${p.year}`}</span></>}</span></li>)}</ul>
       {list.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${list.length - max} ${list.length - max === 1 ? "nome" : "nomes"}`}</button> : null}
     </div>
   );

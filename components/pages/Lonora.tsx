@@ -1,4 +1,5 @@
 "use client";
+import { Tm } from "../Tempo";
 import { Arc, Instead, facts } from "../Live";
 import { Fragment, createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -83,7 +84,7 @@ export function Coverage({ ls, lo, refC }: { ls: LS; lo: LO; refC: string }) {
           <b>Até quando vai cada base</b>
           <span><em>Produção SUS</em>até {compLabel(refC)} · o DATASUS publica com 2 a 3 meses de atraso</span>
           <span><em>Planos de saúde</em>{ans ? `${compLabel(ans.from)} a ${compLabel(ans.to)} · 12 meses fechados` : multi ? "fora da soma com mais de uma linha" : "ainda sem 12 meses completos"}</span>
-          <span><em>Programações</em>{fut.length ? `${withG} de ${fut.length} congressos dos próximos 12 meses com a programação nova lida; nos demais, os números são da edição passada, sempre indicada` : "o robô procura novas datas todo dia"}</span>
+          <span><em>Programações</em><Tm>{fut.length ? `${withG} de ${fut.length} congressos dos próximos 12 meses com a programação nova lida; nos demais, os números são da edição passada, sempre indicada` : "o robô procura novas datas todo dia"}</Tm></span>
           <span><em>Fora da soma</em>{quar ? `${quar >= 300 ? "300 ou mais" : quar} registro${quar === 1 ? "" : "s"} retido${quar === 1 ? "" : "s"} em conferência pelos motores` : "todos os registros passaram na conferência"} · palestrante só é ligado a hospital com candidato único no país</span>
           {lo.miss?.length ? <span><em>Sem resposta agora</em>{lo.miss.join(", ")} · recarregue em instantes; nenhuma conclusão usa essas bases</span> : null}
           {lo.gapUF.size ? <span><em>Fora da comparação</em>{[...lo.gapUF].slice(0, 6).map(([u, c]) => `${u} (${c.map(compLabel).join(", ")})`).join(" · ")} · mês ausente ou quase vazio no DATASUS</span> : null}
@@ -229,7 +230,7 @@ export function ShareRing({ v, label, sub, size = 78 }: { v: number; label: stri
         </circle> : null}
         <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle">{f < 0.0005 ? "<0,1" : f < 0.095 ? (f * 100).toFixed(1).replace(".", ",") : Math.round(f * 100)}%</text>
       </svg>
-      <span><b>{label}</b>{sub ? <small>{sub}</small> : null}</span>
+      <span><b><Tm>{label}</Tm></b>{sub ? <small><Tm>{sub}</Tm></small> : null}</span>
     </div>
   );
 }
@@ -243,7 +244,7 @@ export function When({ status, days, date }: { status: "realizada" | "acontecend
 /** Origem do fato em cor: verde = programação desta edição · âmbar = da edição anterior (com o ano) · cinza = ainda não publicada. */
 export function Base({ x, lead = " · " }: { x: { base: { start_date?: string | null } | null; prevBase: boolean }; lead?: string }) {
   if (!x.base) return <span className="tx-none">{lead}programação ainda não publicada</span>;
-  return x.prevBase ? <>{lead}<span className="tx-past">edição passada, {(x.base.start_date || "").slice(0, 4)}</span></> : <span className="tx-cur">{lead}programação desta edição</span>;
+  return x.prevBase ? <>{lead}<span className="tx-past">edição passada, {(x.base.start_date || "").slice(0, 4)}</span></> : <>{lead}<span className="tx-cur">programação desta edição</span></>;
 }
 /** nome e cidade do estabelecimento pelo cadastro, quando ele não tem volume da linha (nunca "Estabelecimento CNES" sem nome) */
 export const estName = (lo: LO, cn: string[]) => { for (const c of cn) { const e = lo.estOf.get(c); if (e?.name || e?.legal_name) return e.name || e.legal_name; } return `Cadastro CNES ${cn[0]}`; };
@@ -344,13 +345,13 @@ function InsightCard({ x, nav, compact, detail }: { x: Insight; nav: Nav; compac
   return (
     <div className={`lo-ins ${compact ? "sm" : ""}`} role="link" tabIndex={0} onClick={() => nav.go(x.go[0], x.go[1])} onKeyDown={(e) => e.key === "Enter" && nav.go(x.go[0], x.go[1])}>
       <span className="lo-ins-tone"><i style={{ background: TONE[x.tone]?.c }} />{pastOf(x) ? <>Histórico <span className="tx-past">Edição passada, {pastOf(x)}</span></> : TONE[x.tone]?.l}{!pastOf(x) && x.first_seen ? (Date.now() - Date.parse(x.first_seen) < 7 * 864e5 ? <em className="lo-new">Novo</em> : <em className="lo-since">desde {new Date(x.first_seen).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</em>) : null}</span>
-      <div className="lo-ins-k"><b>{diasK(x.k)}</b><small>{x.kl}{x.k_prev && x.k_prev !== x.k ? ` · antes ${diasK(x.k_prev)}` : ""}</small></div>
-      <b className="lo-ins-t">{x.title}</b>
+      <div className="lo-ins-k"><b>{diasK(x.k)}</b><small><Tm>{x.kl}</Tm>{x.k_prev && x.k_prev !== x.k ? ` · antes ${diasK(x.k_prev)}` : ""}</small></div>
+      <b className="lo-ins-t"><Tm>{x.title}</Tm></b>
       <span className="lo-ins-chips">
         {[...new Set(x.chips.map((c) => c.s))].map((src) => <span key={src} className="lo-chip" title={`${SRC_HINT[src]}: ${x.chips.filter((c) => c.s === src).map((c) => c.t).join(" · ")}`}><i style={{ background: SRC_COLOR[src] }} />{SRC_LABEL[src]}</span>)}
         {detail ? <button className="lo-ins-why" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{open ? "Fechar" : "De onde vem"}</button> : null}
       </span>
-      {open ? <div className="lo-ins-ev" onClick={(e) => e.stopPropagation()}><p>{x.body}</p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u title={SRC_HINT[c.s]}>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
+      {open ? <div className="lo-ins-ev" onClick={(e) => e.stopPropagation()}><p><Tm>{x.body}</Tm></p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u title={SRC_HINT[c.s]}>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
     </div>
   );
 }
@@ -368,8 +369,8 @@ export function InsightRow({ x, nav }: { x: Insight; nav: Nav }) {
     <div className={`lo-sr-row t-${x.tone} ${open ? "open" : ""} ${x.due != null ? "due" : ""}`}>
       <button className="lo-sr-main" onClick={() => nav.go(x.go[0], x.go[1])}>
         <span className="lo-sr-tag"><i />{past ? "Histórico" : TONE[x.tone]?.l}{isNew ? <em>Novo</em> : null}</span>
-        <span className="lo-sr-t"><b>{x.title}</b><small>{past ? <span className="tx-past">Edição passada, {past}</span> : null}{past ? " " : ""}{frase1(x.body)}</small></span>
-        <span className="lo-sr-k"><b>{diasK(x.k)}</b><small>{x.kl}</small></span>
+        <span className="lo-sr-t"><b>{x.title}</b><small>{past ? <span className="tx-past">Edição passada, {past}</span> : null}{past ? " " : ""}<Tm>{frase1(x.body)}</Tm></small></span>
+        <span className="lo-sr-k"><b>{diasK(x.k)}</b><small><Tm>{x.kl}</Tm></small></span>
       </button>
       <span className="lo-sr-ac"><button className="lo-sr-why" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Fechar" : "De onde vem"}</button>{lo ? <Resposta x={x} area={lo.area} family={lo.fam?.id} /> : null}</span>
       {x.who?.length || x.buy || x.trials?.length ? <div className="lo-sr-det">
@@ -377,7 +378,7 @@ export function InsightRow({ x, nav }: { x: Insight; nav: Nav }) {
         {x.buy ? <Edital b={x.buy} max={1} /> : null}
         {x.trials?.length ? <div className="qm"><ul>{x.trials.map((y) => <li key={y.id}><b>{y.title}</b>{safeHref(y.url || "") ? <span><a href={safeHref(y.url || "")} target="_blank" rel="noreferrer">Registro {y.nct} ↗</a></span> : null}</li>)}</ul></div> : null}
       </div> : null}
-      {open ? <div className="lo-sr-ev"><p>{x.body}</p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
+      {open ? <div className="lo-sr-ev"><p><Tm>{x.body}</Tm></p>{x.chips.map((c, i) => <div key={i}><i style={{ background: SRC_COLOR[c.s] }} /><u>{SRC_LABEL[c.s]}</u>{c.t}</div>)}</div> : null}
     </div>
   );
 }
@@ -577,7 +578,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
         <h2>{!moved.length ? <>Panorama de hoje<small>sem mudanças nos últimos 30 dias; abaixo, o que está valendo agora</small></> : winL === "visita" && since ? <>Desde a sua última visita <small>{new Date(since).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às {new Date(since).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</small></> : <>Nos últimos {winL} dias{since ? <small>nada mudou desde a sua última visita</small> : null}</>}</h2>
       </div>
       <div className="lo-today-n">{show.map((x) => <button key={x.l} onClick={x.go} className={x.stock ? "stock" : "new"}><b>{x.k}</b>{x.l}</button>)}</div>
-      {focus.length ? <div className="lo-today-f">{focus.slice(0, 3).map((f, i) => <button key={i} onClick={f.go}><em>{f.tag}</em><b>{f.t}</b><small>{f.s}</small></button>)}</div> : null}
+      {focus.length ? <div className="lo-today-f">{focus.slice(0, 3).map((f, i) => <button key={i} onClick={f.go}><em>{f.tag}</em><b>{f.t}</b><small><Tm>{f.s}</Tm></small></button>)}</div> : null}
     </section>
   );
 }
@@ -606,7 +607,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-q-n">{n}</div>
       <div className="lo-q-b">
         <h3>{q}</h3>
-        <p className="lo-a">{a}</p>
+        <p className="lo-a"><Tm>{a}</Tm></p>
         {children}
         {go ? <button className="lo-more" onClick={go}>{goL || "Ver tudo"} →</button> : null}
       </div>
@@ -665,7 +666,7 @@ function NoSus({ ls, lo, nav, title }: { ls: LS; lo: LO; nav: Nav; title: string
       <Head ls={ls} lo={lo} title={title} />
       <Capa t={<>O SUS não tem código próprio para <b className="r">{nm}</b>, então não existe volume por hospital para medir.</>} p={<p>O que se mede desta linha está nos congressos e na ciência. Para ver hospitais, estados e editais, some outra linha no Recorte.</p>}
         list={fatos({ k: "Aulas sobre o tema", v: S.famLessons.length, u: "aulas" }, { k: "Quem falou", v: people, u: people === 1 ? "médico" : "médicos" }, { k: "Em quantos congressos", v: S.aortaCongs.size, u: S.aortaCongs.size === 1 ? "congresso" : "congressos" }, { k: "Na ciência", v: lo.works.length, u: "artigos", s: "com autor no Brasil" })} />
-      {prox.length ? <div className="ix-box" style={{ marginTop: 14 }}><div className="ix-box-h"><Gem />{prox.every((x) => x.prevBase) ? <>Próximos congressos que já tiveram {nm} na edição passada; a programação nova ainda não saiu</> : <>Próximos congressos e {nm}</>}</div>
+      {prox.length ? <div className="ix-box" style={{ marginTop: 14 }}><div className="ix-box-h"><Gem /><Tm>{prox.every((x) => x.prevBase) ? <>Próximos congressos que já tiveram {nm} na edição passada; a programação nova ainda não saiu</> : <>Próximos congressos e {nm}</>}</Tm></div>
         {prox.map((x) => <a key={x.c.id} className="ix-li lo-li-when" onClick={() => nav.go("eventos", x.c.id)}><When status={x.status} days={x.daysTo} date={x.c.start_date} /><b>{x.c.name}</b><small>{place(x.c.city, x.c.state)} · {x.famTalks} palestra{x.famTalks === 1 ? "" : "s"} sobre {nm}<Base x={x} /></small></a>)}</div> : null}
       <Instead act={{ l: "Ver ciência da linha", go: () => nav.go("ciencia") }}>Para ver hospitais, estados e editais, some outra linha no botão Vendo, no topo: elas aparecem juntas, cada hospital contado uma vez.</Instead>
       <Src>Programações públicas de congressos e OpenAlex. A tabela de procedimentos do SUS (SIGTAP) não traz código específico para esta linha.</Src>
@@ -1554,7 +1555,7 @@ function StrategicStrip({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (!list.length) return null;
   return (
     <section className="lo-detect">
-      <div className="lo-detect-h"><h2><Gem size={15} />{list.every((x) => x.prevBase) ? <>Próximos congressos que já tiveram {lo.fam?.short.toLowerCase()} na edição passada</> : <>Próximos congressos e {lo.fam?.short.toLowerCase()}</>}</h2><p>Em ordem de data, sem avaliação.{list.some((x) => x.prevBase) ? " Onde está escrito edição passada, a programação nova ainda não saiu." : ""}</p><button className="lo-more" onClick={() => nav.go("eventos")}>Ver todos →</button></div>
+      <div className="lo-detect-h"><h2><Gem size={15} /><Tm>{list.every((x) => x.prevBase) ? <>Próximos congressos que já tiveram {lo.fam?.short.toLowerCase()} na edição passada</> : <>Próximos congressos e {lo.fam?.short.toLowerCase()}</>}</Tm></h2><p>Em ordem de data, sem avaliação.<Tm>{list.some((x) => x.prevBase) ? " Onde está escrito edição passada, a programação nova ainda não saiu." : ""}</Tm></p><button className="lo-more" onClick={() => nav.go("eventos")}>Ver todos →</button></div>
       <div className="lo-cg-grid">
         {list.map((x) => (
           <button key={x.c.id} className="lo-cg" onClick={() => nav.go("eventos", x.c.id)}>
@@ -1562,7 +1563,7 @@ function StrategicStrip({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <b className="lo-cg-n">{x.c.name}</b>
             <small className="lo-cg-l">{[x.c.city, x.c.state].filter(Boolean).join("/") || "Local a confirmar"}</small>
             <EdBadge x={x} />
-            <small className="lo-cg-f"><b>{x.famTalks}</b> palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}{x.famHosp.length ? <> · palestrantes em <b>{x.famHosp.length}</b> hospita{x.famHosp.length === 1 ? "l" : "is"}</> : null}{x.prevBase ? ` em ${yr(x)}` : ""}</small>
+            <small className="lo-cg-f"><b>{x.famTalks}</b> palestra{x.famTalks === 1 ? "" : "s"} sobre {lo.fam?.short.toLowerCase()}{x.famHosp.length ? <> · palestrantes em <b>{x.famHosp.length}</b> hospita{x.famHosp.length === 1 ? "l" : "is"}</> : null}{x.prevBase ? <span className="tx-past"> em {yr(x)}</span> : null}</small>
           </button>
         ))}
       </div>
@@ -1710,7 +1711,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <section key="c" className="lo-bf-sec s-cong">
         <div className="lo-bf-k"><Gem />Congressos · próximos 12 meses</div>
         {futAll.length ? <><h3>{futAll.length} congresso{futAll.length === 1 ? "" : "s"} nos próximos 12 meses. {fut.length ? <>Em {fut.length === futAll.length ? "todos" : fut.length === 1 ? "um deles" : `${fut.length} deles`} {allPrev ? "já se falou" : "se fala"} {lo.fam?.members ? "das suas linhas" : `de ${lo.fam?.short.toLowerCase()}`}. </> : null}O mais próximo: {short(topC.c.name)}, {topC.predicted ? "com data prevista" : topC.status === "acontecendo" ? "acontecendo agora" : emDias(topC.daysTo)}.</h3>
-          <p className="lo-bf-n2">{facts(nPred && nPred < futAll.length ? `${futAll.length - nPred} com data anunciada e ${nPred} ${nPred === 1 ? "previsto" : "previstos"} pelo histórico` : null, fut.length && fut.some((x) => x.prevBase) ? "enquanto a programação nova não sai, os números são da edição passada" : null)}</p></> : <h3>O robô procura as próximas datas todo dia; a última edição de cada marca está em Congressos.</h3>}
+          <p className="lo-bf-n2"><Tm>{facts(nPred && nPred < futAll.length ? `${futAll.length - nPred} com data anunciada e ${nPred} ${nPred === 1 ? "previsto" : "previstos"} pelo histórico` : null, fut.length && fut.some((x) => x.prevBase) ? "enquanto a programação nova não sai, os números são da edição passada" : null)}</Tm></p></> : <h3>O robô procura as próximas datas todo dia; a última edição de cada marca está em Congressos.</h3>}
         {futAll.length ? <div className="lo-bf-rings">
           {(() => { const pub = futAll.filter((x) => x.base && !x.prevBase).length; if (!pub && futAll.filter((x) => x.base && x.prevBase).length === fut.length) return null; return pub
             ? <ShareRing size={62} v={pub / futAll.length} label="Com programação desta edição publicada" sub={`${pub} de ${futAll.length} congressos`} />

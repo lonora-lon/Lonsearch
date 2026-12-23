@@ -1,4 +1,5 @@
 "use client";
+import { Tm } from "../Tempo";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -80,7 +81,7 @@ export function LoReports({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="lo-visit-bar no-print"><button className="lo-btn-ghost" onClick={() => nav.go("relatorios")}>‹ Relatórios guardados</button><span>Números do dia em que foi guardado.</span><button className="lo-btn" disabled={!r} onClick={() => window.print()}>Imprimir ou salvar em PDF</button></div>
       {!r ? <Instead>{err || "Abrindo o relatório…"}</Instead> : <article className="em-folha">
         <header><div className="lx-eyebrow lo-eyebrow"><Gem size={12} />Relatório guardado em {new Date(r.created_at).toLocaleString("pt-BR", { dateStyle: "long", timeStyle: "short" })}</div><h1>{r.title}</h1><p>{[r.snapshot?.empresa && `Preparado para ${r.snapshot.empresa}`, nome(f?.area || ""), f?.estados?.length ? f.estados.map((u: string) => UF_NAMES[u] || u).join(", ") : "Brasil"].filter(Boolean).join(" · ")}</p></header>
-        {(r.snapshot?.secoes || []).map((s) => <section key={s.h}><h2>{s.h}<small>{s.src}</small></h2><table><tbody>{s.rows.map((x, i) => <tr key={i}><th>{x[0]}{x[2] ? <small>{x[2]}</small> : null}</th><td>{x[1]}</td></tr>)}</tbody></table></section>)}
+        {(r.snapshot?.secoes || []).map((s) => <section key={s.h}><h2>{s.h}<small>{s.src}</small></h2><table><tbody>{s.rows.map((x, i) => <tr key={i}><th>{x[0]}{x[2] ? <small><Tm>{x[2]}</Tm></small> : null}</th><td><Tm>{x[1]}</Tm></td></tr>)}</tbody></table></section>)}
         <footer><b>Como foi calculado</b><p>{linhas ? `Linhas: ${linhas}. ` : ""}Regras na versão {r.rules?.versao}: índice por {r.rules?.indice}; preço por {r.rules?.preco}; período de {r.rules?.janela}.</p><p>{(r.snapshot?.bases || []).map(([a, b]) => `${a}: ${b}`).join(" · ")}.</p><p>Conteúdo informativo a partir de dados públicos, sem recomendação comercial. Código de conferência: {r.hash.slice(0, 16)}.</p></footer>
       </article>}
     </div>

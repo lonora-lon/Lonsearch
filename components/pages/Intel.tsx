@@ -1,4 +1,5 @@
 "use client";
+import { Tm } from "../Tempo";
 import { naoAula } from "@/lib/intel/naoAula";
 import { facts, cnt } from "../Live";
 import { todayBR } from "@/lib/crawler/dates";
@@ -797,8 +798,8 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           </div>
         </Q>
         <Q q={`Onde ${tn} deve estar no próximo ano?`} base="edições futuras e previstas" wide>
-          {ahead.length ? <p className="ix-ans">O próximo da agenda com histórico de <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): {ahead[0].how}.</p> : null}
-          {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini">{a.how}</span></a>)}
+          {ahead.length ? <p className="ix-ans">O próximo da agenda com histórico de <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): <Tm>{ahead[0].how}</Tm>.</p> : null}
+          {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini"><Tm>{a.how}</Tm></span></a>)}
           {!ahead.length ? <p className="ix-empty">As marcas que já falaram do tema ainda não anunciaram a próxima edição.</p> : null}
         </Q>
       </div>

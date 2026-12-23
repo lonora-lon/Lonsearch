@@ -69,8 +69,13 @@
 @media print { .fo-tr, .fo-ac, .lx-bar, .lx-md-list { display: none !important; } .lx-md { display: block !important; } .fo-capa { -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; box-shadow: none; } }
 .lo-cad { margin: 16px 4px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
 .ix-h-s { margin-left: 10px; font-size: 14px; font-weight: 400; letter-spacing: -.005em; color: var(--muted); }
-/* edição passada: a mesma cor de sempre, sem etiqueta em volta */
-.tx-past { padding: 0 !important; background: none !important; font-weight: 500 !important; color: #A8560F !important; }
+/* a cor do tempo: programação passada = laranja, programação atual = verde piscina; nos fundos escuros, o tom claro de cada uma */
+:root { --passada: var(--p-lar-d); --atual: var(--p-agua-d); } .fo-capa, .ps-cover, .lo-bf-dark { --passada: var(--p-lar); --atual: var(--p-agua); }
+.tx-past, .tx-cur { display: inline !important; padding: 0 !important; background: none !important; font-weight: 550 !important; white-space: normal !important; } .tx-past, .cg-it .tx-past { color: var(--passada) !important; } .tx-cur, .cg-it .tx-cur { color: var(--atual) !important; }
+/* na agenda, as aulas de cada congresso seguem a mesma cor */
+.cg-it.ant.t em { color: var(--passada) !important; } .cg-it.ant.t em::before { background: var(--passada) !important; } .cg-it.atu.t em { color: var(--atual) !important; } .cg-it.atu.t em::before { background: var(--atual) !important; }
+@media (min-width: 861px) { .cg-it.on { --passada: var(--p-lar); --atual: var(--p-agua); } }
+.lo-edb em.e { color: var(--passada) !important; } .lo-edb em.m { color: var(--atual) !important; }
 .fo-ac .lo-acc { height: 40px; padding: 0 8px 0 16px; background: rgba(255, 255, 255, .07); box-shadow: none; font-size: 14px; color: rgba(238, 242, 251, .7); } .fo-ac .lo-acc select { min-height: 0; padding: 0 4px !important; background: none !important; }
 .lo-hab { font-size: 15px !important; line-height: 1.4; } .lo-hab.on { font-weight: 500 !important; } .lo-equip { gap: 0 !important; margin-top: 12px; display: grid !important; } .lo-equip span { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 0 8px; align-items: baseline; padding: 9px 0 !important; border: 0; border-top: 1px solid var(--hr); border-radius: 0 !important; background: none !important; box-shadow: none !important; font-size: 15px !important; } .lo-equip b { font-size: 18px; font-weight: 400; letter-spacing: -.03em; color: #1478B0; } .lo-equip small { font-size: 13px; color: var(--muted); }
 .lo-ins, .lo-ins.sm { padding: 18px 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; border-top: 1px solid var(--hr) !important; transform: none !important; } .lo-ins-t { font-size: 17px !important; font-weight: 520 !important; letter-spacing: -.02em !important; } .lo-ins-k b { font-size: 24px !important; font-weight: 340 !important; letter-spacing: -.04em; } .lo-here { gap: 0 !important; }

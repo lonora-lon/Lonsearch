@@ -1,5 +1,6 @@
 "use client";
 /** A folha da Lonora (22/12/2026): o mesmo começo em toda página. Uma capa noite que já responde, com até quatro fatos ligados; embaixo, papel contínuo, sem caixa. */
+import { Tm } from "./Tempo";
 import { useId } from "react";
 import { Num } from "./Live";
 import { Fios } from "./Fios";
@@ -11,7 +12,7 @@ export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
   // "R$ 22,9 milhões": o número grande e a unidade pequena, na mesma linha
   list = list.map((p) => { const m = !p.u && typeof p.v === "string" ? p.v.match(/^(.*\d) (mil|milhão|milhões|bilhão|bilhões|mi|bi)$/) : null; return m ? { ...p, v: m[1], u: m[2] } : p; });
   return <>{fio && list.length > 2 ? <Fios n={list.length} /> : null}
-    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span>{p.s}</span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
+    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span><Tm>{p.s}</Tm></span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
 }
 /** k = onde estamos · t = a resposta em uma frase · p = o que fazer com ela */
 export function Capa({ k, t, p, list = [], acts, fio, nome, nota, children }: { k?: React.ReactNode; t: React.ReactNode; p?: React.ReactNode; list?: Fato[]; acts?: React.ReactNode; fio?: boolean; /** título é um nome próprio (hospital, pessoa), não uma frase */ nome?: boolean; /** o que vale para todos os números da capa (ex.: de que edição são) */ nota?: React.ReactNode; children?: React.ReactNode }) {
@@ -19,8 +20,8 @@ export function Capa({ k, t, p, list = [], acts, fio, nome, nota, children }: { 
   return (
     <section className={`fo-capa ${nome ? "nm" : ""}`} aria-labelledby={id}>
       <div className="fo-luz" aria-hidden="true"><i /><i /><i /></div>
-      <div className="fo-hd"><div>{k ? <span className="fo-k">{k}</span> : null}<h2 id={id}>{t}</h2>{p ? <div className="fo-p">{p}</div> : null}</div>{acts ? <div className="fo-ac">{acts}</div> : null}</div>
-      {list.length || nota ? <div className="fo-via">{nota ? <p className="fo-nota">{nota}</p> : null}<Passos list={list} fio={fio} /></div> : null}
+      <div className="fo-hd"><div>{k ? <span className="fo-k">{k}</span> : null}<h2 id={id}><Tm>{t}</Tm></h2>{p ? <div className="fo-p"><Tm>{p}</Tm></div> : null}</div>{acts ? <div className="fo-ac">{acts}</div> : null}</div>
+      {list.length || nota ? <div className="fo-via">{nota ? <p className="fo-nota"><Tm>{nota}</Tm></p> : null}<Passos list={list} fio={fio} /></div> : null}
       {children}
     </section>
   );

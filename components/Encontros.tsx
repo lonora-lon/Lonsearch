@@ -1,5 +1,6 @@
 "use client";
 /** O encontro à vista: cada hospital ligado por um fio ao congresso onde a equipe dele já deu aula, com o nome de quem falou. No celular, a mesma informação em texto. */
+import { Tm } from "./Tempo";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Nomes, type Pessoa } from "./Quem";
 
@@ -30,9 +31,9 @@ export function Encontros({ contas, palcos, goConta, goPalco, perfil }: { contas
       <div className="enc-l">{contas.map((c) => <article key={c.id} ref={(e) => { if (e) L.current.set(c.id, e); else L.current.delete(c.id); }} className={on(c.id) ? "" : "off"} onMouseEnter={() => setHot(c.id)}>
         <button onClick={() => goConta(c.id)}>{c.nome}</button>{c.lugar ? <small>{c.lugar}</small> : null}
         <p><Nomes list={c.quem.map((q) => ({ id: q.id, name: q.name }))} max={3} go={perfil} /></p>
-        <p className="so">No palco de {c.em.map((e) => palcos.find((x) => x.id === e.id)?.dito).filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1")}</p>
+        <p className="so"><Tm>No palco de {c.em.map((e) => palcos.find((x) => x.id === e.id)?.dito).filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1")}</Tm></p>
       </article>)}</div>
-      <div className="enc-r">{palcos.map((x) => <button key={x.id} ref={(e) => { if (e) R.current.set(x.id, e); else R.current.delete(x.id); }} className={on(x.id) ? "" : "off"} onMouseEnter={() => setHot(x.id)} onFocus={() => setHot(x.id)} onClick={() => goPalco(x.id)}><i /><span><b>{x.nome}</b><small>{x.quando}</small><small>{x.ed}</small></span></button>)}</div>
+      <div className="enc-r">{palcos.map((x) => <button key={x.id} ref={(e) => { if (e) R.current.set(x.id, e); else R.current.delete(x.id); }} className={on(x.id) ? "" : "off"} onMouseEnter={() => setHot(x.id)} onFocus={() => setHot(x.id)} onClick={() => goPalco(x.id)}><i /><span><b>{x.nome}</b><small>{x.quando}</small><small><Tm>{x.ed}</Tm></small></span></button>)}</div>
     </div>
   );
 }

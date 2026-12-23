@@ -376,3 +376,8 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Ordem**: Compras abre com os editais abertos, depois preços e atas. O que mudou só traz o que é novo; o que saiu da lista fica no fim, fechado, com o motivo. "O que vem aí" segue a data.
 - **Item de edital** passa por `itemClaro` (`lib/intel/itemClaro.ts`): "Endoprótese de aorta: abdominal, bifurcada". Texto completo só no edital oficial.
 - **Edital com hora** fecha na hora (`isOpen`), igual em todas as telas.
+
+## A cor do tempo (23/12/2026, ordem do Thiago: "sempre respeitar") — não quebrar
+- Frase que diz que a programação é da **edição passada** (com o ano) = **laranja** (`tx-past`, token `--passada`). Frase da **programação atual** = **verde piscina** (`tx-cur`, token `--atual`). "Programação ainda não saiu/não publicada" fica neutra. No fundo escuro os tokens trocam sozinhos para o tom claro.
+- Um lugar só: `components/Tempo.tsx`. Passe o texto por `<Tm>` e a frase ganha a cor; `Capa`, `Sec`, `Linha`, `ShareRing`, sinais e `Encontros` já passam. Texto novo que cite edição entra por `<Tm>` ou `<Base>`, nunca solto.
+- Vale também para as aulas na agenda de Congressos e para o congresso ao lado de cada nome (`Gente`). Laranja e verde nunca dividem a mesma conta.
