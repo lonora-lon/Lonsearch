@@ -11,13 +11,13 @@ export default function TitularForm({ mail }: { mail: string }) {
   useEffect(() => { fetch("/api/titular").then((r) => r.json()).then((j) => setReady(!!j.ready)).catch(() => setReady(false)); }, []);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   if (done) return <div className="lg-done" role="status"><b>Pedido recebido{done.protocolo ? `: ${done.protocolo}` : ""}.</b><span>{done.prazo ? `Respondemos por e-mail até ${done.prazo.split("-").reverse().join("/")}.` : "Respondemos por e-mail em até 15 dias."} Guarde o número do protocolo.</span></div>;
-  if (ready === false) return <p>Escreva para <a href={`mailto:${mail}?subject=Dados%20pessoais%20na%20Lonora`}>{mail}</a>. Respondemos em até 15 dias.</p>;
+  if (ready === false) return <p>{mail ? <>Escreva para <a href={`mailto:${mail}?subject=Dados%20pessoais%20na%20Lonora`}>{mail}</a>. Respondemos em até 15 dias.</> : "O formulário está fora do ar agora. Volte em alguns minutos."}</p>;
   return (
     <form className="lg-form" onSubmit={async (e) => {
       e.preventDefault(); setErr(""); setBusy(true);
       const r = await fetch("/api/titular", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, t: Date.now() - t0 }) }).catch(() => null);
       const j = await r?.json().catch(() => ({})); setBusy(false);
-      if (r?.ok && j?.ok) setDone(j); else setErr(j?.error && j.error !== "indisponivel" ? j.error : `Não consegui registrar agora. Escreva para ${mail}.`);
+      if (r?.ok && j?.ok) setDone(j); else setErr(j?.error && j.error !== "indisponivel" ? j.error : `Não consegui registrar agora. ${mail ? `Escreva para ${mail}.` : "Tente de novo em alguns minutos."}`);
     }}>
       <label>Seu nome<input required minLength={3} maxLength={160} autoComplete="name" value={f.nome} onChange={set("nome")} /></label>
       <label>Seu e-mail<input required type="email" maxLength={160} autoComplete="email" value={f.email} onChange={set("email")} /></label>

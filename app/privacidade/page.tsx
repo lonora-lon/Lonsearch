@@ -12,7 +12,8 @@ export default function Privacidade() {
       </div>
 
       <h2 id="quem">Quem responde pelos dados</h2>
-      <p><Who />, mantém a Lonora e decide como os dados descritos aqui são usados (controladora, na linguagem da Lei 13.709/2018, a LGPD). {LEGAL.dpo ? <>Encarregado pelo tratamento de dados pessoais: {LEGAL.dpo}, </> : <>Canal para titulares e para a Autoridade Nacional de Proteção de Dados (ANPD): </>}<Mail s="Dados pessoais na Lonora" />.</p>
+      <p>A Lonora é mantida por <Who />. É ela quem decide como os dados descritos aqui são usados (controladora, na linguagem da Lei 13.709/2018, a LGPD). {LEGAL.dpo ? <>Encarregado pelo tratamento de dados pessoais: {LEGAL.dpo}, </> : <>Canal para titulares e para a Autoridade Nacional de Proteção de Dados (ANPD): </>}<Mail s="Dados pessoais na Lonora" />.</p>
+      {!LEGAL.company ? <p>Razão social, CNPJ e endereço entram nesta página antes da abertura comercial. Até lá, são informados a qualquer pessoa que tenha dados aqui e peça pelo <a href="#pedido">formulário</a>.</p> : null}
       <p><b>Governança dos dados:</b> {LEGAL.gov.name}, {LEGAL.gov.role}, define os critérios de leitura, cruzamento e apresentação das informações e supervisiona a curadoria. A responsabilidade pelo tratamento dos dados é da empresa.</p>
 
       <h2 id="medicos">Médicos e palestrantes</h2>
@@ -60,7 +61,7 @@ export default function Privacidade() {
       <p>Um cookie necessário para manter a sessão de quem entra no sistema e preferências de tela, como as linhas e os estados escolhidos e os hospitais e congressos que a pessoa marcou para acompanhar. Essas escolhas não vão para o nosso banco. Para a página abrir na hora, a última leitura das telas também fica guardada no navegador de quem entrou: só essa pessoa a vê, ela é apagada ao sair da conta e some sozinha em até 3 dias. Não usamos cookies de publicidade nem de rastreamento.</p>
 
       <h2 id="robos">Leitura automática de sites</h2>
-      <p>A Lonora lê páginas públicas de sociedades médicas, congressos, agendas e órgãos oficiais. Não entra em área com senha e não contorna verificação contra robôs. Se você organiza um congresso e prefere que o seu site não seja lido, escreva para <Mail s="Leitura do site do congresso" /> e nós o retiramos.</p>
+      <p>A Lonora lê páginas públicas de sociedades médicas, congressos, agendas e órgãos oficiais. Não entra em área com senha e não contorna verificação contra robôs. Se você organiza um congresso e prefere que o seu site não seja lido, avise pelo <Mail s="Leitura do site do congresso" /> e nós o retiramos.</p>
 
       <h2 id="seguranca">Segurança</h2>
       <p>Conexão cifrada, senhas guardadas de forma irreversível, limite de tentativas de entrada, acesso separado por empresa e gravação no banco só por porta autenticada. Se houver um incidente com risco relevante, avisamos os titulares afetados e a ANPD no prazo da Resolução CD/ANPD 15/2024.</p>

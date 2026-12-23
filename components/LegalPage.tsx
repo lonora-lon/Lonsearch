@@ -11,5 +11,6 @@ export function LegalPage({ on, title, sub, children }: { on: "p" | "t" | "s"; t
   );
 }
 /** identificação do controlador: completa quando os dados do cartão CNPJ estiverem em lib/legal.ts */
-export const Who = () => <>{LEGAL.company ? <>{LEGAL.company}{LEGAL.cnpj ? `, CNPJ ${LEGAL.cnpj}` : ""}{LEGAL.address ? `, ${LEGAL.address}` : ""} (“Longecta”)</> : <>Longecta, agência de comunicação estratégica com sede em Curitiba, Paraná</>}</>;
-export const Mail = ({ s }: { s?: string }) => <a href={`mailto:${LEGAL.mail}${s ? `?subject=${encodeURIComponent(s)}` : ""}`}>{LEGAL.mail}</a>;
+export const Who = () => <>{LEGAL.company ? <>{LEGAL.company}{LEGAL.cnpj ? `, CNPJ ${LEGAL.cnpj}` : ""}{LEGAL.address ? `, ${LEGAL.address}` : ""} </> : <>uma empresa brasileira, identificada no contrato de cada cliente</>}</>;
+/** sem e-mail próprio, o canal é o formulário da página de privacidade (grava com protocolo) */
+export const Mail = ({ s }: { s?: string }) => LEGAL.mail ? <a href={`mailto:${LEGAL.mail}${s ? `?subject=${encodeURIComponent(s)}` : ""}`}>{LEGAL.mail}</a> : <a href="/privacidade#pedido">formulário de contato</a>;

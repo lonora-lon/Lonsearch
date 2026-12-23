@@ -25,10 +25,10 @@ export default function Seguranca() {
       <p>Cada número tem uma conta só, usada em todas as telas. O Guardião, nosso fiscal automático, atua em quatro momentos: testa as contas antes de cada publicação; confere os totais do SUS, dos especialistas e dos planos antes de valerem; refaz as contas por outro caminho todos os dias; e abre telas por amostra para comparar o que está escrito. Regras fixas, sem inteligência artificial.</p>
       <p>Ele não corrige erro que já veio da fonte. Por isso a fonte e a data de referência ficam ao lado do número.</p>
       <h2>Se algo der errado</h2>
-      <p>Falha de segurança ou suspeita: escreva para <Mail s="Segurança na Lonora" />. Havendo incidente com risco relevante a pessoas, avisamos os afetados e a Autoridade Nacional de Proteção de Dados no prazo da Resolução CD/ANPD 15/2024.</p>
+      <p>Falha de segurança ou suspeita: use o <Mail s="Segurança na Lonora" />. Havendo incidente com risco relevante a pessoas, avisamos os afetados e a Autoridade Nacional de Proteção de Dados no prazo da Resolução CD/ANPD 15/2024.</p>
       <h2>Quem responde</h2>
       <p>A Lonora é mantida por <Who />. <b>{LEGAL.gov.name}</b>, {LEGAL.gov.role}, define os critérios e supervisiona a curadoria. O que fazemos com dados de pessoas está em <a href="/privacidade">Privacidade</a>; as regras de uso, nos <a href="/termos">Termos</a>.</p>
-      <p>Precisa responder a um questionário de segurança da sua empresa? Mande para <Mail s="Questionário de segurança" />.</p>
+      <p>Precisa responder a um questionário de segurança da sua empresa? Peça pelo <Mail s="Questionário de segurança" />.</p>
     </LegalPage>
   );
 }

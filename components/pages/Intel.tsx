@@ -73,7 +73,7 @@ function Head({ title, sub, right }: { ls: LS; title: string; sub?: React.ReactN
   return <header className="fo-top lo-head"><h1>{title}</h1><div className="fo-tr">{right}</div>{sub ? <p>{sub}</p> : null}</header>;
 }
 export const LegalNote = () => (
-  <p className="ix-legal">Dados de acesso público extraídos de programações científicas, com link para a fonte. Sem notas, posições ou avaliação de médicos. Pedido de correção ou exclusão: <a href="mailto:projetos@longecta.com">projetos@longecta.com</a> · <a href="/privacidade" target="_blank" rel="noreferrer">Aviso de privacidade</a></p>
+  <p className="ix-legal">Dados de acesso público extraídos de programações científicas, com link para a fonte. Sem notas, posições ou avaliação de médicos. Pedido de correção ou exclusão: <a href="/privacidade#pedido" target="_blank" rel="noreferrer">formulário de privacidade</a> · <a href="/privacidade" target="_blank" rel="noreferrer">Aviso de privacidade</a></p>
 );
 const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
   <button className="fo-bt" onClick={onClick} disabled={!n}>Exportar planilha</button>

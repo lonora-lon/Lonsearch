@@ -90,7 +90,7 @@
 
 # LonSearch — contexto do projeto (base)
 
-Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora/Longecta (dono: Thiago Ferrari).
+Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora (dono: Thiago Ferrari).
 São **4 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 4 círculos.
 Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
 
@@ -99,7 +99,7 @@ Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **des
 - **Só Brasil** por enquanto. Evento fora do país é descartado.
 - **Só a área do motor**. Vascular: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares. Urologia: urologia, uro-oncologia, endourologia, andrologia, uroginecologia. Cardiologia: cardiologia clínica, hemodinâmica, arritmia, eco, IC, cirurgia cardíaca (angiologia/cirurgia vascular pesa contra). Oncologia: oncologia clínica, radioterapia, cirurgia oncológica, mastologia, onco-hematologia, oncologia pediátrica, uro-oncologia (veterinária, campanhas e corridas pesam contra).
 - **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
-- **Sem viés Longecta**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
+- **Sem viés comercial**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
 - **Histórico desde 01/01/2021** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
 - Programação de **edição anterior** nunca pode ser associada à edição atual (`staleProgram` em `run.ts`).
 

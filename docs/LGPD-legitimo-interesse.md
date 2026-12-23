@@ -1,8 +1,8 @@
 # Lonora — Avaliação de legítimo interesse (LIA)
 
-Documento interno da Longecta. Registra por que a Lonora pode tratar dados pessoais de médicos com base no legítimo interesse (LGPD, art. 7º, IX e art. 10) e quais salvaguardas existem. Revisar com advogado antes de assinar o primeiro contrato. Atualizar sempre que mudar o que é coletado ou mostrado.
+Documento interno. Registra por que a Lonora pode tratar dados pessoais de médicos com base no legítimo interesse (LGPD, art. 7º, IX e art. 10) e quais salvaguardas existem. Revisar com advogado antes de assinar o primeiro contrato. Atualizar sempre que mudar o que é coletado ou mostrado.
 
-Versão: 09/12/2026 · Responsável: Thiago Ferrari (Longecta) · Contato do titular: projetos@longecta.com
+Versão: 09/12/2026 · Responsável: Thiago Ferrari · Contato do titular: formulário em /privacidade
 
 ## 1. Quais dados pessoais entram
 

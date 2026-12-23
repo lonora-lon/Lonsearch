@@ -90,7 +90,7 @@ export const provaLinha = (p: Prova) => [p.k, p.v, p.nat, p.periodo, p.fontes.ma
 export const RESP = [
   "O dado é de quem o publicou. Cada número traz a fonte, o período e, quando a fonte é uma base oficial, o dia em que foi lida.",
   "A Lonora reúne, cruza e calcula. Não cria nem altera o dado de origem, e não fala em nome dos órgãos, dos hospitais nem dos congressos.",
-  "Erro ou atraso na origem é corrigido por quem publicou. Erro de leitura ou de conta, a Lonora corrige: projetos@longecta.com.",
+  "Erro ou atraso na origem é corrigido por quem publicou. Erro de leitura ou de conta, a Lonora corrige: avise em Privacidade, no fim da página.",
   "Conteúdo informativo. Não é recomendação comercial, médica nem jurídica.",
 ];
 /** as bases citadas nas provas, uma linha cada */
