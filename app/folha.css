@@ -239,3 +239,8 @@
 .al-g article > button { grid-template-columns: 76px minmax(0, 1fr); } .al-g time { white-space: nowrap; } .lo-share.off .lo-btn { flex: none; white-space: nowrap; } .lo-share.off b svg { margin: 0 7px -2px 0; } .ix-understood { margin-top: 34px; } .tk-g > div { grid-template-columns: minmax(0, 1.6fr) minmax(0, .8fr) minmax(170px, .6fr); }
 .ix-box-h > .sl-d, .ix-box-h > .sl-c, .ps-sec h2 > .sl-d, .ps-sec h2 > .sl-c { display: inline-block; flex: none; margin: 0 8px -.12em 0; } .ix-box-h > .sl-d, .ix-box-h > .sl-c { margin-right: 0; } .ps-sec h2 > .sl-c { opacity: .9; }
 .pt { scroll-margin-top: 14px; } @media (max-width: 1080px) { .pt { scroll-margin-top: 84px; } }
+
+/* conferido: sinal do topo que abre quando cada base foi lida */
+button.live-pill { font: inherit; cursor: pointer; } button.live-pill:focus-visible { outline: 2px solid var(--p-agua); outline-offset: 2px; }
+.lo-link.bt { border: 0; background: none; padding: 0; margin-left: 18px; font: inherit; font-size: 14px; cursor: pointer; }
+.cfd h2 { margin: 0 0 6px; } .cfd p { margin: 0 0 10px; } .cfd ul { list-style: none; margin: 14px 0; padding: 0; } .cfd li { display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: center; min-height: 42px; border-top: 1px solid var(--fio, rgba(16, 32, 67, .08)); font-size: 15px; } .cfd li i { width: 7px; height: 7px; border-radius: 9px; background: var(--p-agua); } .cfd li.a i { background: var(--p-lar); } .cfd li b { font-weight: 480; color: var(--muted); } .cfd small { display: block; font-size: 13px; line-height: 1.5; color: var(--muted); } .cfd .g b { font-weight: 560; }

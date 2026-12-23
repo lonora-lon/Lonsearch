@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, famIds, talkOf } from "../lonora";
+import { type LO, famIds } from "../lonora";
 import { Head, Src, Wait, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
 import { useIntel } from "./Intel";
-import { lessons } from "../congressIntel";
+import { fatia, temaPorAno, carimbo, MIN_AULAS } from "../livro";
 import { Instead, Waiting } from "../Live";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
@@ -46,15 +46,15 @@ export function LoResearchers({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 export function TresCurvas({ ls, lo }: { ls: LS; lo: LO }) {
   const I = useIntel(ls), ano = Number(todayBR().slice(0, 4));
   const D = useMemo(() => {
-    const ys = Array.from({ length: 6 }, (_, i) => ano - 5 + i), tot = new Map<number, number>(), fam = new Map<number, number>();
-    for (const l of lessons(I.talks as any)) { const c = ls.byId.get(l.key.split("|")[0]); if (!c || c.status === "descartado") continue; const y = Number((c.start_date || "").slice(0, 4)); tot.set(y, (tot.get(y) || 0) + 1); if (talkOf(lo.fam, l.talk, l.session)) fam.set(y, (fam.get(y) || 0) + 1); }
+    const ys = Array.from({ length: 6 }, (_, i) => ano - 5 + i);
+    const T = temaPorAno(I.talks, lo.fam);
     const est = new Map<number, number>(); for (const t of lo.trials) { const y = Number((t.start_date || "").slice(0, 4)); if (y) est.set(y, (est.get(y) || 0) + 1); }
     const pub = new Map<number, number>(); for (const w of lo.works) if (w.year) pub.set(w.year, (pub.get(w.year) || 0) + 1);
-    // ano com menos de 50 aulas lidas não mede fatia: fica sem barra, e a tela diz
-    return { ys, palco: ys.map((y) => ((tot.get(y) || 0) >= 50 ? ((fam.get(y) || 0) / tot.get(y)!) * 100 : null)), n: ys.map((y) => fam.get(y) || 0), pub: ys.map((y) => pub.get(y) || 0), est: ys.map((y) => est.get(y) || 0) };
+    // ano com menos de 100 aulas lidas não mede fatia: fica sem barra, e a tela diz
+    return { ys, palco: ys.map((y) => { const x = fatia(I.talks, lo.fam, y); return x == null ? null : x * 100; }), n: ys.map((y) => T.get(String(y))?.tema || 0), pub: ys.map((y) => pub.get(y) || 0), est: ys.map((y) => est.get(y) || 0) };
   }, [I.talks, ls.byId, lo.fam?.id, lo.works, lo.trials, ano]);
   const Q = ({ t, s, v, f, c }: { t: string; s: string; v: (number | null)[]; f: (x: number) => string; c: string }) => { const mx = Math.max(0, ...v.map((x) => x || 0)); if (!mx) return null; return (
-    <div className="em-cv"><b>{t}</b><small>{s}</small><div role="img" aria-label={`${t}: ${D.ys.map((y, i) => `${y}, ${v[i] == null ? "sem base" : f(v[i]!)}`).join("; ")}`}>{D.ys.map((y, i) => <span key={y} className={y === ano ? "cur" : ""}><em>{v[i] == null ? "" : v[i] ? f(v[i]!) : ""}</em><i style={{ height: `${v[i] ? Math.max(3, (v[i]! / mx) * 72) : 1}px`, background: v[i] ? c : undefined }} /><u>{String(y).slice(2)}</u></span>)}</div></div>); };
+    <div className="em-cv"><b>{t}</b><small>{s}</small><div role="img" aria-label={`${t}: ${D.ys.map((y, i) => `${y}, ${v[i] == null ? "sem base" : f(v[i]!)}`).join("; ")}`}>{D.ys.map((y, i) => <span key={y} className={y === ano ? "cur" : ""}><em {...(t === "No palco" && v[i] ? carimbo("fatia", String(y)) : {})}>{v[i] == null ? "" : v[i] ? f(v[i]!) : ""}</em><i style={{ height: `${v[i] ? Math.max(3, (v[i]! / mx) * 72) : 1}px`, background: v[i] ? c : undefined }} /><u>{String(y).slice(2)}</u></span>)}</div></div>); };
   const ok = D.palco.map((x, i) => (x == null ? -1 : i)).filter((i) => i >= 0), a = ok[0], b = ok[ok.length - 1];
   const fechado = D.ys.length - 2, frase: string[] = [], pico = [...ok.slice(1, -1)].sort((x, y) => D.palco[y]! - D.palco[x]!).find((i) => D.palco[i]! > Math.max(D.palco[a]!, D.palco[b]!) * 1.2);
   if (ok.length >= 2) frase.push(`No palco, ${lo.fam?.members ? "a fatia dessas linhas" : `a fatia de ${lo.fam?.short.toLowerCase()}`} foi de ${p1(D.palco[a]!)}% das aulas lidas (${D.ys[a]}) para ${p1(D.palco[b]!)}% (${D.ys[b]})${pico != null ? `, com pico de ${p1(D.palco[pico]!)}% em ${D.ys[pico]}` : ""}.`);
@@ -65,7 +65,7 @@ export function TresCurvas({ ls, lo }: { ls: LS; lo: LO }) {
       <div className="ix-box-h">Palco, publicações e estudos</div>
       {frase.length ? <p className="lo-a">{frase.join(" ")}</p> : null}
       <div className="em-cvs"><Q t="No palco" s="% das aulas lidas em cada ano" v={D.palco} f={(x) => `${p1(x)}%`} c="var(--p-roxo)" /><Q t="Publicações" s="com autor no Brasil" v={D.pub} f={fmtN} c="var(--p-pisc)" /><Q t="Estudos clínicos" s="iniciados no ano, com centro no Brasil" v={D.est} f={fmtN} c="var(--p-agua)" /></div>
-      <p className="ix-note">Cada quadro tem a própria medida: não compare a altura de um com a do outro. {ano} ainda está em andamento.{D.palco.some((x) => x == null) ? " Ano sem barra no palco tem menos de 50 aulas lidas." : ""} Crescer junto não prova que um causou o outro.</p>
+      <p className="ix-note">Cada quadro tem a própria medida: não compare a altura de um com a do outro. {ano} ainda está em andamento.{D.palco.some((x) => x == null) ? ` Ano sem barra no palco tem menos de ${MIN_AULAS} aulas lidas.` : ""} Crescer junto não prova que um causou o outro.</p>
     </div>
   );
 }

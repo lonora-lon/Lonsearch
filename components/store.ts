@@ -1,6 +1,6 @@
 "use client";
 import { uniqApps } from "@/lib/intel/uniqApps";
-import { limpo } from "@/lib/intel/semMarca"; // nenhuma empresa na tela
+import { padraoFala } from "@/lib/intel/falas"; // nenhuma empresa na tela; o mesmo preparo do motor de sinais e da prova
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supa, readAll, assina } from "@/lib/supa";
 import { doCofre, noCofre, respira } from "@/lib/cofre";
@@ -61,7 +61,7 @@ export function useLS(area: Area = "vascular") {
     // LGPD: quem pediu oposição/exclusão some de todas as telas e exportações
     // fichas unificadas (merged_into) são só ponte para a ficha principal
     const out = new Set(p.filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
-    const pe = p.filter((x) => !out.has(x.id)), ap = a.filter((x) => !out.has(x.person_id)).map((x) => ({ ...x, talk: limpo(x.talk), session: limpo(x.session) || null, role: (x.role || "palestrante").toLowerCase() }));
+    const pe = p.filter((x) => !out.has(x.id)), ap = a.filter((x) => !out.has(x.person_id)).map(padraoFala);
     if (!vivo.current) return; const igual = !!temCofre.current && assina(doArea) === temCofre.current;
     base.current.pe = pe; base.current.ap = ap; if (!igual) { setPeople(pe); setApps(ap); } setPeopleReady(true); guarda();
   };
@@ -94,7 +94,7 @@ export function useLS(area: Area = "vascular") {
       if (!temCofre.current || assina(doArea) !== temCofre.current) { setCongresses(c); setPrograms(p); setFiles(pf); }
       setReady(true); guarda();
       // investigações e logs só servem às telas do robô: chegam depois, sem segurar a primeira tela
-      supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).order("started_at", { ascending: false }).limit(1500).then((x) => {
+      supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).neq("engine", "vigia").order("started_at", { ascending: false }).limit(1500).then((x) => {
         const lastInv = new Map<string, Investigation>(); for (const v of (x.data as Investigation[]) || []) if (!lastInv.has(v.congress_id)) lastInv.set(v.congress_id, v);
         if (alive) setInvs([...lastInv.values()]);
       });

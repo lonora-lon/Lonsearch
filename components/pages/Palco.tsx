@@ -9,6 +9,7 @@ import type { LS } from "../store";
 import type { Nav } from "../App";
 import { type LO, talkOf, pct } from "../lonora";
 import { lessons, type CI } from "../congressIntel";
+import { carimbo } from "../livro";
 import { sameBrand, today, normTxt } from "../ui";
 import { THEMES, noLugar, maiu } from "@/lib/intel/themes";
 import { Tm } from "../Tempo";
@@ -74,13 +75,13 @@ export function LoStage({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {base.length ? <>
         <Capa pg="palco" t={<>{onde}, <b className="a">{s1(base.length, "hospital tem", "hospitais têm")}</b> médico que {comTema.length && !tudo ? <>já deu aula {tema}</> : "já deu aula em congresso"}.</>}
           p={prox ? <p>O próximo congresso onde alguém desses hospitais já falou: <a role="link" tabIndex={0} onClick={() => nav.go("eventos", prox.c.id)}>{short(prox.c.name)}</a>, {quando(prox)}.</p> : undefined}
-          list={fatos({ k: "Onde eles atendem", v: base.length, u: base.length === 1 ? "hospital" : "hospitais", s: `que ${base.length === 1 ? "faz" : "fazem"} ${fam?.proc || "procedimentos"} pelo SUS` }, { k: "Quem sobe ao palco", v: medicos.size, u: medicos.size === 1 ? "médico" : "médicos", s: "nos congressos dos últimos 24 meses e nos próximos" }, { k: "Congressos que voltam", v: voltam.size, u: voltam.size === 1 ? "congresso" : "congressos", s: "com data marcada ou prevista" })} />
+          list={fatos({ k: "Onde eles atendem", n: tudo || !comTema.length || busca ? undefined : carimbo("palco_hosp", sc.uf === "__br" ? [] : sc.uf ? [sc.uf] : sc.mine), v: base.length, u: base.length === 1 ? "hospital" : "hospitais", s: `que ${base.length === 1 ? "faz" : "fazem"} ${fam?.proc || "procedimentos"} pelo SUS` }, { k: "Quem sobe ao palco", n: tudo || !comTema.length ? undefined : carimbo("palco_med", sc.uf === "__br" ? [] : sc.uf ? [sc.uf] : sc.mine), v: medicos.size, u: medicos.size === 1 ? "médico" : "médicos", s: "nos congressos dos últimos 24 meses e nos próximos" }, { k: "Congressos que voltam", v: voltam.size, u: voltam.size === 1 ? "congresso" : "congressos", s: "com data marcada ou prevista" })} />
         <div className="pk-bar"><label className="lx-search"><input value={q} onChange={(e) => { setQ(e.target.value); setN(12); }} placeholder="Buscar hospital, cidade, médico ou congresso" /></label>
           {comTema.length ? <div className="seg"><button className={tudo ? "" : "on"} onClick={() => { setTudo(false); setN(12); }}>Só a sua linha</button><button className={tudo ? "on" : ""} onClick={() => { setTudo(true); setN(12); }}>Todos os assuntos</button></div> : null}</div>
         {!comTema.length && !tudo ? <p className="ps-note">Nenhuma aula {tema} ainda nas programações lidas deste lugar. Estes são os hospitais com médico no palco em outros assuntos da área.</p> : null}
         <div className="pk-l">{list.slice(0, n).map((h) => { const g = gente(h), ab = abre.has(h.cnes), v = ab ? g : g.slice(0, 3); return (
           <section key={h.cnes}>
-            <header><button onClick={() => nav.go("hospitais", h.cnes)}>{h.nome}</button><span>{[h.cidade, h.uf].filter(Boolean).join("/")}</span><span><b>{f(h.q12)}</b> {h.q12 === 1 ? "procedimento" : "procedimentos"} em 12 meses{h.growth != null ? `, ${pct(h.growth)}` : ""}</span></header>
+            <header><button onClick={() => nav.go("hospitais", h.cnes)}>{h.nome}</button><span>{[h.cidade, h.uf].filter(Boolean).join("/")}</span><span><b {...carimbo("hosp_vol", h.cnes)}>{f(h.q12)}</b> {h.q12 === 1 ? "procedimento" : "procedimentos"} em 12 meses{h.growth != null ? <>, <i {...carimbo("hosp_varia", h.cnes)}>{pct(h.growth)}</i></> : ""}</span></header>
             <div className="cg-gente">{v.map(({ f: x, mais }) => (
               <article key={x.pid}><button className="nm" onClick={() => perfil(x.pid)}>{x.nome}</button><p>{tituloAula(x.aula, x.ses)}{x.tema && x.ses && !tudo && fam && !fam.talk.test(x.aula) && !/^(Na sessão|Em simp|Partic)/.test(tituloAula(x.aula, x.ses)) ? <small className="ses">Na sessão “{tituloAula(x.ses)}”</small> : null}</p>
                 <p className="on"><Tm>{x.ja ? `${x.cong.replace(/\s*(19|20)\d\d\s*$/, "")}, edição de ${x.ano}` : `${x.cong}, na programação desta edição`}</Tm>{x.nx ? <> · <a role="link" tabIndex={0} onClick={() => nav.go("eventos", x.nx!.c.id)}>{x.ja ? "o congresso volta " : ""}{quando(x.nx).replace("previsto para daqui a", x.ja ? "em cerca de" : "previsto para daqui a")}</a></> : null}</p>

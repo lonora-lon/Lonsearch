@@ -54,7 +54,7 @@ export function useCongelar(ls: LS, lo: LO) {
     const open = lo.buys.filter((x) => isOpen(x) && !isCred(x) && dentro(x.uf)), pg = priceGroups(lo).filter((g) => g.n >= 3 && !g.wide).slice(0, 8), ref = compLabel(lo.hospitals[0]?.ref_comp);
     const secoes: Sec[] = [
       { h: "Mercado no SUS", src: `SIH/SUS, 12 meses até ${ref}`, rows: q ? [[`Procedimentos da linha`, fmtN(q)], ["Valor pago pelo SUS", brl(v)], ["Hospitais com produção", fmtN(H.filter((h) => h.q12).length)], ...(lo.full && b >= 30 ? [["Variação em 12 meses", pct((a - b) / b), lo.gapUF.size ? "só estados com os 24 meses completos" : ""] as [string, string, string]] : [])] : [] },
-      { h: "Contas com maior índice", src: "Índice da conta, só fatos da instituição", rows: S.ranked.filter((r) => dentro(r.h.uf)).slice(0, 15).map((r) => [r.h.name, `${r.total} de 100`, [r.h.city && `${r.h.city}/${r.h.uf}`, `${fmtN(r.h.q12)} procedimentos`, r.h.growth != null ? pct(r.h.growth) : "crescimento sem base para comparar", r.cob < r.de ? `índice com ${r.cob} de ${r.de} critérios` : ""].filter(Boolean).join(" · ")]) },
+      { h: "Hospitais por volume", src: "Produção do SUS, 12 meses", rows: S.ranked.filter((r) => dentro(r.h.uf)).slice(0, 15).map((r) => [r.h.name, `${r.h.q12} em 12 meses`, r.h.city ? `${r.h.city}/${r.h.uf}` : ""]) },
       { h: "Próximos congressos", src: "Programações públicas; ordem por data, sem indicação", rows: fut.map((x) => [x.c.name, x.predicted ? "data prevista" : new Date(x.c.start_date + "T12:00").toLocaleDateString("pt-BR"), x.base ? `${x.famTalks ? `${x.famTalks} aulas do tema` : "tema fora da programação"} ${x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição"}` : "aguardando programação"]) },
       { h: "Editais abertos", src: "PNCP", rows: open.slice(0, 30).map((x) => [x.orgao_name || "Órgão público", x.closes_at ? `até ${dia(x.closes_at)}` : "", [x.city && `${x.city}/${x.uf}`, (x.title || "").slice(0, 140)].filter(Boolean).join(" · ")]) },
       { h: "Preço homologado", src: "PNCP, mediana por unidade, um voto por edital", rows: pg.map((g) => [g.label, brl(g.med), `metade dos editais entre ${brl(g.p25)} e ${brl(g.p75)} · ${g.n} editais`]) },
@@ -62,7 +62,7 @@ export function useCongelar(ls: LS, lo: LO) {
     const onde = ufs.length ? ufs.map(ufName).join(", ") : "Brasil", title = `${lo.fam?.label || nome(ls.area)} · ${onde}`;
     const last = (re: RegExp) => { const r = lo.runs.find((x) => re.test(x.motor) && /^(ok|parcial)$/.test(x.status)); return r?.finished_at ? dia(r.finished_at) : ""; };
     const bases = ([["Produção SUS", `mês mais recente ${ref}, lido em ${last(/^M02 /)}`], ["Compras públicas", `lidas em ${last(/^M05 /)}`], ["Publicações", `lidas em ${last(/^M09 /)}`], ["Programações lidas", `${ls.gradeIds.size} edições da área`]] as [string, string][]).filter(([, x]) => !/em $/.test(x));
-    const r = await emp("report_save", { kind: "resumo", title: title.slice(0, 200), filters: { area: ls.area, linhas: famIds(lo.fam), estados: ufs, canal: S.canal, perfil: prefs?.perfil || null }, rules: REGRAS, snapshot: { titulo: title, empresa: me?.org?.name || null, secoes, bases } as Snap });
+    const r = await emp("report_save", { kind: "resumo", title: title.slice(0, 200), filters: { area: ls.area, linhas: famIds(lo.fam), estados: ufs, perfil: prefs?.perfil || null }, rules: REGRAS, snapshot: { titulo: title, empresa: me?.org?.name || null, secoes, bases } as Snap });
     return r.result ? (r.result.id as string) : (alert(r.error || "Não consegui guardar o relatório."), null);
   };
 }

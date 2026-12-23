@@ -1,7 +1,8 @@
 "use client";
 import { Arc, facts } from "./Live";
 import { useContext } from "react";
-import { LoCtx, talkOf } from "./lonora";
+import { naoAula } from "@/lib/intel/naoAula";
+import { LoCtx, talkOf, parte } from "./lonora";
 import { today, sameBrand } from "./ui";
 import type { Appearance, Congress } from "./store";
 
@@ -14,7 +15,7 @@ const LEAD = /moderador|coordenador|presidente|secret/;
 const DEB = /debatedor/;
 const SAT = /sat[eé]lite|simp[oó]sio (da )?ind[uú]stria|simp[oó]sio patrocinad|industry symposium/i;
 const nrm = (s?: string | null) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const pc = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "");
+const pc = (a: number, b: number) => (b ? parte(a / b) : "");
 const fmtM = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "");
 
 export function PersonFocus({ talks }: { talks: T[] }) {
@@ -23,9 +24,9 @@ export function PersonFocus({ talks }: { talks: T[] }) {
   if (!fam || !talks.length) return null;
   // aula distinta da pessoa (o mesmo título no mesmo horário lido duas vezes conta 1)
   const uniq = new Map<string, T>();
-  for (const t of talks) { const k = `${t.congress_id}|${nrm(t.talk)}|${t.day || ""}|${t.start_time || ""}|${t.role}`; if (!uniq.has(k)) uniq.set(k, t); }
+  for (const t of talks) { const k = `${t.congress_id}|${nrm(t.talk)}|${t.day || ""}|${t.start_time || ""}|${LEAD.test(t.role || "") ? "mesa" : DEB.test(t.role || "") ? "deb" : "aula"}`; if (!uniq.has(k)) uniq.set(k, t); }
   const all = [...uniq.values()].filter((t) => t.c.status !== "descartado");
-  const aulas = all.filter((t) => !LEAD.test(t.role || "") && !DEB.test(t.role || ""));
+  const aulas = all.filter((t) => !LEAD.test(t.role || "") && !DEB.test(t.role || "") && !naoAula(t.talk));
   const isF = (t: T) => talkOf(fam, t.talk, t.session);
   const famAll = all.filter(isF);
   const famA = aulas.filter(isF);

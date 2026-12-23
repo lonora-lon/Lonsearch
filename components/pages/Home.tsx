@@ -142,7 +142,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
             <p>Aqui você vê <b>quais congressos vêm aí</b>, <b>quem fala neles</b>, <b>em que hospital essa pessoa atende</b> e <b>quanto esse hospital faz da sua linha</b>.</p>
           </div>
           <div className="hq-pick">
-            <div className="hq-pick-h"><b>{areas.length > 1 ? "Escolha a especialidade" : "Sua especialidade"}</b><span className={`hq-live ${running ? "run" : ""}`}><i />{running ? "lendo as fontes agora" : ago ? `atualizado ${ago}` : "ao vivo"}</span></div>
+            <div className="hq-pick-h"><b>{areas.length > 1 ? "Escolha a especialidade" : "Sua especialidade"}</b><span className={`hq-live ${running ? "run" : ""}`}><i />{running ? "lendo as fontes agora" : ago ? `última leitura ${ago}` : "leituras em dia"}</span></div>
             {areas.map((a) => {
               const x = st[a], am = AREA_META[a];
               return (
@@ -178,7 +178,7 @@ export default function Home({ allowed }: { allowed?: Area[] | null } = {}) {
 
       <footer className="hq-foot">
         <span><Brain size={16} stroke={1.5} /> Dados públicos e oficiais, com curadoria da nossa equipe. As contas seguem regras fixas, sem IA. Sem nota de médico e sem indicação de congresso.</span>
-        <span><a href={`#/${cur}/metodo`} hidden={!fams.length}>Como calculamos</a><a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a><a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a></span>
+        <span><a href={`#/${cur}/metodo`} hidden={!fams.length}>Como calculamos</a><a href="/privacidade" target="_blank" rel="noreferrer">Privacidade</a><a href="/seguranca" target="_blank" rel="noreferrer">Segurança</a><a href="#" onClick={(e) => { e.preventDefault(); logout(); }}>Sair da conta</a></span>
       </footer>
     </div>
   );

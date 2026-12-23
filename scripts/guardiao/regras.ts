@@ -1,0 +1,88 @@
+/**
+ * GUARDIÃO · 1ª porta: as REGRAS. Não usa banco nem internet; roda em segundos e trava a publicação (npm run build).
+ * Três tipos de prova, porque uma só não basta:
+ *   a) casos com resposta conhecida (os erros que já aconteceram nunca voltam);
+ *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
+ *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
+ */
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
+import { variacao, passou, MIN_PREV } from "../../lib/intel/firme";
+import { FAMILIES, combineFams, talkOf, type LO } from "../../components/lonora";
+import { lugar, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
+import { TEMA_LINHA, temaDaLinha } from "../../lib/intel/themes";
+
+export type Res = { ok: number; bad: string[] };
+export function regras(): Res {
+  let ok = 0; const bad: string[] = [];
+  const eq = (n: string, a: unknown, b: unknown) => { if (JSON.stringify(a) === JSON.stringify(b)) ok++; else bad.push(`${n}: veio ${JSON.stringify(a)}, devia ser ${JSON.stringify(b)}`); };
+  const is = (n: string, c: boolean, d = "") => { if (c) ok++; else bad.push(`${n}${d ? `: ${d}` : ""}`); };
+
+  /* ── a) respostas conhecidas ── */
+  for (const [de, para, solto, frase] of [[80, 70, "−13%", "caiu 13%"], [200, 195, "−3%", "caiu 3%"], [100, 102, "+2%", "subiu 2%"], [1000, 1005, "+1%", "subiu 1%"], [40, 63, "+58%", "subiu 58%"], [1000, 1004, "estável", "ficou estável"], [100, 100, "estável", "ficou estável"]] as const) {
+    const g = (para - de) / de; eq(`${de} → ${para} solto`, pct(g), solto); eq(`${de} → ${para} na frase`, moveu(g), frase);
+  }
+  eq("18 vezes", pct(17), "18×"); eq("sem base", pct(null), "sem base anterior");
+  eq("parte pequena", parte(0.0002), "menos de 0,1%"); eq("parte zero", parte(0), "0%"); eq("parte", parte(0.36806), "36,8%"); eq("tudo", parte(1), "100%");
+  eq("metade para longe do zero", [arred(12.5), arred(-12.5), arred(2.5), arred(-2.5), arred(0.05, 1)], [13, -13, 3, -3, 0.1]);
+  eq("mediana par", mediana([4, 1, 3, 2]), 2.5); eq("mediana ímpar", mediana([9, 1, 5]), 5); eq("mediana vazia", mediana([]), null); eq("razão sem denominador", razao(5, 0), 0);
+  const aorta = { id: "aorta" };
+  eq("45 → 56 é oscilação", variacao(56, 45, aorta), 0); is("1.000 → 1.400 é alta", (variacao(1400, 1000, aorta) || 0) > 0.39); eq("29 antes não compara", variacao(80, 29, aorta), null); is("queda grande é queda", (variacao(500, 1000, aorta) || 0) < 0);
+
+  /* ── texto e número contam a mesma história, em 20 mil variações sorteadas ── */
+  let semente = 20261223; const rnd = () => ((semente = (Math.imul(semente, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff), ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
+  let div = 0, ex = ""; for (let i = 0; i < 20000; i++) {
+    const p = ri(1, 5000), q = ri(0, 9000), g = (q - p) / p, a = pct(g), b = moveu(g), c = cresceu(g), n0 = div;
+    if (Math.abs(g) <= 3) { const na = a.replace(/[^\d,]/g, ""), nb = b.replace(/[^\d,]/g, ""); if (na !== nb) div++; }
+    if ((a === "estável") !== (b === "ficou estável") || (a === "estável") !== (c === "ficou estável") || arred(g * 100) + arred(-g * 100) !== 0) div++;
+    if (passou(q, p, aorta) !== passou(p, q, aorta)) div++; // a régua vale igual para subir e para descer
+    const v = variacao(q, p, aorta); if ((v == null) !== (p < MIN_PREV) || (v && Math.sign(v) !== Math.sign(q - p))) div++;
+    if (div > n0 && !ex) ex = `${p} → ${q}: "${a}" × "${b}" × "${c}"`;
+  }
+  is("número e frase iguais em 20 mil variações", div === 0, `${div} divergências (${ex})`);
+
+  /* ── b) relações que valem para qualquer base ── */
+  const UF = ["SP", "PR", "RJ", "MG", "BA"], fam = FAMILIES.vascular!.find((f) => f.id === "aorta")!, outra = FAMILIES.vascular!.find((f) => f.id === "varizes")!;
+  const TIT = ["Endoprótese em aneurisma de aorta abdominal", "EVAR: quando indicar", "Varizes: laser endovenoso", "Safena e termoablação", "Honorários e carreira", "Complicações tardias", "Trombose venosa profunda", "Moderadores", "Abertura", "Arco aórtico em 2026"], SES = ["Sessão aorta", "Sessão venosa", null, "Mesa 1"], ROLE = ["palestrante", "palestrante", "palestrante", "moderador", "debatedor"];
+  for (let k = 0; k < 60; k++) {
+    const nH = ri(4, 60), H = Array.from({ length: nH }, (_, i) => ({ cnes: String(i).padStart(7, "0"), name: `Hospital ${String.fromCharCode(65 + (i % 26))}${i}`, uf: UF[ri(0, 4)], q12: rnd() < 0.15 ? 0 : ri(1, 900), qprev: ri(0, 900), v12: ri(0, 1e6) }));
+    const gap = new Map<string, string[]>(rnd() < 0.3 ? [["BA", ["202610"]]] : []);
+    const mk = (hs: typeof H) => ({ hospitals: hs, gapUF: gap, full: true, fam, buys: [] } as unknown as LO), lo = mk(H), br = lugar(lo), us = UF.map((u) => lugar(lo, [u]));
+    is("soma dos estados = Brasil", us.reduce((a, x) => a + x.vol, 0) === br.vol && us.reduce((a, x) => a + x.hosp, 0) === br.hosp);
+    is("partes somam 100%", !br.vol || Math.abs(us.reduce((a, x) => a + x.share, 0) - 1) < 1e-9);
+    is("dois estados = um mais o outro", lugar(lo, ["SP", "PR"]).vol === us[0].vol + us[1].vol && lugar(lo, ["PR", "SP"]).vol === lugar(lo, ["SP", "PR"]).vol);
+    is("nenhum estado maior que o Brasil", us.every((x) => x.vol <= br.vol && x.share >= 0 && x.share <= 1 + 1e-9));
+    is("estado com mês faltando não se compara", !gap.has("BA") || variaUF(lo, "BA") === null);
+    const lo2 = mk([...H].reverse()); is("embaralhar não muda nada", lugar(lo2).vol === br.vol && lugar(lo2).g === br.g && porVolume(lo2).map((h) => h.cnes).join() === porVolume(lo).map((h) => h.cnes).join());
+    is("ordem é do maior para o menor", porVolume(lo).every((h, i, l) => !i || l[i - 1].q12 >= h.q12));
+    const x2 = lugar(mk(H.map((h) => ({ ...h, q12: h.q12 * 2, qprev: h.qprev * 2 }))), ["SP"]); is("dobrar tudo não muda a participação", Math.abs(x2.share - us[0].share) < 1e-9);
+
+    const C = Array.from({ length: 7 }, (_, i) => ({ id: `c${i}`, name: `Congresso ${i}`, start_date: `${2024 + (i % 3)}-05-1${i}`, status: i === 6 ? "descartado" : "confirmado", state: UF[i % 5] }));
+    const T = Array.from({ length: ri(20, 220) }, (_, i) => { const c = C[ri(0, C.length - 1)]; return { person_id: `p${ri(0, 40)}`, congress_id: c.id, talk: `${TIT[ri(0, TIT.length - 1)]}${rnd() < 0.5 ? ` ${ri(1, 30)}` : ""}`, session: SES[ri(0, 3)], role: ROLE[ri(0, 4)], day: "2026-05-10", start_time: `${10 + (i % 8)}:00`, c }; }) as any[];
+    const A = aulas(T), L = aulasDaLinha(T, fam), ano = temaPorAno(T, fam);
+    is("aulas do tema ≤ aulas", L.length <= A.length);
+    is("soma dos anos = total", [...ano.values()].reduce((a, o) => a + o.aulas, 0) === A.length && [...ano.values()].reduce((a, o) => a + o.tema, 0) === L.length);
+    is("fatia entre 0 e 100%", [...ano.values()].every((o) => o.share >= 0 && o.share <= 1 && Math.abs(o.share * o.aulas - o.tema) < 1e-9));
+    const dup = [...T, ...T.slice(0, 15).map((t) => ({ ...t }))]; is("aula repetida conta uma vez", aulas(dup).length === A.length && quemFalou(dup, fam).size === quemFalou(T, fam).size);
+    const mesa = [...T, { ...T[0], person_id: "pz", role: "moderador", talk: "EVAR: mesa" }]; is("conduzir mesa não é dar aula", aulas(mesa).length === A.length && !quemFalou(mesa, fam).has("pz"));
+    is("embaralhar aulas não muda nada", aulas([...T].reverse()).length === A.length && quemFalou([...T].reverse(), fam).size === quemFalou(T, fam).size);
+    const duas = combineFams("vascular", [fam, outra])!; is("duas linhas juntas: nunca menos que uma, nunca mais que a soma", aulasDaLinha(T, duas).length >= L.length && aulasDaLinha(T, duas).length <= L.length + aulasDaLinha(T, outra).length);
+    is("tema = linha, aula por aula", T.every((l) => temasDe("vascular", l.talk, l.session).includes("aorta") === !!talkOf(fam, l.talk, l.session)));
+  }
+  for (const [area, m] of Object.entries(TEMA_LINHA)) { const fs = (FAMILIES as any)[area] as any[]; for (const [t, f] of Object.entries(m as Record<string, string>)) is(`${area}: tema ${t} ligado à linha ${f}`, temasDaArea(area as any).some((x: any) => x.id === t && x.fam?.id === f)); for (const f of fs) { const t = temaDaLinha(area as any, f); is(`${area}: a linha ${f.id} abre no próprio tema`, temasDaArea(area as any).some((x: any) => x.id === t && x.fam?.id === f.id)); } }
+
+  /* ── c) ninguém refaz conta fora do lugar ── */
+  const arq = (d: string): string[] => readdirSync(d).flatMap((x) => { const p = join(d, x); return statSync(p).isDirectory() ? arq(p) : /\.tsx?$/.test(x) ? [p] : []; });
+  const LUGAR = /components\/(livro|lonora)\.ts$|lib\/intel\/(conta|firme)\.ts$|components\/system\//;
+  const PROIBE: [string, RegExp, RegExp?][] = [
+    ["arredonda por cento na tela (use parte, p1, pct ou moveu)", /Math\.round\([^;]{0,70}\* ?100\)\}?%|\* ?100\)\.toFixed|Math\.round\([^;]{0,60}\* ?1000\) ?\/ ?10/, /style=|color-mix|scale\(/],
+    ["refaz a conta de variação (use variacao, lugar ou variaUF)", /\(\s*[\w.!]*\b(q12|vol)\s*-\s*[\w.!]*\b(qprev|prev)\s*\)\s*\/\s*[\w.!]*\b(qprev|prev)\b/],
+    ["refaz a fatia do tema (use temaPorAno ou fatia)", /talkOf\([^)]*\)\)\.length ?\/ ?\w+\.length/],
+  ];
+  for (const p of [...arq("components"), ...arq("lib/intel"), ...arq("app")]) { if (LUGAR.test(p)) continue; readFileSync(p, "utf8").split("\n").forEach((l, i) => { for (const [n, re, menos] of PROIBE) if (re.test(l) && !(menos && menos.test(l)) && !/GUARDIAO-OK/.test(l)) bad.push(`${p}:${i + 1} ${n}`); else ok++; }); }
+  const tudo = arq("components").concat(arq("lib/intel")).map((p) => readFileSync(p, "utf8")).join("\n");
+  for (const id of Object.keys(CARIMBOS)) is(`carimbo ${id} em uso`, tudo.includes(`carimbo("${id}"`));
+  return { ok, bad };
+}
+if (/regras\.ts$/.test(process.argv[1] || "")) { const t = Date.now(), r = regras(); r.bad.slice(0, 40).forEach((x) => console.log("✗", x)); console.log(`Guardião · regras: ${r.ok.toLocaleString("pt-BR")} certas, ${r.bad.length} erradas, em ${((Date.now() - t) / 1000).toFixed(1).replace(".", ",")}s`); process.exit(r.bad.length ? 1 : 0); }

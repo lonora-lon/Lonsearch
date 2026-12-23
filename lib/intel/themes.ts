@@ -15,9 +15,11 @@ export const THEMES: Record<string, Theme[]> = {
     T("trombose", "Trombose e TEV", "#0EA5E9", "trombos|\\btvp\\b|\\btep\\b|\\btev\\b|embolia pulmonar|anticoagul|tromb[oó]lise|trombect|filtro de veia cava|doac|heparina"),
     T("venoso-profundo", "Obstrução venosa e stent venoso", "#3E63DD", "veia il[ií]aca|il[ií]aco.?cava|may.?thurner|stent venoso|obstru[cç][aã]o venosa|p[oó]s.?tromb[oó]tica|compress[aã]o venosa|veia cava|cava inferior"),
     T("acesso", "Acesso para hemodiálise", "#12A594", "f[ií]stula|\\bfav\\b|acesso vascular|hemodi[aá]lise|cateter|\\bpicc\\b|matura[cç][aã]o"),
-    T("linfatico", "Linfedema e lipedema", "#EC4899", "linfedema|lipedema|linf[aá]tic|lipoedema"),
+    T("linfedema", "Linfedema e sistema linfático", "", "linfedema|linf[aá]tic|linfologia"),
+    T("lipedema", "Lipedema", "#EC4899", "lipedema|lipoedema"),
     T("malformacao", "Malformações e angiomas", "#D946EF", "malforma[cç]|angioma|hemangioma|vascular anomal|anomalias vasculares"),
-    T("embolizacao", "Embolização e intervenção", "#7C3AED", "emboliza|mioma|varicocele|congest[aã]o p[eé]lvica|visceral|esplênic|renal|mesent[eé]ric|hemorragia"),
+    T("embolizacao", "Embolização", "#7C3AED", "emboliza"),
+    T("visceral", "Vasos viscerais e renais", "", "visceral|renal|mesent[eé]ric|espl[eê]nic"),
     T("imagem", "Ecografia e imagem vascular", "#0891B2", "ecografia|eco.?doppler|doppler|ultrass|duplex|angiotomogra|angiorresson|\\bivus\\b|imagem"),
     T("estetica", "Estética vascular", "#F59E0B", "est[eé]tic|vasinhos|laser transd[eé]rmico|\\bpeel|harmoniza"),
     T("trauma", "Trauma vascular", "#6B7280", "trauma|les[aã]o vascular traum|ferimento"),
@@ -35,7 +37,8 @@ export const THEMES: Record<string, Theme[]> = {
     T("cardiometabolico", "Diabetes, obesidade e cardiometabólico", "#12A594", "diabet|obesidade|metab[oó]lic|\\bglp.?1|semaglutida|tirzepatida|s[ií]ndrome metab|cardiometab|cardiorren|renal cr[oô]nica"),
     T("imagem", "Imagem cardiovascular", "#0891B2", "ecocardiog|\\beco\\b|ecocardio|strain|resson[aâ]ncia (card|magn)|angiotomog|tomografia (card|coron)|escore de c[aá]lcio|tomograf|n[aã]o invasiv|cintilog|medicina nuclear|\\bpet\\b|imagem"),
     T("cardiomiopatias", "Cardiomiopatias, miocardites e Chagas", "#EC4899", "cardiomiopatia|miocardiopatia|hipertr[oó]fica|amiloidose|miocardite|peric[aá]rd|derrame peric|chagas|sarcoidose|n[aã]o compacta"),
-    T("congenitas", "Cardiopatias congênitas e cardiopediatria", "#D946EF", "cong[eê]nit|pedi[aá]tric|cardiopediatr|crian[cç]a|fetal|neonat|adolescent|\\bcca\\b"),
+    T("pediatrica", "Cardiologia pediátrica", "", "crian[cç]|pedi[aá]tr|fetal|neonat|adolescent"),
+    T("congenitas", "Cardiopatias congênitas", "#D946EF", "cong[eê]nit|pedi[aá]tric|cardiopediatr|crian[cç]a|fetal|neonat|adolescent|\\bcca\\b"),
     T("cirurgia", "Cirurgia cardíaca", "#7C3AED", "cirurgia card|revasculariza[cç][aã]o mioc|ponte de safena|\\bcrm\\b|circula[cç][aã]o extracorp|\\bcec\\b|\\becmo\\b|cirurgia valvar|minimamente invasiva|cirurgi[aã]o card"),
     T("emergencia", "Emergência e terapia intensiva", "#6B7280", "emerg[eê]ncia|parada card|\\bpcr\\b|\\brcp\\b|ressuscita|choque card|\\buti\\b|terapia intensiva|unidade coronariana|sala de emerg|dor tor[aá]cica"),
     T("tromboembolismo", "Anticoagulação e tromboembolismo", "#0D9488", "anticoag|tromboembol|\\btep\\b|\\btev\\b|embolia pulmonar|\\bdoac|varfarina|antiplaquet|antiagreg|antitromb|sangramento|hipertens[aã]o pulmonar"),
@@ -66,7 +69,8 @@ export const THEMES: Record<string, Theme[]> = {
   ortopedia: [
     T("joelho", "Prótese de joelho", "", "\\batj\\b|\\btka\\b|artroplastia.{0,24}joelho|pr[oó]tese.{0,12}joelho|unicompartimental|gonartrose|patelar"),
     T("quadril", "Quadril e prótese de quadril", "", "quadril|\\batq\\b|acet[aá]bul|femoroacetabular|\\bhip\\b"),
-    T("ombro", "Ombro e cotovelo", "", "ombro|manguito|glen[oó]i|glenoumeral|escapul|cotovelo|elbow|shoulder|b[ií]ceps distal|acromio|latarjet|epicondil"),
+    T("cotovelo", "Cotovelo", "", "cotovelo|epicondil|b[ií]ceps distal|\\belbow"),
+    T("ombro", "Ombro", "", "ombro|manguito|glen[oó]i|glenoumeral|escapul|cotovelo|elbow|shoulder|b[ií]ceps distal|acromio|latarjet|epicondil"),
     T("coluna", "Coluna", "", "coluna|lombar|cervical|artrodese|discect|vertebr|escoliose|cifose|espondil|estenose do canal|\\bspine\\b"),
     T("ligamento", "Ligamentos do joelho", "", "ligament|\\blca\\b|\\blcp\\b|\\bacl\\b|\\bmcl\\b|reto femoral|t[uú]ne(l|is)|instabilidade rotacional|multiligament"),
     T("menisco", "Menisco e cartilagem", "", "menisc|cartilag|condral|osteocondr|raiz (medial|lateral)|al[cç]a de balde"),
@@ -148,15 +152,21 @@ export const THEMES: Record<string, Theme[]> = {
   ],
 };
 
-export const themesOf = (area: string, text: string): string[] => {
-  const list = THEMES[area];
-  if (!list || !text) return [];
-  return list.filter((t) => t.re.test(text)).map((t) => t.id);
+/**
+ * O mesmo assunto tem UMA regra (Guardião, 23/12/2026). Tema que é também uma linha de produto usa a regra da linha: antes, "aorta" era 11,5% das aulas na
+ * tela de sinais e 15% na de temas, porque cada uma tinha o próprio dicionário. Quem classifica é temasDe (components/livro.ts); o texto aqui só vale para
+ * tema que não é linha (ex.: diretrizes, inovação).
+ */
+export const TEMA_LINHA: Record<string, Record<string, string>> = {
+  vascular: { aorta: "aorta", dap: "dap", pe: "feridas", carotida: "carotidas", venoso: "varizes", trombose: "trombose", "venoso-profundo": "venoso", acesso: "acesso", linfedema: "linfedema", lipedema: "lipedema", malformacao: "malformacoes", embolizacao: "embolizacao", visceral: "visceral", imagem: "diag_vasc", trauma: "trauma_vasc" },
+  cardiologia: { ic: "ic", coronaria: "coronaria", arritmia: "ritmo", valvar: "valvas", congenitas: "congenitas", imagem: "diag_cardio" },
+  urologia: { litiase: "litiase", incontinencia: "incontinencia", reconstrucao: "reconstrucao" },
+  ortopedia: { joelho: "joelho", quadril: "quadril", ombro: "ombro", coluna: "coluna", trauma: "trauma_orto", pe: "pe" },
 };
-/** tema dos congressos que corresponde à linha da pessoa: Palestrantes e Temas já abrem nele. Várias linhas ou sem par claro: vazio. */
+/** tema que corresponde à linha da pessoa: Palestrantes e Temas já abrem nele. Várias linhas: vazio (vale a área inteira) */
 export const temaDaLinha = (area: string, fam?: { id: string; label: string; short: string; members?: unknown } | null): string => {
-  const l = THEMES[area]; if (!l || !fam || fam.members) return "";
-  return (l.find((t) => t.id === fam.id) || l.find((t) => t.re.test(fam.short)) || l.find((t) => t.re.test(fam.label)))?.id || "";
+  if (!THEMES[area] || !fam || fam.members) return "";
+  return Object.entries(TEMA_LINHA[area] || {}).find(([, l]) => l === fam.id)?.[0] || `linha:${fam.id}`;
 };
 export const themeById = (area: string) => new Map((THEMES[area] || []).map((t) => [t.id, t]));
 

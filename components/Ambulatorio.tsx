@@ -2,7 +2,7 @@
 /** Linhas feitas só no ambulatório (acesso de diálise, diagnóstico): não existe internação para contar, então a leitura vem do SIA/SUS. Um mês de cada vez: o mais recente que o motor já leu, sempre com o mês na frase. */
 import { useEffect, useMemo, useState } from "react";
 import { readAll } from "@/lib/supa";
-import { type LO, nomeHosp, compLabel, brl } from "./lonora";
+import { parte, type LO, nomeHosp, compLabel, brl } from "./lonora";
 import type { LS } from "./store";
 import type { Nav } from "./App";
 import { Capa, fatos } from "./Folha";
@@ -48,7 +48,7 @@ export function SoAmb({ ls, lo, nav, title }: { ls: LS; lo: LO; nav: Nav; title:
       {d === undefined ? <Waiting>Lendo a produção ambulatorial…</Waiting> : !d?.l.length ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>A produção ambulatorial não respondeu agora.</Instead> : <>
         <Capa t={!fora && tot ? <>Em {compLabel(d.comp)}, o SUS pagou <b className="p">{f(tot)} {proc}</b> {sc.uf && sc.uf !== "__br" ? emUF(sc.uf) : sc.mine.length && !sc.uf ? "nos seus estados" : ondeLeu(d)}, em <b className="a">{f(dentro.length)} {dentro.length === 1 ? "unidade" : "unidades"}</b>.</> : <>Em {compLabel(d.comp)}, nenhuma unidade dos seus estados aparece com {proc} no que já foi lido. {ondeLeu(d).replace(/^n/, "N")}, foram {f(d.q)}, em {f(d.l.length)} unidades.</>}
           p={<p>{d.ufs < 27 ? <><b>A leitura desta base ainda está em andamento:</b> entraram {d.ufs} de 27 estados, no mês de {compLabel(d.comp)}. Os outros entram nos próximos ciclos, então este ainda não é o total do país. </> : <>É o mês mais recente já lido. </>}Quando houver 24 meses, a página passa a mostrar crescimento.</p>}
-          list={fatos(uf[0] ? { k: "Onde mais se faz", v: UF_NAMES[uf[0][0]] || uf[0][0], s: `${f(uf[0][1])} no mês, ${Math.round((uf[0][1] / d.q) * 100)}% do que foi lido` } : null, !fora && dentro[0]?.nome ? { k: "Maior unidade", v: dentro[0].q, s: `${dentro[0].nome}, ${[dentro[0].cidade, dentro[0].uf].filter(Boolean).join("/")}` } : null, !fora && tot ? { k: "Valor aprovado", v: brl(dentro.reduce((a, x) => a + x.v, 0)), s: `pelo SUS em ${compLabel(d.comp)}` } : null, { k: "Já lidos", v: d.ufs, u: d.ufs === 1 ? "estado" : "estados", s: "de 27; os outros entram nos próximos ciclos" })} />
+          list={fatos(uf[0] ? { k: "Onde mais se faz", v: UF_NAMES[uf[0][0]] || uf[0][0], s: `${f(uf[0][1])} no mês, ${parte(uf[0][1] / d.q)} do que foi lido` } : null, !fora && dentro[0]?.nome ? { k: "Maior unidade", v: dentro[0].q, s: `${dentro[0].nome}, ${[dentro[0].cidade, dentro[0].uf].filter(Boolean).join("/")}` } : null, !fora && tot ? { k: "Valor aprovado", v: brl(dentro.reduce((a, x) => a + x.v, 0)), s: `pelo SUS em ${compLabel(d.comp)}` } : null, { k: "Já lidos", v: d.ufs, u: d.ufs === 1 ? "estado" : "estados", s: "de 27; os outros entram nos próximos ciclos" })} />
         <div className="lx-bar"><label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar unidade ou cidade" /></label><div className="lx-filters"><UfSelect s={sc} ufs={uf.map((x) => x[0]).sort()} /></div></div>
         <div className="ix-grid2">
           <div className="ix-box"><div className="ix-box-h">Quem faz {nm}<small className="ix-h-s">{compLabel(d.comp)}, do maior para o menor{fora ? ", nos estados já lidos" : ""}</small></div>

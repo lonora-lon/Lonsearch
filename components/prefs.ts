@@ -19,12 +19,8 @@ export const USE: Record<Perfil, [string, string, string][]> = {
   direcao: [["Cobertura do território", "Onde está o volume e onde ele cresce acima do Brasil.", "mapa"], ["Hospitais que puxam o mercado", "Ordene os hospitais por maior acréscimo em 12 meses.", "hospitais"], ["Resumo para a diretoria", "Exporte este briefing em PDF.", "print"]],
 };
 export type Canal = "licitacao" | "distribuidor" | "privado" | "misto";
-export const CANAIS: Record<Canal, { l: string; d: string; w: [number, number, number, number] }> = {
-  licitacao: { l: "Licitação pública", d: "Pregões e atas de registro de preço", w: [40, 20, 25, 15] },
-  misto: { l: "Público e privado", d: "Parte por licitação, parte por contrato", w: [40, 25, 15, 20] },
-  distribuidor: { l: "Distribuidores", d: "Venda por parceiros regionais", w: [45, 30, 5, 20] },
-  privado: { l: "Hospitais privados", d: "Contratos diretos, pouco edital", w: [50, 30, 0, 20] },
-};
+/** o canal de venda deixou de mudar a ordem dos hospitais (23/12/2026): a ordem é uma só. Fica o tipo para ler escolhas antigas */
+const CANAIS: Record<Canal, true> = { licitacao: true, misto: true, distribuidor: true, privado: true };
 export type Prefs = { perfil: Perfil; ufs: string[]; tour?: boolean; canal?: Canal };
 const prefsKey = (email?: string | null) => `lonora.prefs.${email || "dono"}`;
 export function usePrefs() {

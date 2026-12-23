@@ -1,0 +1,56 @@
+name: Guardião e Vigia
+
+# Guardião: refaz as contas direto do banco e abre as telas para comparar os números (sem IA, só leitura; grava apenas o próprio resultado).
+# Vigia: abre o link das programações conferidas pela equipe e avisa quando algo mudou. Nenhum dos dois altera dado.
+# Roda depois das leituras do dia (13:30 de Brasília) e a cada publicação do sistema. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
+
+on:
+  push:
+    branches: [main]
+    paths: ["components/**", "lib/**", "app/**", "scripts/guardiao/**", "scripts/prova.ts", "worker/vigia.ts", ".github/workflows/guardiao.yml"]
+  schedule:
+    - cron: "30 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: guardiao-lonora
+  cancel-in-progress: true
+
+jobs:
+  guardiao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env:
+      GATEWAY: https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Credencial temporária (OIDC → gateway)
+        run: |
+          JWT=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=lonsearch" | jq -r .value)
+          TK=$(curl -sf -X POST "$GATEWAY" -H 'content-type: application/json' -d "{\"action\":\"oidc_ticket\",\"jwt\":\"$JWT\"}" | jq -r .token)
+          test -n "$TK" && test "$TK" != "null"
+          echo "::add-mask::$TK"
+          echo "LS_TOKEN=$TK" >> "$GITHUB_ENV"
+      - name: Vigia de programações
+        if: always() && env.LS_TOKEN != ''
+        run: npx tsx worker/vigia.ts
+      - name: Regras e contas
+        if: always() && env.LS_TOKEN != ''
+        run: npx tsx scripts/guardiao.ts regras contas
+      - name: Telas
+        if: always() && env.LS_TOKEN != ''
+        # o sistema sobe aqui dentro, só nesta máquina e só com leitura; nunca toca o endereço dos clientes
+        run: |
+          npx playwright-core install --with-deps chromium
+          LONORA_PREVIEW=1 npx next dev -H 127.0.0.1 -p 3111 > /tmp/app.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3111/ && break; sleep 2; done
+          URL=http://127.0.0.1:3111 npx tsx scripts/guardiao.ts telas || { tail -40 /tmp/app.log; exit 1; }

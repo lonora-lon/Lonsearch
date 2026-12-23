@@ -14,7 +14,9 @@ import { FAMILIES, loadLonoraRaw, deriveLonora, isOpen, talkOf, combineFams, ite
 import { naoAula } from "../lib/intel/naoAula";
 import { congressIntel, lessons, edYear } from "../components/congressIntel";
 import { buildInsights, priceGroups } from "../components/insights";
-import { uniqApps } from "../lib/intel/uniqApps";
+import { OSCILA } from "../lib/intel/firme";
+import { lugar, variaUF, temaPorAno, quemFalou } from "../components/livro";
+import { falas } from "../lib/intel/falas";
 import { todayBR } from "../lib/crawler/dates";
 
 let ok = 0; const bad: string[] = [];
@@ -33,7 +35,7 @@ async function main() {
   for (const [area, fams] of Object.entries(FAMILIES) as [any, any[]][]) {
     if (!fams?.length) continue;
     const cong = allC.filter((c) => c.status !== "descartado" && (c.area || "vascular") === area), byId = new Map(cong.map((c) => [c.id, c]));
-    const talks = uniqApps(allApps.filter((a) => byId.has(a.congress_id) && pn.has(a.person_id))).filter((a: any) => a.role !== "convidado").map((a: any) => ({ ...a, c: byId.get(a.congress_id), medico: pn.get(a.person_id) }));
+    const talks = falas(allApps.filter((a) => byId.has(a.congress_id) && pn.has(a.person_id))).map((a: any) => ({ ...a, c: byId.get(a.congress_id), medico: pn.get(a.person_id) }));
     const cnt = new Map<string, number>(); for (const a of talks) cnt.set(a.congress_id, (cnt.get(a.congress_id) || 0) + 1);
     const gradeIds = new Set([...cnt].filter(([, n]) => n >= 20).map(([i]) => i));
     const ls: any = { area, congresses: cong, byId, files, gradeIds };
@@ -51,7 +53,12 @@ async function main() {
       if (H.length) is(`${tag} janela termina no mês da base`, w[w.length - 1] === H[0].ref_comp, `${w[w.length - 1]} × ${H[0].ref_comp}`);
       is(`${tag} meses corridos sem repetição`, new Set(lo.comps).size === lo.comps.length);
       // 2 · variação: refeita à mão, só com base e estado completo
-      for (const h of H) { const g = lo.full && h.qprev >= 30 && !lo.gapUF.has(h.uf || "") ? h.q12 / h.qprev - 1 : null; if ((g == null) !== (h.growth == null) || (g != null && Math.abs(g - h.growth) > 1e-9)) bad.push(`${tag} variação de ${h.cnes}`); else ok++; }
+      const osc = Math.max(1, ...(fam.members || [fam.id]).map((id: string) => (OSCILA as any)[id] || 1)), vari = (q: number, p: number) => (p < 30 ? null : Math.abs(q - p) < 1.96 * Math.sqrt(osc * (q + p)) ? 0 : (q - p) / p), igual = (a: number | null, b: number | null) => (a == null) === (b == null) && (a == null || Math.abs(a - b!) < 1e-9);
+      for (const h of H) { if (!igual(lo.full && !lo.gapUF.has(h.uf || "") ? vari(h.q12, h.qprev) : null, h.growth)) bad.push(`${tag} variação de ${h.cnes}`); else ok++; }
+      // 2b · Livro dos números: cada estado, e o Brasil, refeitos por outro caminho (laço simples, sem usar o Livro)
+      const porUF = new Map<string, { q: number; p: number; h: number }>(); for (const h of H) { const u = h.uf || "", o = porUF.get(u) || { q: 0, p: 0, h: 0 }; o.q += h.q12; o.p += h.qprev; if (h.q12 > 0) o.h++; porUF.set(u, o); }
+      for (const [u, o] of porUF) { if (!u) continue; const b = lugar(lo, [u]); eq(`${tag} ${u} volume`, b.vol, o.q); eq(`${tag} ${u} hospitais`, b.hosp, o.h); eq(`${tag} ${u} parte do Brasil`, b.share, q12 ? o.q / q12 : 0, 1e-9); is(`${tag} ${u} variação`, igual(variaUF(lo, u), lo.full && !lo.gapUF.has(u) ? vari(o.q, o.p) : null)); }
+      eq(`${tag} Brasil no Livro`, lugar(lo).vol, q12); is(`${tag} variação do Brasil`, igual(lugar(lo).g, lo.natG));
       is(`${tag} hospital único`, new Set(H.map((h: any) => h.cnes)).size === H.length);
       is(`${tag} aberta + endovascular ≤ total`, H.every((h: any) => h.endo12 + h.open12 <= h.q12 && h.q12 >= 0 && h.qprev >= 0));
       if (!multi) { areaQ += q12; areaP += qp; areaV += v12; H.filter((h: any) => h.q12 > 0).forEach((h: any) => areaH.add(h.cnes)); lo.buys.forEach((b: any) => areaB.add(b.id.split(":").slice(1).join(":"))); }
@@ -66,6 +73,13 @@ async function main() {
       const nk = (s: any) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
       const mine = new Set(talks.filter((t: any) => t.talk && !["moderador", "coordenador", "presidente", "debatedor", "secret"].some((r) => (t.role || "").includes(r)) && !naoAula(t.talk)).map((t: any) => [t.congress_id, nk(t.talk), t.day || "", t.start_time || ""].join("|")));
       eq(`${tag} aulas distintas`, L.length, mine.size);
+      { // 4b · fatia do tema por ano e quem falou, refeitos sem o Livro
+        const ys = new Map<string, [number, number]>(), who = new Set<string>();
+        for (const l of L) { const y = (byId.get(l.key.split("|")[0])?.start_date || "").slice(0, 4), t = !!talkOf(fam, l.talk, l.session); if (t) l.people.forEach((p) => who.add(p)); if (!y) continue; const o = ys.get(y) || [0, 0]; o[0]++; if (t) o[1]++; ys.set(y, o); }
+        const T = temaPorAno(talks as any, fam); eq(`${tag} anos com aula`, T.size, ys.size);
+        for (const [y, [n, t]] of ys) { eq(`${tag} ${y} aulas`, T.get(y)!.aulas, n); eq(`${tag} ${y} aulas do tema`, T.get(y)!.tema, t); }
+        eq(`${tag} quem falou`, quemFalou(talks as any, fam).size, who.size);
+      }
       for (const x of ci) {
         const n = `${tag} ${x.c.name.slice(0, 40)}`, bl = x.base ? L.filter((l) => l.key.startsWith(`${x.base!.id}|`)) : [];
         eq(`${n} · palestras`, x.talks, bl.length); eq(`${n} · do tema`, x.famTalks, bl.filter((l) => talkOf(fam, l.talk, l.session)).length);

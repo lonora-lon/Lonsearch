@@ -1,4 +1,6 @@
 "use client";
+import { MIN_PREV, variacao } from "@/lib/intel/firme";
+export { p1, n1, parte, doBR, pct, moveu, cresceu, pontos, arred } from "@/lib/intel/conta";
 import { acentos } from "@/lib/intel/acentos";
 import { semMarca } from "@/lib/intel/semMarca";
 import ITENS from "@/lib/intel/itens-fora.json";
@@ -60,6 +62,28 @@ export const FAMILIES: Partial<Record<Area, Family[]>> = {
     { id: "pe", trade: "hálux · deformidades do pé", habs: ["2501", "2502"], short: "Pé e tornozelo", label: "Pé e tornozelo (deformidades)", proc: "cirurgias de pé", device: "implante de pé e tornozelo", sci: "cirurgia do pé e tornozelo", talk: /\bp[eé] (torto|plano|cavo)|tornozelo|h[aá]lux|joanete|calc[aâ]neo|antep[eé]/i },
   ],
 };
+/**
+ * Termos que a leitura de 5.371 títulos de aula mostrou que faltavam (Guardião, 23/12/2026): "endolaser" não contava como varizes, "DAC" não contava como coronária.
+ * Só ampliam o que é aula do tema; códigos do SUS, editais e ciência não mudam.
+ */
+const FALTAVA: Record<string, string> = {
+  aorta: "(arco|doen[cç]as?|s[ií]ndromes?|patologias?|anatomia|dissec\\S*|aneurisma\\S*|[uú]lcera) a[oó]rtic",
+  dap: "aterectom|infra.?patelar|femoral superficial|\\bclti\\b|arterializa[cç]|angiossoma",
+  feridas: "osteomielite|salvamento (do |de )?(membro|p[eé])|hiperb[aá]ric",
+  varizes: "endolaser|telangiect|perfurante|cianoacrilato|microvaso|\\bceap\\b|refluxo (venoso|d[ae] safena|p[eé]lvic|gonadal)",
+  trombose: "\\btev\\b|anticoagul|tromb[oó]lise",
+  venoso: "il[ií]aco.?cava|(oclus|obstru|reconstru|recanaliza|s[ií]ndrome)\\S* .{0,24}veia cava",
+  acesso: "f[ií]stulas arterio|\\bavf\\b|matura[cç][aã]o|salvamento de f[ií]stula",
+  carotidas: "carot[ií]d", diag_vasc: "ultrassonogr|ecografia|ecogr[aá]fic", trauma_vasc: "trauma .{0,20}(art[eé]ri|vascular|venos)",
+  ic: "\\bic\\b|\\bicfe|fra[cç][aã]o de eje[cç][aã]o|transplante card", coronaria: "\\bdac\\b|\\biam\\b|\\bsca\\b|\\bangina|cardiopatia isqu|isquemia mioc",
+  ritmo: "arritm|taquicard|bradicard|\\bfa\\b|flutter|eletrofisiol|s[ií]ncope|morte s[uú]bita", valvas: "tric[uú]spide|mitraclip|endocardite",
+  diag_cardio: "(exame|m[eé]todo)s? de imagem|resson[aâ]ncia|tomografia|medicina nuclear|\\bstrain\\b|\\bpet\\b",
+  litiase: "\\bleco\\b|duplo.?j|miniperc|\\becirs\\b", incontinencia: "mic[cç]ional|neuromodula|bexiga dolorosa",
+  reconstrucao: "estenoses? (d[ae] )?(anastomose )?uretr|reconstru[cç]\\S* (d[ae] )?uretra|urologia reconstrutiva|cirurgias? .{0,14}reconstrutiva|uretra (bulbar|posterior|anterior|peniana)",
+  joelho: "\\btka\\b|\\bknee\\b|patelar", ombro: "glenoid|\\bshoulder", coluna: "escoliose|cifose|\\bspine\\b", trauma_orto: "masquelet", pe: "aquiles|charcot",
+};
+for (const l of Object.values(FAMILIES)) for (const f of l || []) if (FALTAVA[f.id]) f.talk = new RegExp(`${f.talk.source}|${FALTAVA[f.id]}`, "i");
+
 
 /** Ids das famílias que compõem a seleção (uma família = ela mesma). */
 export const famIds = (f?: Family | null) => (f ? f.members || [f.id] : []);
@@ -347,11 +371,11 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const em = new Map(state.est.map((e) => [e.cnes, e]));
   const hospitals: Hospital[] = state.hosp.map((h) => {
     const e = em.get(h.cnes);
-    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital de cadastro ${h.cnes} (nome ainda não localizado)`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? (h.q12 - h.qprev) / h.qprev : null };
+    return { ...h, est: e, name: e?.name || e?.legal_name || `Hospital de cadastro ${h.cnes} (nome ainda não localizado)`, city: e?.city || null, uf: e?.uf || h.uf, growth: full && h.qprev >= MIN_PREV && !gapUF.has(e?.uf || h.uf || "") ? variacao(h.q12, h.qprev, fam) : null };
   }).sort((a, b) => b.q12 - a.q12 || a.name.localeCompare(b.name, "pt-BR"));
   /** Brasil: só estados com os 24 meses completos entram na variação (mês que o DATASUS ainda não publicou não é queda) */
   const cmpH = hospitals.filter((h) => !gapUF.has(h.uf || "")), natQ = cmpH.reduce((a, h) => a + h.q12, 0), natP = cmpH.reduce((a, h) => a + h.qprev, 0);
-  const natG = full && natP >= MIN_PREV ? (natQ - natP) / natP : null;
+  const natG = full ? variacao(natQ, natP, fam) : null;
   const all12 = hospitals.reduce((a, h) => a + h.q12, 0), gapShare = all12 ? 1 - natQ / all12 : 0;
   /** Compras públicas ligadas a um hospital pelo CNPJ (do próprio hospital ou da mantenedora). */
   const buysByCnpj = new Map<string, Purchase[]>();
@@ -456,7 +480,7 @@ export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {
   return { re: /hemodin|arco cir|angi/i, label: "hemodinâmica ou arco cirúrgico" };
 };
 /** base mínima para falar em crescimento (abaixo disso, uma variação de poucos casos vira +1.000%) */
-export const MIN_PREV = 30;
+export { MIN_PREV } from "@/lib/intel/firme";
 export const normU = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 /** Edital aberto = data de encerramento de hoje em diante (status "divulgada" sozinho não basta) e não cancelado. */
 /** edital de SERVIÇO (credenciar hospital, contratar procedimento): não é mercado de dispositivo, mesmo listando materiais */
@@ -482,18 +506,10 @@ export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan"
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valor não informado" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 /** Fração em % com uma casa e vírgula: 0,054 → "5,4". */
 /** "0,3% do Brasil"; parte pequena demais para arredondar nunca vira zero */
-export const doBR = (v: number) => `${v > 0 && v < 0.0005 ? "menos de 0,1" : p1(v)}% do Brasil`;
-export const p1 = (v: number) => (Math.round(v * 1000) / 10).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-/** Variação em texto. Nunca "0%" nem "+1.689%": perto de zero é "estável"; acima de 300% vira "18×" (base pequena, quem mostra diz de quanto para quanto). */
 /** "pagos" ou "pagas": o nome da linha manda no gênero ("cirurgias de linfedema pagas"). */
 export const pagos = (proc?: string | null) => (/^(cirurgias|artroplastias|interna|emboliza|angioplastias)/i.test(proc || "") ? "pagas" : "pagos");
 /** "dos procedimentos" · "das artroplastias" */
 export const dosP = (proc?: string | null) => (pagos(proc) === "pagas" ? "das" : "dos");
-/** variação dentro de frase: "ficou estável" · "subiu 8%" · "caiu 3%" */
-/** "cresceu 57%"; acima de 300%, "fez 4 vezes o volume anterior": ninguém lê "4,0×" */
-export const cresceu = (g: number) => (g > 3 ? `fez ${(1 + g).toFixed(1).replace(".", ",").replace(",0", "")} vezes o volume anterior` : `cresceu ${pct(g).replace("+", "")}`);
-export const moveu = (v: number) => (Math.round(v * 100) === 0 ? "ficou estável" : v > 0 ? (v > 3 ? `chegou a ${pct(v)}` : `subiu ${Math.round(v * 100)}%`) : `caiu ${Math.round(-v * 100)}%`);
-export const pct = (v: number | null) => (v == null ? "sem base anterior" : Math.round(v * 100) === 0 ? "estável" : v > 3 ? `${(1 + v).toFixed(v > 9 ? 0 : 1).replace(".", ",")}×` : `${v > 0 ? "+" : "−"}${Math.abs(Math.round(v * 100))}%`);
 
 /** Troca de família (seletor no topo das telas Lonora). */
 /** Dados Lonora da área/família aberta (para cruzar em telas fora do Lonora.tsx, ex.: perfis). */

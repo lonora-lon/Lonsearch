@@ -196,3 +196,6 @@ O script roda tudo abaixo e **sai com erro** se algum item S0/S1 falhar. Opçõe
 **Depois da busca automática do dia seguinte:** conferir em "Buscas e logs" que as 7 áreas terminaram, quantos novos, erros por fonte.
 **Incidente:** parar a causa (desligar fonte/rota), preservar dados, corrigir, registrar no `CLAUDE.md` o que houve e a regra nova que impede repetir.
 **Registro:** toda correção vira linha no `CLAUDE.md` (seção Auditoria) e, se possível, um item novo no `auditoria.ts`.
+
+## Guardião (23/12/2026)
+Antes de publicar: `npx tsx scripts/auditoria.ts --local` (inclui as regras) · `npx tsx --env-file=.env.local scripts/prova.ts` · subir a cópia de teste e `npx tsx --env-file=.env.local scripts/guardiao/telas.ts`. Qualquer número errado = S0, não publica. Depois de publicar, o workflow "Guardião e Vigia" repete tudo e grava na Sala de controle.

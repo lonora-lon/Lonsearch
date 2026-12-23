@@ -4,6 +4,7 @@
  * das programações (sem IA). A tela mostra o que a programação discute sobre a linha — fato documentado, nunca
  * preferência, prescrição ou recomendação de congresso. Privado: uma empresa não vê as linhas da outra.
  */
+import { parte } from "@/lib/intel/conta";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
@@ -18,7 +19,7 @@ import { Capa } from "../Folha";
 import { type Line, type Decision, type LineTalk, type Klass, KLASS_L, lineTalks, gridSize, isLeadRole } from "../lines";
 
 const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
-const pctS = (v: number) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0).replace(".", ",")}%`;
+const pctS = parte;
 async function priv(action: string, body: Record<string, unknown> = {}) {
   const r = await fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });
   return r.json().catch(() => ({ error: "falha" }));

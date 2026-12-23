@@ -1,4 +1,5 @@
 "use client";
+import { LivePill } from "./Conferido";
 import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
@@ -130,23 +131,6 @@ function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   return <>{gate}<AreaApp key={route.area} area={route.area} page={route.page} sel={route.sel} /></>;
 }
 
-/** Sinal de vida no topo: verde pulsando, "Atualizando agora" quando um motor ou robô está rodando. */
-function LivePill({ ls, lo }: { ls: ReturnType<typeof useLS>; lo: ReturnType<typeof useLonora> }) {
-  const [, tick] = useState(0);
-  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30000); return () => clearInterval(t); }, []);
-  const [on, setOn] = useState(true); useEffect(() => { const f = () => setOn(navigator.onLine !== false); f(); window.addEventListener("online", f); window.addEventListener("offline", f); return () => { window.removeEventListener("online", f); window.removeEventListener("offline", f); }; }, []);
-  if (!on) return <span className="live-pill off" title="A última leitura continua na tela. Quando a internet voltar, a Lonora atualiza sozinha."><i />Sem internet</span>;
-  const recent = (t?: string | null) => !!t && Date.now() - Date.parse(t) < 3 * 3600e3;
-  const running = ls.running || lo.runs.some((r) => r.status === "running" && recent(r.started_at));
-  const last = [...lo.runs.filter((r) => r.finished_at).map((r) => r.finished_at!), ...ls.runs.filter((r) => r.finished_at).map((r) => r.finished_at!)].sort().pop();
-  const m = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 60000)) : null;
-  const ago = m == null ? "" : m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 48 * 60 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias`;
-  return (
-    <span className={`live-pill ${running ? "run" : ""}`} title="A Lonora confere as fontes todo dia; os robôs de congressos rodam ao longo do dia.">
-      <i />{running ? <>Atualizando agora<em className="live-dots"><b>.</b><b>.</b><b>.</b></em></> : <>Ao vivo{ago ? <small> · atualizado {ago}</small> : null}</>}
-    </span>
-  );
-}
 
 function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: string }) {
   const { isOwner, me, areas, lines } = useMe();

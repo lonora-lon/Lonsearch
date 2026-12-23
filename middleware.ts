@@ -14,7 +14,7 @@ export async function middleware(req: NextRequest) {
   // landing de captura (estática em public/raio-x): pública, sem sessão
   if (pathname === "/raio-x" || pathname === "/raio-x/") { const u = req.nextUrl.clone(); u.pathname = "/raio-x/index.html"; return NextResponse.rewrite(u); }
   if (pathname.startsWith("/raio-x/")) return NextResponse.next();
-  if (pathname.startsWith("/login") || pathname.startsWith("/conheca") || pathname.startsWith("/privacidade") || pathname.startsWith("/termos") || pathname.startsWith("/api/titular") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
+  if (pathname.startsWith("/login") || pathname.startsWith("/conheca") || pathname.startsWith("/privacidade") || pathname.startsWith("/termos") || pathname === "/seguranca" || pathname.startsWith("/api/titular") || pathname.startsWith("/api/login") || pathname.startsWith("/api/cron")) return NextResponse.next();
   if ((PREVIEW && localHost(req.headers.get("host"))) || (await validSession(req.cookies.get(COOKIE)?.value))) return NextResponse.next();
   if (pathname.startsWith("/api/")) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const url = req.nextUrl.clone();

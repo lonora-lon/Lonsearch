@@ -1,4 +1,5 @@
 "use client";
+import { lidos, carimbo } from "../livro";
 import { safeHref, daysUntil } from "../ui";
 import { todayBR } from "@/lib/crawler/dates";
 import { Facts, Num } from "../Live";
@@ -19,7 +20,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
   const client = me?.role === "cliente";
   const f = useListFilter(rows, client ? "futuros" : "todos");
   const [busy, setBusy] = useState(false);
-  const withProg = rows.filter((c) => ls.gradeIds.has(c.id)).length;
+  const withProg = lidos(ls).size;
   const t0 = todayBR(), y1 = new Date(Date.parse(t0) + 365 * 864e5).toISOString().slice(0, 10);
   const soon = rows.filter((c) => (c.start_date || "") >= t0 && c.start_date! <= y1).sort((a, b) => a.start_date!.localeCompare(b.start_date!)), next = soon[0];
   const past = rows.filter((c) => c.start_date && c.start_date < t0);
@@ -31,8 +32,8 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
       <div className="page-head">
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
-          <h1>Agenda de congressos</h1>
-          <p>{rows.length} edições no Brasil desde 2021 · {withProg} com programação lida</p>
+          <h1>Todas as edições</h1>
+          <p>{rows.length} edições no Brasil desde 2021 · <span {...carimbo("lidos")}>{withProg}</span> com programação lida</p>
         </div>
         {isOwner ? <button className="btn btn-black lx-run" onClick={run} disabled={busy || !!ls.running}>{ls.running ? "Buscando…" : busy ? "Iniciando…" : "Buscar agora"}</button> : null}
       </div>

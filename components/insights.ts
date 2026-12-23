@@ -6,10 +6,11 @@
  */
 import type { LS } from "./store";
 import type { LO, Hospital, Purchase, Trial } from "./lonora";
-import { isBid, compLabel, brl, pct, talkOf, MIN_PREV, equipOf, itemsValue, doBR, p1, moveu, cresceu } from "./lonora";
+import { isBid, compLabel, brl, pct, talkOf, equipOf, itemsValue, doBR, parte, p1, moveu, cresceu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { acentos } from "@/lib/intel/acentos";
-import { lessons, edYear, edWait, edWhere, type CI } from "./congressIntel";
+import { edYear, edWait, edWhere, type CI } from "./congressIntel";
+import { variaUF, temaPorAno, MIN_AULAS, MIN_CONG } from "./livro";
 import type { Pessoa } from "./Quem";
 
 /** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
@@ -163,7 +164,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     out.push({ id: `grade:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 740 + x.famTalks,
       k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} na programação`, title: `${x.c.name}: programação disponível`,
       body: `Programação lida pela Lonora em ${new Date(filesNew.get(x.c.id)!).toLocaleDateString("pt-BR")}, ${x.daysTo} dia${x.daysTo === 1 ? "" : "s"} antes do evento: ${x.talks} palestras, ${x.speakers} palestrantes. ${x.pillars[1].fact}.`,
-      chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${Math.round(x.reachShare * 100)}% do volume SUS onde os palestrantes atuam` }] : [])] });
+      chips: [{ s: "Congressos", t: `${x.talks} palestras` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${parte(x.reachShare)} do volume SUS onde os palestrantes atuam` }] : [])] });
   }
   const H = lo.hospitals.filter((h) => h.q12 > 0);
   const total = H.reduce((a, h) => a + h.q12, 0) || 1;
@@ -265,9 +266,9 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   if (talks.length) for (const [u, v] of byUf) {
     const share = v.q / total;
     if (share < 0.04 || congUf.get(u) || semLer.has(u)) continue;
-    const g = lo.full && v.p >= MIN_PREV && !lo.gapUF.has(u) ? (v.q - v.p) / v.p : null;
+    const g = variaUF(lo, u);
     out.push({ id: `uf:${u}`, tone: "alerta", uf: u, go: ["mapa", u], w: 500 + share * 1000,
-      k: `${Math.round(share * 100)}%`, kl: "do volume nacional",
+      k: parte(share), kl: "do volume nacional",
       title: `${uf(u)}: tem volume e ainda não tem congresso com o tema`,
       body: `${fmt(v.q)} ${fam.proc} pelo SUS em 12 meses${g != null ? ` (${pct(g)})` : ""}, sem congresso com sessões de ${fam.short.toLowerCase()} no estado nos últimos 2 anos nem anunciado para os próximos 12 meses.`,
       chips: [{ s: "SUS", t: doBR(share) }, { s: "Congressos", t: "tema fora das programações lidas no estado" }] });
@@ -298,9 +299,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   if (lo.full && famTalks.length) {
     const y = Number(today.slice(0, 4));
     // aula distinta (não participação): três palestrantes na mesma aula contam uma
-    const les = lessons(talks as any);
-    const yOf = new Map(talks.map((t) => [t.congress_id, (t.c.start_date || "").slice(0, 4)]));
-    const share = (yy: number) => { const l = les.filter((x) => yOf.get(x.key.split("|")[0]) === String(yy)); return l.length >= 50 && new Set(l.map((x) => x.key.split("|")[0])).size >= 3 ? l.filter((x) => talkOf(fam, x.talk, x.session)).length / l.length : null; };
+    const share = (yy: number) => { const o = temaPorAno(talks as any, fam).get(String(yy)); return o && o.aulas >= MIN_AULAS && o.cong >= MIN_CONG ? o.share : null; };
     const yA = share(y) != null ? y : y - 1, a = share(yA), b = share(yA - 1);
     const q = H.reduce((s, h) => s + h.q12, 0);
     if (a != null && b && lo.natG != null) {

@@ -96,6 +96,8 @@ async function handle(req: Request, tabela: string, head: boolean) {
     let sai: Set<string>; try { sai = await retirados(k); } catch { return no("o banco não respondeu", 503); }
     filtra = (l) => l.map((w) => (Array.isArray(w.authors) ? { ...w, authors: w.authors.filter((a: any) => !sai.has(normNome(a?.name || ""))) } : w));
   }
+  // o cliente vê quando foi conferido, nunca o detalhe interno do que o Guardião achou
+  if (tabela === "lo_motor_runs" && me.role !== "dono" && !head) filtra = (l) => l.map((x) => (/^(Guardião|Vigia)/.test(x.motor || "") || !x.motor ? { ...x, ...(x.notes ? { notes: x.notes.itens || x.notes.retidos ? null : x.notes } : {}) } : x));
   const h: Record<string, string> = { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}`, "x-ls-read": k };
   for (const n of ["accept", "prefer"]) { const v = req.headers.get(n); if (v && (n !== "accept" || /pgrst/.test(v))) h[n] = v; }
   const get = async (qs: URLSearchParams): Promise<Response> => {

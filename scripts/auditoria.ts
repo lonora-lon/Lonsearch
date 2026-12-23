@@ -1,5 +1,6 @@
 // Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
 // Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
+import { spawnSync } from "node:child_process";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { FAMILY_IDS } from "../lib/intel/escopo";
@@ -109,6 +110,8 @@ function rules() {
   const fetches = grep(/\bfetch\(/, [...files("lib/crawler"), ...files("worker")], ALLOWED_FETCH);
   const follow = grep(/redirect:\s*"follow"/, files("lib"));
   add("A10 rede sem proteção", "S1", !fetches.length && !follow.length, [...fetches, ...follow].slice(0, 6).join(" | ") || "ok");
+  // A19 Guardião: contas com resposta conhecida, relações que valem para qualquer dado e nenhuma conta refeita fora do lugar
+  { const g = spawnSync("npx", ["tsx", "scripts/guardiao/regras.ts"], { encoding: "utf8" }); add("A19 Guardião · regras", "S0", g.status === 0, (g.stdout || g.stderr || "").trim().split("\n").slice(-1)[0].slice(0, 300)); }
   // A11 .in sem lote
   const ins = grep(/\.in\("[a-z_]+",\s*(?![^)]*slice\()/, SRC, /AUDIT-OK|pairs\.map|ids\)|TARGET/);
   add("A11 .in() sem lote", "S2", ins.length === 0, ins.length ? ins.slice(0, 5).join(" | ") : "ok");

@@ -1,3 +1,7 @@
+import LG from "./ligacao.json";
+const pc1 = (v: number) => `${(Math.round(v * 1000) / 10).toLocaleString("pt-BR")}%`; // GUARDIAO-OK: sem ciclo com conta.ts
+/** quanto a ligação médico e hospital acerta, medido por fonte independente (scripts/guardiao/ligacao.ts) */
+export const ACERTO = `Medimos o acerto por uma fonte que não participa da ligação: em ${LG.n} médicos com artigo publicado, o estado do hospital foi o mesmo da instituição declarada no artigo em ${pc1(LG.bate)} dos casos. Descontada a coincidência por sorte, pelo menos ${Math.floor(LG.piso * 10)} em cada 10 ligações por nome idêntico estão certas.`;
 /**
  * Prova do número (23/12/2026): para cada número de destaque, de onde ele vem, de que período, quando a Lonora leu, como foi contado e o que ele não mostra.
  * Um lugar só: a mesma prova aparece na tela, no PowerPoint e na planilha. Texto fixo, escrito por gente; a data e o período saem da própria base.
@@ -25,7 +29,7 @@ export const BASES: Record<BaseK, { n: string; o: string; u: string; m: string; 
 };
 const L = {
   sus: "Só o que o SUS pagou. Plano de saúde e particular ficam de fora.",
-  liga: "O médico só é ligado ao hospital quando o nome bate e há um único candidato no cadastro. Na dúvida, não liga; por isso o número real pode ser maior, e pode haver homônimo.",
+  liga: "O médico só é ligado ao hospital quando o nome bate e há um único candidato no cadastro. Na dúvida, não liga; por isso o número real pode ser maior, e pode haver homônimo. " + ACERTO,
   prog: "Depende das programações que já foram lidas. Congresso sem programação publicada ou lida não entra na conta.",
   edital: "Só os editais publicados no portal nacional. Órgão que publica em outro lugar não aparece.",
 };
@@ -36,7 +40,7 @@ export const PR: Record<string, R> = {
   "O peso no Brasil": { b: ["SUS"], c: "Procedimentos do lugar escolhido divididos pelos do Brasil, no mesmo período e com os mesmos códigos.", l: L.sus },
   "Quantos hospitais fazem": { b: ["SUS"], c: "Hospitais com pelo menos um procedimento da linha no período. Cada hospital conta uma vez.", l: L.sus },
   "Metade do volume": { b: ["SUS"], c: "Hospitais em ordem de volume, somados do maior para o menor até chegar à metade do total do lugar.", l: L.sus },
-  "Variação em um ano": { b: ["SUS"], c: "Os 12 meses mais recentes contra os 12 anteriores, só com estados que têm os 24 meses completos. Exige pelo menos 30 procedimentos no período anterior.", l: "Mostra o que mudou, não o motivo. Estado com mês ainda não publicado fica fora da comparação." },
+  "Variação em um ano": { b: ["SUS"], c: "Os 12 meses mais recentes contra os 12 anteriores, só com estados que têm os 24 meses completos e pelo menos 30 procedimentos antes. Só vira alta ou queda quando passa da oscilação normal dos hospitais, com 95% de confiança; dentro dela, a Lonora diz estável.", l: "Mostra o que mudou, não o motivo. Estado com mês ainda não publicado fica fora da comparação." },
   "Com médico no palco": { b: ["CONG", "CNES", "SUS"], c: "Hospitais com volume da linha onde atende pelo menos um médico que deu ou vai dar aula sobre ela, nos congressos dos últimos 24 meses e nos próximos.", l: L.liga, p: "livre", t: "Últimos 24 meses e próximos congressos" },
   "O tema nas aulas": { b: ["CONG"], c: "Aulas sobre a linha divididas por todas as aulas das programações lidas no ano. Mesa, abertura e intervalo não contam. Só entram anos com 100 aulas ou mais.", l: "Os congressos lidos mudam de um ano para o outro, então a comparação entre anos é uma referência. " + L.prog, p: "livre", t: "Por ano do congresso" },
   "Publicações por ano": { b: ["CIENCIA"], c: "Artigos sobre a linha com pelo menos um autor de instituição no Brasil, contados uma vez pelo ano da publicação.", l: "Afiliação brasileira não comprova especialidade. Artigo recente pode demorar a aparecer.", p: "livre", t: "Por ano da publicação" },
@@ -47,7 +51,7 @@ export const PR: Record<string, R> = {
   "Com que estrutura": { b: ["CNES"], c: "Habilitações e equipamentos da linha no cadastro do hospital.", l: "Ter o equipamento no cadastro não garante que ele esteja em uso.", p: "hoje" },
   "Que lugar ocupa": { b: ["SUS"], c: "Hospitais com a linha, do maior para o menor número de procedimentos aprovados pelo SUS. Empate divide o mesmo lugar.", l: "Mostra só volume pago pelo SUS. Não fala da qualidade do atendimento." },
   "Congressos por perto": { b: ["CONG"], c: "Congressos da área com data anunciada no estado do hospital, nos próximos 12 meses.", l: "Congresso que ainda não divulgou a data fica fora.", p: "livre", t: "Próximos 12 meses" },
-  "Hospital que vem primeiro": { b: ["SUS", "PNCP", "CONG"], c: "Quatro fatos do hospital decidem a ordem: quanto faz pelo SUS, quanto cresceu, se tem edital da linha e se há congresso da área no estado. O número mostrado é o de procedimentos em 12 meses.", l: "É uma leitura da instituição, feita pela Lonora com regra fixa. Não avalia médico nem qualidade do atendimento." },
+  "Hospital que mais faz": { b: ["SUS"], c: "O hospital do lugar escolhido com mais procedimentos da linha aprovados pelo SUS em 12 meses. Toda lista de hospitais da Lonora segue essa ordem.", l: "Mostra só volume pago pelo SUS. Não avalia médico nem qualidade do atendimento." },
   "Pagos pelo SUS": { b: ["SUS"], c: "Soma do valor aprovado das internações com procedimento da linha.", l: "É reembolso ao hospital, não faturamento nem preço de produto." },
   "Pagos por planos": { b: ["ANS"], c: "Soma do valor das internações com procedimento da linha pagas por planos de saúde.", l: "Não inclui o particular pago do próprio bolso. Nunca é somado ao SUS." },
   "Publicados em um ano": { b: ["PNCP"], c: "Editais publicados nos últimos 12 meses com pelo menos um item da linha. Edital de serviço fica fora.", l: L.edital, p: "livre", t: "Últimos 12 meses" },

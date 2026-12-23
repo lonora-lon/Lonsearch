@@ -13,6 +13,7 @@ export default function Privacidade() {
 
       <h2 id="quem">Quem responde pelos dados</h2>
       <p><Who />, mantém a Lonora e decide como os dados descritos aqui são usados (controladora, na linguagem da Lei 13.709/2018, a LGPD). {LEGAL.dpo ? <>Encarregado pelo tratamento de dados pessoais: {LEGAL.dpo}, </> : <>Canal para titulares e para a Autoridade Nacional de Proteção de Dados (ANPD): </>}<Mail s="Dados pessoais na Lonora" />.</p>
+      <p><b>Governança dos dados:</b> {LEGAL.gov.name}, {LEGAL.gov.role}, define os critérios de leitura, cruzamento e apresentação das informações e supervisiona a curadoria. A responsabilidade pelo tratamento dos dados é da empresa.</p>
 
       <h2 id="medicos">Médicos e palestrantes</h2>
       <p>Usamos somente estes dados:</p>

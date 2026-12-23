@@ -2,17 +2,17 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { Sheet } from "./Pop";
 import { useFam, LoCtx, type Family } from "./lonora";
-import { usePrefs, PERFIS, CANAIS, type Perfil, type Canal } from "./prefs";
+import { usePrefs, PERFIS, type Perfil } from "./prefs";
 import { UF_NAMES } from "@/lib/intel/themes";
 import "./fampicker.css";
 const ufName = (u: string) => UF_NAMES[u] || u;
 
 /**
- * O RECORTE é um só (arquivo mãe, pp. 48–50): linhas de produto + estados + perfil e canal. Várias linhas ou "Todas"
+ * O RECORTE é um só (arquivo mãe, pp. 48–50): linhas de produto + estados + perfil. Várias linhas ou "Todas"
  * são consolidadas com contagem distinta (hospital, edital e palestra entram uma vez só). Combinações salvas por equipe
  * (Diretoria, Vendas, Marketing…) guardam tudo junto, neste navegador. "Ajustar recorte" abre este mesmo painel.
  */
-type Saved = { name: string; ids: string[]; ufs?: string[]; canal?: Canal; perfil?: Perfil };
+type Saved = { name: string; ids: string[]; ufs?: string[]; perfil?: Perfil };
 export const openRecorte = () => window.dispatchEvent(new Event("lonora:recorte"));
 const KEY = () => `lonora.recortes.${(typeof location !== "undefined" ? location.hash.split("/")[1] : "") || "vascular"}`;
 const readSaved = (): Saved[] => { try { const j = JSON.parse(localStorage.getItem(KEY()) || "[]"); return Array.isArray(j) ? j : []; } catch { return []; } };
@@ -51,7 +51,6 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(sel);
   const [ufs, setUfs] = useState<string[]>([]);
-  const [canal, setCanal] = useState<Canal>("licitacao");
   const [perfil, setPerfil] = useState<Perfil>("marketing");
   const [saved, setSaved] = useState<Saved[]>([]);
   const [name, setName] = useState(""), [viu, setViu] = useState(true), foco = useRef<"" | "ufs">("");
@@ -59,7 +58,7 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   useEffect(() => { if (!open) return; try { localStorage.setItem(VIU, "1"); } catch {} setViu(true); if (foco.current) setTimeout(() => document.getElementById("fp-ufs")?.scrollIntoView({ block: "center", behavior: "smooth" }), 120); }, [open]);
   const abre = (f: "" | "ufs" = "") => { foco.current = f; setOpen(true); };
   useEffect(() => { const on = () => setOpen(true); window.addEventListener("lonora:recorte", on); return () => window.removeEventListener("lonora:recorte", on); }, []);
-  useEffect(() => { if (open) { setDraft(sel); setUfs(prefs?.ufs || []); setCanal(prefs?.canal || "licitacao"); setPerfil(prefs?.perfil || "marketing"); setSaved(readSaved()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setDraft(sel); setUfs(prefs?.ufs || []); setPerfil(prefs?.perfil || "marketing"); setSaved(readSaved()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fams.length) return null;
   const allUFs = [...new Set((lo?.hospitals || []).map((h) => h.uf).filter(Boolean) as string[])].sort();
   const n = sel.length, all = n === fams.length;
@@ -67,11 +66,11 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   const pu = prefs?.ufs || [], tudo = all && fams.length > 1 && !pu.length;
   const ufLabel = !pu.length ? "Brasil" : pu.length <= 3 ? pu.join(", ") : `${pu.length} estados`;
   const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
-  const changed = !same(draft, sel) || !same(ufs, pu) || canal !== (prefs?.canal || "licitacao") || perfil !== (prefs?.perfil || "marketing");
-  const apply = () => { if (!draft.length) return; setSel(draft); save({ ...(prefs || { tour: true }), perfil, ufs, canal }); setOpen(false); };
+  const changed = !same(draft, sel) || !same(ufs, pu) || perfil !== (prefs?.perfil || "marketing");
+  const apply = () => { if (!draft.length) return; setSel(draft); save({ ...(prefs || { tour: true }), perfil, ufs }); setOpen(false); };
   const store = (l: Saved[]) => { setSaved(l); try { localStorage.setItem(KEY(), JSON.stringify(l)); } catch {} };
-  const saveAs = () => { const nm = name.trim().slice(0, 40); if (!nm || !draft.length) return; store([...saved.filter((s) => s.name.toLowerCase() !== nm.toLowerCase()), { name: nm, ids: draft, ufs, canal, perfil }]); setName(""); };
-  const load = (s: Saved) => { setDraft(s.ids.filter((id) => fams.some((f) => f.id === id))); setUfs(s.ufs || []); if (s.canal) setCanal(s.canal); if (s.perfil) setPerfil(s.perfil); };
+  const saveAs = () => { const nm = name.trim().slice(0, 40); if (!nm || !draft.length) return; store([...saved.filter((s) => s.name.toLowerCase() !== nm.toLowerCase()), { name: nm, ids: draft, ufs, perfil }]); setName(""); };
+  const load = (s: Saved) => { setDraft(s.ids.filter((id) => fams.some((f) => f.id === id))); setUfs(s.ufs || []); if (s.perfil) setPerfil(s.perfil); };
   const noSus = fams.filter((f) => draft.includes(f.id) && f.id === "lipedema");
   const ambu = fams.filter((f) => draft.includes(f.id) && (f.id === "diag_vasc" || f.id === "diag_cardio"));
   return (
@@ -108,10 +107,9 @@ export function FamPicker({ grande }: { grande?: boolean }) {
             <button type="button" className={!ufs.length ? "on" : ""} onClick={() => setUfs([])}>Brasil inteiro</button>
             {allUFs.map((u) => <button type="button" key={u} className={ufs.includes(u) ? "on" : ""} title={ufName(u)} onClick={() => setUfs(ufs.includes(u) ? ufs.filter((x) => x !== u) : [...ufs, u])}>{u}</button>)}
           </div>
-          <div className="fp-sec">{fams.length > 1 ? "3 · " : ""}Perfil e canal de venda</div>
+          <div className="fp-sec">{fams.length > 1 ? "3 · " : ""}O seu trabalho</div>
           <div className="fp-row">
             <label><span>Perfil</span><select value={perfil} onChange={(e) => setPerfil(e.target.value as Perfil)}>{(Object.keys(PERFIS) as Perfil[]).map((k) => <option key={k} value={k}>{PERFIS[k].l}</option>)}</select></label>
-            <label><span>Canal</span><select value={canal} onChange={(e) => setCanal(e.target.value as Canal)}>{(Object.keys(CANAIS) as Canal[]).map((k) => <option key={k} value={k}>{CANAIS[k].l}</option>)}</select></label>
           </div>
           <div className="fp-notes">
             {draft.length > 1 ? <p>Com mais de uma linha, planos de saúde (ANS) ficam fora da soma: uma internação pode ter procedimentos de duas linhas e contaria duas vezes.</p> : null}

@@ -7,12 +7,12 @@
  */
 import { naoAula } from "@/lib/intel/naoAula";
 import type { Congress } from "./store";
-import { type LO, talkOf } from "./lonora";
+import { type LO, talkOf, parte } from "./lonora";
 import { sameBrand, buildSeries } from "./ui";
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; role?: string; day?: string | null; start_time?: string | null; end_time?: string | null; c: Congress };
 /** Aula distinta: a mesma aula com 3 palestrantes conta 1 (congresso + título + dia + hora). Mesa/moderação não é aula. */
-const LEAD = /moderador|coordenador|presidente|debatedor|secret/;
+export const LEAD = /moderador|coordenador|presidente|debatedor|secret/;
 const nrmT = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const talkId = (t: Talk) => `${t.congress_id}|${nrmT(t.talk)}|${t.day || ""}|${t.start_time || ""}`;
 export type Lesson = { key: string; talk: string; session: string | null; day: string | null; start: string | null; end: string | null; people: string[] };
@@ -21,7 +21,8 @@ export function lessons(l: Talk[]): Lesson[] {
   for (const t of l) {
     if (!t.talk || LEAD.test(t.role || "") || naoAula(t.talk)) continue;
     const k = talkId(t), o = m.get(k);
-    if (o) { if (!o.people.includes(t.person_id)) o.people.push(t.person_id); continue; }
+    // a mesma aula com sessão ou fim diferentes entre as leituras: fica sempre a mesma versão, não a que chegou primeiro
+    if (o) { if (!o.people.includes(t.person_id)) o.people.push(t.person_id); if (t.session && (!o.session || t.session < o.session)) o.session = t.session; if (t.end_time && (!o.end || t.end_time > o.end)) o.end = t.end_time; continue; }
     m.set(k, { key: k, talk: t.talk, session: t.session || null, day: t.day || null, start: t.start_time || null, end: t.end_time || null, people: [t.person_id] });
   }
   return [...m.values()];
@@ -81,7 +82,7 @@ export const edWait = (x: Ed) => { const n = (x.c.start_date || "").slice(0, 4);
 export const edWhere = (x: Ed) => (x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição");
 
 const DAY = 864e5;
-const pctTxt = (x: number) => `${Math.round(x * 100)}%`;
+const pctTxt = parte;
 
 export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, today: string): CI[] {
   const fam = lo.fam;

@@ -61,6 +61,7 @@ export const GHA = [
   { k: "diario", cron: "30 11 * * *", l: "Compras públicas · todo dia 08:30" },
   { k: "ans", cron: "0 7 6 * *", l: "Mercado privado ANS · dia 6, 04:00" },
   { k: "nav", cron: "30 10 * * *", l: "Robô de navegador · todo dia 07:30" },
+  { k: "guarda", cron: "30 16 * * *", l: "Guardião e Vigia · todo dia 13:30" },
   { k: "ter", cron: "0 6 * * 2", l: "Ambulatório, particular, Anvisa e Comex · terça 03:00" },
   { k: "qua", cron: "0 6 * * 3", l: "CIHA, contratos, PubMed, beneficiários e mantenedoras · quarta 03:00" },
 ];
@@ -87,6 +88,14 @@ export const plan = (why: string) => (): Live => ({ state: "plan", lines: [why] 
 export const table = (names: string[], label = "registros") => (s: Status): Live => {
   const tot = names.reduce((a, t) => a + ((s.tables || []).find((x) => x.t === t)?.n || 0), 0);
   return { state: tot > 0 ? "ok" : "idle", lines: [tot > 0 ? `≈ ${n(tot)} ${label}` : "pronto para o primeiro registro"] };
+};
+
+/** estado de uma porta do Guardião (ou do Vigia): a última execução e o que ela achou */
+const guarda = (nome: string, max: number) => (s: Status, now: number): Live => {
+  const m = (s.motors || []).find((x) => x.motor === nome); if (!m) return { state: "idle", lines: ["primeira conferência ainda não rodou"] };
+  const fim = m.finished_at || m.started_at, velho = now - Date.parse(fim) > max * H, ruim = m.rejected || 0, vig = nome.startsWith("Vigia"), N = m.notes || {};
+  return { state: m.status === "erro" ? "err" : ruim ? "err" : velho ? "warn" : "ok", lines: vig ? [N.vigiadas ? `${n(N.vigiadas)} ${N.vigiadas === 1 ? "programação vigiada" : "programações vigiadas"}, ${ago(fim, now)}` : `sem programação da equipe para vigiar, ${ago(fim, now)}`, N.mudaram ? `${n(N.mudaram)} ${N.mudaram === 1 ? "mudou" : "mudaram"}` : "", N.sem_leitura ? `${n(N.sem_leitura)} que não consigo vigiar` : ""].filter(Boolean)
+    : [m.accepted ? `${n(m.accepted)} conferências certas, ${ago(fim, now)}` : `última conferência ${ago(fim, now)}`, ruim ? `${n(ruim)} ${nome.endsWith("entrega") ? (ruim === 1 ? "base retida" : "bases retidas") : ruim === 1 ? "não bateu" : "não bateram"}` : "", m.status === "erro" ? "a conferência não terminou" : ""].filter(Boolean) };
 };
 
 export const NODES: Node[] = [
@@ -132,6 +141,7 @@ export const NODES: Node[] = [
   { id: "r_cong", col: 2, label: "Robô que encontra congressos", sub: "7 áreas, todo dia", what: "Descobre congressos, confere se são reais (13 evidências), corrige local e lê a programação. Uma área por vez.", from: "Sites de congressos.", to: "Congressos, programações e palestrantes.", rule: "Só Brasil, só a área, só congresso (curso, live e liga ficam fora). Sem IA.", live: (s, now) => { const r = s.runs || []; const err = r.filter((x) => x.status === "error"); const run = r.filter((x) => x.status === "running"); const recent = r.filter((x) => now - Date.parse(x.started_at) < 30 * H).length; return { state: run.length ? "run" : err.length ? "warn" : recent ? "ok" : "warn", lines: [run.length ? `buscando agora: ${run.map((x) => areaL(x.area)).join(", ")}` : `${recent} de ${r.length} áreas rodaram nas últimas 30 h`, err.length ? `erro na última de: ${err.map((x) => areaL(x.area)).join(", ")}` : "sem erro na última busca"] }; } },
   { id: "r_inv", col: 2, label: "Robô que caça programações", sub: "sem IA", what: "Caça o arquivo original da programação (site, PDF, versões antigas) e dá nota 0–100 de que é a programação certa da edição certa.", from: "Sites, Internet Archive e Common Crawl.", to: "Arquivos de programação.", rule: "70+ aprovado, 45–69 a conferir, abaixo disso descartado com motivo.", live: (s, now) => ({ state: s.files?.last && now - Date.parse(s.files.last) < 7 * 24 * H ? "ok" : "warn", lines: [`${n(s.files?.n)} arquivos encontrados`, `último ${ago(s.files?.last, now)}`] }) },
   { id: "r_nav", col: 2, label: "Robô que abre páginas difíceis", sub: "páginas que montam no navegador", what: "Abre páginas que só mostram a programação com clique, guarda o PDF ou monta um PDF da página.", from: "Sites de congressos.", to: "Arquivos de programação.", rule: "Não contorna CAPTCHA nem login." },
+  { id: "r_vig", col: 2, label: "Robô que vigia as programações", sub: "todo dia, até o congresso acabar", what: "Abre o link das programações conferidas pela equipe e compara com a versão guardada: quem saiu, quem entrou, que horário mudou. Avisa e guarda as duas versões.", from: "Sites de congressos.", to: "Você, na Sala de controle.", rule: "Nunca troca nada sozinho. Site que bloqueia robô aparece como “não consigo vigiar”.", live: guarda("Vigia de programações", 48) },
   { id: "m_sig", col: 2, label: "Motor que gera os sinais", sub: "depois dos motores", what: "Recalcula os sinais com as mesmas regras das telas e guarda a memória: quando cada sinal nasceu e acabou, a foto do dia e o Boletim da semana.", from: "Todas as bases.", to: "Sinais, pulso e boletim.", live: (s, now) => { const t = (s.signals || []).map((x) => x.last).sort().pop(); return { state: !t ? "idle" : now - Date.parse(t) > 30 * H ? "warn" : "ok", lines: [`${n((s.signals || []).reduce((a, x) => a + x.n, 0))} sinais ativos`, `última foto ${ago(t, now)}`] }; } },
 
   // 3 · banco
@@ -158,50 +168,55 @@ export const NODES: Node[] = [
   { id: "g_priv", col: 4, label: "Privado por empresa", sub: "um concorrente não vê o outro", what: "Registros Anvisa, participação, carteira e portfólio só da empresa do login. Nada de nome de concorrente ou fornecedor na tela.", from: "Gateway.", to: "Regulação, compras, portfólio." },
   { id: "g_read", col: 4, label: "Acesso e leitura", sub: "chave do dia, ordem fixa", what: "O banco só entrega dados com a chave do dia (login). Leitura em páginas com ordem fixa para nenhum número mudar entre cargas.", from: "Gateway.", to: "Todas as telas." },
 
-  // 5 · telas
-  { id: "t_brief", col: 5, label: "Briefing executivo", sub: "porta de entrada do cliente", what: "Três conclusões com base: congressos dos próximos 12 meses, hospitais e território.", from: "Todas as regras.", to: "Cliente." },
-  { id: "t_sig", col: 5, label: "Sinais e alertas", sub: "o que mudou", what: "Sinais com número-chave, uma frase e fontes; o que nasceu e acabou desde a última visita.", from: "Sinais.", to: "Cliente." },
-  { id: "t_terr", col: 5, label: "Território", sub: "mapa e estados", what: "Volume, crescimento, especialistas, editais, congressos, estudos e mercado privado por estado.", from: "Produção, ANS, CNES, editais, congressos.", to: "Cliente." },
-  { id: "t_contas", col: 5, label: "Hospitais", sub: "hospital por hospital", what: "Tese em uma linha, volume, capacidade, especialistas, editais, quem sobe ao palco e ficha do hospital.", from: "Produção, CNES, editais, congressos.", to: "Cliente." },
-  { id: "t_buy", col: 5, label: "Compras públicas", sub: "editais e preço", what: "Editais abertos, atas vencendo, preço homologado e a participação do próprio cliente.", from: "Editais.", to: "Cliente." },
-  { id: "t_cong", col: 5, label: "Congressos", sub: "agenda e fatos", what: "Agenda, fatos das programações, plano de sessões e comparação lado a lado, sem nota.", from: "Congressos e rede.", to: "Cliente." },
-  { id: "t_reg", col: 5, label: "Regulação e comércio", sub: "Anvisa, Conitec, Comex", what: "Registros vigentes por classe, seus registros, tecnovigilância, Conitec e importação/exportação.", from: "Regulação e comércio.", to: "Cliente." },
-  { id: "t_port", col: 5, label: "Portfólio e carteira", sub: "guardado, sem uso", what: "Fora da tela do cliente. Mostrava portfólio, carteira de hospitais e estados com mercado sem conta.", from: "Área privada + produção SUS.", to: "Cliente." },
-  { id: "t_owner", col: 5, label: "Sala, clientes e acervo", sub: "só você", what: "Esta tela, a gestão de empresas e acessos e a Central de acervo.", from: "Gateway.", to: "Dono." },
+  // 5 · guardião
+  { id: "gd_regras", col: 5, label: "Testa as contas antes de publicar", sub: "a cada versão nova", what: "Casos com resposta conhecida, 20 mil variações sorteadas e a leitura do próprio código: ninguém refaz uma conta fora do lugar. Uma falha e a versão nova não vai ao ar.", from: "Livro dos números.", to: "Telas.", live: guarda("Guardião · regras", 24 * 40) },
+  { id: "gd_entrega", col: 5, label: "Segura o dado estranho", sub: "a cada leitura dos motores", what: "Recalcula os totais e confere antes de valer. Se o volume der um salto, se faltar hospital ou se a soma não fechar, desfaz sozinho e o cliente segue vendo a última versão boa.", from: "Produção do SUS, especialistas, estrutura e planos.", to: "Telas.", rule: "Editais, ciência e congressos não passam por esta porta: são conferidos depois, pelas contas do dia.", live: guarda("Guardião · entrega", 24 * 9) },
+  { id: "gd_contas", col: 5, label: "Refaz as contas por outro caminho", sub: "todo dia", what: "Cada linha, cada estado e cada congresso recalculados direto do banco, sem usar o código das telas, e comparados.", from: "Todas as bases.", to: "Telas.", live: guarda("Guardião · contas", 48) },
+  { id: "gd_telas", col: 5, label: "Abre as telas e compara", sub: "todo dia e a cada publicação", what: "Entra como cliente, lê os números escritos em 12 telas, no computador e no celular, e vê se o mesmo assunto está igual em todas e igual à conta.", from: "Telas prontas.", to: "Você, se algo não bater.", rule: "Confere por amostra: seis combinações de especialidade, linha e estado.", live: guarda("Guardião · telas", 48) },
+
+  // 6 · telas
+  { id: "t_brief", col: 6, label: "Briefing executivo", sub: "porta de entrada do cliente", what: "Três conclusões com base: congressos dos próximos 12 meses, hospitais e território.", from: "Todas as regras.", to: "Cliente." },
+  { id: "t_sig", col: 6, label: "Sinais e alertas", sub: "o que mudou", what: "Sinais com número-chave, uma frase e fontes; o que nasceu e acabou desde a última visita.", from: "Sinais.", to: "Cliente." },
+  { id: "t_terr", col: 6, label: "Território", sub: "mapa e estados", what: "Volume, crescimento, especialistas, editais, congressos, estudos e mercado privado por estado.", from: "Produção, ANS, CNES, editais, congressos.", to: "Cliente." },
+  { id: "t_contas", col: 6, label: "Hospitais", sub: "hospital por hospital", what: "Tese em uma linha, volume, capacidade, especialistas, editais, quem sobe ao palco e ficha do hospital.", from: "Produção, CNES, editais, congressos.", to: "Cliente." },
+  { id: "t_buy", col: 6, label: "Compras públicas", sub: "editais e preço", what: "Editais abertos, atas vencendo, preço homologado e a participação do próprio cliente.", from: "Editais.", to: "Cliente." },
+  { id: "t_cong", col: 6, label: "Congressos", sub: "agenda e fatos", what: "Agenda, fatos das programações, plano de sessões e comparação lado a lado, sem nota.", from: "Congressos e rede.", to: "Cliente." },
+  { id: "t_reg", col: 6, label: "Regulação e comércio", sub: "Anvisa, Conitec, Comex", what: "Registros vigentes por classe, seus registros, tecnovigilância, Conitec e importação/exportação.", from: "Regulação e comércio.", to: "Cliente." },
+  { id: "t_port", col: 6, label: "Portfólio e carteira", sub: "guardado, sem uso", what: "Fora da tela do cliente. Mostrava portfólio, carteira de hospitais e estados com mercado sem conta.", from: "Área privada + produção SUS.", to: "Cliente." },
+  { id: "t_owner", col: 6, label: "Sala, clientes e acervo", sub: "só você", what: "Esta tela, a gestão de empresas e acessos e a Central de acervo.", from: "Gateway.", to: "Dono." },
 ];
 export const EDGES: [string, string][] = [
-  ["s_datasus", "m01"], ["s_datasus", "m02"], ["s_datasus", "m04"], ["s_cnes", "m03"], ["s_pncp", "m05"], ["s_pncp", "m05b"], ["s_ans", "m06"], ["s_sci", "m09"], ["s_sci", "m10"],
-  ["s_web", "r_cong"], ["s_web", "r_inv"], ["s_web", "r_nav"], ["s_arch", "r_inv"],
-  ["o_gha", "m01"], ["o_gha", "m02"], ["o_gha", "m04"], ["o_gha", "m05"], ["o_gha", "m06"], ["o_gha", "r_nav"], ["o_gha", "m_sig"], ["o_cron", "r_cong"], ["o_cron", "r_inv"],
-  ["m01", "b_sus"], ["m02", "b_sus"], ["m03", "b_hosp"], ["m04", "b_hosp"], ["m05", "b_buy"], ["m05b", "b_buy"], ["m06", "b_ans"], ["m09", "b_sci"], ["m10", "b_sci"],
-  ["r_cong", "b_cong"], ["r_inv", "b_cong"], ["r_nav", "b_cong"], ["m_sig", "b_sig"], ["m05", "b_q"], ["m06", "b_q"], ["m04", "b_q"],
-  ["o_gw", "b_sus"], ["o_gw", "b_cong"], ["o_gw", "b_priv"],
-  ["s_sia", "m16"], ["s_sia", "m22"], ["s_anvisa", "m15"], ["s_comex", "m17"], ["s_receita", "m03b"], ["s_pncp", "m05c"], ["s_sci", "m09b"],
-  ["o_gha", "m16"], ["o_gha", "m22"], ["o_gha", "m15"], ["o_gha", "m17"],
-  ["m16", "b_amb"], ["m22", "b_amb"], ["m15", "b_reg"], ["m17", "b_reg"], ["m05c", "b_buy"], ["m09b", "b_sci"], ["m03b", "b_hosp"], ["m14", "b_priv"], ["m20", "b_priv"], ["m18", "b_priv"],
-  ["b_amb", "g_nat"], ["b_reg", "g_nat"], ["b_reg", "g_priv"], ["b_priv", "g_priv"], ["b_ans", "g_nat"],
-  ["g_nat", "t_contas"], ["g_nat", "t_reg"], ["g_priv", "t_reg"], ["g_priv", "t_port"], ["g_priv", "t_buy"], ["g_read", "t_port"],
-  ["b_sus", "g_tax"], ["b_ans", "g_tax"], ["b_sus", "g_growth"], ["b_cong", "g_time"], ["b_cong", "g_people"], ["b_cong", "g_cong"], ["b_hosp", "g_people"], ["b_buy", "g_buy"], ["b_sig", "g_read"], ["b_sci", "g_read"],
-  ["g_tax", "t_terr"], ["g_tax", "t_contas"], ["g_growth", "t_brief"], ["g_growth", "t_contas"], ["g_growth", "t_terr"], ["g_time", "t_cong"], ["g_cong", "t_cong"], ["g_cong", "t_brief"], ["g_people", "t_cong"],
-  ["g_buy", "t_buy"], ["g_buy", "t_contas"], ["g_read", "t_sig"], ["g_read", "t_brief"], ["g_read", "t_owner"],
+  ["s_datasus", "m01"], ["s_datasus", "m02"], ["s_datasus", "m04"], ["s_cnes", "m03"], ["s_pncp", "m05"], ["s_pncp", "m05b"], ["s_ans", "m06"], ["s_sci", "m09"], ["s_sci", "m10"], ["s_web", "r_cong"],
+  ["s_web", "r_inv"], ["s_web", "r_nav"], ["s_arch", "r_inv"], ["o_gha", "m01"], ["o_gha", "m02"], ["o_gha", "m04"], ["o_gha", "m05"], ["o_gha", "m06"], ["o_gha", "r_nav"], ["o_gha", "m_sig"],
+  ["o_cron", "r_cong"], ["o_cron", "r_inv"], ["m01", "b_sus"], ["m02", "b_sus"], ["m03", "b_hosp"], ["m04", "b_hosp"], ["m05", "b_buy"], ["m05b", "b_buy"], ["m06", "b_ans"], ["m09", "b_sci"],
+  ["m10", "b_sci"], ["r_cong", "b_cong"], ["r_inv", "b_cong"], ["r_nav", "b_cong"], ["m_sig", "b_sig"], ["m05", "b_q"], ["m06", "b_q"], ["m04", "b_q"], ["o_gw", "b_sus"], ["o_gw", "b_cong"],
+  ["o_gw", "b_priv"], ["s_sia", "m16"], ["s_sia", "m22"], ["s_anvisa", "m15"], ["s_comex", "m17"], ["s_receita", "m03b"], ["s_pncp", "m05c"], ["s_sci", "m09b"], ["o_gha", "m16"], ["o_gha", "m22"],
+  ["o_gha", "m15"], ["o_gha", "m17"], ["m16", "b_amb"], ["m22", "b_amb"], ["m15", "b_reg"], ["m17", "b_reg"], ["m05c", "b_buy"], ["m09b", "b_sci"], ["m03b", "b_hosp"], ["m14", "b_priv"],
+  ["m20", "b_priv"], ["m18", "b_priv"], ["b_amb", "g_nat"], ["b_reg", "g_nat"], ["b_reg", "g_priv"], ["b_priv", "g_priv"], ["b_ans", "g_nat"], ["g_nat", "gd_contas"], ["gd_contas", "t_contas"], ["gd_contas", "t_reg"],
+  ["g_priv", "gd_telas"], ["gd_telas", "t_reg"], ["gd_telas", "t_port"], ["gd_telas", "t_buy"], ["g_read", "gd_telas"], ["b_sus", "g_tax"], ["b_ans", "g_tax"], ["b_sus", "g_growth"], ["b_cong", "g_time"], ["b_cong", "g_people"],
+  ["b_cong", "g_cong"], ["b_hosp", "g_people"], ["b_buy", "g_buy"], ["b_sig", "g_read"], ["b_sci", "g_read"], ["g_tax", "gd_contas"], ["gd_contas", "t_terr"], ["g_growth", "gd_contas"], ["gd_contas", "t_brief"], ["g_time", "gd_telas"],
+  ["gd_telas", "t_cong"], ["g_cong", "gd_telas"], ["gd_telas", "t_brief"], ["g_people", "gd_telas"], ["g_buy", "gd_contas"], ["gd_contas", "t_buy"], ["gd_telas", "t_sig"], ["gd_telas", "t_owner"], ["b_sus", "gd_entrega"], ["b_hosp", "gd_entrega"],
+  ["b_ans", "gd_entrega"], ["gd_entrega", "t_contas"], ["gd_entrega", "t_terr"], ["gd_entrega", "t_brief"], ["g_growth", "gd_regras"], ["g_tax", "gd_regras"], ["gd_regras", "t_brief"], ["gd_regras", "t_contas"], ["gd_regras", "t_sig"], ["s_web", "r_vig"],
+  ["o_gha", "r_vig"], ["r_vig", "b_cong"],
 ];
-export const COLS = ["Fontes públicas", "Orquestração", "Motores e robôs", "Banco de dados", "Regras (sem IA)", "Telas"];
+export const COLS = ["Fontes públicas", "Orquestração", "Motores e robôs", "Banco de dados", "Regras (sem IA)", "Guardião", "Telas"];
 export const areaL = (a: string) => AREA_META[a as Area]?.label || a;
 export const STATE_L: Record<State, string> = { ok: "funcionando", run: "rodando agora", warn: "atrasado ou parcial", err: "erro", idle: "sem dado ainda", plan: "planejado" };
 
 
-/** As 9 estações da jornada do dado (mesma ordem do mapa de arquitetura). */
+/** As 10 estações da jornada do dado (mesma ordem do mapa de arquitetura). */
 export type Station = { id: string; n: number; t: string; one: string; long: string; nodes: string[]; tone: "agua" | "piscina" | "roxo" | "laranja" };
 export const STATIONS: Station[] = [
   { id: "fontes", n: 1, t: "Fontes públicas", one: "de onde tudo vem", long: "Bases oficiais do governo, bases científicas e os sites que anunciam congressos. Só página pública: a Lonora nunca passa por login, CAPTCHA ou bloqueio.", nodes: [], tone: "piscina" },
   { id: "motores", n: 2, t: "Motores de dados", one: "leem as bases oficiais", long: "Cada motor cuida de uma base: baixa o arquivo oficial, separa o que é da linha, confere e guarda com origem e data. Rodam sozinhos, no horário do relógio, sem IA.", nodes: ["m01", "m02", "m03", "m04", "m05", "m05c", "m05b", "m06", "m09", "m09b", "m10", "m15", "m16", "m17", "m22", "m03b"], tone: "piscina" },
-  { id: "robos", n: 3, t: "Robôs de congressos", one: "acham evento e programação", long: "Três robôs trabalham juntos nas 7 áreas: um encontra o congresso, outro caça o arquivo da programação e o terceiro abre páginas que só aparecem no navegador. Palestra a palestra, com o link de origem.", nodes: ["r_cong", "r_inv", "r_nav"], tone: "roxo" },
+  { id: "robos", n: 3, t: "Robôs de congressos", one: "acham evento e programação", long: "Quatro robôs trabalham nas 7 áreas: um encontra o congresso, outro caça o arquivo da programação, o terceiro abre páginas que só aparecem no navegador e o quarto vigia o que a equipe já conferiu. Palestra a palestra, com o link de origem.", nodes: ["r_cong", "r_vig", "r_inv", "r_nav"], tone: "roxo" },
   { id: "entrada", n: 4, t: "Conferência e entrada", one: "nada entra sem prova", long: "Tudo passa por uma porta só, com credencial que vence em minutos. O que não prova que é verdadeiro fica retido com o motivo, e o que é duvidoso espera uma decisão sua.", nodes: ["o_gw", "o_gha", "o_cron", "b_q"], tone: "laranja" },
   { id: "banco", n: 5, t: "Banco da Lonora", one: "guarda com origem e data", long: "Um banco em São Paulo guarda cada registro com a fonte e o mês do dado. Os arquivos originais das programações ficam guardados ao lado, para qualquer pessoa conferir.", nodes: ["b_cong", "b_sus", "b_hosp", "b_buy", "b_ans", "b_sci", "b_amb", "b_reg", "b_sig", "b_priv"], tone: "agua" },
   { id: "regras", n: 6, t: "Cruzamentos e sinais", one: "onde vira inteligência", long: "Congresso, palestrante, hospital, produção do SUS, planos, editais e ciência se encontram aqui, por regras fixas que qualquer auditor consegue refazer. É o que nenhuma fonte entrega sozinha.", nodes: ["m_sig", "g_cong", "g_time", "g_people", "g_tax", "g_growth", "g_buy", "g_nat", "m14", "m20", "m18"], tone: "roxo" },
-  { id: "site", n: 7, t: "Telas da Lonora", one: "o que o cliente vê", long: "Cada tela responde perguntas de quem vende para hospitais: onde estar, com quem falar, o que mudou. Todo número mostra a fonte e a data.", nodes: ["t_cong", "t_brief", "t_sig", "t_terr", "t_contas", "t_buy", "t_reg", "t_port", "t_owner"], tone: "piscina" },
-  { id: "acesso", n: 8, t: "Porta de acesso", one: "cada um vê só o seu", long: "Na volta, a mesma porta confere quem está pedindo. O banco só responde com a chave do dia, e uma empresa nunca descobre que outra existe.", nodes: ["g_priv", "g_read"], tone: "agua" },
-  { id: "clientes", n: 9, t: "Clientes", one: "indústria da saúde", long: "Empresas de dispositivos, farmacêuticas e distribuidores que investem em congressos. Quem pede o Raio-X na página pública cai aqui na hora.", nodes: [], tone: "roxo" },
+  { id: "guardiao", n: 7, t: "Guardião", one: "nada passa sem bater", long: "O fiscal da saída. Testa as contas antes de cada publicação, segura o dado estranho, refaz tudo por outro caminho e abre as telas para ver se o mesmo número está igual em todas.", nodes: ["gd_telas", "gd_contas", "gd_entrega", "gd_regras"], tone: "agua" },
+  { id: "site", n: 8, t: "Telas da Lonora", one: "o que o cliente vê", long: "Cada tela responde perguntas de quem vende para hospitais: onde estar, com quem falar, o que mudou. Todo número mostra a fonte e a data.", nodes: ["t_cong", "t_brief", "t_sig", "t_terr", "t_contas", "t_buy", "t_reg", "t_port", "t_owner"], tone: "piscina" },
+  { id: "acesso", n: 9, t: "Porta de acesso", one: "cada um vê só o seu", long: "Na volta, a mesma porta confere quem está pedindo. O banco só responde com a chave do dia, e uma empresa nunca descobre que outra existe.", nodes: ["g_priv", "g_read"], tone: "agua" },
+  { id: "clientes", n: 10, t: "Clientes", one: "indústria da saúde", long: "Empresas de dispositivos, farmacêuticas e distribuidores que investem em congressos. Quem pede o Raio-X na página pública cai aqui na hora.", nodes: [], tone: "roxo" },
 ];
 
 /** Bases oficiais e científicas, uma a uma, com o motor que lê cada uma. */

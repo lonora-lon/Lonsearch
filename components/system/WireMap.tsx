@@ -7,16 +7,16 @@ import { EDGES, NODES, STATE_L, type Live, type State } from "./nodes";
 import "./mapa.css";
 
 const COR: Record<State, string> = { ok: "#5EE3D0", run: "#7CD3FB", warn: "#FDC68C", err: "#F59A4A", idle: "#8b97b3", plan: "#C3B1FC" };
-const FIO = ["#8B6CF0", "#7B7CF2", "#5B90EE", "#1EA8E0", "#1FC8B0", "#1FC8B0"];
-const TIT = ["De onde vem", "Quem dá a hora", "Motores e robôs", "Onde fica guardado", "Regras que conferem", "Onde aparece"];
+const FIO = ["#8B6CF0", "#7B7CF2", "#5B90EE", "#1EA8E0", "#1FC8B0", "#1FC8B0", "#1FC8B0"];
+const TIT = ["De onde vem", "Quem dá a hora", "Motores e robôs", "Onde fica guardado", "Regras que cruzam", "Guardião confere", "Onde aparece"];
 /** ordem dentro de cada coluna que cruza menos fios: cada peça perto da média de quem se liga a ela */
 const ORDEM = (() => {
   const cols = TIT.map((_, c) => NODES.filter((x) => x.col === c).map((x) => x.id)), pos = new Map<string, number>();
   const grava = () => cols.forEach((l) => l.forEach((id, i) => pos.set(id, (i + 0.5) / l.length))); grava();
-  for (let k = 0; k < 14; k++) { const ida = k % 2 === 0; for (const c of ida ? [1, 2, 3, 4, 5] : [4, 3, 2, 1, 0]) { const m = new Map(cols[c].map((id) => { const v = EDGES.filter((e) => e[ida ? 1 : 0] === id).map((e) => pos.get(e[ida ? 0 : 1])!); return [id, v.length ? v.reduce((a, b) => a + b, 0) / v.length : pos.get(id)!]; })); cols[c].sort((a, b) => m.get(a)! - m.get(b)!); grava(); } }
+  for (let k = 0; k < 14; k++) { const ida = k % 2 === 0; for (const c of ida ? [1, 2, 3, 4, 5, 6] : [5, 4, 3, 2, 1, 0]) { const m = new Map(cols[c].map((id) => { const v = EDGES.filter((e) => e[ida ? 1 : 0] === id).map((e) => pos.get(e[ida ? 0 : 1])!); return [id, v.length ? v.reduce((a, b) => a + b, 0) / v.length : pos.get(id)!]; })); cols[c].sort((a, b) => m.get(a)! - m.get(b)!); grava(); } }
   return cols.map((l) => l.map((id) => NODES.find((x) => x.id === id)!));
 })();
-const curto = (l: string) => l.replace(/^Motor que /, "").replace(/^./, (c) => c.toUpperCase());
+const curto = (l: string) => (({ "Testa as contas antes de publicar": "Testa as contas", "Segura o dado estranho": "Segura dado estranho", "Refaz as contas por outro caminho": "Refaz as contas", "Abre as telas e compara": "Compara as telas", "Ambulatório e fora do SUS": "Ambulatório e particular", "Congressos e programações": "Congressos", "Fato · Projeção · Estimativa": "Fato ou projeção" } as Record<string, string>)[l] || l).replace(/^(Motor|Robô) que /, "").replace(/^./, (c) => c.toUpperCase());
 
 type P = { a: string; z: string; c: number; x1: number; y1: number; x2: number; y2: number; f: number; v: number };
 /** a fonte pública não tem registro próprio: o estado dela é o de quem a lê (lendo agora > em dia > parcial > sem resposta) */
@@ -64,7 +64,7 @@ export default function WireMap({ live, stateOf: estado, onClose, chegou = 0, ag
         for (let k = 0; k < 7; k++) { const a = Math.max(0, t - k * 0.022), z = Math.max(0, t - (k + 1) * 0.022), A = pt(p, Math.min(1, a)), Z = pt(p, Math.min(1, z)); g.globalAlpha = (1 - k / 7) * (corre || on ? 0.95 : 0.6); g.lineWidth = (corre || on ? 2.6 : 1.8) * (1 - k / 11); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(Z[0], Z[1]); g.stroke(); }
       }
       // registro real chegando agora: atravessa o caminho dos congressos inteiro
-      if (cometa.current && cm >= 0 && cm < 1) { const cam = [["s_web", "r_cong"], ["r_cong", "b_cong"], ["b_cong", "g_time"], ["g_time", "t_cong"]].map(([a, z]) => ps.find((p) => p.a === a && p.z === z)).filter(Boolean) as P[]; if (cam.length) { const k = cm * cam.length, q = cam[Math.min(cam.length - 1, Math.floor(k))], [x, y] = pt(q, k % 1), h = g.createRadialGradient(x, y, 0, x, y, 26); h.addColorStop(0, "rgba(255,255,255,.95)"); h.addColorStop(0.2, "rgba(124,211,251,.6)"); h.addColorStop(1, "rgba(124,211,251,0)"); g.globalAlpha = 1; g.fillStyle = h; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); } }
+      if (cometa.current && cm >= 0 && cm < 1) { const cam = [["s_web", "r_cong"], ["r_cong", "b_cong"], ["b_cong", "g_time"], ["g_time", "gd_telas"], ["gd_telas", "t_cong"]].map(([a, z]) => ps.find((p) => p.a === a && p.z === z)).filter(Boolean) as P[]; if (cam.length) { const k = cm * cam.length, q = cam[Math.min(cam.length - 1, Math.floor(k))], [x, y] = pt(q, k % 1), h = g.createRadialGradient(x, y, 0, x, y, 26); h.addColorStop(0, "rgba(255,255,255,.95)"); h.addColorStop(0.2, "rgba(124,211,251,.6)"); h.addColorStop(1, "rgba(124,211,251,0)"); g.globalAlpha = 1; g.fillStyle = h; g.beginPath(); g.arc(x, y, 26, 0, 7); g.fill(); } }
       g.globalAlpha = 1; if (!parado) raf = requestAnimationFrame(pinta);
     };
     mede(); const ro = new ResizeObserver(mede); ro.observe(c); ro.observe(b); document.fonts?.ready.then(mede).catch(() => {});
@@ -109,6 +109,6 @@ export default function WireMap({ live, stateOf: estado, onClose, chegou = 0, ag
         <div className="a"><b>{nd.label}</b><span style={{ color: COR[stateOf(nd.id)] }}>{rot(stateOf(nd.id))}{live.get(nd.id)?.lines[0] ? `, ${live.get(nd.id)!.lines[0]}` : ""}</span></div>
         <p>{nd.what}{nd.rule ? ` ${nd.rule}` : ""}</p>
         <div className="l">{viz.slice(0, 9).map((v) => <button key={v.s + v.o.id} onClick={() => { setFixo(v.o.id); setHot(""); }}>{v.s} {curto(v.o.label)}</button>)}</div>
-      </> : <><div className="a"><b>{pronto ? agora || "Tudo ligado" : "Conferindo cada peça"}</b><span>Passe o mouse em qualquer ponto para acender o caminho inteiro do dado.</span></div><p>A luz corre da esquerda para a direita: a fonte pública é lida por um motor, conferida, guardada no banco, passa pelas regras e chega à tela do cliente.</p></>}</footer>
+      </> : <><div className="a"><b>{pronto ? agora || "Tudo ligado" : "Conferindo cada peça"}</b><span>Passe o mouse em qualquer ponto para acender o caminho inteiro do dado.</span></div><p>A luz corre da esquerda para a direita: a fonte pública é lida por um motor, conferida, guardada no banco, passa pelas regras, é conferida pelo Guardião e só então chega à tela do cliente.</p></>}</footer>
     </div>, document.body);
 }

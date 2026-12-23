@@ -1,4 +1,6 @@
 "use client";
+import { todayBR } from "@/lib/crawler/dates";
+import { lidos, carimbo } from "../livro";
 import { safeHref } from "../ui";
 import { useState } from "react";
 import type { useLS, ProgramFile, Investigation } from "../store";
@@ -58,7 +60,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Programações</h1>
-          <p>{fileCount} {client ? "programações localizadas" : "arquivos"} de {withFiles.length} congressos{client ? ", com o endereço de quem publicou" : ", no formato original"} · {without.length} congressos ainda sem programação publicada</p>
+          <p>{fileCount} {client ? "programações localizadas" : "arquivos"} de {withFiles.length} congressos{client ? ", com o endereço de quem publicou" : ", no formato original"} · <span {...carimbo("lidos")}>{lidos(ls).size}</span> já lidas aula por aula{(() => { const fut = without.filter((c) => (c.end_date || c.start_date || "") >= todayBR()).length, pas = without.length - fut; return `${fut ? ` · ${fut} aguardando o congresso publicar` : ""}${pas ? ` · ${pas} já realizados, com programação em pesquisa` : ""}`; })()}</p>
         </div>
         {client ? null : <div className="seg">
           <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>

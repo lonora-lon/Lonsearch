@@ -10,16 +10,16 @@ import { PR } from "@/lib/intel/prova";
 import { USO } from "@/lib/intel/uso";
 
 /** o que cada fato é: nasceu de cruzamento (diamante) ou veio pronto de fonte oficial (check). Os demais ficam sem sinal */
-const CRUZA = new Set(["Onde eles atendem", "O peso no mercado", "Quem sobe ao palco", "Hospital que vem primeiro", "Com estrutura e pouco volume", "Sem congresso à vista", "No cadastro de hospitais", "Já no palco", "Sem edital da linha"]);
-const OFICIAL = new Set(["O que faz", "O que fez", "Que lugar ocupa", "Com que estrutura", "A equipe", "Publicados em um ano", "Pagos pelo SUS", "Pagos por planos", "Produção no SUS", "Editais públicos", "Liberados pela Anvisa", "Problemas notificados", "Importação", "Última decisão no SUS", "Valor aprovado", "Maior unidade"]);
-export type Fato = { k: string; v: number | string | null | undefined; u?: string; s?: string; pre?: string; suf?: string; dig?: number; go?: () => void };
+const CRUZA = new Set(["Onde eles atendem", "O peso no mercado", "Quem sobe ao palco", "Com estrutura e pouco volume", "Sem congresso à vista", "No cadastro de hospitais", "Já no palco", "Sem edital da linha"]);
+const OFICIAL = new Set(["O que faz", "O que fez", "Que lugar ocupa", "Hospital que mais faz", "Com que estrutura", "A equipe", "Publicados em um ano", "Pagos pelo SUS", "Pagos por planos", "Produção no SUS", "Editais públicos", "Liberados pela Anvisa", "Problemas notificados", "Importação", "Última decisão no SUS", "Valor aprovado", "Maior unidade"]);
+export type Fato = { k: string; v: number | string | null | undefined; u?: string; s?: string; pre?: string; suf?: string; dig?: number; go?: () => void; /** carimbo do Livro: que número é e de que lugar (carimbo("vol", ufs)) */ n?: { "data-n": string } };
 export const fatos = (...l: (Fato | null | undefined | false)[]) => (l.filter(Boolean) as Fato[]).filter((x) => x.v != null && x.v !== "" && x.v !== 0).slice(0, 4);
 export function Passos({ list, fio = true }: { list: Fato[]; fio?: boolean }) {
   if (!list.length) return null;
   // "R$ 22,9 milhões": o número grande e a unidade pequena, na mesma linha
   list = list.map((p) => { const m = !p.u && typeof p.v === "string" ? p.v.match(/^(.*\d) (mil|milhão|milhões|bilhão|bilhões|mi|bi)$/) : null; return m ? { ...p, v: m[1], u: m[2] } : p; });
   return <>{fio && list.length > 2 ? <Fios n={list.length} /> : null}
-    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{CRUZA.has(p.k) ? <Diamante size={14} /> : OFICIAL.has(p.k) ? <Check size={13} /> : null}{p.k}</small><b>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span><Tm>{p.s}</Tm></span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
+    <ol className="fo-ps" style={{ ["--n" as any]: list.length }}>{list.map((p) => <li key={p.k}><small>{CRUZA.has(p.k) ? <Diamante size={14} /> : OFICIAL.has(p.k) ? <Check size={13} /> : null}{p.k}</small><b {...p.n}>{typeof p.v === "number" ? <Num v={p.v} dig={p.dig} pre={p.pre} suf={p.suf} /> : p.v}{p.u ? <u> {p.u}</u> : null}</b>{p.s ? <span><Tm>{p.s}</Tm></span> : null}{p.go ? <button onClick={p.go} aria-label={`${p.k}: ver`} /> : null}</li>)}</ol></>;
 }
 /** o número como se lê: "6.638 procedimentos" */
 export const txtFato = (x: Fato) => `${x.pre || ""}${typeof x.v === "number" ? x.v.toLocaleString("pt-BR", { maximumFractionDigits: x.dig || 0 }) : x.v}${x.suf || ""}${x.u ? ` ${x.u}` : ""}`;

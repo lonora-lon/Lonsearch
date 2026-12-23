@@ -9,7 +9,7 @@ import { FAMILIES, loadLonoraRaw, deriveLonora, talkOf } from "../components/lon
 import { buildInsights, diversify, type Insight } from "../components/insights";
 import { congressIntel, lessons } from "../components/congressIntel";
 import { readAll } from "../lib/supa";
-import { uniqApps } from "../lib/intel/uniqApps";
+import { falas } from "../lib/intel/falas";
 import { gw } from "../lib/gateway";
 import { todayBR } from "../lib/crawler/dates";
 
@@ -45,7 +45,7 @@ async function main() {
     const byId = new Map(congresses.map((c) => [c.id, c]));
     const apps: any[] = [];
     for (const ids of chunk([...byId.keys()], 80)) apps.push(...await readAll<any>("ls_appearances", "person_id,congress_id,role,talk,session,day,start_time,end_time", (q: any) => q.in("congress_id", ids.slice(0, 80))));
-    const talks = uniqApps(apps).filter((a) => pname.has(a.person_id) && a.role !== "convidado").map((a) => ({ ...a, c: byId.get(a.congress_id), medico: pname.get(a.person_id) }));
+    const talks = falas(apps.filter((a) => pname.has(a.person_id))).map((a) => ({ ...a, c: byId.get(a.congress_id), medico: pname.get(a.person_id) }));
     const files = (await readAll<any>("ls_program_files", "congress_id,captured_at")).filter((f) => byId.has(f.congress_id));
     // programação LIDA = 20+ participações reais (igual a ls.gradeIds nas telas); lista de convidados sem aula não conta
     const nApps = new Map<string, number>(); for (const a of talks) nApps.set(a.congress_id, (nApps.get(a.congress_id) || 0) + 1);

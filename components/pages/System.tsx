@@ -4,11 +4,13 @@
  * Fonte pública → motor/robô → conferência → banco → cruzamento → tela → porta de acesso → cliente.
  * Tudo aqui é leitura real (gateway admin_system + registros dos robôs em tempo real). Sem código interno na tela.
  */
+import { parte } from "@/lib/intel/conta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supa } from "@/lib/supa";
 import { tidyLog } from "@/lib/crawler/tidy";
 import { Encontro } from "../Gem";
 import { AREA_META } from "./Home";
+import { frase, type Mudou } from "@/lib/intel/vigiaTexto";
 import { safeHref } from "../ui";
 import { Arc, Facts, Instead, Num, Thread, Wave, br, cnt, facts } from "../Live";
 import { FAMILIES } from "../lonora";
@@ -39,8 +41,8 @@ const whyQ = (q: string) => {
 const STAGE_PT: Record<string, string> = { "início": "Começou", coleta: "Lendo", "gravação": "Guardou", radar: "Pista", sentinela: "Site novo", programa: "Programação", "programação": "Programação", verificação: "Conferiu", investigação: "Investigando", fim: "Terminou" };
 
 /* ── palco: posição das estações e caminhos ── */
-const POS: Record<string, [number, number]> = { fontes: [128, 190], motores: [330, 98], robos: [330, 282], entrada: [482, 190], banco: [620, 158], regras: [756, 212], site: [888, 158], acesso: [1012, 212], clientes: [1130, 168] };
-const LINKS: [string, string][] = [["fontes", "motores"], ["fontes", "robos"], ["motores", "entrada"], ["robos", "entrada"], ["entrada", "banco"], ["banco", "regras"], ["regras", "site"], ["site", "acesso"], ["acesso", "clientes"]];
+const POS: Record<string, [number, number]> = { fontes: [128, 190], motores: [330, 98], robos: [330, 282], entrada: [482, 190], banco: [612, 158], regras: [736, 212], guardiao: [846, 158], site: [954, 212], acesso: [1056, 158], clientes: [1146, 212] };
+const LINKS: [string, string][] = [["fontes", "motores"], ["fontes", "robos"], ["motores", "entrada"], ["robos", "entrada"], ["entrada", "banco"], ["banco", "regras"], ["regras", "guardiao"], ["guardiao", "site"], ["site", "acesso"], ["acesso", "clientes"]];
 const curve = (a: string, z: string) => { const [x1, y1] = POS[a], [x2, y2] = POS[z], mx = (x1 + x2) / 2; return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`; };
 const WEB_PATH = [curve("fontes", "robos"), curve("robos", "entrada"), curve("entrada", "banco")].map((d, i) => (i ? d.replace(/^M[^C]+/, " ") : d)).join("");
 
@@ -67,6 +69,21 @@ function NodeCard({ nd, lv, st, hist, next }: { nd: Node; lv?: Live; st: State; 
       {next ? <footer>próxima leitura {brt(next)}</footer> : null}
     </article>
   );
+}
+
+type Vg = { id: string; congress_id: string; result: string; started_at: string; finished_at: string | null; accepted: Mudou[] | null; stats: any };
+/** programações conferidas pela equipe: o que mudou no site desde a última leitura e o que não dá para vigiar */
+function Vigiadas({ l, visto }: { l: Vg[]; visto: (id: string) => void }) {
+  const [ok, setOk] = useState(""), mud = l.filter((x) => x.result === "mudou"), viv = l.filter((x) => x.result === "vigiando"), sem = viv.filter((x) => !x.stats?.lidas);
+  const texto = (x: Vg) => `A programação de "${x.stats?.nome}" mudou no site. Confira e atualize na Lonora:\n${(x.accepted || []).map((m) => `- ${frase(m)}`).join("\n")}\nLink: ${x.stats?.links?.[0] || ""}`;
+  return <>
+    <h3>Programações que o Vigia acompanha {viv.length ? <b>{viv.length}</b> : null}</h3>
+    {mud.map((x) => <article key={x.id} className="sx-card warn"><header><i className="sx-dot warn" /><div><b>{x.stats?.nome}</b><small>mudou no site, visto {ago(x.started_at)}</small></div></header>
+      <p className="now">{(x.accepted || []).slice(0, 12).map((m, i) => <span key={i}>{frase(m)}</span>)}{(x.accepted || []).length > 12 ? <span>e mais {(x.accepted || []).length - 12}</span> : null}</p>
+      <div className="lo-acv-act"><button className="lo-more" onClick={() => { navigator.clipboard?.writeText(texto(x)).then(() => { setOk(x.id); setTimeout(() => setOk(""), 2500); }).catch(() => {}); }}>{ok === x.id ? "Copiado" : "Copiar para mandar ao Claude"}</button><button className="lo-more" onClick={() => visto(x.id)}>Já resolvi</button></div></article>)}
+    {viv.length ? <div className="sx-bars">{[...sem, ...viv.filter((x) => x.stats?.lidas)].map((x) => <div key={x.id}><span>{x.stats?.nome}<small>{x.stats?.lidas ? (x.stats.metade ? "a página veio pela metade; guardei a versão anterior" : "sem mudança desde a última leitura") : `não consigo vigiar: ${x.stats?.motivo || "o site não abriu"}`}</small></span><b>{ago(x.finished_at || x.started_at)}</b></div>)}</div>
+      : <Instead tone="agua">Quando você mandar uma programação de congresso que ainda vai acontecer, ela entra aqui sozinha e o Vigia confere o link todo dia.</Instead>}
+  </>;
 }
 
 export default function SystemRoom() {
@@ -102,6 +119,9 @@ export default function SystemRoom() {
     tail(); const tg = setInterval(tail, 5000);
     return () => { alive = false; clearTimeout(again); clearInterval(tl); clearInterval(t); clearInterval(c); clearInterval(tg); document.removeEventListener("visibilitychange", back); };
   }, []);
+  const [vg, setVg] = useState<Vg[]>([]);
+  useEffect(() => { let on = true; supa().from("ls_investigations").select("id,congress_id,result,started_at,finished_at,accepted,stats").eq("engine", "vigia").or("result.eq.mudou,result.eq.vigiando").order("started_at", { ascending: false }).limit(200).then(({ data }) => { if (on && Array.isArray(data)) setVg(data as unknown as Vg[]); }); return () => { on = false; }; }, []);
+  const visto = (id: string) => { fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops: [{ action: "update", table: "ls_investigations", payload: { id } }] }) }).then((r) => { if (r.ok) setVg((l) => l.filter((x) => x.id !== id)); }).catch(() => {}); };
   const min = Math.floor(now / 60000);
   const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, min * 60000)); return m; }, [s, min]);
   const stateOf = (id: string): State => (hot[id] && now - hot[id] < 15000 ? "run" : live.get(id)?.state || (id.startsWith("g_") || id.startsWith("t_") || id.startsWith("o_") ? (s ? "ok" : "idle") : "idle"));
@@ -133,7 +153,8 @@ export default function SystemRoom() {
   /* números das estações */
   const mot = NODES.filter((x) => PRE[x.id]), motOk = mot.filter((x) => ["ok", "run", "warn"].includes(stateOf(x.id))).length;
   const rows = (s?.tables || []).reduce((a, t) => a + Math.max(0, t.n), 0);
-  const acc = (s?.motors || []).reduce((a, m) => a + (m.accepted || 0), 0), rej = (s?.motors || []).reduce((a, m) => a + (m.rejected || 0), 0);
+  const lem = (s?.motors || []).filter((m) => !/^(Guardião|Vigia)/.test(m.motor));
+  const acc = lem.reduce((a, m) => a + (m.accepted || 0), 0), rej = lem.reduce((a, m) => a + (m.rejected || 0), 0);
   const sig = (s?.signals || []).reduce((a, x) => a + x.n, 0);
   const recent = (s?.runs || []).filter((r) => now - Date.parse(r.started_at) < 30 * H).length;
   const orgs = (s?.tables || []).find((t) => t.t === "lo_orgs")?.n || 0, leads = s?.leads?.n || 0;
@@ -145,10 +166,11 @@ export default function SystemRoom() {
       case "fontes": { const bad = srcErr.length + BASES.filter((b) => baseSt(b) === "err").length; return { v: br(nSrc), g: ((nSrc - bad) / nSrc) * 100, st: bad ? "warn" : "ok", sub: `${nSrc - bad} respondendo` }; }
       case "motores": return { v: String(mot.length), g: (motOk / mot.length) * 100, st: worst(mot.map((x) => x.id)), sub: `${motOk} já trabalhando` };
       case "robos": return { v: "7", g: (recent / 7) * 100, st: worst(["r_cong", "r_inv"]), sub: recent === 7 ? "áreas em dia" : `${recent} áreas em dia` };
-      case "entrada": return { v: `${Math.round((acc / Math.max(1, acc + rej)) * 100)}%`, g: (acc / Math.max(1, acc + rej)) * 100, st: "ok", sub: "passam na prova" };
+      case "entrada": return { v: parte(acc / Math.max(1, acc + rej)), g: (acc / Math.max(1, acc + rej)) * 100, st: "ok", sub: "passam na prova" };
       case "banco": return { v: compact(rows), g: ((s.db_mb || 0) / 500) * 100, st: (s.db_mb || 0) > 450 ? "err" : (s.db_mb || 0) > 380 ? "warn" : "ok", sub: "registros" };
       case "regras": return { v: br(sig), g: 100, st: stateOf("m_sig"), sub: "sinais valendo" };
-      case "site": return { v: "no ar", g: 100, st: "ok", sub: `${NODES.filter((x) => x.col === 5).length} telas` };
+      case "guardiao": { const g = (s.motors || []).filter((m) => m.motor.startsWith("Guardião")), c = g.reduce((a, m) => a + (m.accepted || 0), 0), r = g.reduce((a, m) => a + (m.rejected || 0), 0); return { v: c ? compact(c) : "pronto", g: c ? (c / (c + r)) * 100 : 100, st: g.some((m) => m.status === "erro") || r ? "err" : g.length ? "ok" : "idle", sub: r ? (r === 1 ? "1 não bateu" : `${br(r)} não bateram`) : c ? "contas certas" : "para a 1ª conferência" }; }
+      case "site": return { v: "no ar", g: 100, st: "ok", sub: `${NODES.filter((x) => x.col === 6).length} telas` };
       case "acesso": return { v: "ok", g: 100, st: err ? "warn" : "ok", sub: "chave do dia" };
       default: return { v: leads ? br(leads) : orgs ? br(orgs) : "pronto", g: 100, st: "ok", sub: leads ? "pedidos de Raio-X" : orgs ? (orgs === 1 ? "empresa" : "empresas") : "para o 1º" };
     }
@@ -163,13 +185,15 @@ export default function SystemRoom() {
   const maxQ = Math.max(1, ...quar.map((q) => q.n));
   const p24 = (s?.pulse24 || []).map((x) => x.n), acts = p24.reduce((a, b) => a + b, 0);
   const sigAt = (s?.signals || []).map((x) => x.last).sort().pop();
-  const todo: { t: string; d: string; to?: string; tone: string }[] = !s ? [] : [
+  const todo: { t: string; d: string; to?: string; at?: string; tone: string }[] = !s ? [] : [
     sigAt && now - Date.parse(sigAt) > 30 * H ? { t: `Motor de sinais parado: última foto ${ago(sigAt, now)}`, d: "As telas seguem calculando os sinais na hora; o que para é a memória e o Boletim da semana.", tone: "laranja" } : null,
     (s.db_mb || 0) > 380 ? { t: `Banco em ${br(s.db_mb!)} de 500 MB`, d: "O plano gratuito para de gravar ao encher. O plano Pro do Supabase resolve e liga o backup diário.", tone: "laranja" } : null,
     s.files?.review ? { t: `${br(s.files.review)} arquivos de programação para conferir`, d: "O robô encontrou, mas não teve certeza de que é a edição certa.", to: "programacoes", tone: "roxo" } : null,
     s.pairs ? { t: `${br(s.pairs)} pares de nomes parecidos`, d: "Mesma pessoa com grafia diferente? A decisão é sua.", to: "nomes", tone: "roxo" } : null,
     srcErr.length ? { t: `${srcErr.length} ${srcErr.length === 1 ? "fonte não respondeu" : "fontes não responderam"}`, d: srcErr.slice(0, 3).map((x) => `${x.name}: ${whyErr(x.err)}`).join(" · "), to: "fontes", tone: "laranja" } : null,
     s.leads?.week ? { t: `${s.leads.week} ${s.leads.week === 1 ? "pedido novo" : "pedidos novos"} de Raio-X`, d: "Promessa da página: resposta em até 2 dias úteis.", to: "clientes", tone: "agua" } : null,
+    ...(s.motors || []).filter((m) => m.motor.startsWith("Guardião") && (m.rejected || m.status === "erro")).map((m) => ({ t: m.motor.endsWith("entrega") ? `O Guardião segurou: ${(m.notes?.retidos || []).map((x: any) => x.base).join(" e ") || "dado novo"}` : m.status === "erro" ? "O Guardião não terminou a conferência" : `${br(m.rejected || 0)} ${m.rejected === 1 ? "número não bateu" : "números não bateram"}`, d: m.motor.endsWith("entrega") ? "O cliente segue vendo a última versão boa. O motivo está na estação Guardião." : "O que não bateu está na estação Guardião.", at: "guardiao", tone: "laranja" })),
+    vg.some((x) => x.result === "mudou") ? { t: `${cnt(vg.filter((x) => x.result === "mudou").length, "programação mudou", "programações mudaram")} no site do congresso`, d: "Veja o que mudou e mande para atualizar.", at: "robos", tone: "laranja" } : null,
   ].filter(Boolean) as any;
   const curArea = typeof window !== "undefined" ? window.location.hash.split("/")[1] || "vascular" : "vascular";
 
@@ -200,7 +224,7 @@ export default function SystemRoom() {
       <section className="sx-stage">
         <svg viewBox="0 0 1200 384" role="img" aria-label="Caminho do dado, das fontes públicas até o cliente">
           <defs><linearGradient id="sxg" x1="0" x2="1"><stop offset="0" stopColor="var(--p-pisc)" /><stop offset=".5" stopColor="var(--p-roxo)" /><stop offset="1" stopColor="var(--p-agua)" /></linearGradient></defs>
-          {LINKS.map(([a, z], i) => <g key={a + z}><path id={`sxp${i}`} d={curve(a, z)} className={`sx-l ${st === a || st === z ? "on" : ""}`} />{Array.from({ length: i < 2 ? 5 : 3 }, (_, k) => <circle key={k} r={1.7} className={`sx-p ${["b", "r", "b", "r", "l", "a", "r", "b", "a"][i]}`}><animateMotion dur={`${4.6 + (i % 3) * 0.7}s`} begin={`${-k * (i < 2 ? 1.05 : 1.7) - i * 0.4}s`} repeatCount="indefinite"><mpath href={`#sxp${i}`} /></animateMotion></circle>)}</g>)}
+          {LINKS.map(([a, z], i) => <g key={a + z}><path id={`sxp${i}`} d={curve(a, z)} className={`sx-l ${st === a || st === z ? "on" : ""}`} />{Array.from({ length: i < 2 ? 5 : 3 }, (_, k) => <circle key={k} r={1.7} className={`sx-p ${["b", "r", "b", "r", "l", "a", "r", "a", "b", "a"][i]}`}><animateMotion dur={`${4.6 + (i % 3) * 0.7}s`} begin={`${-k * (i < 2 ? 1.05 : 1.7) - i * 0.4}s`} repeatCount="indefinite"><mpath href={`#sxp${i}`} /></animateMotion></circle>)}</g>)}
           <g className="sx-cloud" onClick={() => pick("fontes")}>
             <circle cx={POS.fontes[0]} cy={POS.fontes[1]} r="108" className="halo" />
             {dots.map(([x, y], i) => { const b = i < BASES.length ? BASES[i] : null, r = b ? null : srcs[i - BASES.length]; const bad = b ? baseSt(b) === "err" : !!r && srcErr.includes(r); return <circle key={i} cx={x} cy={y} r={b ? 3.6 : 2.5} className={bad ? "bad" : ""} style={{ fill: bad ? "var(--p-lar)" : b ? "var(--p-pisc)" : AREA_META[r!.area as keyof typeof AREA_META]?.color || "var(--p-roxo)", animationDelay: `${-(i * 0.37) % 6}s`, opacity: area && r && r.area !== area ? 0.15 : undefined }}><title>{b ? `${b.n}: ${b.gives}` : `${r!.name} · ${areaL(r!.area)}`}</title></circle>; })}
@@ -222,7 +246,7 @@ export default function SystemRoom() {
       {/* a estação aberta */}
       <section className={`sx-det t-${S.tone}`} ref={detail} key={st}>
         <header><span className="n">{S.n}</span><div><h2>{S.t}</h2><p>{S.long}</p></div>
-          <div className="nav"><button onClick={() => pick(STATIONS[(S.n + 7) % 9].id)} aria-label="Estação anterior">←</button><button onClick={() => pick(STATIONS[S.n % 9].id)} aria-label="Próxima estação">→</button></div></header>
+          <div className="nav"><button onClick={() => pick(STATIONS[(S.n + STATIONS.length - 2) % STATIONS.length].id)} aria-label="Estação anterior">←</button><button onClick={() => pick(STATIONS[S.n % STATIONS.length].id)} aria-label="Próxima estação">→</button></div></header>
 
         {st === "fontes" ? <>
           <h3>Bases oficiais e científicas <b>{BASES.length}</b></h3>
@@ -243,6 +267,15 @@ export default function SystemRoom() {
             <div key={a}><header><i className="sx-dot" style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} /><b>{areaL(a)}</b><small>{r ? `${r.status === "running" ? "buscando agora" : ago(r.started_at, now)}` : "na agenda"}</small></header>
               <div className="bars" aria-hidden="true">{d.map((v, i) => <i key={i} className={v ? "" : "z"} style={{ height: `${v ? 10 + (v / mx) * 90 : 4}%`, animationDelay: `${i * 40}ms`, background: v ? AREA_META[a as keyof typeof AREA_META]?.color : undefined }} />)}</div>
               <p>{facts(cnt(nw, "congresso novo", "congressos novos"), cnt(pg, "programação", "programações"), cnt(rq, "página aberta", "páginas abertas"))}</p></div>); })}</div>
+          <Vigiadas l={vg} visto={visto} />
+        </> : null}
+
+        {st === "guardiao" ? <>
+          <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={stateOf(id)} />)}</div>
+          {(() => { const it = (s?.motors || []).filter((m) => m.motor.startsWith("Guardião")).flatMap((m) => [...((m.notes?.retidos || []) as any[]).map((x) => ({ k: x.base, d: x.motivo })), ...((m.notes?.itens || []) as string[]).map((x) => ({ k: "Não bateu", d: x }))]);
+            return it.length ? <><h3>O que não passou <b>{it.length}</b></h3><div className="sx-bars">{it.slice(0, 30).map((x, i) => <div key={i}><span>{x.k}<small>{x.d}</small></span></div>)}</div></> : null; })()}
+          <h3>O que o Guardião garante, e o que não garante</h3>
+          <div className="sx-two"><p><b>Garante</b>O mesmo número tem uma conta só, está igual em todas as telas conferidas e bate com o que está no banco.</p><p><b>Não garante</b>Que a fonte acertou. Se o hospital informou errado ao SUS, o número chega errado; por isso a fonte e a data ficam sempre à vista.</p></div>
         </> : null}
 
         {st === "entrada" ? <>
@@ -277,7 +310,7 @@ export default function SystemRoom() {
         </section>
         <section className="sx-box">
           <h3>Precisa de você{todo.length ? <b>{todo.length}</b> : null}</h3>
-          {todo.length ? <div className="sx-todo">{todo.map((x, i) => { const T: any = x.to ? "button" : "div"; return <T key={i} onClick={x.to ? () => { window.location.hash = `/${curArea}/${x.to}`; } : undefined} className={`t-${x.tone}`}><i /><span><b>{x.t}</b><small>{x.d}</small></span>{x.to ? <em>abrir</em> : null}</T>; })}</div> : <Instead tone="agua">{s ? "Tudo decidido. Quando surgir uma dúvida que só você resolve, ela aparece aqui." : "Lendo as pendências."}</Instead>}
+          {todo.length ? <div className="sx-todo">{todo.map((x, i) => { const T: any = x.to || x.at ? "button" : "div"; return <T key={i} onClick={x.at ? () => { pick(x.at!); detail.current?.scrollIntoView({ behavior: "smooth", block: "start" }); } : x.to ? () => { window.location.hash = `/${curArea}/${x.to}`; } : undefined} className={`t-${x.tone}`}><i /><span><b>{x.t}</b><small>{x.d}</small></span>{x.to || x.at ? <em>abrir</em> : null}</T>; })}</div> : <Instead tone="agua">{s ? "Tudo decidido. Quando surgir uma dúvida que só você resolve, ela aparece aqui." : "Lendo as pendências."}</Instead>}
         </section>
       </div>
 
