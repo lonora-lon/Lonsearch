@@ -2,7 +2,7 @@
 export type Theme = { id: string; label: string; color: string; re: RegExp };
 
 /** paleta única da Lonora (água, piscina, roxinho, laranjinha): o tema se reconhece pelo nome; a cor só dá ritmo */
-const TONES = ["#8B6CF0", "#1EA8E0", "#1FC8B0", "#F59A4A"]; let tone = 0;
+const TONES = ["#8B6CF0", "#1EA8E0", "#1FC8B0"]; /* sem laranja: laranja é só edição passada (a cor do tempo) */ let tone = 0;
 const T = (id: string, label: string, _color: string, words: string) => ({ id, label, color: TONES[tone++ % TONES.length], re: new RegExp(words, "i") });
 
 export const THEMES: Record<string, Theme[]> = {
@@ -67,7 +67,7 @@ export const THEMES: Record<string, Theme[]> = {
     T("sistemico", "Tratamento sistêmico em uro-oncologia", "", "imunoterap|adjuv[aâ]n|tratamento sist[eê]mico|quimioter|inibidor|metast[aá]tic|oligo.?met|radioligante|lut[eé]cio|pembroliz|enfortumab"),
   ],
   ortopedia: [
-    T("joelho", "Prótese de joelho", "", "\\batj\\b|\\btka\\b|artroplastia.{0,24}joelho|pr[oó]tese.{0,12}joelho|unicompartimental|gonartrose|patelar"),
+    T("joelho", "Joelho", "", "\\batj\\b|\\btka\\b|artroplastia.{0,24}joelho|pr[oó]tese.{0,12}joelho|unicompartimental|gonartrose|patelar"),
     T("quadril", "Quadril e prótese de quadril", "", "quadril|\\batq\\b|acet[aá]bul|femoroacetabular|\\bhip\\b"),
     T("cotovelo", "Cotovelo", "", "cotovelo|epicondil|b[ií]ceps distal|\\belbow"),
     T("ombro", "Ombro", "", "ombro|manguito|glen[oó]i|glenoumeral|escapul|cotovelo|elbow|shoulder|b[ií]ceps distal|acromio|latarjet|epicondil"),

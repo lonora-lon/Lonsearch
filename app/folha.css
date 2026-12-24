@@ -256,3 +256,15 @@ button.live-pill { font: inherit; cursor: pointer; } button.live-pill:focus-visi
 @media (min-width: 1081px) and (max-width: 1240px) { .frame { grid-template-columns: 232px minmax(0, 1fr) !important; } .nav-item { padding-left: 10px !important; padding-right: 8px !important; gap: 9px !important; } }
 @media (max-width: 640px) { .ix-row.lo-user { grid-template-columns: minmax(0, 1fr) !important; gap: 10px; justify-items: start; } .ix-row.lo-user .btn { width: auto; white-space: nowrap; padding-inline: 16px; } }
 @media (max-width: 640px) { .log { grid-template-columns: 66px 8px minmax(0, 1fr) !important; } }
+
+/* 24/12/2026: cada número da capa com o próprio anel; barras no lugar de curva com três pontos */
+@media (min-width: 641px) {
+  .ps-rings { display: block !important; } .ps-rings ul { gap: 22px; }
+  .ps-rings li { display: grid !important; grid-template-columns: 54px minmax(0, 1fr) !important; gap: 1px 18px !important; align-items: center; transition: opacity .3s; } .ps-rings li.dim { opacity: .5; }
+  .ps-rings li svg { grid-row: 1 / 3; width: 54px; height: 54px; align-self: center; } .ps-rings li b { align-self: end; line-height: 1.1; } .ps-rings li > span { align-self: start; }
+  .ps-rings .gl { transform-origin: 32px 32px; }
+}
+.cg-ed { list-style: none; margin: 6px 0 0; padding: 0; } .cg-ed li { display: grid; grid-template-columns: 46px minmax(0, 1fr) 132px; gap: 16px; align-items: center; min-height: 54px; border-top: 1px solid var(--hr); } .cg-ed li:first-child { border-top: 0; }
+.cg-ed li > b { font-size: 15px; font-weight: 500; color: var(--ink); } .cg-ed i { display: block; height: 6px; border-radius: 9px; background: rgba(10, 23, 51, .06); overflow: hidden; } .cg-ed u { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--p-roxo-d), var(--p-roxo)); }
+.cg-ed span { text-align: right; font-size: 14px; color: var(--muted); } .cg-ed span b { font-weight: 560; color: var(--ink); } .cg-ed small { display: block; font-size: 13px; }
+.lo-rank-u small { display: block; font-size: 12.5px; color: var(--muted); letter-spacing: 0; }

@@ -13,7 +13,7 @@ import { AREA_META } from "./Home";
 import { dateLabel, placeLabel } from "./lists";
 import { useTalks, exportCsv, roleLabel, type Talk } from "./Talks";
 import { tituloAula } from "../Quem";
-import { talkId } from "../congressIntel";
+import { talkId, ANOS_BASE } from "../congressIntel";
 import { temasDe, temasDaArea, temaPorId, temaPorId as themeById, carimbo, lidos } from "../livro";
 import { temaDaLinha, UF_TILES, UF_NAMES, emUF, minus } from "@/lib/intel/themes";
 import { useFam, n1, parte, pontos, arred } from "../lonora";
@@ -292,7 +292,8 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
   const solid = solidYears(years, (y) => byYear.tot.get(y) || 0);
   const lastY = yf || solid[solid.length - 1] || years[years.length - 1];
   const prevY = yf ? (solid.includes(String(+yf - 1)) ? String(+yf - 1) : "") : solid[solid.length - 2] || "";
-  const ranked = themes.map((t) => ({ t, n: yf ? byYear.m.get(t.id)?.get(yf) || 0 : total(t.id), now: lastY ? share(t.id, lastY) : 0, delta: lastY && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n || b.now - a.now);
+  const yTot = [...byYear.tot.values()].reduce((a, b) => a + b, 0), periodo = yf ? `de ${yf}` : years.length > 1 ? `lidas de ${years[0]} a ${years[years.length - 1]}` : `de ${years[0] || ""}`; // sem ano escolhido, a conta é de todos os anos: uma medida só na tela inteira
+  const ranked = themes.map((t) => ({ t, n: yf ? byYear.m.get(t.id)?.get(yf) || 0 : total(t.id), now: yf ? share(t.id, yf) : yTot ? (total(t.id) / yTot) * 100 : 0, delta: yf && prevY ? share(t.id, lastY) - share(t.id, prevY) : 0 })).sort((a, b) => b.n - a.n || b.now - a.now);
   const yTalks = yf ? byYear.tot.get(yf) || 0 : [...byYear.tot.values()].reduce((a, b) => a + b, 0);
   const yCongs = new Set(pool.map(({ t }) => t.congress_id).filter((x) => lidos(ls).has(x))).size;
   const minha = temaDaLinha(ls.area, useFam().fam), temMinha = ranked.some((x) => x.t.id === minha && x.n > 0);
@@ -318,21 +319,21 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         <button className={!yf ? "on" : ""} onClick={() => setYf("")}>Todos os anos</button>
         {YEARS.map((y) => <button key={y} className={`${yf === y ? "on" : ""} ${byYear.tot.get(y) ? "" : "ix-dim"}`} onClick={() => setYf(y)} title={byYear.tot.get(y) ? `${byYear.tot.get(y)} aulas lidas` : "Ainda sem programação lida"}>{y}</button>)}
       </div></div></div>
-      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} aulas em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos · {prevY ? "% e variação" : "%"} de {lastY}{prevY ? ` comparado a ${prevY}, com ${nCg(lastY)} e ${nCg(prevY)} congressos lidos` : ""}. Poucos congressos no ano mudam muito o percentual{prevY && (nCg(lastY) < 3 || nCg(prevY) < 3) ? ", por isso a Lonora ainda não aponta quem ganhou espaço" : ""}.{yTalks < 300 ? <b className="ix-warn"> Base pequena: {fmtN(yTalks)} aulas lidas nesta área até agora. Use como primeira leitura.</b> : null}</>}</p>
-      {(() => { const vis = ranked.filter((x) => x.n > 0), comBase = !!prevY && nCg(lastY) >= 3 && nCg(prevY) >= 3, up = [...vis].filter((x) => comBase && x.delta > 0.5).sort((a, b) => b.delta - a.delta)[0], top = [...vis].sort((a, b) => b.now - a.now)[0]; return top ? <Capa pg="temas"
-        t={temMinha && top.t.id !== minha ? (() => { const m = vis.find((x) => x.t.id === minha)!, pos = [...vis].sort((a, b) => b.now - a.now).findIndex((x) => x.t.id === minha) + 1; return m.now > 0 ? <><b className="r">{m.t.label}</b> {/ e |s$/.test(m.t.label) ? "ocupam" : "ocupa"} <b>{n1(m.now)}% das aulas</b>{lastY ? ` de ${lastY}` : ""}, o {pos}º tema mais presente{comBase && Math.abs(m.delta) >= 0.5 ? <>; eram {n1(m.now - m.delta)}% um ano antes</> : null}. À frente de todos: {top.t.label.toLowerCase()}, com {n1(top.now)}%.</> : <><b className="r">{m.t.label}</b> não {/ e |s$/.test(m.t.label) ? "aparecem" : "aparece"} nas programações lidas de {lastY}; {m.n === 1 ? "há uma aula" : `há ${fmtN(m.n)} aulas`} em outros anos.</>; })() : <><b className="r">{top.t.label}</b> é o tema mais presente{lastY ? ` em ${lastY}` : ""}: <b>{n1(top.now)}% das aulas</b>.{up && up.t.id !== top.t.id ? <> Quem mais ganhou espaço foi <b className="a">{up.t.label.toLowerCase()}</b>, de {n1(up.now - up.delta)}% para {n1(up.now)}% em um ano.</> : up ? <> E é também o que mais ganhou espaço no ano.</> : null}</>}
+      <p className="ix-note ix-yinfo">{yf ? (yTalks ? <>{yf}: {fmtN(yTalks)} aulas em {yCongs} congresso{yCongs === 1 ? "" : "s"} com programação lida. {prevY ? `Variação comparada a ${prevY}.` : "Sem ano anterior com base suficiente para comparar."}{!solid.includes(yf) ? <b className="ix-warn"> Base pequena: poucas programações de {yf} lidas até agora, use com cuidado.</b> : null}</> : <>Ainda não há programação lida de {yf}. Os temas aparecem assim que as grades forem publicadas.</>) : <>Todos os anos somados: {fmtN(yTalks)} aulas de {yCongs} congresso{yCongs === 1 ? "" : "s"}. Escolha um ano para ver só ele. O retrato é dos congressos já lidos, não de todos os que aconteceram.{yTalks < 300 ? <b className="ix-warn"> Base pequena: {fmtN(yTalks)} aulas lidas nesta área até agora. Use como primeira leitura.</b> : null}</>}</p>
+      {(() => { const vis = ranked.filter((x) => x.n > 0), comBase = !!yf && !!prevY && nCg(lastY) >= 3 && nCg(prevY) >= 3, up = [...vis].filter((x) => comBase && x.delta > 0.5).sort((a, b) => b.delta - a.delta)[0], top = [...vis].sort((a, b) => b.now - a.now)[0]; return top ? <Capa pg="temas"
+        t={temMinha && top.t.id !== minha ? (() => { const m = vis.find((x) => x.t.id === minha)!, pos = [...vis].sort((a, b) => b.now - a.now).findIndex((x) => x.t.id === minha) + 1; return m.now > 0 ? <><b className="r">{m.t.label}</b> {/ e |s$/.test(m.t.label) ? "ocupam" : "ocupa"} <b>{n1(m.now)}% das aulas</b> {periodo}, o {pos}º tema mais presente{comBase && Math.abs(m.delta) >= 0.5 ? <>; eram {n1(m.now - m.delta)}% um ano antes</> : null}. À frente de todos: {top.t.label.toLowerCase()}, com {n1(top.now)}%.</> : <><b className="r">{m.t.label}</b> não {/ e |s$/.test(m.t.label) ? "aparecem" : "aparece"} nas programações lidas de {lastY}; {m.n === 1 ? "há uma aula" : `há ${fmtN(m.n)} aulas`} em outros anos.</>; })() : <><b className="r">{top.t.label}</b> é o tema mais presente: <b>{n1(top.now)}% das aulas</b> {periodo}.{up && up.t.id !== top.t.id ? <> Quem mais ganhou espaço foi <b className="a">{up.t.label.toLowerCase()}</b>, de {n1(up.now - up.delta)}% para {n1(up.now)}% em um ano.</> : up ? <> E é também o que mais ganhou espaço no ano.</> : null}</>}
         list={fatos({ k: yf ? `Lidas em ${yf}` : "Aulas lidas", v: yTalks, u: "aulas", s: "cada uma separada por assunto" }, { k: "Em quantos congressos", n: yf ? undefined : carimbo("lidos"), v: yCongs, u: yCongs === 1 ? "programação" : "programações", s: yf ? `de ${yf}` : years.length > 1 ? `de ${years[0]} a ${years[years.length - 1]}` : undefined }, { k: "Assuntos com aula", v: vis.length, u: vis.length === 1 ? "tema" : "temas", s: `de ${themes.length} acompanhados` })} /> : null; })()}
       <div className="ix-themes">
         {ranked.filter((x) => x.n > 0).map(({ t, n, now, delta }) => (
           <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
             <span className="ix-th-dot" /><span className="ix-th-l">{t.label}{t.id === minha ? <u>sua linha</u> : null}</span>
-            <span className="ix-th-v"><b {...(t.id === minha && now > 0 && lastY ? carimbo("fatia", lastY) : {})}>{now >= 0.05 ? `${n1(now)}%` : now > 0 ? "<1%" : fmtN(n)}</b>{prevY && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {n1(Math.abs(delta))}</em> : null}</span>
-            <small>{now > 0 ? `${fmtN(n)} aula${n === 1 ? "" : "s"}${yf ? ` em ${yf}` : ""}` : `aula${n === 1 ? "" : "s"} em outros anos`}</small>
+            <span className="ix-th-v"><b {...(t.id === minha && now > 0 && yf ? carimbo("fatia", yf) : {})}>{now >= 0.05 ? `${n1(now)}%` : now > 0 ? "<1%" : fmtN(n)}</b>{yf && prevY && nCg(yf) >= 3 && nCg(prevY) >= 3 && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {n1(Math.abs(delta))}</em> : null}</span>
+            <small>{now > 0 ? `das aulas, ${fmtN(n)} ${n === 1 ? "aula" : "aulas"}${yf ? ` em ${yf}` : ""}` : `aula${n === 1 ? "" : "s"} em outros anos`}</small>
           </button>
         ))}
       </div>
       {ranked.some((x) => !x.n) && ranked.some((x) => x.n) ? <p className="ix-note">Ainda sem aula lida{yf ? ` em ${yf}` : ""}: {ranked.filter((x) => !x.n).map((x) => x.t.label).join(", ")}. Entram assim que a programação for lida.</p> : null}
-      <Guia chave={cur} mapa={[["Resumo", "Resumo"], ["Em que estado", "Onde se fala"], ["O que está crescendo", "O que cresce"], ["Onde falta", "Onde falta"], ["Onde ", "Próximos congressos"], ["Quem falou do tema", "Quem fala"], ["Congressos que mais", "Congressos"], ["Aulas sobre", "Palestras"]].map(([a, b]) => [a, b] as [string, string])} />
+      <Guia chave={cur} mapa={[["Resumo", "Resumo"], ["Onde o tema", "Próximos congressos"], ["Em que estado", "Onde se fala"], ["O que está crescendo", "O que cresce"], ["Onde falta", "Onde falta"], ["Quem falou do tema", "Quem fala"], ["Congressos que mais", "Congressos"], ["Aulas sobre", "Palestras"]].map(([a, b]) => [a, b] as [string, string])} />
       {curT ? <ThemeQA ls={ls} nav={nav} I={I} cur={cur} yf={yf} years={years} /> : null}
       {curT ? (
         <div className="ix-grid2">
@@ -498,7 +499,7 @@ function ufsIn(raw: string): { ufs: string[]; rest: string } {
 export const EXAMPLES: Record<string, { ph: string; list: string[] }> = {
   vascular: { ph: "Ex.: quem fala de aorta em São Paulo em 2026?", list: ["Quem fala de aorta?", "Quem palestrou sobre lipedema em São Paulo?", "Congressos em 2027 no Nordeste", "Aulas sobre doença venosa em 2025", "Aulas sobre pé diabético em São Paulo", "Aulas sobre inteligência artificial em 2026"] },
   urologia: { ph: "Ex.: quem fala de câncer de próstata em São Paulo em 2026?", list: ["Quem fala de câncer de próstata?", "Quem palestrou sobre cálculo urinário em Minas Gerais?", "Congressos em 2027 no Sudeste", "Aulas sobre cirurgia robótica em 2026", "Quem modera sessões de incontinência?"] },
-  ortopedia: { ph: "Ex.: quem fala de prótese de joelho em São Paulo?", list: ["Quem fala de prótese de joelho?", "Aulas sobre ombro em 2026", "Congressos em 2027 no Sul", "Quem palestrou sobre menisco?", "Aulas sobre osteoporose em 2026"] },
+  ortopedia: { ph: "Ex.: quem fala de joelho em São Paulo?", list: ["Quem fala de joelho?", "Aulas sobre ombro em 2026", "Congressos em 2027 no Sul", "Quem palestrou sobre menisco?", "Aulas sobre osteoporose em 2026"] },
   oncologia: { ph: "Ex.: quem fala de câncer de mama em 2026?", list: ["Quem fala de câncer de mama?", "Congressos em 2027 no Sudeste", "Aulas sobre radioterapia em 2026", "Quem palestrou sobre cuidados paliativos?"] },
   endocrinologia: { ph: "Ex.: quem fala de obesidade em 2026?", list: ["Quem fala de obesidade?", "Aulas sobre tireoide em 2026", "Congressos em 2027 no Sul", "Quem palestrou sobre osteoporose?"] },
   hematologia: { ph: "Ex.: quem fala de linfoma?", list: ["Quem fala de linfoma?", "Aulas sobre trombose", "Congressos em 2027 no Sudeste", "Quem palestrou sobre mieloma?"] },
@@ -516,6 +517,8 @@ export function IntelAsk({ ls, nav }: { ls: LS; nav: Nav }) {
     if (!s) return null;
     // tema: dicionário do tema ou as duas primeiras palavras do nome ("doença venosa", "insuficiência cardíaca"); palavra solta genérica não conta
     const th = themes.filter((t) => t.re.test(s) || s.includes(strip(t.label).split(/\s+/).filter((w) => !["e", "de", "da", "do"].includes(w)).slice(0, 2).join(" ")));
+    // "ligamentos do joelho" é um tema próprio: o tema de uma palavra só ("Joelho") cede lugar ao mais específico
+    if (th.length > 1) for (let i = th.length - 1; i >= 0; i--) if (th.length > 1 && !/\s/.test(th[i].label) && !th[i].re.test(s)) th.splice(i, 1);
     const { ufs: named, rest } = ufsIn(ask);
     let ufs = named;
     // região só conta fora do nome de estado ("rio grande do sul" não é a região Sul)
@@ -635,9 +638,10 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
   const area = ls.area;
   const T = temaPorId(area);
   const th = T.get(cur)!;
-  const color = th.color;
+  const color = `color-mix(in srgb, ${th.color} 74%, #0A1733)`;
   const minhaQA = temaDaLinha(area, useFam().fam);
   const talksOnly = I.dist;
+  const nCong = (y: string) => new Set(talksOnly.filter(({ t }) => (t.c.start_date || "").startsWith(y)).map(({ t }) => t.congress_id)).size;
   const yTot = (y: string) => talksOnly.filter(({ t }) => (t.c.start_date || "").startsWith(y)).length;
   const solid = solidYears(years, yTot);
   const Y = yf || solid[solid.length - 1] || years[years.length - 1] || "";
@@ -725,10 +729,11 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
     const t0 = today(), lim = new Date(Date.parse(t0) + 456 * 864e5).toISOString().slice(0, 10); // próximos 15 meses
     const talkBy = new Map<string, { all: number; th: number }>();
     for (const { t, th: x } of talksOnly) { const v = talkBy.get(t.congress_id) || { all: 0, th: 0 }; v.all++; if (x.includes(cur)) v.th++; talkBy.set(t.congress_id, v); }
+    const desde = (d: string) => new Date(Date.parse(d) - (ANOS_BASE * 365 + 30) * 864e5).toISOString().slice(0, 10); // a mesma régua da página Congressos
     const out: { name: string; date: string; id?: string; when: string; how: string; share: number }[] = [];
     for (const s of buildSeries(ls.congresses)) {
       const fut = s.editions.find((e) => (e.start_date || "") > t0 && (e.start_date || "") <= lim); // só o que ainda vai começar
-      const past = s.editions.filter((e) => (e.start_date || "") < t0 && talkBy.get(e.id)?.all).sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))[0];
+      const past = s.editions.filter((e) => (e.start_date || "") < t0 && (e.start_date || "") >= desde(fut?.start_date || s.predicted || t0) && (talkBy.get(e.id)?.all || 0) >= 20).sort((a, b) => (b.start_date || "").localeCompare(a.start_date || ""))[0];
       const own = fut ? talkBy.get(fut.id) : undefined;
       if (fut && own?.all) { if (own.th) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `a grade já publicada tem ${own.th} aula${own.th === 1 ? "" : "s"} sobre o tema`, share: (own.th / own.all) * 100 + 100 }); continue; }
       if (!past) continue;
@@ -761,10 +766,15 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
       <div className="ix-qgrid">
         <Q q={`Resumo: ${tn}${when}`} base={baseN(scoped.length)} wide>
           <p className="ix-sum">
-            O tema <N>{tn}</N>{when || (years.length > 1 ? ` , de ${years[0]} a ${years[years.length - 1]},`.replace(" ,", ",") : "")} ocupou <b>{n1(national)}%</b> das aulas{P && Y ? <> (<b className={sY - sP >= 0 ? "up" : "down"}>{pts(sY - sP)}</b> de {P} para {Y})</> : null}, esteve em <b>{congWith.size} de <span {...(yf ? {} : carimbo("lidos"))} style={{ fontStyle: "normal" }}>{congAll.size}</span></b> congressos com programação lida
+            O tema <N>{tn}</N>{when || (years.length > 1 ? ` , de ${years[0]} a ${years[years.length - 1]},`.replace(" ,", ",") : "")} ocupou <b>{n1(national)}%</b> das aulas{P && Y && nCong(Y) >= 3 && nCong(P) >= 3 ? <> (<b className={sY - sP >= 0 ? "up" : "down"}>{pts(sY - sP)}</b> de {P} para {Y})</> : null}, esteve em <b>{congWith.size} de <span {...(yf ? {} : carimbo("lidos"))} style={{ fontStyle: "normal" }}>{congAll.size}</span></b> congressos com programação lida
             {topReg ? <>, é mais falado no <b>{topReg[0]}</b> ({n1(topReg[1])}% das aulas da região)</> : null}, teve <b>{voices}</b> palestrante{voices === 1 ? "" : "s"} diferente{voices === 1 ? "" : "s"}
             {emerging.rows[0] ? <> e o assunto que mais cresceu dentro dele foi <b>{emerging.rows[0].term}</b></> : null}.
           </p>
+        </Q>
+        <Q q="Onde o tema já apareceu, e quando o congresso volta" base="edições futuras e previstas" wide>
+          {ahead.length ? <p className="ix-ans">O próximo da agenda que já teve <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): <Tm>{ahead[0].how}</Tm>.</p> : null}
+          {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini"><Tm>{a.how}</Tm></span></a>)}
+          {!ahead.length ? <p className="ix-empty">As marcas que já falaram do tema ainda não anunciaram a próxima edição.</p> : null}
         </Q>
         <Q q={`Em que estado mais se fala de ${tn}?`} base="estados com 15+ aulas" tall>
           {ufSorted.length ? <p className="ix-ans"><N>{tn}</N> é mais falado <b>{ufSorted.filter(([, v]) => v === ufSorted[0][1]).map(([u]) => emUF(u)).join(" e ")}</b>: {n1(ufSorted[0][1])}% das aulas {ufSorted.filter(([, v]) => v === ufSorted[0][1]).length > 1 ? "de cada estado" : "do estado"} são sobre o tema{when}.</p> : <p className="ix-ans">Ainda sem estados com base suficiente.</p>}
@@ -780,7 +790,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <div className="ix-row"><span>Nacionais e internacionais</span><Bar v={sNat} max={Math.max(sNat, sReg, 1)} /><b>{n1(sNat)}%</b></div>
           <div className="ix-row"><span>Regionais e estaduais</span><Bar v={sReg} max={Math.max(sNat, sReg, 1)} /><b>{n1(sReg)}%</b></div>
         </Q>
-        <Q q={`O que está crescendo dentro de ${tn}${Y ? ` em ${Y}` : ""}?`} base={`${fmtN(emerging.baseNow)} aulas de ${Y} × ${fmtN(emerging.baseBefore)} anteriores`} wide>
+        {emerging.rows.length ? <Q q={`O que está crescendo dentro de ${tn}${Y ? ` em ${Y}` : ""}?`} base={`${fmtN(emerging.baseNow)} aulas de ${Y} × ${fmtN(emerging.baseBefore)} anteriores`} wide>
           {emerging.rows.length ? <p className="ix-ans">Dentro de <N>{tn}</N>, o assunto que mais cresceu em {Y} foi <b>{emerging.rows[0].term}</b>{emerging.rows[1] ? <>, seguido de <b>{emerging.rows[1].term}</b></> : null}.</p> : null}
           {emerging.rows.length ? (
             <div className="ix-terms">
@@ -788,9 +798,9 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
                 <div key={r.term} className="ix-term"><b>{r.term}</b>{r.isNew ? <em className="new">novo em {Y}</em> : <em>{n1(r.before)}% → {n1(r.now)}%</em>}<small>{r.nNow} aula{r.nNow === 1 ? "" : "s"} em {r.congs} congressos</small></div>
               ))}
             </div>
-          ) : <p className="ix-empty">{emerging.baseNow < 30 || emerging.baseBefore < 30 ? `Base pequena para medir tendência (mínimo de 30 aulas no ano e 30 antes).` : `Os assuntos seguem estáveis${Y ? ` em ${Y}` : ""}: para ser tendência, um termo precisa de 4+ aulas em 3+ congressos.`}</p>}
+          ) : null}
           <p className="ix-note">Palavras dos títulos das aulas sobre {tn} que ganharam espaço em relação aos anos anteriores.</p>
-        </Q>
+        </Q> : null}
         <Q q={`Como ${tn} é apresentado nos congressos?`} base={`base: ${fmtN(mineAll.length)} participações, contando mesa e moderação`}>
           <p className="ix-ans"><N>{tn}</N> aparece mais como <b>{fmtTop[0].toLowerCase()}</b> ({n1(pctOf(fmtTop[1]))}%).{debUf ? <> Onde mais se debate o tema: <b>{emUF(debUf[0])}</b> ({n1(debUf[1])}% em debate e caso clínico).</> : null}</p>
           {fmtList.map(([f, n]) => <div key={f} className="ix-row"><span>{f}</span><Bar v={n} max={Math.max(1, ...fmtList.map((x) => x[1]))} /><b>{n1(pctOf(n))}%</b></div>)}
@@ -811,11 +821,6 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
           <div className="ix-stack">
             <div><div className="ix-sub">Congressos com grade lida e sem {tn}</div>{gapsCong.slice(0, 6).map((c) => <a key={c.id} className="ix-li" onClick={() => nav.go("ficha", c.id)}><b>{c.name}</b><small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small></a>)}{!gapsCong.length ? <p className="ix-empty">Todos os congressos com grade lida abordaram o tema.</p> : null}</div>
           </div>
-        </Q>
-        <Q q={`Onde ${tn} deve estar no próximo ano?`} base="edições futuras e previstas" wide>
-          {ahead.length ? <p className="ix-ans">O próximo da agenda com histórico de <N>{tn}</N> é <b>{ahead[0].name}</b> ({ahead[0].when}): <Tm>{ahead[0].how}</Tm>.</p> : null}
-          {ahead.map((a) => <a key={a.name + a.date} className="ix-li ix-li-row" onClick={() => a.id && nav.go("ficha", a.id)}><span><b>{a.name}</b><small>{a.when}</small></span><span className="ix-mini"><Tm>{a.how}</Tm></span></a>)}
-          {!ahead.length ? <p className="ix-empty">As marcas que já falaram do tema ainda não anunciaram a próxima edição.</p> : null}
         </Q>
       </div>
     </div>

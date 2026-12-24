@@ -35,7 +35,7 @@
 
 ## Regras de lógica (10/12/2026) — não quebrar
 - **Mesma marca** = `sameBrand` (ui.tsx), não `sameSeries`: base do índice, edições e previsões. Sigla de sociedade sozinha não liga eventos.
-- **Base do índice**: programação com 20+ palestras; futura/prevista usa a última da mesma marca de até 3 anos antes (`baseGap` diz os anos sem programação); edição realizada só pela própria.
+- **Base do índice**: programação com 20+ palestras; futura/prevista usa a última da mesma marca de até 4 anos antes (`ANOS_BASE`) (`baseGap` diz os anos sem programação); edição realizada só pela própria.
 - **Previsão**: última + intervalo; se a data já passou, não prevê. Não prevê se a marca já tem edição futura. Futura com o mesmo nº de edição de uma passada fica fora (ano errado na fonte).
 - **Status**: realizada · acontecendo · futura · prevista (`future` = fim ≥ hoje).
 - **Edital aberto** (`isOpen` e M05): prazo de hoje em diante e sem resultado homologado. Compra da mantenedora só conta se ela mantém 1 hospital da base.
@@ -462,3 +462,15 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Guardião, trava definitiva**: (a) número novo sem carimbo trava a publicação (`scripts/guardiao/soltos.json`; aprovar com `APROVA=1` só depois de conferir); (b) a mesma frase com número diferente em duas telas é erro, tenha ou não carimbo; (c) `scripts/guardiao/desenho.ts` mede texto por cima de texto, fora da caixa, espremido ou cortado, em 21 telas e 10 larguras. Carimbo nunca em `<i>` (em várias listas `<i>` é a barra): use `<span>` ou `<b>`.
 - **Nota de congresso** saiu também do cálculo interno (`congressIntel.ts`): não existe mais `score` nem `pillars`.
 - `REFAZ=1 BASE=1 scripts/sinais.ts` reescreve o Boletim da semana quando a regra de conta muda, sem criar notícia falsa.
+
+## A conta certa com a frase certa (24/12/2026) — não quebrar
+- **Mês vazio** (`mesesVazios` em `lib/intel/firme.ts`): só é buraco o mês muito abaixo dos DOIS lados (três meses antes e três depois) e da média. A regra antiga (30% da média de 24 meses) tirava da conta quem cresceu muito: o Paraná foi de 92 para 683 artroplastias de joelho por mês e sumia do crescimento do Brasil.
+- **Variação diz de quem é**: se só parte dos estados escolhidos tem os 24 meses, a frase traz `soDe` ("Em São Paulo, …") e `semQuem` ("sem o Paraná"). Nunca escrever a variação de um como se fosse de todos.
+- **Próximo congresso são duas perguntas**: `proxAnunciado` (data marcada) e `proxTema` (o que já teve o tema, mesmo previsto). O texto diz qual das duas está respondendo. A última edição vale até 4 anos (`ANOS_BASE`), igual em Congressos, Personal, Resumo e Temas.
+- **Temas tem uma medida só**: todos os anos somados, ou o ano escolhido.
+- **Aulas e médicos** pela `aulasCom` ("14 médicos em 2 aulas"). O carimbo fica só no número das aulas.
+- **Edital republicado** aparece uma vez (`semRepub`): mesmo órgão, itens e objeto em 90 dias. Compra por ordem judicial parecida NÃO é republicação. **Item de outra articulação** não entra na linha (`daTela`).
+- **Nunca afirmar como o hospital compra** (compra direta, por fora do portal): o dado aberto não mostra. Aviso e edital respeitam os estados escolhidos.
+- **Medidores da Personal**: um por número, e nunca com a cobertura da nossa base. Coluna vazia do quadro de hospitais some. "O assunto está crescendo?" e o roteiro do Resumo executivo saíram.
+- **Tema nunca em laranja** (`TONES` em themes.ts): laranja é só edição passada.
+- O Guardião trava "dos artroplastias", "7 aulas de 36 médicos", letra quebrada e frase sobre como o hospital compra. Tema "Prótese de joelho" passou a "Joelho" (inclui ligamento e menisco).

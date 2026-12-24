@@ -118,7 +118,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
 
 /* ───────────── Base geral de palestras ───────────── */
 export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
-  const all = useTalks(ls), client = useMe().me?.role === "cliente";
+  const cru = useTalks(ls), all = useMemo(() => cru.filter((t) => !naoAula(t.talk)), [cru]), client = useMe().me?.role === "cliente"; // abertura, cargo e intervalo não são palestra
   const [q, setQ] = useState(""), [year, setYear] = useState(""), [cong, setCong] = useState(""), [role, setRole] = useState("");
   const [limit, setLimit] = useState(() => (typeof window !== "undefined" && window.innerWidth <= 640 ? 24 : 80));
   const years = [...new Set(all.map((t) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort().reverse();

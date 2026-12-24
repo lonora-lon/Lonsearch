@@ -40,6 +40,9 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
   );
 }
 
+/** nome do arquivo como o site gravou: letra que chegou quebrada (o losango com interrogação) é refeita quando a palavra é conhecida, ou sai */
+const tituloArq = (t: string) => { const s = t.replace(/PR\uFFFD/g, "PRÉ").replace(/pr\uFFFD/gi, "pré").replace(/PROGRAMA\uFFFD{1,2}O/g, "PROGRAMAÇÃO").replace(/programa\uFFFD{1,2}o/gi, "programação").replace(/CIENT\uFFFDFIC/g, "CIENTÍFIC").replace(/\uFFFD+/g, "").replace(/\s+/g, " ").trim(); return s.length > 5 && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s; };
+
 export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
   const [tab, setTab] = useState<"com" | "sem">("com");
   const { me } = useMe();
@@ -92,7 +95,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                     <a key={x.id} className="lx-file" {...(client ? { href: safeHref(x.source_url) || safeHref(x.found_on || ""), target: "_blank", rel: "noreferrer", title: "Abrir na página de quem publicou" } : { href: downloadUrl(c, x), title: "Baixar" })}>
                       <span className="lx-kind" style={{ background: KIND[x.kind]?.c }}>{KIND[x.kind]?.l || "ARQ"}</span>
                       <span className="lx-file-t">
-                        {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? x.title : "Programação científica"}
+                        {x.title && x.title.length > 3 && !/^https?:/.test(x.title) ? tituloArq(x.title) : "Programação científica"}
                         <small>{sizeLabel(x.bytes)} · {new Date(x.captured_at).toLocaleDateString("pt-BR")} · {x.method && !client ? `${x.method} · ` : ""}{hostOf(x.source_url).includes("archive.org") ? "Internet Archive" : hostOf(x.source_url)}</small>
                         {x.score != null && !client ? (
                           <span className="lx-score">

@@ -1,5 +1,5 @@
 "use client";
-import { MIN_PREV, variacao } from "@/lib/intel/firme";
+import { MIN_PREV, variacao, mesesVazios } from "@/lib/intel/firme";
 export { p1, n1, parte, doBR, pct, moveu, cresceu, pontos, arred } from "@/lib/intel/conta";
 import { acentos } from "@/lib/intel/acentos";
 import { semMarca } from "@/lib/intel/semMarca";
@@ -143,9 +143,11 @@ export function itemOk(fam: string, desc?: string | null): boolean {
 const TELA = /^\W*(LOTE \d+\W*)?(CARR(INH)?O (DE|MACA)|ESCADA|MODELO ANAT|CATETER NASAL|DISPOSITIVO DE ACESSO INTRAOSS|CANCELAD|KIT PARA DETERMINA|ELETRODO LABORAT|ESTETOSC|CONECTOR TIPO JACARE|CURATIVO FILME|COLCHAO)/;
 const PAREDE = /CARDIOVERS|DESFIBRIL/, IMPLANTAVEL = /IMPLANT|\bCDI\b|RESSINC|CAMERAL|SUBCUTAN|TRANSVEN|ENDOCARD|EPICARD|CARDIOVASCULAR/;
 const ECG = /\bECG\b|ELETROCARDIOG|PRECORDIAL|^\W*(DUZENTOS|OITENTA|SETENTA|CENTO)|ELETRODOS? (CARDIOLOGICO|DESCART|MULTIFUNC)|GEL (SOLIDO|CONDUTOR)|CIRCUITO VENTILATORIO|^\W*CABO DE CONEX(?!.*ABLA)/;
+const JUNTA: Record<string, RegExp> = { joelho: /JOELHO|FEMORO.?TIBIAL|PATEL|CONDIL/, quadril: /QUADRIL|ACETAB|COXO/, ombro: /OMBRO|GLENO|UMER/ }, OUTRA = /TORNOZELO|JOELHO|QUADRIL|ACETAB|OMBRO|GLENOID|COTOVELO|PUNHO/;
 export const daTela = (fam: string, desc?: string | null) => {
   const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); if (TELA.test(d)) return false;
   if (fam === "coronaria") return !/^\W*PARAFUSO OSSEO/.test(d);
+  if (JUNTA[fam] && !JUNTA[fam].test(d) && OUTRA.test(d)) return false; // prótese de tornozelo com "componente tibial" não é de joelho
   return fam !== "ritmo" || !(ECG.test(d.slice(0, 90)) || (PAREDE.test(d.slice(0, 90)) && !IMPLANTAVEL.test(d.slice(0, 260))));
 };
 /** O PNCP publica em horário de Brasília sem dizer o fuso, e o banco guarda como UTC: devolve o fuso certo
@@ -364,8 +366,8 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   const win = comps.slice(-24), byUM = new Map<string, number>();
   for (const m of state.month) if (m.uf) byUM.set(`${m.uf}|${m.comp}`, (byUM.get(`${m.uf}|${m.comp}`) || 0) + Number(m.qty || 0));
   for (const u of new Set(state.month.map((m) => m.uf).filter(Boolean) as string[])) {
-    const avg = win.reduce((a, c) => a + (byUM.get(`${u}|${c}`) || 0), 0) / (win.length || 1);
-    const miss = win.filter((c) => (read.size > 100 && !read.has(`RD${u}${c.slice(2)}.DBC`)) || (avg >= 20 && (byUM.get(`${u}|${c}`) || 0) < avg * 0.3));
+    const vazio = new Set(mesesVazios(win.map((c) => byUM.get(`${u}|${c}`) || 0)));
+    const miss = win.filter((c, i) => (read.size > 100 && !read.has(`RD${u}${c.slice(2)}.DBC`)) || vazio.has(i));
     if (miss.length) gapUF.set(u, miss);
   }
   const em = new Map(state.est.map((e) => [e.cnes, e]));
@@ -496,6 +498,16 @@ export const sumItems = (l: Purchase[]) => {
     seen.set(k, d); if (last != null && d - last <= 90 * 864e5 && d > last) continue; tot += v;
   }
   return tot;
+};
+/** O mesmo edital publicado de novo (mesmo órgão, mesmos itens e mesmo objeto, até 90 dias): na lista aparece uma vez, o mais novo. Resultado de qualquer um deles é preservado. */
+export const semRepub = (l: Purchase[]): Purchase[] => {
+  const sig = (b: Purchase) => ((b.items || []).length ? `${b.orgao_cnpj || b.orgao_name}|${(b.items || []).map((i: any) => `${Number(i.qtd) || 0}x${Math.round(Number(i.valor_total_est) || 0)}`).sort().join(",")}` : ""), cai = new Set<string>(), visto = new Map<string, Purchase>();
+  for (const b of [...l].sort((a, c) => (c.published_at || "").localeCompare(a.published_at || ""))) {
+    const base = sig(b); if (!base || !(itemsValue(b) > 0)) continue; const k = (b.items || []).length >= 4 ? base : `${base}|${(b.title || "").toLowerCase().normalize("NFD").replace(/[^a-z]+/g, "")}`; // com poucos itens, só o mesmo objeto é o mesmo edital: compra por ordem judicial repete item e valor para pacientes diferentes
+     const n = visto.get(k);
+    if (n && Date.parse(n.published_at || "") - Date.parse(b.published_at || "") <= 90 * 864e5 && !(b.prices?.length && !n.prices?.length) && !isOpen(b)) cai.add(b.id); else visto.set(k, b);
+  }
+  return l.filter((b) => !cai.has(b.id));
 };
 /** credenciamento fica aberto por anos (janela contínua): o "prazo" não é de proposta */
 export const isCred = (b: Purchase) => /credenciamento/i.test(b.modality || "");

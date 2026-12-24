@@ -30,7 +30,7 @@ import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
 import { Capa, fatos, type Fato } from "../Folha";
 import { Sec, Go, s1, short } from "./Personal";
-import { Base, hospFacts, useCI, useUfScope, UfSelect, Wait, Src, LineChart, Pulse, EdBadge, estName, estCity, fmtD, ufName } from "./Lonora";
+import { Base, hospFacts, useCI, useUfScope, UfSelect, Wait, Src, Pulse, EdBadge, estName, estCity, fmtD, ufName } from "./Lonora";
 import "./personal.css";
 import "./congressos.css";
 
@@ -119,9 +119,9 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
   /* o caminho do palco ao mercado: quatro fatos ligados */
   const passos: Fato[] = x.base ? fatos(
     { k: "No palco", n: carimbo("cg_aulas", x.c.id), v: x.talks, u: x.speakers > x.talks * 1.5 ? "mesas e aulas" : "aulas", s: `com ${s1(x.speakers, "palestrante", "palestrantes")}, em ${s1(x.days, "dia", "dias")}` },
-    x.famTalks ? { k: "Do seu tema", n: carimbo("cg_tema", x.c.id), v: x.famTalks, u: x.famTalks === 1 ? "aula" : "aulas", s: `${tema}, com ${s1(x.famPeople.length, "médico", "médicos")}` } : { k: "Do seu tema", v: "Fora", s: `das ${x.talks} aulas, nenhuma ${tema}` },
+    x.famTalks ? { k: "Do seu tema", n: carimbo("cg_tema", x.c.id), v: x.famTalks, u: x.famTalks === 1 ? "aula" : "aulas", s: `${tema}, ${x.famPeople.length > x.famTalks ? "em conjunto, " : ""}com ${s1(x.famPeople.length, "médico", "médicos")}` } : { k: "Do seu tema", v: "Fora", s: `das ${x.talks} aulas, nenhuma ${tema}` },
     x.reachHosp.length ? { k: "Onde eles atendem", v: x.reachHosp.length, u: x.reachHosp.length === 1 ? "hospital" : "hospitais", s: `que ${x.reachHosp.length === 1 ? "faz" : "fazem"} ${proc} pelo SUS` } : x.inCnes ? { k: "Onde eles atendem", v: x.inCnes, u: x.inCnes === 1 ? "médico" : "médicos", s: "localizados em hospital ou clínica" } : null,
-    x.reachVol ? { k: "O peso no mercado", n: carimbo("cg_peso", x.c.id), v: x.reachShare < 0.0005 ? "menos de 0,1%" : x.reachShare * 100, dig: 1, suf: "%", s: `dos ${proc} do Brasil saem ${x.reachHosp.length === 1 ? "desse hospital" : "desses hospitais"}` } : null,
+    x.reachVol ? { k: "O peso no mercado", n: carimbo("cg_peso", x.c.id), v: x.reachShare < 0.0005 ? "menos de 0,1%" : x.reachShare * 100, dig: 1, suf: "%", s: `${dosP(proc)} ${proc} do Brasil saem ${x.reachHosp.length === 1 ? "desse hospital" : "desses hospitais"}` } : null,
   ) : [];
 
   /* o que o cruzamento mostra, sem repetir a capa */
@@ -192,8 +192,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
 
       {grade.length || hist.length > 1 ? <div className="ps-two">
         {hist.length > 1 ? <Sec t="O tema, edição por edição" s={<>Aulas {tema} em cada programação lida desta marca. <Nature k="fato" /></>}>
-          <LineChart values={hist.map((h) => h.fam)} labels={hist.map((h) => h.y)} height={150} fmt={(v) => s1(v, "aula", "aulas")} />
-          <div className="ps-nums">{hist.slice(-4).map((h) => <span key={h.y}><b>{pc(h.share)}</b>{h.y}, {f(h.n)} aulas no total</span>)}</div>
+          <ol className="cg-ed">{hist.slice(-6).map((h) => <li key={h.y}><b>{h.y}</b><i aria-hidden="true"><u style={{ width: `${(h.share / Math.max(...hist.slice(-6).map((q) => q.share), 0.0001)) * 100}%` }} /></i><span><b>{pc(h.share)}</b> das aulas<small>{f(h.fam)} de {f(h.n)}</small></span></li>)}</ol>
         </Sec> : null}
         {grade.length ? <Sec t="O tema dentro da programação" s={x.prevBase ? `Medido na edição de ${ano}.` : "Medido na programação desta edição."}>
           <dl className="cg-gr">{grade.map((g) => <div key={g.k}><dt><Tm>{g.k}</Tm><small><Tm>{g.s}</Tm></small></dt><dd>{g.v}</dd></div>)}</dl>
@@ -201,8 +200,8 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       </div> : null}
 
       {outros.length ? <Sec t="Os outros nomes da programação" s={`Falaram de outros assuntos e atendem em hospital localizado no cadastro. De A a Z.`}>
-        <div className="cg-gente mini">{(all2 ? outros : outros.slice(0, 6)).map(pessoa)}</div>
-        {outros.length > 6 ? <button className="ps-mais" onClick={() => setAll2(!all2)}>{all2 ? "Mostrar menos" : `Ver os ${outros.length} nomes`}</button> : null}
+        {all2 ? <div className="cg-gente mini">{outros.map(pessoa)}</div> : null}
+        {outros.length ? <button className="ps-mais" onClick={() => setAll2(!all2)}>{all2 ? "Mostrar menos" : `Ver os ${outros.length} nomes`}</button> : null}
       </Sec> : null}
 
       {x.overlap.length || x.c.state ? <div className="ps-two">

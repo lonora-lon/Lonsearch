@@ -10,7 +10,7 @@ import type { Nav } from "../App";
 import { useMe } from "../me";
 import { AREA_META } from "./Home";
 import { useIntel, LegalNote } from "./Intel";
-import { temaPorId, lidos } from "../livro";
+import { temaPorId, lidos, aulasCom } from "../livro";
 import { today, fmtRange, buildSeries } from "../ui";
 import { isLead } from "./Talks";
 import { Pergunte, Sec, Pt, Rings, s1, short, inDays } from "./Personal";
@@ -49,7 +49,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
           <p>{D.fut.length ? <><b className="p">{s1(D.fut.length, "congresso", "congressos")}</b> de {area} {D.fut.length === 1 ? "tem" : "têm"} data marcada nos próximos 12 meses.</> : <>A agenda de {area} dos próximos 12 meses ainda não tem data anunciada.</>}</p>
           <ul className="ps-pts">
             {nx ? <li className="k-e"><Pt k="e" /><span><b>O próximo é <b className="l">{n <= 0 ? "agora" : inDays(n)}</b></b><small>{short(nx.name)}{nx.city ? `, ${nx.city}/${nx.state}` : ""}</small></span></li> : null}
-            {top ? <li className="k-p"><Pt k="p" /><span><b><b className="r">{top.l}</b> é o tema mais falado</b><small>{s1(top.n, "aula", "aulas")} de {s1(top.who.length, "médico", "médicos")}, nas programações lidas</small></span></li> : null}
+            {top ? <li className="k-p"><Pt k="p" /><span><b><b className="r">{top.l}</b> é o tema mais falado</b><small>{aulasCom(top.n, top.who.length)}, nas programações lidas</small></span></li> : null}
             {D.pes ? <li className="k-c"><Pt k="c" /><span><b><b className="a">{s1(D.pes, "médico", "médicos")}</b> com aula registrada</b><small>{s1(D.aulas, "aula", "aulas")} em {s1(D.cong, "congresso lido", "congressos lidos")}, com tema, data e fonte</small></span></li> : null}
           </ul>
         </div>
@@ -65,7 +65,7 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
       </Sec> : null}
 
       {D.temas.length ? <Sec className="ps-gr" t={<>Do que se fala, e <em className="gc">quem fala</em></>} s="Os temas mais presentes nas programações lidas. Os nomes vêm de A a Z, com a aula de cada um." more={{ l: "Todos os temas", go: () => nav.go("temas") }}>
-        <div className="ps-tm">{D.temas.slice(0, 6).map((x, i) => <article key={x.id}><header><b>{x.l}</b><span>{s1(x.n, "aula", "aulas")} de {s1(x.who.length, "médico", "médicos")}</span></header><i className="bar"><u style={{ width: `${Math.max(3, (x.n / maxT) * 100)}%`, background: cor[i % 4] }} /></i><Gente list={x.who} go={perfil} max={2} /></article>)}</div>
+        <div className="ps-tm">{D.temas.slice(0, 6).map((x, i) => <article key={x.id}><header><b>{x.l}</b><span>{aulasCom(x.n, x.who.length)}</span></header><i className="bar"><u style={{ width: `${Math.max(3, (x.n / maxT) * 100)}%`, background: cor[i % 4] }} /></i><Gente list={x.who} go={perfil} max={2} /></article>)}</div>
       </Sec> : null}
 
       {D.lidas.length ? <Sec t="Programações lidas mais recentes" s="Quem deu aula em cada uma." more={{ l: "Todas as programações", go: () => nav.go("programacoes") }}>

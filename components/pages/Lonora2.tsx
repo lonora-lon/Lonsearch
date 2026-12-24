@@ -195,12 +195,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         </div>
       ) : null}
 
-      {cntR.length || tvY.length > 1 ? <div className="ix-grid2">
-        {cntR.length ? <div className="ix-box">
-          <div className="ix-box-h"><Check size={17} /> Quanto risco o produto traz<small className="ix-h-s">classe definida pela Anvisa</small></div>
-          {cntR.map((x) => <div key={x.risk} className="ix-row"><span>{({ I: "Classe I, risco baixo", II: "Classe II, risco médio", III: "Classe III, risco alto", IV: "Classe IV, risco máximo" } as Record<string, string>)[x.risk] || `Classe ${x.risk}`}{x.one ? <small className="lo-dim" style={{ display: "block" }}>{x.n_holders} empresa{x.n_holders === 1 ? "" : "s"}, fabricação em {x.n_countries} {x.n_countries === 1 ? "país" : "países"}</small> : null}</span><b>{fmtN(x.n_valid)}<small className="lo-un"> registro{x.n_valid === 1 ? "" : "s"}</small></b></div>)}
-          <p className="ix-note">Quanto maior a classe, mais exigências para liberar.{cntR.length > 1 ? " A mesma empresa pode estar em mais de uma classe." : ""} Produtos de nome técnico ambíguo ficam fora da conta.</p>
-        </div> : null}
+      {tvY.length > 1 ? <div>
         {tvY.length > 1 ? <div className="ix-box">
           <div className="ix-box-h"><Check size={17} /> Problemas notificados à Anvisa<small className="ix-h-s">por ano</small></div>
           <LineChart values={tvY} labels={years.map(String)} height={150} fmt={(n) => `${fmtN(n)} aviso${n === 1 ? "" : "s"}`} />
@@ -223,6 +218,10 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
           {[...ct].sort((a, b) => (b.decided_at || "").localeCompare(a.decided_at || "")).map((x) => <div key={x.id} className="ix-li"><b>{acentos(x.title)}</b><small>{[x.recommendation, x.decided_at && new Date(x.decided_at.replace(" ", "T")).toLocaleDateString("pt-BR")].filter(Boolean).join(" · ")}</small></div>)}
         </div>
       ) : null}
+        {cntR.length ? <details className="lo-al-fim"><summary>Registros por classe de risco<small>como a Anvisa divide os {fmtN(valid)} produtos</small></summary><div className="ix-box">
+          {cntR.map((x) => <div key={x.risk} className="ix-row"><span>{({ I: "Classe I, risco baixo", II: "Classe II, risco médio", III: "Classe III, risco alto", IV: "Classe IV, risco máximo" } as Record<string, string>)[x.risk] || `Classe ${x.risk}`}{x.one ? <small className="lo-dim" style={{ display: "block" }}>{x.n_holders} empresa{x.n_holders === 1 ? "" : "s"}, fabricação em {x.n_countries} {x.n_countries === 1 ? "país" : "países"}</small> : null}</span><b>{fmtN(x.n_valid)}<small className="lo-un"> registro{x.n_valid === 1 ? "" : "s"}</small></b></div>)}
+          <p className="ix-note">Quanto maior a classe, mais exigências para liberar.{cntR.length > 1 ? " A mesma empresa pode estar em mais de uma classe." : ""} Produtos de nome técnico ambíguo ficam fora da conta.</p>
+        </div></details> : null}
       {temAlgo && falta.length ? <p className="ix-legal">{falta.join(", ").replace(/, ([^,]*)$/, " e $1").replace(/^./, (c) => c.toUpperCase())}: as bases oficiais não separam esta linha com um nome próprio, então não há número para mostrar.</p> : null}
       <Src>Fontes: Anvisa (dados abertos de produtos para saúde e tecnovigilância), Conitec e Comex Stat/MDIC. Por categoria, sem nome de empresa.</Src>
     </div>

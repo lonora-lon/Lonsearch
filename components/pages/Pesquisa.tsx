@@ -6,7 +6,7 @@ import { type LO, famIds } from "../lonora";
 import { Head, Src, Wait, Xls } from "./Lonora";
 import { exportCsv } from "./Talks";
 import { useIntel } from "./Intel";
-import { fatia, temaPorAno, carimbo, MIN_AULAS } from "../livro";
+import { fatia, temaPorAno, carimbo, MIN_CONG } from "../livro";
 import { Instead, Waiting } from "../Live";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
@@ -51,7 +51,7 @@ export function TresCurvas({ ls, lo }: { ls: LS; lo: LO }) {
     const est = new Map<number, number>(); for (const t of lo.trials) { const y = Number((t.start_date || "").slice(0, 4)); if (y) est.set(y, (est.get(y) || 0) + 1); }
     const pub = new Map<number, number>(); for (const w of lo.works) if (w.year) pub.set(w.year, (pub.get(w.year) || 0) + 1);
     // ano com menos de 100 aulas lidas não mede fatia: fica sem barra, e a tela diz
-    return { ys, palco: ys.map((y) => { const x = fatia(I.talks, lo.fam, y); return x == null ? null : x * 100; }), n: ys.map((y) => T.get(String(y))?.tema || 0), pub: ys.map((y) => pub.get(y) || 0), est: ys.map((y) => est.get(y) || 0) };
+    return { ys, palco: ys.map((y) => { const x = (T.get(String(y))?.cong || 0) >= MIN_CONG ? fatia(I.talks, lo.fam, y) : null; return x == null ? null : x * 100; }), n: ys.map((y) => T.get(String(y))?.tema || 0), pub: ys.map((y) => pub.get(y) || 0), est: ys.map((y) => est.get(y) || 0) };
   }, [I.talks, ls.byId, lo.fam?.id, lo.works, lo.trials, ano]);
   const Q = ({ t, s, v, f, c }: { t: string; s: string; v: (number | null)[]; f: (x: number) => string; c: string }) => { const mx = Math.max(0, ...v.map((x) => x || 0)); if (!mx) return null; return (
     <div className="em-cv"><b>{t}</b><small>{s}</small><div role="img" aria-label={`${t}: ${D.ys.map((y, i) => `${y}, ${v[i] == null ? "sem base" : f(v[i]!)}`).join("; ")}`}>{D.ys.map((y, i) => <span key={y} className={y === ano ? "cur" : ""}><em {...(t === "No palco" && v[i] ? carimbo("fatia", String(y)) : {})}>{v[i] == null ? "" : v[i] ? f(v[i]!) : ""}</em><i style={{ height: `${v[i] ? Math.max(3, (v[i]! / mx) * 72) : 1}px`, background: v[i] ? c : undefined }} /><u>{String(y).slice(2)}</u></span>)}</div></div>); };
@@ -62,10 +62,10 @@ export function TresCurvas({ ls, lo }: { ls: LS; lo: LO }) {
   if (!D.pub.some(Boolean) && !ok.length) return null;
   return (
     <div className="ix-box">
-      <div className="ix-box-h">Palco, publicações e estudos</div>
+      <div className="ix-box-h">{ok.length >= 2 ? "Palco, publicações e estudos" : "Publicações e estudos, ano a ano"}</div>
       {frase.length ? <p className="lo-a">{frase.join(" ")}</p> : null}
-      <div className="em-cvs"><Q t="No palco" s="% das aulas lidas em cada ano" v={D.palco} f={(x) => `${p1(x)}%`} c="var(--p-roxo)" /><Q t="Publicações" s="com autor no Brasil" v={D.pub} f={fmtN} c="var(--p-pisc)" /><Q t="Estudos clínicos" s="iniciados no ano, com centro no Brasil" v={D.est} f={fmtN} c="var(--p-agua)" /></div>
-      <p className="ix-note">Cada quadro tem a própria medida: não compare a altura de um com a do outro. {ano} ainda está em andamento.{D.palco.some((x) => x == null) ? ` Ano sem barra no palco tem menos de ${MIN_AULAS} aulas lidas.` : ""} Crescer junto não prova que um causou o outro.</p>
+      <div className="em-cvs">{ok.length >= 2 ? <Q t="No palco" s="% das aulas lidas em cada ano" v={D.palco} f={(x) => `${p1(x)}%`} c="var(--p-roxo)" /> : null}<Q t="Publicações" s="com autor no Brasil" v={D.pub} f={fmtN} c="var(--p-pisc)" /><Q t="Estudos clínicos" s="iniciados no ano, com centro no Brasil" v={D.est} f={fmtN} c="var(--p-agua)" /></div>
+      <p className="ix-note">Cada quadro tem a própria medida: não compare a altura de um com a do outro. {ano} ainda está em andamento.{ok.length >= 2 && D.palco.some((x) => x == null) ? ` Ano sem barra no palco ainda tem poucos congressos lidos para comparar.` : ""} Crescer junto não prova que um causou o outro.</p>
     </div>
   );
 }

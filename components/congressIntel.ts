@@ -125,8 +125,8 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     // programação que vale como base: 20+ palestras (grade mínima lida não mede nada)
     const okG = (id: string) => (lesBy.get(id)?.length || 0) >= 20;
     let base: Congress | null = okG(c.id) ? c : null;
-    // edição já realizada só é medida pela própria programação; futura/prevista pode usar a última da mesma marca, de até 3 anos antes
-    if (!base && en0 >= today) base = [...editions].reverse().find((e) => e.start_date! < st0 && e.start_date! >= addD(st0, -3 * 365 - 30) && okG(e.id)) || null;
+    // edição já realizada só é medida pela própria programação; futura/prevista pode usar a última da mesma marca, de até 4 anos antes (ANOS_BASE), sempre com o ano escrito
+    if (!base && en0 >= today) base = [...editions].reverse().find((e) => e.start_date! < st0 && e.start_date! >= addD(st0, -ANOS_BASE * 365 - 30) && okG(e.id)) || null;
     const newer = base && base.id !== c.id ? editions.filter((e) => e.start_date! > base!.start_date! && e.start_date! < st0 && e.id !== c.id) : [];
     const ys = [...new Set(newer.map((e) => e.start_date!.slice(0, 4)))];
     const baseGap = ys.length ? (ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]) : undefined;
@@ -170,4 +170,6 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   }
   return out;
 }
+/** quantos anos para trás uma edição ainda serve de referência para a próxima da mesma marca (Temas usa a mesma régua) */
+export const ANOS_BASE = 4;
 const addD = (d: string, n: number) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);

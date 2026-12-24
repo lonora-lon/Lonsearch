@@ -8,9 +8,10 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
-import { variacao, passou, MIN_PREV } from "../../lib/intel/firme";
-import { FAMILIES, combineFams, talkOf, type LO } from "../../components/lonora";
-import { lugar, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
+import { variacao, passou, MIN_PREV, mesesVazios } from "../../lib/intel/firme";
+import { FAMILIES, combineFams, talkOf, daTela, semRepub, type LO } from "../../components/lonora";
+import { naoAula } from "../../lib/intel/naoAula";
+import { lugar, soDe, aulasCom, proxAnunciado, proxTema, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
 import { TEMA_LINHA, temaDaLinha } from "../../lib/intel/themes";
 
 export type Res = { ok: number; bad: string[] };
@@ -53,6 +54,11 @@ export function regras(): Res {
     is("partes somam 100%", !br.vol || Math.abs(us.reduce((a, x) => a + x.share, 0) - 1) < 1e-9);
     is("dois estados = um mais o outro", lugar(lo, ["SP", "PR"]).vol === us[0].vol + us[1].vol && lugar(lo, ["PR", "SP"]).vol === lugar(lo, ["SP", "PR"]).vol);
     is("nenhum estado maior que o Brasil", us.every((x) => x.vol <= br.vol && x.share >= 0 && x.share <= 1 + 1e-9));
+    // 24/12/2026: crescer muito não é mês faltando; buraco entre meses normais é
+    is("estado que cresceu muito não vira mês vazio", mesesVazios([92, 216, 148, 174, 214, 261, 243, 296, 301, 268, 384, 299, 354, 535, 417, 469, 496, 392, 595, 712, 557, 731, 625, 683]).length === 0);
+    is("buraco no meio e no fim é mês vazio", mesesVazios([100, 110, 90, 105, 4, 98, 101, 97, 103, 99, 100, 6]).join() === "4,11");
+    is("programa que acabou não é mês vazio", mesesVazios([300, 310, 290, 305, 300, 310, 60, 62, 58, 61, 60, 59]).length === 0);
+    { const q = lugar(mk(H), ["SP", "BA"]); is("variação de dois estados diz quem ficou fora", !gap.has("BA") || !q.vol || !q.fora.length || (q.fora.join() === "BA" && /São Paulo/.test(soDe(q)))); }
     is("estado com mês faltando não se compara", !gap.has("BA") || variaUF(lo, "BA") === null);
     const lo2 = mk([...H].reverse()); is("embaralhar não muda nada", lugar(lo2).vol === br.vol && lugar(lo2).g === br.g && porVolume(lo2).map((h) => h.cnes).join() === porVolume(lo).map((h) => h.cnes).join());
     is("ordem é do maior para o menor", porVolume(lo).every((h, i, l) => !i || l[i - 1].q12 >= h.q12));
@@ -72,12 +78,24 @@ export function regras(): Res {
   }
   for (const [area, m] of Object.entries(TEMA_LINHA)) { const fs = (FAMILIES as any)[area] as any[]; for (const [t, f] of Object.entries(m as Record<string, string>)) is(`${area}: tema ${t} ligado à linha ${f}`, temasDaArea(area as any).some((x: any) => x.id === t && x.fam?.id === f)); for (const f of fs) { const t = temaDaLinha(area as any, f); is(`${area}: a linha ${f.id} abre no próprio tema`, temasDaArea(area as any).some((x: any) => x.id === t && x.fam?.id === f.id)); } }
 
+  /* ── sentido: a conta certa com a frase errada (24/12/2026, achado lendo tela por tela) ── */
+  is("tornozelo não é joelho", !daTela("joelho", "PRÓTESE DE TORNOZELO IMPLANTÁVEL, COMPONENTE: COMPONENTE TIBIAL") && daTela("joelho", "Prótese de joelho, componente tibial") && daTela("joelho", "COMPONENTE TIBIAL PRIMÁRIO"));
+  is("haste femoral de joelho não é quadril", !daTela("quadril", "HASTE FEMORAL PARA REVISÃO DE PRÓTESE TOTAL DE JOELHO") && daTela("quadril", "HASTE FEMORAL CIMENTADA"));
+  { const e = (id: string, d: string, v = 500, o = "A") => ({ id, orgao_cnpj: o, published_at: `${d}T12:00:00-03:00`, closes_at: "2026-01-02T10:00:00-03:00", items: [{ qtd: 10, valor_total_est: v }], prices: null } as any);
+    is("edital republicado aparece uma vez, o mais novo", semRepub([e("a", "2026-01-01"), e("b", "2026-02-01")]).map((x) => x.id).join() === "b" && semRepub([e("a", "2026-01-01"), e("b", "2026-07-01")]).length === 2 && semRepub([e("a", "2026-01-01"), e("b", "2026-02-01", 501)]).length === 2 && semRepub([e("a", "2026-01-01"), e("b", "2026-02-01", 500, "B")]).length === 2);
+    is("compra judicial parecida não é republicação", semRepub([{ ...e("a", "2026-01-01"), title: "Prótese para a paciente do processo, joelho direito" }, { ...e("b", "2026-02-01"), title: "Prótese para outro processo, joelho esquerdo" }]).length === 2); }
+  is("mais médicos que aulas: a frase começa por quem falou", aulasCom(2, 14, "sobre x") === "14 médicos em 2 aulas sobre x" && aulasCom(3, 1) === "3 aulas, com 1 médico");
+  { const c = (d: string, o = {}) => ({ future: true, famTalks: 0, c: { start_date: d }, ...o }), l = [c("2027-05-05"), c("2027-04-09", { predicted: {}, famTalks: 41 })]; is("próximo anunciado e próximo com o tema são perguntas diferentes", proxAnunciado(l)?.c.start_date === "2027-05-05" && proxTema(l)?.c.start_date === "2027-04-09"); }
+  is("cargo e cerimônia não são aula", ["Presidente da Regional SBOT-RS", "Diretora -Geral do DETRAN/RS", "Apresentação do curso", "1º Vice-Presidente da SBOT"].every((x) => naoAula(x)) && !naoAula("Diretrizes de anticoagulação") && !naoAula("Apresentação de caso: aorta"));
+
   /* ── c) ninguém refaz conta fora do lugar ── */
   const arq = (d: string): string[] => readdirSync(d).flatMap((x) => { const p = join(d, x); return statSync(p).isDirectory() ? arq(p) : /\.tsx?$/.test(x) ? [p] : []; });
   const LUGAR = /components\/(livro|lonora)\.ts$|lib\/intel\/(conta|firme)\.ts$|components\/system\//;
   const PROIBE: [string, RegExp, RegExp?][] = [
     ["arredonda por cento na tela (use parte, p1, pct ou moveu)", /Math\.round\([^;]{0,70}\* ?100\)\}?%|\* ?100\)\.toFixed|Math\.round\([^;]{0,60}\* ?1000\) ?\/ ?10/, /style=|color-mix|scale\(/],
     ["refaz a conta de variação (use variacao, lugar ou variaUF)", /\(\s*[\w.!]*\b(q12|vol)\s*-\s*[\w.!]*\b(qprev|prev)\s*\)\s*\/\s*[\w.!]*\b(qprev|prev)\b/],
+    ["escreve \"dos\" fixo antes do procedimento (use dosP: \"das artroplastias\")", /\bdos (\$\{(f\([^}]*\)\} \$\{)?proc\}|\{proc\})/],
+    ["afirma como o hospital compra: o dado aberto não mostra", /hospital compra \{|compra direta(mente)? d[eo]|>Compra de \{/i],
     ["refaz a fatia do tema (use temaPorAno ou fatia)", /talkOf\([^)]*\)\)\.length ?\/ ?\w+\.length/],
   ];
   for (const p of [...arq("components"), ...arq("lib/intel"), ...arq("app")]) { if (LUGAR.test(p)) continue; readFileSync(p, "utf8").split("\n").forEach((l, i) => { for (const [n, re, menos] of PROIBE) if (re.test(l) && !(menos && menos.test(l)) && !/GUARDIAO-OK/.test(l)) bad.push(`${p}:${i + 1} ${n}`); else ok++; }); }

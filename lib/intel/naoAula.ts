@@ -9,6 +9,7 @@ const RE = [
   /^(moderador|coordenador|debatedor)(es|a|as|\(a\))?\s*[:\-–—]/i, /^(moderador|coordenador)(es|a|as)?$/i,
   /^abertura(\s*(oficial|solene|do evento|do congresso|e apresenta[çc][ãa]o|apresenta[çc][ãa]o)|\s*[/&e]+\s*boas[- ]vindas.*)?\s*\.?$/i, /^solenidade de abertura(\s*\/.*)?$/i, /^boas[- ]vindas$/i,
   /^encerramento\b/i, /^perguntas(\s*(e|&)\s*respostas.*|\s+da plateia)?$/i, /^visita aos (estandes|expositores)$/i, /^entrega d[oae]s? pr[êe]mios?\b.{0,20}$/i,
+  /^(\d+\s*[º°ªoa]\.?\s*)?(vice[- ]?)?(president[ea]|diretora?|secret[áa]ri[oa]|tesoureir[oa])\s*(-?\s*geral\s+)?(d[aoe]s?|regional|nacional|cient[íi]fic[oa]|executiv[oa]|do)\s.{2,110}$/i, /^apresenta[çc][ãa]o d[oa] (curso|comiss[ãa]o|programa[çc][ãa]o|evento)$/i, /^boas[- ]vindas( e apresenta[çc][ãa]o.{0,40})?$/i,
   /^\d{1,3}$/, /^[A-ZÀ-Ý][a-zà-ý]+( [A-Za-zÀ-ý]+){0,3}, (AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)$/,
 ];
 const memo = new Map<string, boolean>();

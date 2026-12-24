@@ -23,3 +23,16 @@ export function variacao(q: number, p: number, fam?: F): number | null {
   if (!(p >= MIN_PREV)) return null;
   return passou(q, p, fam) ? (q - p) / p : 0;
 }
+const med = (l: number[]) => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+/**
+ * Mês quase vazio na fonte (arquivo publicado pela metade): um buraco entre meses normais. Compara o mês com os VIZINHOS, três antes e três depois, e exige
+ * que os dois lados (e a média do período) sejam bem maiores. Antes a régua era a média dos 24 meses, e estado que cresceu muito tinha os primeiros meses lidos como "vazios":
+ * o Paraná foi de 92 para 683 próteses de joelho por mês e ficava fora da comparação como se faltasse dado (24/12/2026).
+ */
+export function mesesVazios(v: number[]): number[] {
+  const media = v.reduce((a, b) => a + b, 0) / (v.length || 1);
+  return v.map((x, i) => {
+    const a = v.slice(Math.max(0, i - 3), i), d = v.slice(i + 1, i + 4), ref = Math.min(...[a, d].filter((l) => l.length >= 2).map(med));
+    return Number.isFinite(ref) && ref >= 20 && media >= 20 && x < ref * 0.3 && x < media * 0.3 ? i : -1;
+  }).filter((i) => i >= 0);
+}

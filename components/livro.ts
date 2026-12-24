@@ -5,7 +5,7 @@
  * Número novo que vá aparecer em duas telas → entra aqui primeiro, e em CARIMBOS.
  */
 import { type LO, type Family, FAMILIES, isBid, isOpen, talkOf } from "./lonora";
-import { THEMES, TEMA_LINHA, type Theme } from "@/lib/intel/themes";
+import { THEMES, TEMA_LINHA, noLugar, oUF, type Theme } from "@/lib/intel/themes";
 import { variacao } from "@/lib/intel/firme";
 import { lessons, LEAD, type Lesson } from "./congressIntel";
 import { naoAula } from "@/lib/intel/naoAula";
@@ -17,15 +17,23 @@ const chave = (ufs: string[]) => [...ufs].sort().join(",");
 const soma = <T,>(l: T[], f: (x: T) => number) => l.reduce((a, x) => a + f(x), 0);
 
 /* ───── mercado: volume, participação e variação de um lugar ───── */
-export type Lugar = { ufs: string[]; /** procedimentos em 12 meses */ vol: number; /** só dos estados com 24 meses completos */ agora: number; antes: number; /** null = sem base; 0 = estável */ g: number | null; /** hospitais que fizeram a linha em 12 meses */ hosp: number; valor: number; /** parte do Brasil */ share: number };
+export type Lugar = { ufs: string[]; /** procedimentos em 12 meses */ vol: number; /** só dos estados com 24 meses completos */ agora: number; antes: number; /** null = sem base; 0 = estável */ g: number | null; /** estados do lugar que dão para comparar entre anos, e os que ficam fora (mês ainda não publicado) */ comp: string[]; fora: string[]; /** quanto do volume fica fora da comparação */ foraP: number; /** hospitais que fizeram a linha em 12 meses */ hosp: number; valor: number; /** parte do Brasil */ share: number };
 /** ufs vazio = Brasil */
 export function lugar(lo: LO, ufs: string[] = []): Lugar {
   return uma(lo, `lugar|${chave(ufs)}`, () => {
     const s = new Set(ufs), l = lo.hospitals.filter((h) => !ufs.length || (!!h.uf && s.has(h.uf))), c = l.filter((h) => !lo.gapUF.has(h.uf || ""));
     const vol = soma(l, (h) => h.q12), br = ufs.length ? soma(lo.hospitals, (h) => h.q12) : vol, agora = soma(c, (h) => h.q12), antes = soma(c, (h) => h.qprev);
-    return { ufs, vol, agora, antes, g: lo.full ? variacao(agora, antes, lo.fam) : null, hosp: l.filter((h) => h.q12 > 0).length, valor: soma(l, (h) => Number(h.v12) || 0), share: br ? vol / br : 0 };
+    const q = new Map<string, number>(); for (const h of l) if (h.uf && h.q12) q.set(h.uf, (q.get(h.uf) || 0) + h.q12);
+    const us = [...q].filter(([, v]) => vol && v / vol >= 0.005).map(([u]) => u).sort(), fora = us.filter((u) => lo.gapUF.has(u));
+    return { ufs, vol, agora, antes, comp: us.filter((u) => !lo.gapUF.has(u)), fora, foraP: vol ? 1 - agora / vol : 0, g: lo.full ? variacao(agora, antes, lo.fam) : null, hosp: l.filter((h) => h.q12 > 0).length, valor: soma(l, (h) => Number(h.v12) || 0), share: br ? vol / br : 0 };
   });
 }
+/** a variação vale para quem? Quando um estado escolhido ainda não tem todos os meses na fonte, a frase diz só os que se comparam. "" = vale para todos */
+export const soDe = (l: Lugar) => (l.fora.length && l.comp.length && l.ufs.length ? noLugar(l.comp) : "");
+/** "sem o Paraná": quem ficou fora da comparação. "" = ninguém, ou menos de 5% do volume (a cobertura, no topo, diz quem) */
+export const semQuem = (l: Lugar) => (!l.fora.length || l.foraP < 0.05 ? "" : l.fora.length <= 2 ? `sem ${l.fora.map(oUF).join(" e ")}` : `sem ${l.fora.length} estados`);
+export const porQueFora = (l: Lugar, graf = false) => (l.fora.length ? `${l.fora.length <= 3 ? cap(l.fora.map(oUF).join(" e ")) : `${l.fora.length} estados`} ${l.fora.length === 1 ? "fica" : "ficam"} fora da comparação entre anos${graf ? " e do gráfico" : ""}: há mês sem registro, ou quase vazio, na fonte oficial.` : "");
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** variação de um estado; estado com mês faltando no DATASUS não se compara */
 export const variaUF = (lo: LO, uf?: string | null) => (uf && !lo.gapUF.has(uf) ? lugar(lo, [uf]).g : null);
 
@@ -55,6 +63,18 @@ export function temaPorAno(talks: Fala[], fam?: Family | null): Map<string, AnoT
 export const fatia = (talks: Fala[], fam: Family | null | undefined, ano: string | number) => { const o = temaPorAno(talks, fam).get(String(ano)); return o && o.aulas >= MIN_AULAS ? o.share : null; };
 /** quem deu aula da linha (pessoa conta uma vez; mesa e debate não contam) */
 export const quemFalou = (talks: Fala[], fam?: Family | null): Set<string> => uma(talks, `quem|${fk(fam)}`, () => new Set(aulasDaLinha(talks, fam).flatMap((l) => l.people)));
+
+const nf = (n: number) => n.toLocaleString("pt-BR");
+/** "41 aulas sobre joelho, com 34 médicos"; em mesa e aula conjunta há mais gente que aula, e a frase começa por quem falou: "14 médicos em 2 aulas sobre coronária" */
+export const aulasCom = (n: number, m: number, tema = "") => { const a = `${nf(n)} ${n === 1 ? "aula" : "aulas"}${tema ? ` ${tema}` : ""}`, p = `${nf(m)} ${m === 1 ? "médico" : "médicos"}`; return m > n ? `${p} em ${a}` : `${a}, com ${p}`; };
+
+/* ───── o próximo congresso: dois significados, cada um com o seu nome ───── */
+type Prox = { future: boolean; predicted?: unknown; famTalks: number; c: { start_date?: string | null } };
+const porData = <X extends Prox>(l: X[]): X[] => l.filter((x) => x.future).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
+/** o primeiro da agenda com data ANUNCIADA */
+export const proxAnunciado = <X extends Prox>(l: X[]): X | undefined => porData(l).find((x) => !x.predicted);
+/** o primeiro da agenda (anunciado ou previsto) que já teve aula da linha */
+export const proxTema = <X extends Prox>(l: X[]): X | undefined => porData(l).find((x) => x.famTalks > 0);
 
 /* ───── temas: tema que é linha usa a regra da linha ───── */
 const listaT = new Map<string, (Theme & { fam?: Family })[]>();
