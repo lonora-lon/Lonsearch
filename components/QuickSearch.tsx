@@ -1,5 +1,6 @@
 "use client";
 /** Busca rápida (⌘K / Ctrl+K): contas, congressos, editais e estados num só lugar. Sem IA: texto normalizado. */
+import { buscar } from "@/lib/intel/busca";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LS } from "./store";
@@ -19,23 +20,24 @@ export function QuickSearch({ ls, lo, go, fam, ask }: { ls: LS; lo: LO; go: (p: 
   useEffect(() => { if (open) { setQ(""); setI(0); setTimeout(() => inp.current?.focus(), 30); } }, [open]);
   const hits = useMemo<Hit[]>(() => {
     const s = normTxt(q.trim()); if (s.length < 2) return [];
-    const words = s.split(/\s+/), has = (t: string) => { const n = normTxt(t); return words.every((w) => n.includes(w)); };
+    const words = s.split(/\s+/);
     const out: Hit[] = [];
-    for (const [uf, name] of Object.entries(UF_NAMES)) if (has(`${name} ${uf}`) && (s.length > 2 || normTxt(uf) === s)) out.push({ k: "uf" + uf, t: name, s: "Território: volume, crescimento, hospitais e agenda", tag: "Estado", go: () => go("mapa", uf) });
-    if (fam) for (const h of lo.hospitals) if (h.q12 && has(`${h.name} ${h.city || ""} ${h.cnes} ${h.est?.legal_name || ""}`)) out.push({ k: "h" + h.cnes, t: h.name, s: `${[h.city, h.uf].filter(Boolean).join("/")} · ${h.q12.toLocaleString("pt-BR")} ${lo.fam?.proc} em 12 meses`, tag: "Conta", go: () => go("hospitais", h.cnes) });
+    for (const [uf, name] of buscar(Object.entries(UF_NAMES), q, ([u, n]) => `${n} ${u}`)) if ((s.length > 2 || normTxt(uf) === s)) out.push({ k: "uf" + uf, t: name, s: "Território: volume, crescimento, hospitais e agenda", tag: "Estado", go: () => go("mapa", uf) });
+    for (const p of buscar(ls.people, q, (x) => [x.name, ...(x.aliases || [])])) out.push({ k: "p" + p.id, t: p.name, s: `${p.congress_count === 1 ? "1 congresso" : `${p.congress_count} congressos`} no arquivo${p.aliases?.length ? ` · também citado como ${p.aliases[0]}` : ""}`, tag: "Médico", go: () => go("perfis", p.id) });
+    if (fam) for (const h of buscar(lo.hospitals.filter((x) => x.q12), q, (x) => `${x.name} ${x.city || ""} ${x.cnes} ${x.est?.legal_name || ""}`)) out.push({ k: "h" + h.cnes, t: h.name, s: `${[h.city, h.uf].filter(Boolean).join("/")} · ${h.q12.toLocaleString("pt-BR")} ${lo.fam?.proc} em 12 meses`, tag: "Conta", go: () => go("hospitais", h.cnes) });
     const t = today(), ago2 = String(Number(t.slice(0, 4)) - 2) + t.slice(4);
-    for (const c of ls.congresses) if (c.status !== "descartado" && (c.start_date || "") >= ago2 && has(`${c.name} ${c.city || ""} ${c.state || ""}`)) out.push({ k: "c" + c.id, t: c.name, s: `${c.start_date ? new Date(c.start_date + "T12:00").toLocaleDateString("pt-BR") : "data a confirmar"} · ${[c.city, c.state].filter(Boolean).join("/")}`, tag: (c.start_date || "") >= t ? "Congresso" : "Congresso realizado", go: () => go(fam ? "eventos" : "congressos", c.id) });
-    if (fam) for (const b of lo.buys) if (has(`${b.orgao_name || ""} ${b.unit_name || ""} ${b.city || ""} ${b.title || ""}`)) out.push({ k: "b" + b.id, t: b.orgao_name || b.unit_name || "Órgão público", s: `${b.city ? `${b.city}/${b.uf} · ` : ""}${(b.title || "").slice(0, 80)}`, tag: "Edital", go: () => go("compras") });
-    const rank = (h: Hit) => (normTxt(h.t).startsWith(words[0]) ? 0 : 1) + ({ Estado: 0, Conta: 0.1, Congresso: 0.2, Edital: 0.3 } as Record<string, number>)[h.tag] || 0.4;
+    for (const c of buscar(ls.congresses.filter((x) => x.status !== "descartado" && (x.start_date || "") >= ago2), q, (x) => `${x.name} ${x.city || ""} ${x.state || ""}`)) out.push({ k: "c" + c.id, t: c.name, s: `${c.start_date ? new Date(c.start_date + "T12:00").toLocaleDateString("pt-BR") : "data a confirmar"} · ${[c.city, c.state].filter(Boolean).join("/")}`, tag: (c.start_date || "") >= t ? "Congresso" : "Congresso realizado", go: () => go(fam ? "eventos" : "congressos", c.id) });
+    if (fam) for (const b of buscar(lo.buys, q, (x) => `${x.orgao_name || ""} ${x.unit_name || ""} ${x.city || ""} ${x.title || ""}`)) out.push({ k: "b" + b.id, t: b.orgao_name || b.unit_name || "Órgão público", s: `${b.city ? `${b.city}/${b.uf} · ` : ""}${(b.title || "").slice(0, 80)}`, tag: "Edital", go: () => go("compras") });
+    const rank = (h: Hit) => (normTxt(h.t).startsWith(words[0]) ? 0 : 1) + ({ Estado: 0, "Médico": 0.05, Conta: 0.1, Congresso: 0.2, Edital: 0.3 } as Record<string, number>)[h.tag] || 0.4;
     return out.sort((a, b) => rank(a) - rank(b)).slice(0, 9);
-  }, [q, ls.congresses, lo, fam, go]);
+  }, [q, ls.congresses, ls.people, lo, fam, go]);
   return (
     <>
       <button className="qs-btn" onClick={() => setOpen(true)} aria-label="Buscar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>Buscar<kbd>⌘K</kbd></button>
       {open ? createPortal(
         <div className="qs-back" onClick={() => setOpen(false)}>
           <div className="qs" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Busca rápida">
-            <input ref={inp} value={q} placeholder={ask ? "Hospital, congresso, órgão, estado ou uma pergunta" : fam ? "Hospital, cidade, congresso, órgão ou estado" : "Congresso, cidade ou estado"} onChange={(e) => { setQ(e.target.value); setI(0); }}
+            <input ref={inp} value={q} placeholder={ask ? "Médico, hospital, congresso, estado ou uma pergunta" : fam ? "Médico, hospital, congresso, órgão ou estado" : "Médico, congresso, cidade ou estado"} onChange={(e) => { setQ(e.target.value); setI(0); }}
               onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setI((x) => Math.min(x + 1, hits.length - 1)); } if (e.key === "ArrowUp") { e.preventDefault(); setI((x) => Math.max(x - 1, 0)); } if (e.key === "Enter" && hits[i]) { hits[i].go(); setOpen(false); } }} />
             <div className="qs-list">
               {hits.map((h, j) => <button key={h.k} className={j === i ? "on" : ""} onMouseEnter={() => setI(j)} onClick={() => { h.go(); setOpen(false); }}><em>{h.tag}</em><b>{h.t}</b><small>{h.s}</small></button>)}

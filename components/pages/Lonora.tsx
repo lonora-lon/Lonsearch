@@ -1,4 +1,5 @@
 "use client";
+import { buscar } from "@/lib/intel/busca";
 import { ACERTO } from "@/lib/intel/prova";
 import { GOV } from "@/lib/legal";
 import { baixaIcs } from "@/lib/ics";
@@ -661,8 +662,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const qs = useMemo(() => lo.hospitals.map((h) => h.q12).filter((x) => x > 0).sort((a, b) => a - b), [lo]);
   const pctl = (n: number) => { let i = 0; while (i < qs.length && qs[i] < n) i++; return qs.length ? i / qs.length : 0; };
   const list = useMemo(() => {
-    const s = normTxt(q);
-    const l = lo.hospitals.filter((h) => (uf ? h.uf === uf : !terr || !mine.length || (!!h.uf && mine.includes(h.uf))) && (!s || normTxt(`${h.name} ${h.city} ${h.cnes} ${h.est?.legal_name || ""}`).includes(s)) && (only === "todos" || (only === "compra" ? lo.buysOf(h).length : only === "part" ? pf?.get(h.cnes)?.part : pf?.get(h.cnes)?.plano)));
+    const l = buscar(lo.hospitals.filter((h) => (uf ? h.uf === uf : !terr || !mine.length || (!!h.uf && mine.includes(h.uf))) && (only === "todos" || (only === "compra" ? lo.buysOf(h).length : only === "part" ? pf?.get(h.cnes)?.part : pf?.get(h.cnes)?.plano))), q, (h) => `${h.name} ${h.city} ${h.cnes} ${h.est?.legal_name || ""}`);
     // acréscimo = procedimentos a mais em 12 meses (escala real do crescimento, não só o %)
     return ord === "cre" ? [...l].sort((a, b) => (a.q12 - a.qprev) - (b.q12 - b.qprev)) : ord === "acr" && lo.full ? [...l].sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)) : l;
   }, [lo, q, uf, only, ord, rank, terr, mine.join(), pf]);
@@ -978,8 +978,8 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   if (!lo.ready) return <Wait lo={lo} />;
   // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
   const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
-  const s = normTxt(q), buys = semRepub(lo.buys); // edital republicado aparece uma vez
-  const list = buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf) && (!s || normTxt(`${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`).includes(s)))
+  const buys = semRepub(lo.buys); // edital republicado aparece uma vez
+  const list = [...buscar(buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf)), q, (b) => `${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`)]
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || (b.published_at || "").localeCompare(a.published_at || ""));
   const ufs = [...new Set(lo.buys.map((b) => b.uf).filter(Boolean) as string[])].sort();
   const total = sumItems(list); // só os itens da linha, não o edital inteiro
@@ -1136,8 +1136,7 @@ export function LoScience({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const perY = years.map((yy) => lo.works.filter((w) => w.year === yy).length);
   const inst = new Map<string, number>(); for (const w of lo.works) for (const i of w.institutions || []) if (i.name) inst.set(i.name, (inst.get(i.name) || 0) + 1);
   const insts = [...inst.entries()].sort((a, b) => b[1] - a[1]);
-  const s = normTxt(q);
-  const list = lo.works.filter((w) => (!y || String(w.year) === y) && (!s || normTxt(`${w.title} ${w.venue} ${(w.authors || []).map((a) => a.name).join(" ")} ${(w.institutions || []).map((i) => i.name).join(" ")}`).includes(s))).sort((a, b) => (b.year || 0) - (a.year || 0) || (a.title || "").localeCompare(b.title || ""));
+  const list = [...buscar(lo.works.filter((w) => !y || String(w.year) === y), q, (w) => [`${w.title} ${w.venue} ${(w.institutions || []).map((i) => i.name).join(" ")}`, ...(w.authors || []).map((a) => a.name || "")])].sort((a, b) => (b.year || 0) - (a.year || 0) || (a.title || "").localeCompare(b.title || ""));
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Ciência" sub={<>O que a ciência brasileira publica e testa sobre {lo.fam?.sci}, com o link de cada trabalho.</>}

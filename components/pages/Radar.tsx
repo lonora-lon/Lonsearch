@@ -1,4 +1,5 @@
 "use client";
+import { buscar } from "@/lib/intel/busca";
 import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import { admin } from "../store";
@@ -15,7 +16,7 @@ export default function Radar({ ls, nav }: { ls: LS; nav: Nav }) {
     if (tab === "novo") l = l.filter((s) => s.status === "novo" && !s.congress_id);
     if (tab === "ligado") l = l.filter((s) => s.congress_id);
     if (tab === "arquivado") l = l.filter((s) => s.status !== "novo" && !s.congress_id);
-    if (q) { const n = normTxt(q); l = l.filter((s) => normTxt(`${s.title} ${s.detected_name} ${s.publisher}`).includes(n)); }
+    l = buscar(l, q, (s) => `${s.title} ${s.detected_name} ${s.publisher}`);
     return l;
   }, [ls.signals, tab, q]);
   const archive = (id: string, status: string) => admin([{ action: "update", table: "ls_signals", payload: { id, status } }]);

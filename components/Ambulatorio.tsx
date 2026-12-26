@@ -1,5 +1,6 @@
 "use client";
 /** Linhas feitas só no ambulatório (acesso de diálise, diagnóstico): não existe internação para contar, então a leitura vem do SIA/SUS. Um mês de cada vez: o mais recente que o motor já leu, sempre com o mês na frase. */
+import { buscar } from "@/lib/intel/busca";
 import { useEffect, useMemo, useState } from "react";
 import { readAll } from "@/lib/supa";
 import { parte, type LO, nomeHosp, compLabel, brl } from "./lonora";
@@ -39,8 +40,8 @@ export function useAmb(lo: LO, on: boolean) {
   return r?.key === key ? r.v : undefined; // undefined = lendo · null = não respondeu
 }
 export function SoAmb({ ls, lo, nav, title }: { ls: LS; lo: LO; nav: Nav; title: string }) {
-  const d = useAmb(lo, true), sc = useUfScope(), [q, setQ] = useState(""), mo = useMore(`${sc.uf}|${q}|${lo.fam?.id}`), s = normTxt(q), nm = (lo.fam?.short || "").toLowerCase(), proc = lo.fam?.proc || "procedimentos";
-  const meu = (d?.l || []).filter((x) => sc.inScope(x.uf)), fora = !!d?.l.length && !meu.length, dentro = fora ? d!.l : meu, com = dentro.filter((x) => x.nome && (!s || normTxt(`${x.nome} ${x.cidade} ${x.cnes}`).includes(s))), sem = dentro.filter((x) => !x.nome).length;
+  const d = useAmb(lo, true), sc = useUfScope(), [q, setQ] = useState(""), mo = useMore(`${sc.uf}|${q}|${lo.fam?.id}`), nm = (lo.fam?.short || "").toLowerCase(), proc = lo.fam?.proc || "procedimentos";
+  const meu = (d?.l || []).filter((x) => sc.inScope(x.uf)), fora = !!d?.l.length && !meu.length, dentro = fora ? d!.l : meu, com = buscar(dentro.filter((x) => x.nome), q, (x) => `${x.nome} ${x.cidade} ${x.cnes}`), sem = dentro.filter((x) => !x.nome).length;
   const uf = [...(d?.l || []).reduce((m, x) => m.set(x.uf, (m.get(x.uf) || 0) + x.q), new Map<string, number>())].sort((a, b) => b[1] - a[1]), tot = dentro.reduce((a, x) => a + x.q, 0), mx = com[0]?.q || 1;
   return (
     <div className="page fade-in">

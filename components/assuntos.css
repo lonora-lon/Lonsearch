@@ -1,0 +1,12 @@
+/* linha, assunto por assunto: papel contínuo, sem caixa */
+.as-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 clamp(26px, 3.4cqi, 48px); }
+.as-l article { padding: 22px 0 24px; border-top: 1px solid rgba(20, 30, 60, .1); }
+.as-l article.on { grid-column: 1 / -1; }
+.as-l h3 { margin: 0; font-size: 20px; font-weight: 560; letter-spacing: -.03em; line-height: 1.2; color: var(--ink); }
+.as-l p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
+.as-l p.d { color: var(--muted); font-size: 14px; }
+.as-l p.q { margin-top: 12px; font-weight: 520; color: var(--ink); }
+.as-l p.o small { display: block; font-size: 13px; color: var(--muted); }
+.as-b { margin: 14px 0 0; padding: 9px 0; min-height: 40px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 540; color: #1478B0; cursor: pointer; }
+.as-l article.on .qm { margin-top: 8px; }
+.lo-cmp-v b + b { margin-top: 8px; }

@@ -1,4 +1,5 @@
 "use client";
+import { buscar, nomesDe } from "@/lib/intel/busca";
 import { Tm } from "../Tempo";
 import { naoAula } from "@/lib/intel/naoAula";
 import { facts, cnt, dayLabel } from "../Live";
@@ -180,13 +181,15 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   // abre em quem falou da linha da pessoa; "Todos os temas" fica a um toque
   useEffect(() => setTh(temaDaLinha(ls.area, fam)), [ls.area, fam?.id]);
   const owner = useMe().me?.role !== "cliente"; // contagem como ordem é só para a curadoria interna; cliente vê sempre A–Z
+  const outros = useMemo(() => new Map(ls.people.map((p) => [p.id, nomesDe(p)])), [ls.people]);
   const [q, setQ] = useState(""), [uf, setUf] = useState(""), [th, setTh] = useState(() => temaDaLinha(ls.area, fam)), [rec, setRec] = useState(false), [ord, setOrd] = useState<"az" | "congs" | "talks">("az");
   const list = useMemo(() => {
-    const s = strip(q);
     const key = (d: Doc) => !owner || ord === "az" ? 0 : (th ? d.themes.get(th) || 0 : 0) * 1e6 + (ord === "congs" ? d.congs.size * 1e3 + d.talks : ord === "talks" ? d.talks * 1e3 + d.congs.size : 0);
-    return I.docs.filter((d) => (!s || strip(d.name).includes(s)) && (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)) && (!rec || d.congs.size >= RECURRENT))
+    // quem digita um nome quer aquela pessoa: se ela está fora do tema ou do estado escolhido, aparece mesmo assim
+    const achou = buscar(I.docs, q, (d) => outros.get(d.id) || d.name), noFiltro = achou.filter((d) => (!uf || d.ufs.has(uf)) && (!th || d.themes.has(th)) && (!rec || d.congs.size >= RECURRENT));
+    return [...(q.trim() && !noFiltro.length ? achou : noFiltro)]
       .sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
-  }, [I.docs, q, uf, th, rec, ord]);
+  }, [I.docs, outros, q, uf, th, rec, ord]);
   const sel = nav.sel && I.byId.has(nav.sel) ? nav.sel : list[0]?.id;
   const d = sel ? I.byId.get(sel) : undefined;
   const mine = d ? I.tagged.filter((x) => x.t.person_id === d.id) : [];

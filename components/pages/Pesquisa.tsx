@@ -1,4 +1,5 @@
 "use client";
+import { buscar } from "@/lib/intel/busca";
 import { useEffect, useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -23,7 +24,7 @@ export function LoResearchers({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [q, setQ] = useState(""), [cn, setCn] = useState(false), [min, setMin] = useState(2), mo = useMore(`${ids}|${q}|${cn}|${min}`, 24);
   useEffect(() => { if (!ids) return; let on = true; setErr(false); fetch(`/api/pesquisadores?area=${ls.area}&linhas=${ids}`).then(async (r) => { if (!r.ok) throw new Error(); const v = await r.json(); if (on) setD({ k: ids, v }); }).catch(() => on && setErr(true)); return () => { on = false; }; }, [ids, ls.area]);
   if (!lo.ready) return <Wait lo={lo} />;
-  const v = d?.k === ids ? d.v : null, s = normTxt(q), list = (v?.lista || []).filter((p) => p.n >= min && (!cn || p.cnes) && (!s || normTxt(`${p.nome} ${p.inst.join(" ")} ${p.cnes?.onde.join(" ") || ""}`).includes(s)));
+  const v = d?.k === ids ? d.v : null, list = buscar((v?.lista || []).filter((p) => p.n >= min && (!cn || p.cnes)), q, (p) => [p.nome, `${p.inst.join(" ")} ${p.cnes?.onde.join(" ") || ""}`]);
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Fora dos palcos" sub={<>Quem produz ciência sobre {lo.fam?.sci} e ainda não foi visto como palestrante.</>}

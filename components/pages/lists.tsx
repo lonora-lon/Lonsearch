@@ -1,4 +1,5 @@
 "use client";
+import { buscar } from "@/lib/intel/busca";
 import { estadoProg, ROTULO } from "@/lib/intel/estadoProg";
 import { todayBR } from "@/lib/crawler/dates";
 import { safeHref } from "../ui";
@@ -46,12 +47,10 @@ export function useListFilter<T extends { name: string; start_date: string | nul
     return [...ys].sort();
   }, [rows]);
   const list = useMemo(() => {
-    const t = strip(q.trim());
     const order = { acontecendo: 0, futuros: 1, passados: 2 } as const;
-    return rows
+    return buscar(rows, q, (r) => `${r.name} ${r.city || ""} ${r.state || ""}`)
       .filter((r) => phase === "todos" || phaseOf(r) === phase)
       .filter((r) => year === "todos" || (r.start_date || "").startsWith(year))
-      .filter((r) => !t || strip(`${r.name} ${r.city || ""} ${r.state || ""}`).includes(t))
       .sort((a, b) => {
         const pa = phaseOf(a), pb = phaseOf(b);
         if (pa !== pb) return order[pa] - order[pb];

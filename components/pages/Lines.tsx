@@ -4,6 +4,7 @@
  * das programações (sem IA). A tela mostra o que a programação discute sobre a linha — fato documentado, nunca
  * preferência, prescrição ou recomendação de congresso. Privado: uma empresa não vê as linhas da outra.
  */
+import { buscar } from "@/lib/intel/busca";
 import { parte } from "@/lib/intel/conta";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { useEffect, useMemo, useState } from "react";
@@ -93,7 +94,7 @@ export function LoLines({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const upcoming = [...new Set(counted.filter((t) => (t.congress.end_date || t.congress.start_date || "") >= today()).map((t) => t.congress.id))].length;
   const pend = talks.filter((t) => t.klass === "revisao" && !t.decision).length;
   const comp = { direta: talks.filter((t) => t.klass === "direta" && t.decision !== "recusado").length, relacionada: talks.filter((t) => t.klass === "relacionada" && t.decision !== "recusado").length, revisao: talks.filter((t) => t.klass === "revisao" && t.decision !== "recusado").length, recusada: talks.filter((t) => t.decision === "recusado").length };
-  const list = talks.filter((t) => (kf === "todas" ? true : kf === "contadas" ? t.counted : t.klass === kf) && (!q || `${t.title} ${t.congress.name}`.toLowerCase().includes(q.toLowerCase()))).slice(0, 200);
+  const list = buscar(talks, q, (t) => `${t.title} ${t.congress.name}`).filter((t) => (kf === "todas" ? true : kf === "contadas" ? t.counted : t.klass === kf)).slice(0, 200);
 
   const decide = async (t: LineTalk, d: "aprovado" | "recusado" | "") => {
     const lid = cur?.id || mine.find((l) => (per.get(l.id) || []).some((x) => x.key === t.key))?.id;

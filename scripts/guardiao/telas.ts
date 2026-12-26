@@ -14,11 +14,13 @@ import { OSCILA } from "../../lib/intel/firme";
 import { falas } from "../../lib/intel/falas";
 import { CARIMBOS } from "../../components/livro";
 import type { Res } from "./regras";
+import { ASSUNTOS, assuntosDe } from "../../lib/intel/assuntos";
 import { NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
 
 type Caso = { area: string; linhas: string[]; ufs: string[]; w: number };
 export const CASOS: Caso[] = [
   { area: "vascular", linhas: ["aorta"], ufs: ["SP", "PR"], w: 1440 }, { area: "vascular", linhas: ["varizes", "trombose"], ufs: [], w: 390 },
+  { area: "vascular", linhas: ["dap"], ufs: ["SP"], w: 1440 },
   { area: "cardiologia", linhas: ["valvas"], ufs: [], w: 1440 }, { area: "cardiologia", linhas: ["coronaria"], ufs: ["MG"], w: 390 },
   { area: "urologia", linhas: ["prostata"], ufs: ["RJ"], w: 1440 }, { area: "ortopedia", linhas: ["joelho"], ufs: [], w: 1440 },
 ];
@@ -50,6 +52,7 @@ async function conta(c: Caso) {
   const L = lessons(falas(ap.filter((a) => by.has(a.congress_id) && ids.has(a.person_id))).map((a: any) => ({ ...a, c: by.get(a.congress_id) })) as any), an = new Map<string, [number, number]>(), quem = new Set<string>();
   for (const l of L) { const y = (by.get(l.key.split("|")[0]).start_date || "").slice(0, 4), t = !!talkOf(fam, l.talk, l.session), o = an.get(y) || [0, 0]; o[0]++; if (t) { o[1]++; l.people.forEach((p) => quem.add(p)); } an.set(y, o); }
   for (const [y, [n, t]] of an) if (n >= 100) R.set(`fatia|${y}`, pt(t / n)); R.set("falou|BR", String(quem.size));
+  if (c.linhas.length <= 3) for (const id of c.linhas) for (const s of ASSUNTOS[id] || []) { const f0 = fams.find((x) => x.id === id); R.set(`assunto|${s.id}`, String(L.filter((l) => talkOf(f0, l.talk, l.session) && assuntosDe(id, l.talk, l.session).includes(s.id)).length)); }
   return R;
 }
 async function pronta(p: Page) { let a = "", ig = 0; for (let i = 0; i < 90 && ig < 4; i++) { await p.waitForTimeout(400); const t = await p.evaluate(() => `${(document.querySelector(".page") as HTMLElement)?.innerText.length}|${!!document.querySelector(".ab, .wt")}`); t === a && t.endsWith("false") ? ig++ : (ig = 0); a = t; } }

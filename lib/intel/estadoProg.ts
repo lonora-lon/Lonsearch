@@ -8,5 +8,5 @@ export const estadoProg = (aulas: number, fim: string | null | undefined, hoje: 
   aulas >= 20 ? "lida" : aulas > 0 ? "parte" : (fim || "9") >= hoje ? "aguardando" : "pesquisa";
 export const ROTULO: Record<EstadoProg, string> = { lida: "Ver programação", parte: "Ver aulas lidas", aguardando: "Aguardando programação", pesquisa: "Em pesquisa" };
 /** frase que nega a publicação ou cita ferramenta: proibida em tela e em registro */
-export const NEGA = /programa[çc][ãa]o[^.<>{}"]{0,40}\bn[ãa]o (foi )?publicad|n[ãa]o publicada em aberto|"n[ãa]o publicada"|programa[çc][ãa]o ainda n[ãa]o saiu/i;
+export const NEGA = /programa[çc][ãa]o[^.<>{}"]{0,40}\bn[ãa]o (foi )?publicad|n[ãa]o publicada em aberto|"n[ãa]o publicada"|ainda n[ãa]o publicada|programa[çc][ãa]o ainda n[ãa]o saiu/i;
 export const FERRAMENTA = /\b(chat ?)?gpt\b|chatgpt|pesquisa (por )?ia\b/i;

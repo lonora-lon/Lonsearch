@@ -4,6 +4,7 @@
  * Abre pronto pelos estados e pela linha: nada para marcar, salvar ou configurar, e nada do cliente é guardado.
  * Hospital em ordem de volume no SUS (fato da instituição); pessoas sempre de A a Z, só com a aula pública. Nunca nota nem indicação.
  */
+import { buscar, nomesDe } from "@/lib/intel/busca";
 import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
@@ -59,7 +60,7 @@ export function LoStage({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const fam = lo.fam, tema = fam?.members ? "sobre as suas linhas" : `sobre ${fam?.short.toLowerCase()}`, busca = normTxt(q).trim();
   const lugar = all.filter((h) => sc.inScope(h.uf)), comTema = lugar.filter((h) => h.falas.some((x) => x.tema));
   const base = tudo || !comTema.length ? lugar : comTema, vale = (x: Fala) => tudo || !comTema.length || x.tema;
-  const list = base.filter((h) => !busca || normTxt(`${h.nome} ${h.cidade || ""} ${h.uf || ""} ${h.falas.map((x) => `${x.nome} ${x.cong}`).join(" ")}`).includes(busca));
+  const list = buscar(base, busca, (h) => [`${h.nome} ${h.cidade || ""} ${h.uf || ""}`, ...h.falas.map((x) => `${nomesDe(ls.people.find((p) => p.id === x.pid)) || x.nome} ${x.cong}`)]);
   const medicos = new Set(base.flatMap((h) => h.falas.filter(vale).map((x) => x.pid))), voltam = new Map(base.flatMap((h) => h.falas.filter((x) => vale(x) && x.nx).map((x) => [x.nx!.c.id, x.nx!] as const)));
   const prox = [...voltam.values()].sort((a, b) => (a.daysTo ?? 999) - (b.daysTo ?? 999))[0], ufs = [...new Set(all.map((h) => h.uf).filter(Boolean) as string[])].sort();
   const onde = sc.uf === "__br" ? "No Brasil" : maiu(noLugar(sc.uf ? [sc.uf] : sc.mine)), perfil = (id: string) => nav.go(THEMES[ls.area] ? "perfis" : "medicos", id);

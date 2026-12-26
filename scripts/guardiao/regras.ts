@@ -5,6 +5,8 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
+import { buscar } from "../../lib/intel/busca";
+import { assuntosDe } from "../../lib/intel/assuntos";
 import { estadoProg, ROTULO, NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
 import { provaEdicao, outraEdicao, aulaBarrada } from "../../lib/intel/edicao";
 import { congressIntel } from "../../components/congressIntel";
@@ -118,11 +120,26 @@ export function regras(): Res {
     is("a coluna Programação usa a situação única e recebe as aulas", L.includes("estadoProg(aulas") && /<DownloadButton[^>]*aulas=/.test(C));
     is("cópia vencida nunca chega à tela", !/revalidate/.test(R) || /x-janela/.test(R)); }
 
+  /* ── busca: a pessoa aparece como quer que seja procurada (26/12/2026, Júlio Peclat) ── */
+  { const N = ["Julio Cesar Peclat de Oliveira", "Ana Paula Peclat", "Lucas Peclat", "Carlos Eduardo Virgini Magalhães", "Thiago Melo Souza", "Luiz Fernando Cruz", "Hospital das Clínicas de São Paulo"], a = (q: string) => buscar(N, q, (x) => x);
+    is("nome do meio, ordem, acento e título não atrapalham", ["Júlio Peclat", "julio peclati", "Peclat Julio", "JULIO OLIVEIRA", "Dr. Júlio César Peclat", "julio cesar", "Julio Pecla", "jUlio  péclat"].every((q) => a(q).join() === N[0]));
+    is("grafia parecida acha", a("tiago mello").join() === N[4] && a("luis fernando").join() === N[5] && a("virgini carlos").join() === N[3] && a("hospital clinicas").join() === N[6]);
+    is("letra que faltou não impede", buscar(["Daniela Stafanon"], "daniela staanon", (x) => x).length === 1 && buscar(["Amanda Joseph"], "amanda josph", (x) => x).length === 1);
+    is("busca certa não traz nome parecido", a("peclat").length === 3 && a("ana peclat").length === 1 && a("zzzz").length === 0 && a("").length === N.length);
+    is("palavras de duas pessoas não se misturam", buscar([["Julio Souza", "Ana Peclat"]], "julio peclat", (x) => x).length === 0); }
+
+  /* ── arterial periférica e os assuntos dela ── */
+  { const d = (FAMILIES as any).vascular.find((f: any) => f.id === "dap"), tk = (t: string, s?: string) => talkOf(d, t, s);
+    is("grafias da arterial periférica", ["Angioplastia do eixo fêmoro-poplíteo", "Balão com droga BTK", "Novas tecnologias no tratamento infra-patelar", "Critical issues for CLTI", "Aterectomia direcional", "Isquemia crítica"].every((t) => tk(t)));
+    is("fístula, carótida, subclávia e víscera não são arterial periférica", ["Balão farmacológico trata lesão estenótica da FAV?", "Balão farmacológico em fístula arteriovenosa", "Revascularização carotídea em pacientes", "Left Subclavian Revascularization in TEVAR", "Mesenteric Claudication Challenge", "Revascularização visceral"].every((t) => !tk(t)) && !tk("Balão farmacológico: indicações", "Sessão VII - NEFRODAY"));
+    is("assunto pelo título, sessão só quando o título não diz", assuntosDe("dap", "Litotripsia no segmento infrapoplíteo", "Isquemia crítica").join() === "perna,calcio" && assuntosDe("dap", "Meu algoritmo", "Tratamento da lesão femoropoplítea").join() === "femoral"); }
+
   /* ── c) ninguém refaz conta fora do lugar ── */
   const arq = (d: string): string[] => readdirSync(d).flatMap((x) => { const p = join(d, x); return statSync(p).isDirectory() ? arq(p) : /\.tsx?$/.test(x) ? [p] : []; });
   const LUGAR = /components\/(livro|lonora)\.ts$|lib\/intel\/(conta|firme)\.ts$|components\/system\//;
   const PROIBE: [string, RegExp, RegExp?][] = [
     ["afirma que o congresso não publicou (use estadoProg)", NEGA, /^\s*(\/\/|\*|\/\*)|export const NEGA/],
+    ["busca com regra própria (use buscar de lib/intel/busca)", /(normTxt|strip)\([^)]*\)\.includes\((s|t|q|n|busca|strip\(q\))\)/, /AcervoLeitor/],
     ["cita nome de ferramenta (use Pesquisa neural)", FERRAMENTA, /export const FERRAMENTA/],
     ["arredonda por cento na tela (use parte, p1, pct ou moveu)", /Math\.round\([^;]{0,70}\* ?100\)\}?%|\* ?100\)\.toFixed|Math\.round\([^;]{0,60}\* ?1000\) ?\/ ?10/, /style=|color-mix|scale\(/],
     ["refaz a conta de variação (use variacao, lugar ou variaUF)", /\(\s*[\w.!]*\b(q12|vol)\s*-\s*[\w.!]*\b(qprev|prev)\s*\)\s*\/\s*[\w.!]*\b(qprev|prev)\b/],

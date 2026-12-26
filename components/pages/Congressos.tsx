@@ -26,6 +26,7 @@ import { Nomes, tituloAula } from "../Quem";
 import { Encontro } from "../Gem";
 import { Nature } from "../Nature";
 import { FamPicker } from "../FamPicker";
+import { Assuntos, SoAqui, assuntosDoCongresso } from "../Assuntos";
 import { useIntel } from "./Intel";
 import { exportCsv } from "./Talks";
 import { Capa, fatos, type Fato } from "../Folha";
@@ -48,24 +49,26 @@ type TalkX = { person_id: string; congress_id: string; talk: string; session?: s
 const falta = (x: CI) => x.status === "acontecendo" ? "Acontecendo agora" : x.future ? (x.daysTo === 0 ? "Começa hoje" : x.daysTo === 1 ? "Amanhã" : x.predicted ? `Previsto para daqui a ${x.daysTo} dias` : `Em ${x.daysTo} dias`) : "Já aconteceu";
 const quando = (x: CI) => { const d = x.c.start_date!, m = MESL[Number(d.slice(5, 7)) - 1], y = d.slice(0, 4); if (x.predicted) return `Por volta de ${m} de ${y}, pelo histórico da marca`; const e = x.c.end_date || d, a = Number(d.slice(8)), b = Number(e.slice(8)), m2 = MESL[Number(e.slice(5, 7)) - 1]; return d === e ? `${a} de ${m} de ${y}` : m === m2 ? `${a} a ${b} de ${m} de ${y}` : `${a} de ${m} a ${b} de ${m2} de ${e.slice(0, 4)}`; };
 
+const sem = (x: CI) => (x.future ? "aguardando programação" : "programação em pesquisa");
 /** Lado a lado, só fatos. */
-function Compara({ lo, comp, close }: { lo: LO; comp: CI[]; close: () => void }) {
+function Compara({ ls, lo, comp, close, nav }: { ls: LS; lo: LO; comp: CI[]; close: () => void; nav: Nav }) {
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));
   return (
         <div className="ix-box lo-cmp">
           <div className="ix-box-h">Lado a lado · só fatos<button className="lo-cmp-x" onClick={close}>Fechar</button></div>
           <div className="lo-cmp-grid" style={{ ["--n" as any]: comp.length }}>
             <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {place(x.c.city, x.c.state)}</small><EdBadge x={x} /></b>)}
-            <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> aulas</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}<Base x={x} /></> : <b className="na">ainda não publicada</b>}</span>)}
-            <span className="lo-cmp-k">Tema</span>{comp.map((x) => <span key={x.c.id + "t"} className="lo-cmp-v">{x.base ? (x.famTalks ? <><b>{x.famTalks}<small> aulas</small></b>{p1(x.famShare)}% da programação</> : <b className="na">fora da grade lida</b>) : <b className="na">ainda não publicada</b>}</span>)}
-            <span className="lo-cmp-k">Rede de hospitais</span>{comp.map((x) => <span key={x.c.id + "r"} className="lo-cmp-v">{x.base ? (x.reachHosp.length ? <><b>{x.reachHosp.length}<small> hospitais</small></b>{p1(x.reachShare)}% do volume SUS</> : <b className="na">sem vínculo confirmado</b>) : <b className="na">ainda não publicada</b>}</span>)}
-            <span className="lo-cmp-k">Hospitais novos na rede</span>{(() => {
+            <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> aulas</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}<Base x={x} /></> : <b className="na">{sem(x)}</b>}</span>)}
+            <span className="lo-cmp-k">Tema</span>{comp.map((x) => <span key={x.c.id + "t"} className="lo-cmp-v">{x.base ? (x.famTalks ? <><b>{x.famTalks}<small> aulas</small></b>{p1(x.famShare)}% da programação</> : <b className="na">fora da grade lida</b>) : <b className="na">{sem(x)}</b>}</span>)}
+            <SoAqui ls={ls} lo={lo} comp={comp} nav={nav} />
+            <span className="lo-cmp-k">Rede de hospitais</span>{comp.map((x) => <span key={x.c.id + "r"} className="lo-cmp-v">{x.base ? (x.reachHosp.length ? <><b>{x.reachHosp.length}<small> hospitais</small></b>{p1(x.reachShare)}% do volume SUS</> : <b className="na">sem vínculo confirmado</b>) : <b className="na">{sem(x)}</b>}</span>)}
+            <span className="lo-cmp-k">Hospitais novos, de quem fala do tema</span>{(() => {
               // quanto de rede NOVA cada congresso soma aos que estão à esquerda (hospital já contado não conta de novo)
               const tot = lo.hospitals.reduce((a, h) => a + h.q12, 0) || 1, seen = new Set<string>();
               return comp.map((x, i) => {
-                const extra = x.reachHosp.filter((c) => !seen.has(c)); const vol = extra.reduce((a, c) => a + (hBy.get(c)?.q12 || 0), 0);
-                x.reachHosp.forEach((c) => seen.add(c));
-                return <span key={x.c.id + "ad"} className="lo-cmp-v">{i ? <><b>+{extra.length}<small> hospitais</small></b>+{p1((vol / tot))}% do volume, somados aos congressos à esquerda</> : <><b>{x.reachHosp.length}<small> hospitais</small></b>ponto de partida da comparação</>}</span>;
+                const extra = x.famHosp.filter((c) => !seen.has(c)); const vol = extra.reduce((a, c) => a + (hBy.get(c)?.q12 || 0), 0);
+                x.famHosp.forEach((c) => seen.add(c));
+                return <span key={x.c.id + "ad"} className="lo-cmp-v">{!x.base ? <b className="na">{sem(x)}</b> : i ? <><b>+{extra.length}<small> hospitais</small></b>+{p1((vol / tot))}% do volume, somados aos congressos à esquerda</> : <><b>{x.famHosp.length}<small> hospitais</small></b>ponto de partida da comparação</>}</span>;
               });
             })()}
             <span className="lo-cmp-k">Palestrantes novos</span>{(() => {
@@ -73,10 +76,10 @@ function Compara({ lo, comp, close }: { lo: LO; comp: CI[]; close: () => void })
               const seen = new Set<string>();
               return comp.map((x, i) => {
                 const extra = x.famPeople.filter((p) => !seen.has(p)); x.famPeople.forEach((p) => seen.add(p));
-                return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">ainda não publicada</b>}</span>;
+                return <span key={x.c.id + "sp"} className="lo-cmp-v">{x.base ? (i ? <><b>+{extra.length}<small> palestrantes</small></b>do tema, que não estavam nos anteriores</> : <><b>{x.famPeople.length}<small> palestrantes</small></b>do tema · ponto de partida</>) : <b className="na">{sem(x)}</b>}</span>;
               });
             })()}
-            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>aulas do tema que uma pessoa assiste inteiras</> : <b className="na">{x.base ? "a programação não traz horário de fim" : "ainda não publicada"}</b>}</span>)}
+            <span className="lo-cmp-k">Choque de sala</span>{comp.map((x) => <span key={x.c.id + "cl"} className="lo-cmp-v">{x.base && x.clash.timed >= 2 ? <><b>{x.clash.attend}<small> de {x.clash.timed}</small></b>aulas do tema que uma pessoa assiste inteiras</> : <b className="na">{x.base ? "a programação não traz horário de fim" : sem(x)}</b>}</span>)}
             <span className="lo-cmp-k">Território</span>{comp.map((x) => <span key={x.c.id + "u"} className="lo-cmp-v"><b>{p1(x.ufShare)}%<small> do volume</small></b>{x.c.state ? ufName(x.c.state) : "local a confirmar"}</span>)}
           </div>
           <p className="ix-note">A ordem das colunas é a ordem em que você marcou; "hospitais novos" e "palestrantes novos" somam só o que cada congresso acrescenta aos anteriores. Palestra com vários palestrantes conta uma vez.</p>
@@ -146,6 +149,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
     if (c.timed >= 2) grade.push({ k: "Para assistir a tudo do tema", v: s1(Math.max(1, c.peak), "pessoa", "pessoas"), s: c.peak > 1 ? `até ${c.peak} aulas do tema ao mesmo tempo; sozinha, uma pessoa assiste a ${c.attend} de ${c.timed}` : `nenhuma aula do tema bate com outra: dá para ver as ${c.timed}` });
     if (x.cooc.length) grade.push({ k: "Com quem divide a sessão", v: x.cooc[0][0], s: `${x.famSessions === 1 ? "na única sessão do tema" : `em ${x.cooc[0][1]} de ${x.famSessions} sessões`}${x.cooc.length > 1 ? `; também com ${x.cooc.slice(1).map((k) => k[0].toLowerCase()).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}` });
   }
+  { const as = x.base ? assuntosDoCongresso(lo, I.talks as any, x.c.id) : []; if (as.length) grade.unshift({ k: "Do que mais se falou", v: as[0].n, s: `${s1(as[0].q, "aula", "aulas")}${as.length > 1 ? `; também ${as.slice(1, 4).map((a) => `${a.n.toLowerCase()} (${a.q})`).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}` }); }
   if (mine.length && inGrid.length) grade.push({ k: "Da sua carteira", v: `${inGrid.length} de ${mine.length} contas`, s: `com especialista que ${deu ? "deu" : "dá"} aula ${edWhere(x)}` });
   const site = safeHref(x.c.official_url);
   const pessoa = (r: (typeof rows)[number]) => {
@@ -324,8 +328,9 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div ref={topo} className="cg-topo">{list.length && sel ? <Linha list={list.some((x) => x.c.id === sel.c.id) ? list : [...list, sel]} sel={sel.c.id} cmp={cmp} tema={tema} porData={ord === "data"} abre={(id) => nav.go("eventos", id)} /> : null}</div>
       {list.length ? <nav className={`cg-ano ${ord === "data" ? (list.length > 16 ? "cheio" : "") : "uma"}`} aria-label="Agenda de congressos">{grupos.map((g, i) => <section key={g.k}><h3>{g.l}{g.y && g.y !== (grupos[i - 1]?.y || "") ? <small>{g.y}</small> : null}</h3><div>{g.x.map(item)}</div></section>)}</nav> : null}
       {vis.length < list.length ? <button className="ps-mais cg-mais" onClick={() => setMais(true)}>Ver os {list.length} realizados</button> : null}
-      {comp.length >= 2 && showCmp ? <Compara lo={lo} comp={comp} close={() => setShowCmp(false)} /> : null}
+      {comp.length >= 2 && showCmp ? <Compara ls={ls} lo={lo} comp={comp} nav={nav} close={() => setShowCmp(false)} /> : null}
       <div ref={capa} className="cg-anc" data-dir={sel && antes.current && (ci.find((x) => x.c.id === antes.current)?.c.start_date || "") > (sel.c.start_date || "") ? "volta" : "vai"}>{sel ? <Ficha key={sel.c.id} ls={ls} lo={lo} x={sel} nav={nav} inCmp={cmp.includes(sel.c.id)} toggle={() => toggle(sel.c.id)} /> : null}</div>
+      <Assuntos ls={ls} lo={lo} nav={nav} />
       <div className="cg-pe"><span>Só fatos públicos, por data. A Lonora não avalia, não recomenda e não fala em nome dos congressos.</span>{THEMES[ls.area] ? <button onClick={() => nav.go("calendario")}>Ver o ano em barras e por estado</button> : null}<button disabled={!list.length} onClick={() => exportCsv(`Congressos · ${lo.fam?.short}`, ["Congresso", "Início", "Cidade", "UF", "Situação", "Programação usada", "Palestras", "Palestrantes", "Dias", "Palestras do tema", "% do tema na programação", "Hospitais na rede", "% do volume SUS da rede", "% do volume SUS do estado"], list.map((x) => [x.c.name, x.c.start_date, x.c.city, x.c.state, x.status, x.base ? "esta edição" : "sem aula lida", x.base ? x.talks : "", x.base ? x.speakers : "", x.base ? x.days : "", x.base ? x.famTalks : "", x.base ? arred(x.famShare * 100, 1) : "", x.base ? x.reachHosp.length : "", x.base ? arred(x.reachShare * 100, 1) : "", arred(x.ufShare * 100, 1)]))}>Exportar planilha</button></div>
       {comp.length ? (
         <div className="lo-tray" role="region" aria-label="Comparação">

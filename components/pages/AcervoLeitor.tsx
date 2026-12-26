@@ -1,4 +1,5 @@
 "use client";
+import { buscar } from "@/lib/intel/busca";
 import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import { Sheet } from "../Pop";
@@ -16,7 +17,7 @@ export function AcervoLeitor({ ls, id, nome, onClose, onDone }: { ls: LS; id: st
   const api = (b: Record<string, unknown>) => fetch("/api/acervo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, nome, ...b }) }).then((r) => r.json()).catch(() => ({ error: "Sem conexão. Tente de novo." }));
   const ler = async () => { setBusy("Lendo o arquivo…"); setErr(""); const r = await api({ action: "ler" }); setBusy(""); if (r.error) setErr(r.error); else { setL(r); setRows(r.linhas); } };
   // congressos sem grade lida, os de nome mais parecido com o do arquivo primeiro
-  const cs = useMemo(() => { const w = normTxt(`${nome} ${q}`).split(/[^a-z0-9]+/).filter((x) => x.length > 2), s = normTxt(q); return ls.congresses.filter((c) => c.status !== "descartado" && !ls.gradeIds.has(c.id) && (!s || normTxt(`${c.name} ${c.city} ${c.start_date}`).includes(s))).map((c) => { const t = normTxt(`${c.name} ${(c.start_date || "").slice(0, 4)} ${c.city || ""}`); return { c, k: w.filter((x) => t.includes(x)).length }; }).sort((a, b) => b.k - a.k || (b.c.start_date || "").localeCompare(a.c.start_date || "")).slice(0, 40).map((x) => x.c); }, [ls.congresses, ls.gradeIds, nome, q]);
+  const cs = useMemo(() => { const w = normTxt(`${nome} ${q}`).split(/[^a-z0-9]+/).filter((x) => x.length > 2); return buscar(ls.congresses.filter((c) => c.status !== "descartado" && !ls.gradeIds.has(c.id)), q, (c) => `${c.name} ${c.city} ${c.start_date}`).map((c) => { const t = normTxt(`${c.name} ${(c.start_date || "").slice(0, 4)} ${c.city || ""}`); return { c, k: w.filter((x) => t.includes(x)).length }; }).sort((a, b) => b.k - a.k || (b.c.start_date || "").localeCompare(a.c.start_date || "")).slice(0, 40).map((x) => x.c); }, [ls.congresses, ls.gradeIds, nome, q]);
   const set = (i: number, k: keyof Linha, v: string) => setRows((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const dv = rows.filter(duvida).length, ver = rows.map((r, i) => ({ r, i })).filter((x) => !so || duvida(x.r)), alvo = ls.congresses.find((c) => c.id === cid);
   const gravar = async () => { if (!alvo || !confirm(`Publicar ${rows.length} linhas em ${alvo.name}?\n\nElas passam a contar em todas as telas.`)) return; setBusy("Publicando…"); setErr(""); const r = await api({ action: "gravar", congress_id: cid, congresso: alvo.name, linhas: rows }); setBusy(""); if (!r.ok) setErr(r.error || "Não consegui publicar."); else { alert(`Pronto: ${r.gravadas} participações de ${r.pessoas} pessoas publicadas.${r.ignoradas ? ` ${r.ignoradas} linhas ficaram fora (repetidas, sem nome completo ou com pedido de exclusão).` : ""}`); onDone(); ls.reloadPeople(); } };

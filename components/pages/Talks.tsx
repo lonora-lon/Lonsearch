@@ -1,4 +1,5 @@
 "use client";
+import { buscar, nomesDe } from "@/lib/intel/busca";
 import { naoAula } from "@/lib/intel/naoAula";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
@@ -70,11 +71,12 @@ function Pick({ value, set, opts, all }: { value: string; set: (v: string) => vo
 export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
   const all = useTalks(ls), client = useMe().me?.role === "cliente"; // cliente consulta aqui e abre o original: a programação é do congresso
   const c = ls.byId.get(id);
+  const outros = useMemo(() => new Map(ls.people.map((p) => [p.id, nomesDe(p)])), [ls.people]);
   const rows = useMemo(() => all.filter((t) => t.congress_id === id).sort((a, b) => (a.day || "").localeCompare(b.day || "") || (a.start_time || "99").localeCompare(b.start_time || "99")), [all, id]);
   const [q, setQ] = useState(""), [day, setDay] = useState(""), [role, setRole] = useState("");
   const days = [...new Set(rows.map((r) => r.day).filter(Boolean))] as string[];
   const roles = [...new Set(rows.map((r) => r.role))];
-  const list = rows.filter((r) => (!day || r.day === day) && (!role || r.role === role) && (!q || strip(`${r.medico} ${r.talk} ${r.session || ""}`).includes(strip(q))));
+  const list = buscar(rows.filter((r) => (!day || r.day === day) && (!role || r.role === role)), q, (r) => `${outros.get(r.person_id) || r.medico} ${r.talk} ${r.session || ""}`);
   if (!c) return <div className="page"><div className="lx-empty">Congresso não encontrado.</div></div>;
   const doctors = new Set(rows.map((r) => r.person_id)).size;
   const link = c.program_url || rows.find((r) => r.source_url)?.source_url;
@@ -119,15 +121,15 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
 /* ───────────── Base geral de palestras ───────────── */
 export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
   const cru = useTalks(ls), all = useMemo(() => cru.filter((t) => !naoAula(t.talk)), [cru]), client = useMe().me?.role === "cliente"; // abertura, cargo e intervalo não são palestra
+  const outros = useMemo(() => new Map(ls.people.map((p) => [p.id, nomesDe(p)])), [ls.people]);
   const [q, setQ] = useState(""), [year, setYear] = useState(""), [cong, setCong] = useState(""), [role, setRole] = useState("");
   const [limit, setLimit] = useState(() => (typeof window !== "undefined" && window.innerWidth <= 640 ? 24 : 80));
   const years = [...new Set(all.map((t) => (t.c.start_date || "").slice(0, 4)).filter(Boolean))].sort().reverse();
   const congs = useMemo(() => [...new Map(all.filter((t) => !year || (t.c.start_date || "").startsWith(year)).map((t) => [t.c.id, t.c])).values()], [all, year]);
   const roles = [...new Set(all.map((t) => t.role))];
   const list = useMemo(() => {
-    const s = strip(q.trim());
-    return all.filter((t) => (!year || (t.c.start_date || "").startsWith(year)) && (!cong || t.c.id === cong) && (!role || t.role === role) && (!s || strip(`${t.medico} ${t.talk} ${t.session || ""} ${t.c.name}`).includes(s)));
-  }, [all, q, year, cong, role]);
+    return buscar(all.filter((t) => (!year || (t.c.start_date || "").startsWith(year)) && (!cong || t.c.id === cong) && (!role || t.role === role)), q, (t) => `${outros.get(t.person_id) || t.medico} ${t.talk} ${t.session || ""} ${t.c.name}`);
+  }, [all, outros, q, year, cong, role]);
   const nCong = new Set(list.map((t) => t.congress_id)).size, nDoc = new Set(list.map((t) => t.person_id)).size;
   return (
     <div className="page fade-in lx-page-fill">
@@ -179,9 +181,8 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
     return [...m.values()];
   }, [all]);
   const list = useMemo(() => {
-    const s = strip(q.trim());
     const key = (x: (typeof stats)[0]) => (sort === "az" ? 0 : sort === "congressos" ? x.congs.size * 1e4 + x.talks + x.lead : sort === "palestras" ? x.talks * 1e4 + x.congs.size : x.lead * 1e4 + x.congs.size);
-    return stats.filter((x) => !s || strip(x.name).includes(s)).sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
+    return [...buscar(stats, q, (x) => nomesDe(ls.people.find((p) => p.id === x.id)) || x.name)].sort((a, b) => key(b) - key(a) || a.name.localeCompare(b.name, "pt-BR"));
   }, [stats, q, sort]);
   const sel = nav.sel && stats.find((x) => x.id === nav.sel) ? nav.sel : list[0]?.id;
   const me = stats.find((x) => x.id === sel);

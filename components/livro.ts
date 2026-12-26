@@ -5,6 +5,7 @@
  * Número novo que vá aparecer em duas telas → entra aqui primeiro, e em CARIMBOS.
  */
 import { type LO, type Family, FAMILIES, isBid, isOpen, talkOf } from "./lonora";
+import { ASSUNTOS, assuntosDe, type Assunto } from "@/lib/intel/assuntos";
 import { THEMES, TEMA_LINHA, noLugar, oUF, type Theme } from "@/lib/intel/themes";
 import { variacao } from "@/lib/intel/firme";
 import { lessons, LEAD, type Lesson } from "./congressIntel";
@@ -59,6 +60,12 @@ export function temaPorAno(talks: Fala[], fam?: Family | null): Map<string, AnoT
     return new Map([...m].sort((a, b) => a[0].localeCompare(b[0])).map(([y, { c, ...o }]) => [y, { ...o, cong: c.size, share: o.aulas ? o.tema / o.aulas : 0 }]));
   });
 }
+/** assunto por assunto dentro da linha: aulas distintas, quem ensinou e em que congressos. Do mais ensinado para o menos; assunto sem aula não aparece */
+export type PorAssunto = Assunto & { aulas: Aula[]; pessoas: string[]; congs: string[] };
+export function porAssunto(talks: Fala[], linha: Family): PorAssunto[] {
+  return uma(talks, `assunto|${linha.id}`, () => { const L = aulasDaLinha(talks, linha).map((l) => ({ l, a: assuntosDe(linha.id, l.talk, l.session) }));
+    return (ASSUNTOS[linha.id] || []).map((s) => { const x = L.filter((o) => o.a.includes(s.id)).map((o) => o.l); return { ...s, aulas: x, pessoas: [...new Set(x.flatMap((l) => l.people))], congs: [...new Set(x.map((l) => l.cid))] }; }).filter((s) => s.aulas.length).sort((a, b) => b.aulas.length - a.aulas.length || a.n.localeCompare(b.n, "pt-BR")); });
+}
 /** a fatia do tema num ano, ou null quando a base é pequena */
 export const fatia = (talks: Fala[], fam: Family | null | undefined, ano: string | number) => { const o = temaPorAno(talks, fam).get(String(ano)); return o && o.aulas >= MIN_AULAS ? o.share : null; };
 /** quem deu aula da linha (pessoa conta uma vez; mesa e debate não contam) */
@@ -111,11 +118,11 @@ export const lidos = (ls: LsMin): Set<string> => uma(ls.gradeIds, `lidos|${ls.co
 /* ───── carimbo ─────
  * O número na tela leva uma etiqueta invisível: qual número é e de que lugar. O Guardião abre as telas, lê as etiquetas e compara o que está ESCRITO
  * com a conta refeita por outro caminho e com as outras telas. */
-export type NumId = "vol" | "varia" | "share" | "hosp" | "fatia" | "falou" | "abertos" | "congressos" | "previstos" | "cg_aulas" | "cg_tema" | "cg_peso" | "hosp_vol" | "hosp_varia" | "palco_hosp" | "palco_med" | "lidos";
+export type NumId = "vol" | "varia" | "share" | "hosp" | "fatia" | "falou" | "abertos" | "congressos" | "previstos" | "cg_aulas" | "cg_tema" | "cg_peso" | "hosp_vol" | "hosp_varia" | "palco_hosp" | "palco_med" | "lidos" | "assunto";
 export const CARIMBOS: Record<NumId, string> = {
   vol: "Procedimentos em 12 meses", varia: "Variação em um ano", share: "Parte do Brasil", hosp: "Hospitais que fazem a linha", fatia: "Fatia do tema nas aulas do ano",
   falou: "Quem já deu aula da linha", abertos: "Editais abertos", congressos: "Próximos congressos com data", previstos: "Congressos previstos pelo histórico", cg_aulas: "Aulas do congresso", cg_tema: "Aulas do tema no congresso", cg_peso: "Peso dos hospitais do palco",
-  hosp_vol: "Procedimentos do hospital", hosp_varia: "Variação do hospital", palco_hosp: "Hospitais com médico no palco", palco_med: "Médicos no palco", lidos: "Congressos com programação lida",
+  hosp_vol: "Procedimentos do hospital", hosp_varia: "Variação do hospital", palco_hosp: "Hospitais com médico no palco", palco_med: "Médicos no palco", lidos: "Congressos com programação lida", assunto: "Aulas do assunto",
 };
 /** de = lugar, ano, hospital ou congresso a que o número se refere ("BR" = Brasil) */
 export const carimbo = (n: NumId, de: string | string[] | null = "BR") => ({ "data-n": `${n}|${Array.isArray(de) ? chave(de) || "BR" : de || "BR"}` });
