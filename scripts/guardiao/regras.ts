@@ -162,6 +162,8 @@ export function regras(): Res {
   // SITE: o mesmo número com o mesmo valor na página inteira, uma data só, e congresso que ainda vai acontecer nunca com aula de outro ano
   { const h = readFileSync("public/conheca/index.html", "utf8"), n = [...h.matchAll(/data-n="(\d+)"/g)].map((m) => +m[1]), br = (x: number) => x.toLocaleString("pt-BR"), mil = (x: number) => `${(Math.round(x / 100) / 10).toLocaleString("pt-BR")} mil`;
     is("site: edições iguais na faixa e nas dúvidas", h.includes(`Das ${br(n[0])} edições`)); is("site: participações iguais na faixa e nas etapas", h.split(mil(n[1])).length === 4); is("site: hospitais iguais na faixa e nas etapas", h.split(`"${br(n[2])}"`).length === 2); is("site: compras iguais na faixa e nas etapas", h.split(br(n[3])).length === 4);
+    // o número que conta na tela e o escrito no texto são o mesmo (em 26/12 duas marcas guardavam o valor antigo)
+    for (const m of h.matchAll(/data-n="(\d+)"[^>]*>([\d.]+)</g)) is(`site: número que conta (${m[1]}) igual ao escrito (${m[2]})`, br(+m[1]) === m[2]);
     const M = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"], dt = [...new Set([...[...h.matchAll(/Base da Lonora em (\d+)\/(\d+)\/(\d+)/g)].map((m) => `${+m[1]}-${+m[2]}-${m[3]}`), ...[...h.matchAll(/(\d+) de (\p{L}+) de (20\d\d)/gu)].map((m) => `${+m[1]}-${M.indexOf(m[2]) + 1}-${m[3]}`)])];
     is(`site: uma data só da base (${dt.join(", ")})`, dt.length === 1);
     is("site: congresso futuro sem aula de outro ano", ![...h.matchAll(/<li>(?:(?!<\/li>)[^])*<\/li>/g)].some((m) => /\b20(2[7-9]|3\d)\b|previsto/.test(m[0]) && /\daulas?\b|\d aulas?\b/.test(m[0]))); }
