@@ -214,6 +214,8 @@ async function data() {
   const lk = await readAll<any>("ls_congresses", "id,program_url,official_url,ticket_url,raw"), pub = (u: any) => typeof u === "string" && /^https?:/.test(u) && !/supabase\.co/.test(u);
   chk("D14 todo congresso com link da fonte", "S1", lk.filter((c) => vivos.has(c.id) && ![c.program_url, c.official_url, c.ticket_url, ...(c.raw?.origins || []).map((o: any) => o.u)].some(pub)).map((c) => vivos.get(c.id)), "ok");
   chk("D15 programação com link de outra edição", "S1", lk.filter((c) => { const v = vivos.get(c.id), y = [...String(c.program_url || "").matchAll(/(?<!\d)(20[12]\d)(?!\d)/g)].map((m) => m[1]); return v?.start_date && grade.has(c.id) && y.length && !y.includes(v.start_date.slice(0, 4)); }).map((c) => vivos.get(c.id)), "ok");
+  // D18 endereço relativo colado em web.archive.org (link que não abre)
+  chk("D18 link malformado do arquivo", "S1", lk.filter((c) => vivos.has(c.id) && [c.program_url, c.official_url, c.ticket_url, ...(c.raw?.origins || []).map((o: any) => o.u)].some((u: any) => /^https?:\/\/web\.archive\.org\/(?!web\/)/.test(u || ""))).map((c) => vivos.get(c.id)), "ok");
   // D16 aula em dia fora do congresso · D17 duas pessoas numa ficha só
   const fora = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day")) { const v = vivos.get(a.congress_id); if (v?.start_date && a.day && (a.day < v.start_date || a.day > (v.end_date || v.start_date))) fora.set(v.id, v); }
   chk("D16 aula em dia fora do congresso", "S1", [...fora.values()], "ok");

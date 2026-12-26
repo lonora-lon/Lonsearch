@@ -272,7 +272,7 @@ export function personKey(name: string): string {
 /** Internet Archive: snapshot mais próximo da data do evento (para recuperar programações de edições passadas). */
 export async function waybackSnapshot(url: string, date: string): Promise<string | null> {
   const ts = date.replace(/-/g, "");
-  const r = await get(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}&timestamp=${ts}`, { timeout: 20000, headers: { "user-agent": "LonSearch/1.0 (+projetos@longecta.com)" } });
+  const r = await get(`https://archive.org/wayback/available?url=${encodeURIComponent(url)}&timestamp=${ts}`, { timeout: 20000, headers: { "user-agent": "LonSearch/1.0" } });
   if (!r.ok) return null;
   try {
     const c = JSON.parse(r.text)?.archived_snapshots?.closest;

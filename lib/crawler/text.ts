@@ -77,6 +77,8 @@ export function jsonLd(html: string): any[] {
 }
 
 export function links(html: string, base: string): { href: string; text: string }[] {
+  // página lida no Internet Archive: endereço relativo pertence ao site original, nunca a web.archive.org (gerou 85 links quebrados)
+  base = base.replace(/^https?:\/\/web\.archive\.org\/web\/\d+[a-z_]*\/(?=https?:)/, "");
   const out: { href: string; text: string }[] = [];
   const re = /<a\b[^>]*href=["']([^"'#][^"']*|#[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let m: RegExpExecArray | null;
