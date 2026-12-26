@@ -5,7 +5,7 @@
  *  - some ao sair, ao encerrar a sessão e sozinha em 3 dias;
  *  - navegador sem espaço ou em modo privado: segue sem guardar, nada quebra.
  */
-const DB = "lonora", ST = "abertura", DE = "lonora.cofre.de", VIDA = 3 * 864e5, MAX = 6, V = "1";
+const DB = "lonora", ST = "abertura", DE = "lonora.cofre.de", VIDA = 3 * 864e5, MAX = 6, V = "2";
 type Reg<X> = { t: number; sig: string; v: X };
 let base: Promise<IDBDatabase | null> | null = null, dono = "";
 const abre = () => base || (base = new Promise((ok) => {

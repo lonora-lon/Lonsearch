@@ -100,6 +100,9 @@ async function handle(req: Request, tabela: string, head: boolean) {
   if (tabela === "lo_motor_runs" && me.role !== "dono" && !head) filtra = (l) => l.map((x) => (/^(Guardião|Vigia)/.test(x.motor || "") || !x.motor ? { ...x, ...(x.notes ? { notes: x.notes.itens || x.notes.retidos ? null : x.notes } : {}) } : x));
   const h: Record<string, string> = { apikey: SUPABASE_ANON, authorization: `Bearer ${SUPABASE_ANON}`, "x-ls-read": k };
   for (const n of ["accept", "prefer"]) { const v = req.headers.get(n); if (v && (n !== "accept" || /pgrst/.test(v))) h[n] = v; }
+  // o cache do Next entrega a cópia VENCIDA a quem chega primeiro e só depois busca a nova (em 26/12/2026 a tela mostrava nome e programação já corrigidos no banco).
+  // com a janela de tempo no pedido, cópia vencida nunca é entregue e as páginas de uma tabela são todas da mesma janela
+  if (r.ttl) h["x-janela"] = String(Math.floor(Date.now() / 1000 / r.ttl));
   const get = async (qs: URLSearchParams): Promise<Response> => {
     let last: Response | null = null;
     for (let i = 0; i < 2; i++) {

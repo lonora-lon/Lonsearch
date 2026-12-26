@@ -5,6 +5,7 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
+import { estadoProg, ROTULO, NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
 import { provaEdicao, outraEdicao, aulaBarrada } from "../../lib/intel/edicao";
 import { congressIntel } from "../../components/congressIntel";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -109,10 +110,20 @@ export function regras(): Res {
   { const c = (d: string, o = {}) => ({ future: true, famTalks: 0, c: { start_date: d }, ...o }), l = [c("2027-05-05"), c("2027-04-09", { predicted: {}, famTalks: 41 })]; is("próximo anunciado e próximo com o tema são perguntas diferentes", proxAnunciado(l)?.c.start_date === "2027-05-05" && proxTema(l)?.c.start_date === "2027-04-09"); }
   is("cargo e cerimônia não são aula", ["Presidente da Regional SBOT-RS", "Diretora -Geral do DETRAN/RS", "Apresentação do curso", "1º Vice-Presidente da SBOT"].every((x) => naoAula(x)) && !naoAula("Diretrizes de anticoagulação") && !naoAula("Apresentação de caso: aorta"));
 
+  /* ── programação lida nunca aparece como "não publicada" (26/12/2026, erro que o Thiago achou na tela) ── */
+  is("aula gravada decide a situação da programação", estadoProg(20, "2025-01-01", "2026-12-26") === "lida" && estadoProg(1, "2025-01-01", "2026-12-26") === "parte" && estadoProg(0, "2027-05-01", "2026-12-26") === "aguardando" && estadoProg(0, "2026-12-26", "2026-12-26") === "aguardando" && estadoProg(0, "2026-12-25", "2026-12-26") === "pesquisa");
+  is("nenhum rótulo diz que o congresso não publicou", Object.values(ROTULO).every((x) => !/não publicad/i.test(x)));
+  is("a frase proibida é reconhecida", ["não publicada em aberto", "a programação de 2027 ainda não foi publicada", "A programação ainda não saiu"].every((x) => NEGA.test(x)) && !NEGA.test("aguardando programação") && FERRAMENTA.test("Pesquisa IA (GPT)") && !FERRAMENTA.test("Pesquisa neural"));
+  { const L = readFileSync("components/pages/lists.tsx", "utf8"), C = readFileSync("components/pages/CongressList.tsx", "utf8"), R = readFileSync("app/api/dados/[tabela]/route.ts", "utf8");
+    is("a coluna Programação usa a situação única e recebe as aulas", L.includes("estadoProg(aulas") && /<DownloadButton[^>]*aulas=/.test(C));
+    is("cópia vencida nunca chega à tela", !/revalidate/.test(R) || /x-janela/.test(R)); }
+
   /* ── c) ninguém refaz conta fora do lugar ── */
   const arq = (d: string): string[] => readdirSync(d).flatMap((x) => { const p = join(d, x); return statSync(p).isDirectory() ? arq(p) : /\.tsx?$/.test(x) ? [p] : []; });
   const LUGAR = /components\/(livro|lonora)\.ts$|lib\/intel\/(conta|firme)\.ts$|components\/system\//;
   const PROIBE: [string, RegExp, RegExp?][] = [
+    ["afirma que o congresso não publicou (use estadoProg)", NEGA, /^\s*(\/\/|\*|\/\*)|export const NEGA/],
+    ["cita nome de ferramenta (use Pesquisa neural)", FERRAMENTA, /export const FERRAMENTA/],
     ["arredonda por cento na tela (use parte, p1, pct ou moveu)", /Math\.round\([^;]{0,70}\* ?100\)\}?%|\* ?100\)\.toFixed|Math\.round\([^;]{0,60}\* ?1000\) ?\/ ?10/, /style=|color-mix|scale\(/],
     ["refaz a conta de variação (use variacao, lugar ou variaUF)", /\(\s*[\w.!]*\b(q12|vol)\s*-\s*[\w.!]*\b(qprev|prev)\s*\)\s*\/\s*[\w.!]*\b(qprev|prev)\b/],
     ["escreve \"dos\" fixo antes do procedimento (use dosP: \"das artroplastias\")", /\bdos (\$\{(f\([^}]*\)\} \$\{)?proc\}|\{proc\})/],

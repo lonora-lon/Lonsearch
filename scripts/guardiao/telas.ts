@@ -14,6 +14,7 @@ import { OSCILA } from "../../lib/intel/firme";
 import { falas } from "../../lib/intel/falas";
 import { CARIMBOS } from "../../components/livro";
 import type { Res } from "./regras";
+import { NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
 
 type Caso = { area: string; linhas: string[]; ufs: string[]; w: number };
 export const CASOS: Caso[] = [
@@ -79,6 +80,14 @@ export async function telas(url: string, casos = CASOS): Promise<Res & { lidos: 
     }
     for (const [k, m] of frases) { const u = [...m].filter(([, q]) => q.size === 1).map(([a, q]) => [a, [...q][0]] as const); if (u.length < 2) continue; if (new Set(u.map((x) => x[1])).size > 1) bad.push(`${nome}: a mesma frase com números diferentes: "${k.slice(0, 110)}" ${u.map(([a, v]) => `${v} em ${a}`).join(" × ")}`); else ok++; }
     console.log(`${nome}: ${visto.size} números, ${[...visto].filter(([, m]) => [...m.values()].flat().length > 1).length} deles em mais de uma tela · erros até aqui ${bad.length}`);
+    // lista "Todas as edições" (26/12/2026): congresso com aula no banco tem de abrir a programação; sem aula, só "Aguardando" ou "Em pesquisa"
+    pg = "congressos"; await p.goto(`${url}/#/${c.area}/${pg}`); await p.waitForTimeout(500); await pronta(p); await p.waitForTimeout(800);
+    const todos = p.locator(".lx-filters .seg button", { hasText: "Todos" }).first(); if (await todos.count()) { await todos.click(); await p.waitForTimeout(400); }
+    const comAula = new Map<string, number>(), cgs = await readAll<any>("ls_congresses", "id,name,status,start_date,end_date", (q: any) => q.eq("area", c.area)), sai = new Set((await readAll<any>("ls_people", "id,opt_out,merged_into")).filter((x) => x.opt_out || x.merged_into).map((x) => x.id));
+    for (const a of await readAll<any>("ls_appearances", "id,congress_id,role,person_id")) if (a.role !== "convidado" && !sai.has(a.person_id)) comAula.set(a.congress_id, (comAula.get(a.congress_id) || 0) + 1);
+    const linhas = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".lx-table .lx-row:not(.lx-headrow)")].map((e) => [e.dataset.id || "", (e.querySelector(".lx-right") as HTMLElement)?.innerText || "", e.innerText] as const));
+    if (linhas.length < cgs.filter((x) => x.status !== "descartado").length) bad.push(`${nome} ${pg}: a lista mostra ${linhas.length} edições e o banco tem mais`);
+    for (const [id, bt, tx] of linhas) { const n = comAula.get(id) || 0, abre = /Ver programação|Ver aulas lidas/i.test(bt), x = cgs.find((y) => y.id === id)?.name; lidos++; if (n > 0 !== abre) bad.push(`${nome} ${pg}: ${x} tem ${n} aulas no banco e a tela diz "${bt}"`); else if (NEGA.test(tx) || FERRAMENTA.test(tx)) bad.push(`${nome} ${pg}: frase proibida em ${x}`); else ok++; }
     await cx.close();
   }
   await b.close(); return { ok, bad, lidos };

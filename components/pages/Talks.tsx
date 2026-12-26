@@ -88,7 +88,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
           <p>{rows.length} atividades · {doctors} médicos{link ? <> · <a href={safeHref(link)} target="_blank" rel="noreferrer">programação original ↗</a></> : null}</p>
         </div>
         <div className="lx-actions">
-          <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} />
+          <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} aulas={rows.length} />
           {client ? null : <ExportBtn n={list.length} onClick={() => exportCsv(`Programação · ${c.name}`, ["Congresso", "Data", "Local", "Dia", "Hora", "Sessão", "Tema", "Médico", "Papel", "Origem", "Link da programação"], list.map((r) => [c.name, dateLabel(c.start_date, c.end_date), placeLabel(c), r.day, r.start_time, r.session, r.talk, r.medico, roleLabel(r.role), r.origin === "ia" ? "Programação importada" : "Programação lida no site", r.source_url || link]))} />}
         </div>
       </div>

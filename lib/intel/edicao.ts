@@ -10,7 +10,7 @@ const limpa = (s?: string | null) => { try { return decodeURIComponent(s || "");
 export const anosDe = (s?: string | null): number[] => [...new Set([...limpa(s).replace(/\/uploads\/20\d\d\/\d\d\//g, "/").replace(/\/web\/\d{8,14}[a-z_]*\//g, "/").matchAll(/(?<!\d)(20[0-3]\d)(?!\d)/g)].map((m) => Number(m[1])))];
 /** ano de um dia da programação: "13 de junho de 2025" · "21/11/07" · "2026-04-09" */
 export const anosDosDias = (days?: (string | null)[] | null): number[] => [...new Set((days || []).flatMap((d) => { const m = String(d || "").match(/(?<!\d)\d{1,2}[/.]\d{1,2}[/.](\d\d)(?!\d)/); return m ? [2000 + Number(m[1])] : anosDe(d); }))];
-const ANEXO = /pr[eé][-_ ]?congresso|p[oó]s[-_ ]?congresso|\bcursos?\b|[-_/]curso[-_.]|\bcourse\b|[-_/]course[-_.]|hands?[-_ ]?on|comercial|commercial|patroc|sponsor|orienta[cç]|guidelines?|diretriz|regras|regulamento|temas?[-_ ]?livres?|abstracts?|anais\b|visao[-_ ]geral|vis[aã]o geral|e-?book|manual/i;
+const ANEXO = /pr[eé][-_ ]?congresso|p[oó]s[-_ ]?congresso|\bcursos?\b|[-_/]curso[-_.]|\bcourse\b|[-_/]course[-_.]|hands?[-_ ]?on|comercial|commercial|patroc|sponsor|orienta[cç]|guidelines?|diretriz|regras|regulamento|temas?[-_ ]?livres?|abstracts?|anais\b|visao[-_ ]geral|vis[aã]o geral|e-?book|manual|tur[ií]stic/i;
 
 /** motivo para um arquivo NÃO ser a programação desta edição; null = é dela */
 export function outraEdicao(a: Arq, c: Cg): string | null {

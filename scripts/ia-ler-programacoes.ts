@@ -1,4 +1,4 @@
-// Pesquisa IA, passo 1: lê as programações de uma lista [nome, início, fim, cidade, UF, link_programação, site, ano?] e monta o JSON do importar-ia.ts.
+// Pesquisa neural, passo 1: lê as programações de uma lista [nome, início, fim, cidade, UF, link_programação, site, ano?] e monta o JSON do importar-ia.ts.
 // Uso: npx tsx scripts/ia-ler-programacoes.ts lista.json <area> saida.json  (revisar a saída antes de importar)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fetchDoc, sniff } from "../lib/crawler/hunt/net";
@@ -18,7 +18,7 @@ const okName = (n: string) => { const w = n.split(" "); return w.length >= 2 && 
   const out: any[] = new Array(S.length);
   let k = 0;
   const work = async () => { while (k < S.length) { const i = k++; const [name, s, e, city, state, prog, official] = S[i];
-    const ent: any = { area, ia: "GPT", congresso: { name, start_date: s, end_date: e, city, state, official_url: official }, link_programacao: null, palestras: [] };
+    const ent: any = { area, ia: "Pesquisa neural", congresso: { name, start_date: s, end_date: e, city, state, official_url: official }, link_programacao: null, palestras: [] };
     let note = "";
     if (prog) {
       const d = await fetchDoc(prog, { timeout: 60000, skipRobots: true } as any);

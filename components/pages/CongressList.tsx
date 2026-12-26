@@ -3,7 +3,7 @@ import { lidos, carimbo } from "../livro";
 import { safeHref, daysUntil } from "../ui";
 import { todayBR } from "@/lib/crawler/dates";
 import { Facts, Num } from "../Live";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { useLS } from "../store";
 import type { Nav } from "../App";
 import { triggerRun } from "../App";
@@ -20,6 +20,7 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
   const client = me?.role === "cliente";
   const f = useListFilter(rows, client ? "futuros" : "todos");
   const [busy, setBusy] = useState(false);
+  const nAulas = useMemo(() => { const m = new Map<string, number>(); for (const a of ls.apps) m.set(a.congress_id, (m.get(a.congress_id) || 0) + 1); return m; }, [ls.apps]);
   const withProg = lidos(ls).size;
   const t0 = todayBR(), y1 = new Date(Date.parse(t0) + 365 * 864e5).toISOString().slice(0, 10);
   const soon = rows.filter((c) => (c.start_date || "") >= t0 && c.start_date! <= y1).sort((a, b) => a.start_date!.localeCompare(b.start_date!)), next = soon[0];
@@ -55,14 +56,14 @@ export default function CongressList({ ls, nav }: { ls: LS; nav: Nav }) {
         {f.list.map((c) => {
           const ph = phaseOf(c);
           return (
-            <div key={c.id} className={`lx-row ${ph === "passados" ? "is-past" : ""}`}>
+            <div key={c.id} data-id={c.id} className={`lx-row ${ph === "passados" ? "is-past" : ""}`}>
               <span className="lx-date">{dateLabel(c.start_date, c.end_date)}{PHASE_TAG[ph] ? <em className="lx-now">{PHASE_TAG[ph]}</em> : null}</span>
               <span className="lx-name">
                 <a className="lx-go" onClick={() => nav.go("eventos", c.id)} title="Ver a inteligência deste congresso">{c.name}</a>
               </span>
               <span className="lx-place">{placeLabel(c)}</span>
-              {client ? <span className="lx-origins">{safeHref(c.official_url) ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : <span className="lo-dim">site a confirmar</span>}</span> : <Origins c={c} />}
-              <span className="lx-right"><DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} /></span>
+              {client ? <span className="lx-origins">{safeHref(c.official_url) ? <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">Site oficial ↗</a> : <span className="lo-dim">site a confirmar</span>}</span> : <Origins c={c} read={!ls.peopleReady || (nAulas.get(c.id) || 0) > 0} />}
+              <span className="lx-right">{!ls.peopleReady ? null : <DownloadButton c={c} files={ls.filesBy.get(c.id) || []} read={ls.gradeIds.has(c.id)} aulas={nAulas.get(c.id) || 0} abrir={() => nav.go("programacoes", c.id)} />}</span>
             </div>
           );
         })}

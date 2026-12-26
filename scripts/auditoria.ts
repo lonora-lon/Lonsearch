@@ -1,5 +1,6 @@
 // Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
 // Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
+import { FERRAMENTA } from "../lib/intel/estadoProg";
 import { provaEdicao, outraEdicao, aulaBarrada } from "../lib/intel/edicao";
 import { spawnSync } from "node:child_process";
 import { execSync } from "node:child_process";
@@ -226,6 +227,10 @@ async function data() {
   chk("D20 arquivo aprovado de outra edição", "S0", arqs.filter((f) => f.status === "aprovado" && vivos.has(f.congress_id) && outraEdicao(f, vivos.get(f.congress_id))).map((f) => vivos.get(f.congress_id)), "ok");
   const linkRuim = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day,source_url")) { const v = vivos.get(a.congress_id); if (v && aulaBarrada(a, v)) linkRuim.set(v.id, v); }
   chk("D21 aula com link ou dia de outra edição", "S0", [...linkRuim.values()], "ok");
+  // D22 e D23 (26/12/2026): programação lida marcada como não encontrada, e nome de ferramenta na fonte
+  { const n = new Map<string, number>(); for (const a of await readAll<any>("ls_appearances", "congress_id,role")) if (a.role !== "convidado") n.set(a.congress_id, (n.get(a.congress_id) || 0) + 1);
+    const st = await readAll<any>("ls_congresses", "id,program_status,sources,raw"); chk("D22 programação lida com situação errada", "S0", st.filter((c) => vivos.has(c.id) && (n.get(c.id) || 0) > 0 && c.program_status !== "encontrada").map((c) => vivos.get(c.id)), "ok");
+    chk("D23 nome de ferramenta na fonte", "S0", st.filter((c) => vivos.has(c.id) && FERRAMENTA.test(JSON.stringify([c.sources, c.raw?.origins || []]))).map((c) => vivos.get(c.id)), "ok"); }
   const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos)/i.test(p.name));
   chk("D17 duas pessoas numa ficha", "S1", duas.map((p) => ({ area: "pessoa", name: p.name })), "ok");
   const runs = await readAll<any>("ls_runs", "id,area,status,started_at", (q) => q.eq("status", "running"));

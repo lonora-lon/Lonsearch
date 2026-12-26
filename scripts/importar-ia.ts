@@ -1,7 +1,7 @@
 // Importação "Pesquisa neural": congresso + programação indicados pela equipe.
 // Uso: npx tsx scripts/importar-ia.ts arquivo.json
 // Formato do JSON (um objeto ou uma lista):
-// { "area": "cardiologia", "ia": "GPT", "congresso": { "name": "...", "start_date": "2025-09-18", "end_date": "2025-09-20",
+// { "area": "cardiologia", "ia": "Pesquisa neural", "congresso": { "name": "...", "start_date": "2025-09-18", "end_date": "2025-09-20",
 //   "city": "São Paulo", "state": "SP", "official_url": "https://..." },
 //   "link_programacao": "https://...", "arquivo_programacao": "/caminho/opcional.pdf",
 //   "palestras": [ { "medico": "Nome Sobrenome", "papel": "palestrante", "tema": "...", "sessao": "...", "dia": "18/09", "hora": "08:30" } ] }

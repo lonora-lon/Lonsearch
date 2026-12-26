@@ -68,8 +68,8 @@ export type CI = {
  * Congresso futuro sem programação própria não tem aula, palestrante nem hospital. A edição anterior é outro congresso, com o nome e o ano dela. */
 type Ed = { c: { start_date?: string | null } };
 export const edYear = (x: Ed) => (x.c.start_date || "").slice(0, 4);
-/** "a programação de 2027 ainda não foi publicada" */
-export const edWait = (x: Ed) => `a programação de ${edYear(x) || "desta edição"} ainda não foi publicada`;
+/** "a Lonora aguarda a programação de 2027": nunca afirmar que o congresso não publicou */
+export const edWait = (x: Ed) => `a Lonora aguarda a programação de ${edYear(x) || "desta edição"}`;
 export const edWhere = (_: Ed) => "na programação desta edição";
 
 const DAY = 864e5;

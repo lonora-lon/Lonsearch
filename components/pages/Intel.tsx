@@ -739,8 +739,8 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
       if (!past) continue;
       const p = talkBy.get(past.id)!; if (!p.th) continue;
       const sh = (p.th / p.all) * 100;
-      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `já teve o tema em ${(past.start_date || "").slice(0, 4)}; a programação nova ainda não foi publicada`, share: sh });
-      else if (s.predicted && s.predicted <= lim) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `já teve o tema em ${(past.start_date || "").slice(0, 4)}; a programação nova ainda não foi publicada`, share: sh });
+      if (fut) out.push({ name: fut.name, id: fut.id, date: fut.start_date || "", when: dateLabel(fut.start_date, fut.end_date), how: `já teve o tema em ${(past.start_date || "").slice(0, 4)}; a Lonora aguarda a programação nova`, share: sh });
+      else if (s.predicted && s.predicted <= lim) out.push({ name: s.label, date: s.predicted, when: `previsto · ${s.predicted.slice(0, 7).split("-").reverse().join("/")}`, how: `já teve o tema em ${(past.start_date || "").slice(0, 4)}; a Lonora aguarda a programação nova`, share: sh });
     }
     return out.sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8); // por data: a Lonora não aponta congresso
   }, [ls.congresses, talksOnly, cur]);
