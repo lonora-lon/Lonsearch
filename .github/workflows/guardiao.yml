@@ -2,6 +2,7 @@ name: Guardião e Vigia
 
 # Guardião: refaz as contas direto do banco e abre as telas para comparar os números (sem IA, só leitura; grava apenas o próprio resultado).
 # Vigia: abre o link das programações conferidas pela equipe e avisa quando algo mudou. Nenhum dos dois altera dado.
+# Nomes: une fichas do mesmo palestrante quando há prova no cadastro oficial; nada é apagado.
 # Roda depois das leituras do dia (13:30 de Brasília) e a cada publicação do sistema. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
 
 on:
@@ -43,9 +44,17 @@ jobs:
       - name: Vigia de programações
         if: always() && env.LS_TOKEN != ''
         run: npx tsx worker/vigia.ts
+      - name: Nomes de palestrantes (une o que tem prova, o resto vai para revisão)
+        if: always() && env.LS_TOKEN != ''
+        run: npx tsx scripts/unificar-nomes.ts
+      - name: Links das fontes (segunda-feira, ou quando a conferência de links mudar)
+        if: always() && env.LS_TOKEN != ''
+        continue-on-error: true
+        run: |
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" != "schedule" ]; then npx tsx scripts/guardiao.ts links; fi
       - name: Regras e contas
         if: always() && env.LS_TOKEN != ''
-        run: npx tsx scripts/guardiao.ts regras contas
+        run: npx tsx scripts/guardiao.ts regras dados contas
       - name: Telas
         if: always() && env.LS_TOKEN != ''
         # o sistema sobe aqui dentro, só nesta máquina e só com leitura; nunca toca o endereço dos clientes

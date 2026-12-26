@@ -1,7 +1,7 @@
 // Unificação automática de palestrantes (roda no fim de cada busca e pelo script scripts/unificar-nomes.ts).
 import { gw, type Op } from "../gateway";
 import { readAll } from "../supa";
-import { findDuplicates, normalizePersonName, pairKey } from "./people";
+import { findDuplicates, nameTokens, normalizePersonName, pairKey } from "./people";
 import { notPersonName } from "./text";
 
 type Log = (level: any, stage: string, msg: string) => void;
@@ -22,7 +22,13 @@ export async function dedupePeople(log: Log, opts: { dry?: boolean; limit?: numb
   const pairs = await readAll<{ a: string; b: string; status: string }>("ls_people_pairs", "a,b,status");
   const decided = new Set(pairs.filter((p) => p.status !== "sugerido").map((p) => pairKey(p.a, p.b)));
   const pending = new Set(pairs.filter((p) => p.status === "sugerido").map((p) => pairKey(p.a, p.b)));
-  const { auto, review } = findDuplicates(people, decided);
+  const dup = findDuplicates(people, decided), { review } = dup;
+  // nome curto contido no completo só junta sozinho quando as duas fichas têm uma especialidade em comum; senão vai para revisão
+  const cg = new Map((await readAll<{ id: string; area: string }>("ls_congresses", "id,area")).map((c) => [c.id, c.area])), ar = new Map<string, Set<string>>();
+  for (const a of await readAll<{ person_id: string; congress_id: string }>("ls_appearances", "person_id,congress_id")) { const s = ar.get(a.person_id) || new Set<string>(); s.add(cg.get(a.congress_id) || ""); ar.set(a.person_id, s); }
+  const nomeDe = new Map(people.map((p) => [p.id, p.name])), igual = (x: string, y: string) => nameTokens(nomeDe.get(x) || "").join(" ") === nameTokens(nomeDe.get(y) || "").join(" ");
+  const comum = (x: string, y: string) => igual(x, y) || !ar.has(x) || !ar.has(y) || [...ar.get(x)!].some((z) => ar.get(y)!.has(z));
+  const auto = dup.auto.filter((d) => comum(d.src, d.dst)); for (const d of dup.auto) if (!comum(d.src, d.dst) && !review.some((r) => pairKey(r.a, r.b) === pairKey(d.src, d.dst))) review.push({ a: d.src, b: d.dst, reason: `${d.reason} (especialidades diferentes)` });
   const byId = new Map(people.map((p) => [p.id, p.name]));
   if (opts.dry) return { renames: renames.map((p) => [p.name, normalizePersonName(p.name)]), auto: auto.map((d) => [byId.get(d.src), "→", byId.get(d.dst), d.reason]), review: review.map((r) => [byId.get(r.a), "×", byId.get(r.b), r.reason]) };
   let merged = 0;

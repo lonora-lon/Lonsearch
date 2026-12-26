@@ -32,6 +32,8 @@ import { Capa, fatos, type Fato } from "../Folha";
 import { Sec, Go, s1, short } from "./Personal";
 import { Base, hospFacts, useCI, useUfScope, UfSelect, Wait, Src, Pulse, EdBadge, estName, estCity, fmtD, ufName } from "./Lonora";
 import "./personal.css";
+/** programação que a fonte publicou só em parte: a tela diz, nunca passa por completa */
+const parcialDe = (c: any): string => (c?.raw?.program_partial as string) || "";
 import "./congressos.css";
 
 const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
@@ -170,6 +172,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
           <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>
           {!x.predicted ? <Acompanhar k="congresso" id={x.c.id} l={x.c.name} area={ls.area} /> : null}
         </>} />
+      {x.base && parcialDe(x.base) ? <p className="cg-ind"><b>{parcialDe(x.base)}</b></p> : null}
       <p className="cg-ind">Leitura da Lonora com informação pública. Não é material oficial do congresso nem fala em nome dele. Programação oficial, cotas e inscrição: só com o organizador{site ? <>, no <a href={safeHref(site)} target="_blank" rel="noreferrer">site oficial ↗</a></> : null}.</p>
       <Guia chave={x.c.id} mapa={[["Quem ", "Quem fala"], ["Os hospitais por trás", "Hospitais"], ["O que esse encontro", "Cruzamentos"], ["O tema, edição", "Edições"], ["O tema dentro", "O tema na grade"], ["Os outros nomes", "Outros nomes"], ["O mercado", "Mercado"], ["Na mesma data", "Mesma data"]]} />
 

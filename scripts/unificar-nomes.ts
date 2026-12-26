@@ -8,4 +8,8 @@ import("../lib/crawler/peopleSync").then(async ({ dedupePeople }) => {
     console.log(`\nunir automático ${r.auto.length}`); for (const x of r.auto) console.log("  ", x.join(" "));
     console.log(`\nrevisar ${r.review.length}`); for (const x of r.review.slice(0, 80)) console.log("  ", x.join(" "));
   } else console.log(r);
+  // segunda prova: nome curto ou grafia trocada só junta com confirmação do cadastro oficial (lib/crawler/provaNome.ts)
+  const { juntarProvados } = await import("../lib/crawler/provaSync");
+  const p = await juntarProvados((_l, _s, m) => console.log(m), { dry: !!process.env.DRY });
+  for (const x of p.provados) console.log("  ", x.a, "=", x.b, "|", x.por);
 });

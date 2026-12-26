@@ -205,6 +205,20 @@ async function data() {
     if (norm(a.name) === norm(b.name)) dup.push(a);
   }
   chk("D7 duplicatas", "S1", dup, "ok");
+  // D13 a mesma programação gravada em dois congressos (já aconteceu: Brasil Central 2024 × 2025 e Niterói × UROONCO)
+  const vivos = new Map(live.map((c) => [c.id, c])), grade = new Map<string, Set<string>>();
+  for (const a of await readAll<any>("ls_appearances", "congress_id,person_id,talk")) if ((a.talk || "").length > 17 && vivos.has(a.congress_id)) { const s = grade.get(a.congress_id) || new Set<string>(); s.add(`${a.person_id}|${a.talk.toLowerCase().replace(/[^a-z0-9]/g, "")}`); grade.set(a.congress_id, s); }
+  const mesma: any[] = [], gs = [...grade]; for (let i = 0; i < gs.length; i++) for (let j = i + 1; j < gs.length; j++) { const [m, M] = gs[i][1].size < gs[j][1].size ? [gs[i][1], gs[j][1]] : [gs[j][1], gs[i][1]]; if (m.size < 5) continue; let n = 0; for (const k of m) if (M.has(k)) n++; if (n / m.size > 0.3) mesma.push(vivos.get(gs[i][0]), vivos.get(gs[j][0])); }
+  chk("D13 mesma programação em dois congressos", "S0", mesma, "ok");
+  // D14 todo congresso com link de quem publicou · D15 link da programação com o ano de outra edição
+  const lk = await readAll<any>("ls_congresses", "id,program_url,official_url,ticket_url,raw"), pub = (u: any) => typeof u === "string" && /^https?:/.test(u) && !/supabase\.co/.test(u);
+  chk("D14 todo congresso com link da fonte", "S1", lk.filter((c) => vivos.has(c.id) && ![c.program_url, c.official_url, c.ticket_url, ...(c.raw?.origins || []).map((o: any) => o.u)].some(pub)).map((c) => vivos.get(c.id)), "ok");
+  chk("D15 programação com link de outra edição", "S1", lk.filter((c) => { const v = vivos.get(c.id), y = [...String(c.program_url || "").matchAll(/(?<!\d)(20[12]\d)(?!\d)/g)].map((m) => m[1]); return v?.start_date && grade.has(c.id) && y.length && !y.includes(v.start_date.slice(0, 4)); }).map((c) => vivos.get(c.id)), "ok");
+  // D16 aula em dia fora do congresso · D17 duas pessoas numa ficha só
+  const fora = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day")) { const v = vivos.get(a.congress_id); if (v?.start_date && a.day && (a.day < v.start_date || a.day > (v.end_date || v.start_date))) fora.set(v.id, v); }
+  chk("D16 aula em dia fora do congresso", "S1", [...fora.values()], "ok");
+  const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos)/i.test(p.name));
+  chk("D17 duas pessoas numa ficha", "S1", duas.map((p) => ({ area: "pessoa", name: p.name })), "ok");
   const runs = await readAll<any>("ls_runs", "id,area,status,started_at", (q) => q.eq("status", "running"));
   const stuck = runs.filter((r) => Date.now() - Date.parse(r.started_at) > 20 * 60e3);
   add("D12 buscas presas", "S2", stuck.length === 0, stuck.length ? `${stuck.length} buscas "running" há mais de 20 min` : "ok");
@@ -227,6 +241,8 @@ async function data() {
 }
 
 (async () => {
+  const dados = process.argv.includes("--dados"); // só os dados dos congressos: é o que o Guardião roda todo dia
+  if (dados) { await data(); const mau = results.filter((r) => !r.ok); for (const r of mau) console.log(`✗ ${r.id}: ${r.msg}`); console.log(`${results.length - mau.length} conferências certas, ${mau.length} erradas`); process.exit(mau.length ? 1 : 0); }
   if (mode !== "prod") await local();
   if (mode !== "local") { await prod(); await data(); }
   const icon = (r: (typeof results)[0]) => (r.ok ? "✓" : r.pending ? "◌" : "✗");

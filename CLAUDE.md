@@ -474,3 +474,11 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Medidores da Personal**: um por número, e nunca com a cobertura da nossa base. Coluna vazia do quadro de hospitais some. "O assunto está crescendo?" e o roteiro do Resumo executivo saíram.
 - **Tema nunca em laranja** (`TONES` em themes.ts): laranja é só edição passada.
 - O Guardião trava "dos artroplastias", "7 aulas de 36 médicos", letra quebrada e frase sobre como o hospital compra. Tema "Prótese de joelho" passou a "Joelho" (inclui ligamento e menisco).
+
+## Programações vasculares da pasta e travas novas (26/12/2026) — não quebrar
+- **Achou um erro = quatro passos** (ordem do Thiago, 26/12): corrigir, procurar o mesmo erro nas 7 áreas, gravar uma trava no Guardião e escrever aqui. O Guardião não aprende sozinho: cada erro vira regra escrita.
+- **Guardião · dados** (`scripts/auditoria.ts --dados`, todo dia): D13 mesma programação em dois congressos (aconteceu com Brasil Central 2024 × 2025 e Jornada de Niterói × UROONCO), D14 congresso sem link da fonte, D15 link com o ano de outra edição, D16 aula em dia fora do congresso, D17 duas pessoas numa ficha.
+- **Guardião · links** (`scripts/links.ts`, segunda-feira e a cada publicação): diz quais fontes saíram do ar. 401/403/429 = o site recusa robô, não é link quebrado.
+- **Programação da equipe**: origem "Programação conferida pela equipe", com o link de quem publicou em cada aula. PDFs ficam com o Thiago; no banco só entram dados. `raw.manual_program` impede o robô de trocar. `raw.program_partial` = frase que a ficha mostra quando a fonte publicou só parte. Remontagem feita por IA não entra; notícia sem aulas só cadastra o congresso e o link.
+- **Nomes** (`lib/crawler/provaNome.ts`, `provaSync.ts`, todo dia pelo Guardião): nome curto ou grafia trocada só une com segunda prova (um único médico da especialidade no CNES com aquele nome, congresso ou estado em comum, sem choque de horário). `peopleSync` só une sozinho quando há especialidade em comum. `personKey` é só primeiro e último nome: na importação, comparar o nome inteiro antes de aceitar a mesma chave.
+- **Janela do congresso** = dias do congresso; curso de pré-congresso não é aula do congresso.

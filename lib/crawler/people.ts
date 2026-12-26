@@ -5,7 +5,7 @@ import { norm, notPersonName, stripPersonPrefix } from "./text";
 const PART = new Set(["de", "da", "do", "dos", "das", "e", "van", "von", "del", "di", "y", "la", "le", "du"]);
 const SUFFIX = new Set(["junior", "jr", "filho", "neto", "sobrinho", "segundo", "terceiro"]);
 // sobrenomes muito comuns: sozinhos não bastam para afirmar que é a mesma pessoa
-const COMMON = new Set(("silva santos oliveira souza sousa lima pereira ferreira costa rodrigues almeida nascimento carvalho araujo ribeiro gomes martins rocha alves barbosa melo mello " +
+export const COMMON = new Set(("silva santos oliveira souza sousa lima pereira ferreira costa rodrigues almeida nascimento carvalho araujo ribeiro gomes martins rocha alves barbosa melo mello " +
   "cardoso teixeira dias vieira castro moreira mendes nunes soares lopes freitas correa correia machado ramos campos pinto fernandes goncalves marques monteiro moura batista " +
   "cavalcanti cavalcante reis andrade azevedo borges brito cunha farias faria fonseca franco garcia guimaraes leite macedo maia medeiros miranda morais moraes nogueira " +
   "pacheco paiva peixoto pires queiroz rezende resende sales salles sampaio santana siqueira tavares toledo vasconcelos viana xavier").split(" "));
