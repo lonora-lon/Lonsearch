@@ -650,13 +650,16 @@ export async function savePeople(congressId: string, items: Item[]) {
   const apps: Row[] = [];
   for (const it of items) {
     if (it.pause) continue;
+    // curso de pré-congresso (dia fora da janela do congresso) não é aula do congresso
+    const day = readDay(it.day, cg?.start_date, cg?.end_date).iso;
+    if (day && cg?.start_date && (day < cg.start_date || day > (cg.end_date || cg.start_date))) continue;
     for (const sp of it.speakers) {
       sp.name = normalizePersonName(sp.name);
       const key = personKey(sp.name);
       if (!key.includes("-") || notPersonName(sp.name)) continue;
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
-      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day: readDay(it.day, cg?.start_date, cg?.end_date).iso, start_time: it.start || null, end_time: it.end || null });
+      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;

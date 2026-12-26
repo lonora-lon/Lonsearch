@@ -53,6 +53,7 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
   for (const [cid, fs] of byC) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const c = cs.get(cid)!;
+    if (c.raw?.manual_program) continue; // conferida pela equipe: o robô não troca
     if (c.raw?.files_read_at && (have.get(cid) || 0) > 0) continue; // já lido
     let best: { items: any[]; days: string[]; quality: number; url: string; format: "pdf" | "html"; text: string } | null = null;
     for (const f of fs.sort((a, b) => (b.score || 0) - (a.score || 0))) {
