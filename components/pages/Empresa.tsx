@@ -12,7 +12,6 @@ import { useEmpresa, VERD, desfazer, emp, type Verd } from "../empresa";
 import { Facts, Instead, Waiting } from "../Live";
 import { Capa } from "../Folha";
 import { priceGroups } from "../insights";
-import { edYear } from "../congressIntel";
 import { usePrefs } from "../prefs";
 import { useMe } from "../me";
 import { REGRAS } from "@/lib/intel/regras";
@@ -55,7 +54,7 @@ export function useCongelar(ls: LS, lo: LO) {
     const secoes: Sec[] = [
       { h: "Mercado no SUS", src: `SIH/SUS, 12 meses até ${ref}`, rows: q ? [[`Procedimentos da linha`, fmtN(q)], ["Valor pago pelo SUS", brl(v)], ["Hospitais com produção", fmtN(H.filter((h) => h.q12).length)], ...(lo.full && b >= 30 ? [["Variação em 12 meses", pct((a - b) / b), lo.gapUF.size ? "só estados com os 24 meses completos" : ""] as [string, string, string]] : [])] : [] },
       { h: "Hospitais por volume", src: "Produção do SUS, 12 meses", rows: S.ranked.filter((r) => dentro(r.h.uf)).slice(0, 15).map((r) => [r.h.name, `${r.h.q12} em 12 meses`, r.h.city ? `${r.h.city}/${r.h.uf}` : ""]) },
-      { h: "Próximos congressos", src: "Programações públicas; ordem por data, sem indicação", rows: fut.map((x) => [x.c.name, x.predicted ? "data prevista" : new Date(x.c.start_date + "T12:00").toLocaleDateString("pt-BR"), x.base ? `${x.famTalks ? `${x.famTalks} aulas do tema` : "tema fora da programação"} ${x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição"}` : "aguardando programação"]) },
+      { h: "Próximos congressos", src: "Programações públicas; ordem por data, sem indicação", rows: fut.map((x) => [x.c.name, x.predicted ? "data prevista" : new Date(x.c.start_date + "T12:00").toLocaleDateString("pt-BR"), x.base ? `${x.famTalks ? `${x.famTalks} aulas do tema` : "tema fora da programação"} na programação desta edição` : "aguardando programação"]) },
       { h: "Editais abertos", src: "PNCP", rows: open.slice(0, 30).map((x) => [x.orgao_name || "Órgão público", x.closes_at ? `até ${dia(x.closes_at)}` : "", [x.city && `${x.city}/${x.uf}`, (x.title || "").slice(0, 140)].filter(Boolean).join(" · ")]) },
       { h: "Preço homologado", src: "PNCP, mediana por unidade, um voto por edital", rows: pg.map((g) => [g.label, brl(g.med), `metade dos editais entre ${brl(g.p25)} e ${brl(g.p75)} · ${g.n} editais`]) },
     ].filter((x) => x.rows.length) as Sec[];

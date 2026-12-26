@@ -69,12 +69,12 @@ const nf = (n: number) => n.toLocaleString("pt-BR");
 export const aulasCom = (n: number, m: number, tema = "") => { const a = `${nf(n)} ${n === 1 ? "aula" : "aulas"}${tema ? ` ${tema}` : ""}`, p = `${nf(m)} ${m === 1 ? "médico" : "médicos"}`; return m > n ? `${p} em ${a}` : `${a}, com ${p}`; };
 
 /* ───── o próximo congresso: dois significados, cada um com o seu nome ───── */
-type Prox = { future: boolean; predicted?: unknown; famTalks: number; c: { start_date?: string | null } };
+type Prox = { future: boolean; predicted?: unknown; famTalks: number; ant?: { famTalks: number } | null; c: { start_date?: string | null } };
 const porData = <X extends Prox>(l: X[]): X[] => l.filter((x) => x.future).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || ""));
 /** o primeiro da agenda com data ANUNCIADA */
 export const proxAnunciado = <X extends Prox>(l: X[]): X | undefined => porData(l).find((x) => !x.predicted);
 /** o primeiro da agenda (anunciado ou previsto) que já teve aula da linha */
-export const proxTema = <X extends Prox>(l: X[]): X | undefined => porData(l).find((x) => x.famTalks > 0);
+export const proxTema = <X extends Prox>(l: X[]): X | undefined => porData(l).find((x) => x.famTalks > 0 || !!x.ant?.famTalks);
 
 /* ───── temas: tema que é linha usa a regra da linha ───── */
 const listaT = new Map<string, (Theme & { fam?: Family })[]>();

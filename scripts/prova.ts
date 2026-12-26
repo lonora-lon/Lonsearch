@@ -12,7 +12,7 @@ globalThis.fetch = (async (u: any, i: any) => {
 import { readAll } from "../lib/supa";
 import { FAMILIES, loadLonoraRaw, deriveLonora, isOpen, talkOf, combineFams, itemsValue } from "../components/lonora";
 import { naoAula } from "../lib/intel/naoAula";
-import { congressIntel, lessons, edYear } from "../components/congressIntel";
+import { congressIntel, lessons } from "../components/congressIntel";
 import { buildInsights, priceGroups } from "../components/insights";
 import { OSCILA } from "../lib/intel/firme";
 import { lugar, variaUF, temaPorAno, quemFalou } from "../components/livro";
@@ -86,17 +86,16 @@ async function main() {
         eq(`${n} · palestrantes`, x.speakers, new Set(bl.flatMap((l) => l.people)).size);
         is(`${n} · frações`, x.famShare >= 0 && x.famShare <= 1 && x.reachShare >= 0 && x.reachShare <= 1 + 1e-9 && x.famTalks <= x.talks);
         eq(`${n} · alcance`, x.reachVol, sum(H.filter((h: any) => x.reachHosp.includes(h.cnes)).map((h: any) => h.q12)));
-        if (x.prevBase) is(`${n} · edição passada já aconteceu`, (x.base!.end_date || x.base!.start_date!) < today && x.base!.start_date! < x.c.start_date! && !!edYear(x));
-        else if (x.base) is(`${n} · base própria`, x.base.id === x.c.id);
-        if (!x.future) is(`${n} · realizada só pela própria`, !x.prevBase);
+        is(`${n} · só mostra a própria programação`, x.base ? x.base.id === x.c.id : !x.talks && !x.famTalks && !x.speakers && !x.people.length && !x.reachHosp.length);
+        if (x.ant) is(`${n} · edição anterior é outro congresso, já realizado`, !x.base && x.ant.c.id !== x.c.id && (x.ant.c.end_date || x.ant.c.start_date!) < today && x.ant.c.start_date! < x.c.start_date! && x.ant.base?.id === x.ant.c.id);
         is(`${n} · dias até`, x.daysTo === Math.round((Date.parse(x.c.start_date!) - Date.parse(today)) / 864e5));
       }
       const ins = buildInsights(ls, lo, talks as any, today, ci), cb = new Map(ci.map((x) => [x.c.id, x]));
       for (const i of ins) {
         is(`${tag} sinal sem defeito de texto`, !/NaN|undefined|null|Infinity|Invalid|\[object/.test(`${i.k}${i.kl}${i.title}${i.body}${i.chips.map((c) => c.t).join("")}`), i.title);
         const x = i.go[0] === "eventos" && i.go[1] ? cb.get(i.go[1]) : null;
-        if (x && /^cg:/.test(i.id)) is(`${tag} sinal de congresso diz de quando é`, x.prevBase ? i.past === edYear(x) && i.kl.includes(`edição passada, de ${edYear(x)}`) && /ainda não saiu/.test(i.title) : !i.past && /desta edição/.test(i.kl), i.title);
-        if (/^grade:/.test(i.id)) is(`${tag} “programação disponível” só da edição nova`, !!x && !x.prevBase && x.future, i.title);
+        if (x && /^cg:/.test(i.id)) is(`${tag} sinal de congresso diz de quando é`, !!x.base && !i.past && /desta edição/.test(i.kl), i.title);
+        if (/^grade:/.test(i.id)) is(`${tag} “programação disponível” só da edição nova`, !!x && !!x.base && x.future, i.title);
       }
       is(`${tag} sinais com prazo primeiro, pela data`, ins.every((i, k) => !k || (ins[k - 1].due ?? 1e6) <= (i.due ?? 1e6)));
       is(`${tag} sinais sem repetição`, new Set(ins.map((i) => i.id)).size === ins.length);

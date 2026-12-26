@@ -8,9 +8,9 @@ import { parseProgram, pdfLines } from "./program";
 import { htmlToLines, hash } from "./text";
 import { readAll, SUPABASE_URL } from "../supa";
 import { gw1 } from "../gateway";
-import { savePeople, staleProgram, programTakenBy } from "./run";
+import { savePeople, foraDaEdicao, programTakenBy } from "./run";
 
-type F = { congress_id: string; public_url: string; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
+type F = { congress_id: string; public_url: string; source_url?: string | null; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
 type C = { id: string; name: string; start_date: string | null; end_date: string | null; program_status: string | null; raw: any };
 
 /** página antiga em ISO-8859-1 lida como UTF-8 virava "Imp�e limites": respeita o charset declarado e, sem ele, testa UTF-8 */
@@ -42,7 +42,7 @@ export function gradeOk(p: { items: { title: string; speakers?: any[] }[]; quali
 
 export async function readStoredPrograms(area: string, opts: { only?: Set<string>; log?: (s: string) => void; deadline?: number } = {}) {
   const log = opts.log || (() => {});
-  const files = (await readAll<F>("ls_program_files", "congress_id,public_url,mime,kind,status,score,captured_at", (q) => q.eq("area", area)))
+  const files = (await readAll<F>("ls_program_files", "congress_id,public_url,source_url,mime,kind,status,score,captured_at", (q) => q.eq("area", area)))
     .filter((f) => f.public_url && f.status === "aprovado" && /pdf|pagina|html/i.test(`${f.kind} ${f.mime}`));
   const progs = await readAll<{ congress_id: string; item_count: number }>("ls_programs", "congress_id,item_count");
   const have = new Map(progs.map((p) => [p.congress_id, p.item_count || 0]));
@@ -65,7 +65,7 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
         const isPdf = /pdf/i.test(`${f.mime} ${f.kind}`);
         const lines = isPdf ? await pdfLines(await r.arrayBuffer()) : htmlToLines(decodeHtml(await r.arrayBuffer()));
         const p = parseProgram(lines);
-        if (gradeOk(p) || staleProgram(p.days, c.start_date, c.end_date)) continue;
+        if (gradeOk(p) || foraDaEdicao({ days: p.days, url: f.source_url || f.public_url, text: lines.join("\n") }, c)) continue; // sem prova de que é desta edição, não lê
         if (!best || p.items.length * p.quality > best.items.length * best.quality) best = { ...p, url: f.public_url, format: isPdf ? "pdf" : "html", text: lines.join("\n").slice(0, 60000) };
       } catch {}
     }

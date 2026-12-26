@@ -44,7 +44,8 @@ export function roomClash(ls: Lesson[]) {
   return { timed: ok.length, total: ls.length, peak, attend };
 }
 export type CI = {
-  c: Congress; base: Congress | null; prevBase: boolean; daysTo: number | null; future: boolean;
+  c: Congress; /** a própria edição, quando a programação DELA foi lida; nunca a de outro ano */ base: Congress | null;
+  /** a última edição já realizada desta marca, com os números e o nome DELA. É outro congresso: a tela só pode ligar para ela, nunca somar aqui */ ant?: CI | null; daysTo: number | null; future: boolean;
   talks: number; speakers: number; days: number; famTalks: number; famShare: number;
   reachVol: number; reachShare: number; reachHosp: string[]; inCnes: number;
   /** aulas do tema: citação no título × só pelo tema da sessão; palestrantes (ids) da grade usada */
@@ -61,24 +62,15 @@ export type CI = {
   predicted?: { basis: string } | null;
   /** situação da edição: realizada · futura (data oficial) · prevista (data estimada) */
   status: "realizada" | "acontecendo" | "futura" | "prevista";
-  /** edições mais novas da marca sem programação lida ("2024–2026"), quando a base é mais antiga */
-  baseGap?: string;
-  /** de onde vêm os números: "grade desta edição" · "edição de 2026 (realizada)" · "sem grade" */
-  basisLabel: string;
-  /** frase curta para prefixar números medidos em outra edição ("Na edição de 2026, ") — vazia quando é a própria */
-  basisLead: string;
 };
 
-/* ───── edição passada × programação nova: um vocabulário só para o sistema inteiro ─────
- * Enquanto o congresso não publica a programação nova, os números vêm da última edição realizada.
- * Isso é HISTÓRICO, nunca notícia: sempre com o ano, no passado, e dizendo que a nova ainda não saiu. */
-type Ed = { c: { start_date?: string | null }; base: { start_date?: string | null } | null; prevBase: boolean };
-/** ano da programação de onde vêm os números */
-export const edYear = (x: Ed) => (x.base?.start_date || "").slice(0, 4);
-/** "a programação de 2027 ainda não saiu" */
-export const edWait = (x: Ed) => { const n = (x.c.start_date || "").slice(0, 4); return n && n !== edYear(x) ? `a programação de ${n} ainda não saiu` : "a programação nova ainda não saiu"; };
-/** "na edição passada, de 2025" · "na programação desta edição" */
-export const edWhere = (x: Ed) => (x.prevBase ? `na edição passada, de ${edYear(x)}` : "na programação desta edição");
+/* ───── cada edição só mostra o que é dela (Thiago, 26/12/2026: "inadmissível" ver a programação de 2026 na ficha de 2027) ─────
+ * Congresso futuro sem programação própria não tem aula, palestrante nem hospital. A edição anterior é outro congresso, com o nome e o ano dela. */
+type Ed = { c: { start_date?: string | null } };
+export const edYear = (x: Ed) => (x.c.start_date || "").slice(0, 4);
+/** "a programação de 2027 ainda não foi publicada" */
+export const edWait = (x: Ed) => `a programação de ${edYear(x) || "desta edição"} ainda não foi publicada`;
+export const edWhere = (_: Ed) => "na programação desta edição";
 
 const DAY = 864e5;
 const pctTxt = parte;
@@ -121,15 +113,9 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
   const out: CI[] = [];
   for (const c of [...live, ...pred]) {
     const editions = ((c as any)._eds as Congress[] | undefined || live.filter((e) => e.id === c.id || sameBrand(e, c))).slice().sort((a, b) => (a.start_date || "").localeCompare(b.start_date || ""));
-    const st0 = c.start_date!, en0 = c.end_date || st0;
-    // programação que vale como base: 20+ palestras (grade mínima lida não mede nada)
+        // programação que vale como base: 20+ palestras (grade mínima lida não mede nada)
     const okG = (id: string) => (lesBy.get(id)?.length || 0) >= 20;
-    let base: Congress | null = okG(c.id) ? c : null;
-    // edição já realizada só é medida pela própria programação; futura/prevista pode usar a última da mesma marca, de até 4 anos antes (ANOS_BASE), sempre com o ano escrito
-    if (!base && en0 >= today) base = [...editions].reverse().find((e) => e.start_date! < st0 && e.start_date! >= addD(st0, -ANOS_BASE * 365 - 30) && okG(e.id)) || null;
-    const newer = base && base.id !== c.id ? editions.filter((e) => e.start_date! > base!.start_date! && e.start_date! < st0 && e.id !== c.id) : [];
-    const ys = [...new Set(newer.map((e) => e.start_date!.slice(0, 4)))];
-    const baseGap = ys.length ? (ys.length > 1 ? `${ys[0]}–${ys[ys.length - 1]}` : ys[0]) : undefined;
+    const base: Congress | null = okG(c.id) ? c : null;
     const bt = base ? lesBy.get(base.id) || [] : [];
     const people = new Set(bt.flatMap((t) => t.people)); // palestrante = quem dá aula; mesa e moderação não contam
     const famT = bt.filter(isFam);
@@ -155,21 +141,22 @@ export function congressIntel(congresses: Congress[], talks: Talk[], lo: LO, tod
     const st = c.start_date!, en = c.end_date || st;
     const overlap = live.filter((o) => o.id !== c.id && !editions.includes(o) && o.start_date! <= addD(en, 3) && (o.end_date || o.start_date!) >= addD(st, -3));
     const daysTo = Math.round((Date.parse(st) - Date.parse(today)) / DAY);
-    const by = (base?.start_date || "").slice(0, 4);
-    const own = !!base && base.id === c.id;
-    const lead = base && !own ? `Na edição passada, de ${by}: ` : "";
     const reachShare = reachVol / total;
     const ufShare = uv / total;
     const ufFact = c.state ? `${c.state} concentra ${pctTxt(ufShare)} do volume SUS de ${fam?.short.toLowerCase()}` : "";
-    out.push({ c, base, prevBase: !!base && base.id !== c.id, daysTo, future: en >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
+    out.push({ c, base, daysTo, future: en >= today, talks: bt.length, speakers: people.size, days, famTalks: famT.length, famShare,
       reachVol,
       famDirect, famRelated: famT.length - famDirect, people: [...people], famPeople, famHosp: [...new Set(famPeople.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])]))].filter((x) => hBy.get(x)?.q12), clash: roomClash(famT), prevShare, yearShare, cooc, famSessions: famSess.length, reachShare, reachHosp: [...hs].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), inCnes,
       ufShare, ufVol: uv, editions, prevTalks, overlap, ufFact, partial: !base, predicted: (c as any)._pred ? { basis: (c as any)._pred } : null,
-      status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada", baseGap,
-      basisLabel: !base ? (en >= today ? "aguardando programação" : "programação desta edição não lida") : own ? "programação desta edição" : `edição passada, de ${by}`, basisLead: lead });
+      status: (c as any)._pred ? "prevista" : st <= today && en >= today ? "acontecendo" : st > today ? "futura" : "realizada" });
   }
+  // a última edição lida da mesma marca, de até ANOS_BASE anos: vai como referência à parte, com o próprio nome e ano
+  const por = new Map(out.map((x) => [x.c.id, x]));
+  for (const x of out) if (x.future && !x.base) x.ant = [...x.editions].reverse().filter((e) => e.id !== x.c.id && e.start_date! < x.c.start_date! && (e.end_date || e.start_date!) < today && e.start_date! >= addD(x.c.start_date!, -ANOS_BASE * 365 - 30)).map((e) => por.get(e.id)).find((e) => !!e?.base) || null;
   return out;
 }
+/** já se falou da linha: nesta edição ou, se a programação ainda não saiu, na edição anterior */
+export const teveTema = (x: CI) => x.famTalks > 0 || !!x.ant?.famTalks;
 /** quantos anos para trás uma edição ainda serve de referência para a próxima da mesma marca (Temas usa a mesma régua) */
 export const ANOS_BASE = 4;
 const addD = (d: string, n: number) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);

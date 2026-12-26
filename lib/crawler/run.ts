@@ -25,6 +25,7 @@ import { verifyCongress } from "./verify";
 import { dedupePeople } from "./peopleSync";
 import { readDay } from "./progDay";
 import { gradeOk } from "./readFiles";
+import { provaEdicao } from "../intel/edicao";
 import { normalizePersonName } from "./people";
 import { fetchSponsors } from "./sponsors";
 import { readOfficialSite } from "./sources/site";
@@ -89,6 +90,9 @@ function makeLogger(runId: string) {
 }
 
 /** A grade é de outra edição? Sim quando os dias que ela traz caem fora da janela do congresso (±3 dias) e nenhum cai dentro. */
+/** programação que não prova ser desta edição (ano, dias, endereço ou texto) é tratada como de outra edição */
+export const foraDaEdicao = (p: { days: string[]; url?: string; text?: string }, c: { start_date?: string | null; end_date?: string | null }): boolean => staleProgram(p.days, c.start_date, c.end_date) || !!provaEdicao(c, { source_url: p.url, days: p.days, text: p.text });
+
 export function staleProgram(days: string[], start?: string | null, end?: string | null): boolean {
   if (!start || !days.length) return false;
   const y = Number(start.slice(0, 4));
@@ -448,20 +452,20 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
     await pool(progCands, 3, async (c) => {
       if (Date.now() > deadline - 25_000) return;
       let r: any = c.official_url ? await fetchProgram(c.official_url).catch((e) => ({ note: String(e?.message || e) } as any)) : { note: "sem site oficial" };
-      if ((!r.program || staleProgram(r.program.days, c.start_date, c.end_date)) && c.ticket_url && c.ticket_url !== c.official_url) {
+      if ((!r.program || foraDaEdicao(r.program, c)) && c.ticket_url && c.ticket_url !== c.official_url) {
         const r2: any = await fetchProgram(c.ticket_url).catch(() => ({} as any));
-        if (r2.program && !staleProgram(r2.program.days, c.start_date, c.end_date)) r = r2;
+        if (r2.program && !foraDaEdicao(r2.program, c)) r = r2;
         else if (!r.link && r2.link) r.link = r2.link;
       }
       // Edição passada sem programação válida → tenta a cópia do site guardada no Internet Archive perto da data do evento
-      if ((!r.program || staleProgram(r.program.days, c.start_date, c.end_date)) && c.start_date && c.start_date < td && waybackBudget > 0) {
+      if ((!r.program || foraDaEdicao(r.program, c)) && c.start_date && c.start_date < td && waybackBudget > 0) {
         for (const base of [c.official_url, c.ticket_url].filter(Boolean) as string[]) {
           if (waybackBudget-- <= 0) break;
           const before = new Date(Date.parse(c.start_date) - 10 * 86400000).toISOString().slice(0, 10);
           const snap = await waybackSnapshot(base, before).catch(() => null);
           if (!snap) continue;
           const r3: any = await fetchProgram(snap).catch(() => ({} as any));
-          if (r3.program && !staleProgram(r3.program.days, c.start_date, c.end_date)) {
+          if (r3.program && !foraDaEdicao(r3.program, c)) {
             r = r3; r.program.archived = true;
             log("success", "programação", `Programação recuperada do Internet Archive: ${c.name}`, { congress_id: c.id, snapshot: snap });
             break;
@@ -470,11 +474,12 @@ async function crawlArea(trigger: "cron" | "manual" | "local", area: AreaId, opt
         }
       }
       const now = new Date().toISOString();
-      if (r.program && staleProgram(r.program.days, c.start_date, c.end_date)) {
-        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "link", program_url: r.program.url, program_checked_at: now } });
+      if (r.program && foraDaEdicao(r.program, c)) {
+        await gw1({ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "nao_publicada", program_url: null, program_checked_at: now } });
+        await gw([{ action: "upsert", table: "ls_programs", onConflict: "congress_id", payload: { congress_id: c.id, url: r.program.url, format: r.program.format, items: r.program.items, days: r.program.days, item_count: r.program.items.length, raw_text: r.program.text } }]); // a porta barra e abre o caso na fila de verificação
         await removeRobotApps(c.id); // a grade importada/revisada (origin='ia') não é apagada pelo robô
         await gw([{ action: "remove", table: "ls_programs", match: "congress_id", payload: { congress_id: c.id } }]);
-        log("warn", "programação", `${c.name}: a programação publicada é de uma edição anterior (datas não batem) — aguardando a nova`);
+        log("warn", "programação", `${c.name}: a programação achada não prova ser desta edição; barrada e enviada para verificação`);
         return;
       }
       if (r.program) {

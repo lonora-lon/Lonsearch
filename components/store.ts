@@ -4,6 +4,8 @@ import { padraoFala } from "@/lib/intel/falas"; // nenhuma empresa na tela; o me
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supa, readAll, assina } from "@/lib/supa";
 import { doCofre, noCofre, respira } from "@/lib/cofre";
+import { outraEdicao } from "@/lib/intel/edicao";
+import { todayBR } from "@/lib/crawler/dates";
 
 export type Congress = {
   id: string; key: string; name: string; kind: string | null; start_date: string | null; end_date: string | null;
@@ -39,7 +41,7 @@ export function useLS(area: Area = "vascular") {
   const [connected, setConnected] = useState(false);
   const [files, setFiles] = useState<ProgramFile[]>([]);
   /** a fonte é sempre quem publicou: endereço que aponta para a nossa cópia guardada volta a ser o endereço de origem (nunca citar a Lonora como fonte de uma programação) */
-  const congresses = useMemo(() => { const de = new Map(files.map((f) => [f.public_url, f.source_url || f.found_on || null])); return congBase.map((c) => (c.program_url?.includes("/ls-programas/") ? { ...c, program_url: de.get(c.program_url) || c.official_url || null } : c)).map((c) => (c.name?.includes("|") ? { ...c, name: c.name.replace(/\s*\|\s*/g, " · ") } : c)); }, [congBase, files]);
+  const congresses = useMemo(() => { const de = new Map(files.map((f) => [f.public_url, f.source_url || f.found_on || null])); return congBase.map((c) => (c.program_url?.includes("/ls-programas/") ? { ...c, program_url: de.get(c.program_url) || c.official_url || null } : c)).map((c) => (c.program_url && c.program_status !== "encontrada" && (c.end_date || c.start_date || "9") >= todayBR() ? { ...c, program_url: null } : c)) /* endereço só achado, sem programação lida, não é programação desta edição */.map((c) => (c.name?.includes("|") ? { ...c, name: c.name.replace(/\s*\|\s*/g, " · ") } : c)); }, [congBase, files]);
   const [invs, setInvs] = useState<Investigation[]>([]);
 
   const areaRef = useRef(area); areaRef.current = area;
@@ -94,7 +96,7 @@ export function useLS(area: Area = "vascular") {
       if (!temCofre.current || assina(doArea) !== temCofre.current) { setCongresses(c); setPrograms(p); setFiles(pf); }
       setReady(true); guarda();
       // investigações e logs só servem às telas do robô: chegam depois, sem segurar a primeira tela
-      supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).neq("engine", "vigia").order("started_at", { ascending: false }).limit(1500).then((x) => {
+      supa().from("ls_investigations").select("id,congress_id,started_at,result,strategies,queries,rejected,stats").eq("area", area).neq("engine", "vigia").neq("engine", "barreira").order("started_at", { ascending: false }).limit(1500).then((x) => {
         const lastInv = new Map<string, Investigation>(); for (const v of (x.data as Investigation[]) || []) if (!lastInv.has(v.congress_id)) lastInv.set(v.congress_id, v);
         if (alive) setInvs([...lastInv.values()]);
       });
@@ -141,6 +143,8 @@ export function useLS(area: Area = "vascular") {
   // Programação LIDA = 20+ palestras na base. Arquivo encontrado sem palestras lidas nunca vira "programação publicada"
   // (página de apresentação, pré-congresso, caderno comercial e curso já foram confundidos com programação).
   const gradeIds = useMemo(() => { const n = new Map<string, number>(); for (const a of appsA) n.set(a.congress_id, (n.get(a.congress_id) || 0) + 1); return new Set([...n].filter(([, k]) => k >= 20).map(([id]) => id)); }, [appsA]);
+  /** o arquivo é da programação DESTA edição? congresso que ainda vai acontecer só mostra arquivo depois da programação lida */
+  const daEdicao = (f: ProgramFile) => { const c = byId.get(f.congress_id); return !!c && !outraEdicao(f, c) && ((c.end_date || c.start_date || "") < todayBR() || gradeIds.has(c.id)); };
   const groupFiles = (list: ProgramFile[]) => {
     const m = new Map<string, ProgramFile[]>();
     const seen = new Set<string>();
@@ -151,9 +155,9 @@ export function useLS(area: Area = "vascular") {
     for (const l of m.values()) l.sort((a, b) => b.captured_at.localeCompare(a.captured_at));
     return m;
   };
-  /** só arquivos aprovados (o que a tela chama de programação); filesAllBy inclui os "a conferir" (controle interno) */
-  const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado")), [files]);
-  const filesAllBy = useMemo(() => groupFiles(files), [files]);
+  /** só arquivos aprovados (o que a tela chama de programação); filesAllBy = os que NÃO provaram ser desta edição ou estão a conferir (controle interno, nunca dentro da ficha do congresso) */
+  const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado" && daEdicao(f))), [files, byId, gradeIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filesAllBy = useMemo(() => groupFiles(files.filter((f) => f.status !== "aprovado" || !daEdicao(f))), [files, byId, gradeIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
   return { area, files, filesBy, filesAllBy, gradeIds, invBy, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, listed, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }

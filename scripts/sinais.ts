@@ -93,7 +93,7 @@ async function main() {
         const novos = BASE ? 0 : rows.filter((r) => !firstSeen.has(r.id)).length;
         const top = diversify(ins, 5).map((x) => ({ id: x.id, tone: x.tone, k: x.k, kl: x.kl, title: x.title, body: x.body, chips: x.chips, go: x.go }));
         // próximos congressos com o tema na programação, por DATA (a Lonora não classifica congressos)
-        const nextCong = ci.filter((x) => x.future && !x.partial && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, famTalks: x.famTalks, hosp: x.famHosp.length, status: x.status, base: x.prevBase ? (x.base?.start_date || "").slice(0, 4) : null }));
+        const nextCong = ci.filter((x) => x.future && !x.partial && x.famTalks > 0 && (x.daysTo ?? 999) <= 365).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4).map((x) => ({ id: x.c.id, name: x.c.name, start: x.c.start_date, uf: x.c.state, famTalks: x.famTalks, hosp: x.famHosp.length, status: x.status, base: null }));
         await write("lo_digests", [{ id: did, family: fam.id, area, edition: atual?.edition ?? Math.max(0, ...digs.map((d) => d.edition || 0)) + 1, week_start: week, stats: { ...stats, novos: atual?.stats?.novos ?? novos, encerrados: atual?.stats?.encerrados ?? (PURGE || BASE ? 0 : ended.length), ativos: rows.length }, items: { top, congressos: nextCong } }], "id");
       }
       console.log(`${area}/${fam.id}: ${rows.length} sinais (${rows.filter((r) => !pm.has(r.id)).length} novos, ${ended.length} encerrados)`);

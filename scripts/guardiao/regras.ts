@@ -5,6 +5,8 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
+import { provaEdicao, outraEdicao, aulaBarrada } from "../../lib/intel/edicao";
+import { congressIntel } from "../../components/congressIntel";
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
@@ -42,6 +44,25 @@ export function regras(): Res {
     if (div > n0 && !ex) ex = `${p} → ${q}: "${a}" × "${b}" × "${c}"`;
   }
   is("número e frase iguais em 20 mil variações", div === 0, `${div} divergências (${ex})`);
+
+  /* ── edição: programação de um ano nunca entra em congresso de outro (26/12/2026) ── */
+  { const c27 = { start_date: "2027-09-16", end_date: "2027-09-18" }, c22 = { start_date: "2022-06-21", end_date: "2022-06-24" }, c26 = { start_date: "2026-10-15", end_date: "2026-10-17" }, U = "https://x.com.br/";
+    const barra = (n: string, m: string | null) => is(`barrada: ${n}`, !!m, "passou"), passa = (n: string, m: string | null) => is(`aceita: ${n}`, !m, m || "");
+    barra("ScIENCE 2027 com dias de 2026", provaEdicao(c27, { source_url: U + "programacao/", days: ["9 de abril de 2026"] }));
+    barra("CICE 2022 com arquivo de 2011", provaEdicao(c22, { source_url: U + "cice2011.pdf", days: [], text: "20-23 de Abril, 2011" }));
+    barra("CBAEM 2027 com dias 21/11/07", provaEdicao({ start_date: "2027-09-03", end_date: "2027-09-06" }, { source_url: U + "p", days: ["Quarta-Feira – 21/11/07"] }));
+    barra("programação sem nenhuma prova", provaEdicao(c27, { source_url: U + "programacao/", days: ["Dia 1"], text: "08h00 Abertura" }));
+    barra("dia da semana que não bate com o ano", provaEdicao(c26, { source_url: U, days: [], text: "15 DE OUTUBRO – SEXTA-FEIRA" }));
+    barra("curso de pré-congresso", outraEdicao({ source_url: U + "pre-congresso2027/" }, c27)); barra("curso publicado 17 meses antes", outraEdicao({ source_url: U + "wp-content/uploads/2026/04/Programa.pdf" }, c27));
+    barra("anais no lugar da programação", outraEdicao({ source_url: U + "SBOT_Anais-Eletronicos_2027.pdf" }, c27));
+    barra("aula fora dos dias", aulaBarrada({ day: "2026-04-09" }, c27)); barra("aula com link de 2026", aulaBarrada({ day: null, source_url: U + "2026/programacao" }, c27));
+    passa("dias com o ano certo", provaEdicao(c26, { source_url: U, days: ["15 de outubro de 2026"] })); passa("dia da semana que bate", provaEdicao(c26, { source_url: U, days: [], text: "15 DE OUTUBRO – QUINTA-FEIRA" }));
+    passa("ano no endereço", provaEdicao(c27, { source_url: "https://science2027.com.br/programacao" })); passa("data curta no texto", provaEdicao({ start_date: "2022-07-30" }, { source_url: U, text: "30/07/22 das 9h às 14h" }));
+    passa("arquivo publicado no mês do congresso", provaEdicao({ start_date: "2026-04-23", end_date: "2026-04-25" }, { source_url: U + "wp-content/uploads/2026/04/CISP-PROGRAMACAO-Online-v2.pdf", text: "estudos de 2015 e 2025" }));
+    const T26 = Array.from({ length: 24 }, (_, i) => ({ congress_id: "a", c: { start_date: "2026-04-09" }, person_id: `p${i}`, talk: `Endoprótese de aorta caso ${i}`, role: "palestrante", session: null, day: null, start_time: null, end_time: null })), Lo = { hospitals: [], gapUF: new Map(), full: true, fam: FAMILIES.vascular!.find((f) => f.id === "aorta")!, fams: FAMILIES.vascular!, buys: [], linksBy: { byPerson: new Map(), byCnes: new Map() } } as unknown as LO;
+    const ci = congressIntel([{ id: "a", name: "ScIENCE 2026 – Simpósio Internacional de Cirurgia Endovascular", start_date: "2026-04-09", end_date: "2026-04-11", status: "confirmado" }, { id: "b", name: "ScIENCE 2027 – Simpósio Internacional de Cirurgia Endovascular", start_date: "2027-09-16", end_date: "2027-09-18", status: "confirmado" }] as any, T26 as any, Lo, "2026-12-26"), b = ci.find((x) => x.c.id === "b")!;
+    is("ficha de 2027 não mostra nada de 2026", !!b && !b.base && !b.talks && !b.famTalks && !b.people.length && !b.speakers); is("e aponta a edição de 2026 como outro congresso", b?.ant?.c.id === "a" && b.ant.talks === 24);
+  }
 
   /* ── b) relações que valem para qualquer base ── */
   const UF = ["SP", "PR", "RJ", "MG", "BA"], fam = FAMILIES.vascular!.find((f) => f.id === "aorta")!, outra = FAMILIES.vascular!.find((f) => f.id === "varizes")!;

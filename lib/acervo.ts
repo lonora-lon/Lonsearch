@@ -5,6 +5,7 @@ import { programTakenBy, staleProgram } from "./crawler/run";
 import { sniff } from "./crawler/hunt/net";
 import { textOf } from "./crawler/hunt/extract";
 import { htmlToLines, hash, notPersonName } from "./crawler/text";
+import { provaEdicao } from "./intel/edicao";
 import { normalizePersonName } from "./crawler/people";
 import { cleanTalk } from "./crawler/cleanTalk";
 import { readDay } from "./crawler/progDay";
@@ -78,6 +79,11 @@ export async function gravarGrade(congressId: string, linhas: Linha[], fonte: st
   if (ja >= 20) return { ok: false, error: `${c.name} já tem ${ja} participações lidas. A leitura do acervo só preenche congresso sem grade.` };
   const dias = [...new Set(linhas.map((l) => cut(l.dia, 40)).filter(Boolean))];
   if (staleProgram(dias, c.start_date, c.end_date)) return { ok: false, error: "Os dias do arquivo não batem com a data deste congresso: parece ser a programação de outra edição." };
+  // Padrão de verificação: link de quem publicou e prova de que é desta edição, antes de qualquer gravação
+  const link = fonte.match(/https?:\/\/\S+/)?.[0] || (/\/ls-programas\//.test(c.program_url || "") ? null : c.program_url) || c.official_url || null;
+  if (!link) return { ok: false, error: "Falta o link de onde esta programação veio. Escreva o endereço na fonte e aprove de novo." };
+  const semProva = provaEdicao(c, { source_url: link, days: dias, text: dias.join("\n") });
+  if (semProva) return { ok: false, error: `Barrada na verificação: ${semProva}.` };
   const ok = linhas.map((l) => ({ ...l, nome: normalizePersonName(cut(l.nome, 120)), tema: cleanTalk(cut(l.tema, 400)) || "", sessao: cleanTalk(cut(l.sessao, 200)) || "" })).filter((l) => l.tema.length >= 4 && personKey(l.nome).includes("-") && !notPersonName(l.nome));
   if (ok.length < 6) return { ok: false, error: "Menos de 6 linhas com tema e nome completos: nada foi gravado." };
   const h = hash(JSON.stringify(ok.map((l) => [l.dia, l.hora, l.tema, l.nome])));
@@ -90,13 +96,14 @@ export async function gravarGrade(congressId: string, linhas: Linha[], fonte: st
   const id = new Map<string, string>(ex.map((p) => [p.key, p.merged_into || p.id]));
   const novos = [...nomes].filter(([k]) => !id.has(k)).map(([key, name]) => ({ key, name, updated_at: new Date().toISOString() }));
   for (let i = 0; i < novos.length; i += 200) { const [r] = await run([{ action: "upsert", table: "ls_people", onConflict: "key", payload: novos.slice(i, i + 200) }]); if (!Array.isArray(r)) return { ok: false, error: "A base recusou os nomes. Nada foi publicado." }; for (const x of r) id.set(x.key, x.id); }
-  const rows = ok.filter((l) => !fora.has(personKey(l.nome))).map((l) => ({ key: hash(`${congressId}|${personKey(l.nome)}|${l.dia}|${l.hora}|${l.tema}|${l.papel}`), person_id: id.get(personKey(l.nome)), congress_id: congressId, role: papelDe(l.papel), talk: l.tema, session: l.sessao || null, day: readDay(l.dia, c.start_date, c.end_date).iso, start_time: horaDe(l.hora) || null, end_time: horaDe(l.fim) || null, origin: "ia", source_url: null, affil: cut(l.clinica, 160) || null })).filter((r) => r.person_id);
-  const uniq = [...new Map(rows.map((r) => [r.key, r])).values()];
+  const rows = ok.filter((l) => !fora.has(personKey(l.nome))).map((l) => ({ key: hash(`${congressId}|${personKey(l.nome)}|${l.dia}|${l.hora}|${l.tema}|${l.papel}`), person_id: id.get(personKey(l.nome)), congress_id: congressId, role: papelDe(l.papel), talk: l.tema, session: l.sessao || null, day: readDay(l.dia, c.start_date, c.end_date).iso, start_time: horaDe(l.hora) || null, end_time: horaDe(l.fim) || null, origin: "ia", source_url: link, affil: cut(l.clinica, 160) || null })).filter((r) => r.person_id);
+  const uniq = [...new Map(rows.map((r) => [r.key, r])).values()], prova = `dias do arquivo: ${dias.slice(0, 4).join(", ") || "no endereço"}`;
+  await run([{ action: "update", table: "ls_congresses", payload: { id: congressId, raw: { ...(c.raw || {}), prova_edicao: prova } } }]);
   for (let i = 0; i < uniq.length; i += 300) { const [r] = await run([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) }]); if (r?.error) return { ok: false, error: `A gravação parou na linha ${i + 1}: tente aprovar de novo, o que já entrou não se repete.` }; }
   const pids = [...new Set(uniq.map((r) => r.person_id as string))], ap: any[] = []; for (let i = 0; i < pids.length; i += 80) ap.push(...(await readAll<any>("ls_appearances", "person_id,congress_id", (q) => q.in("person_id", pids.slice(i, i + 80)))));
   const n = new Map<string, { a: number; c: Set<string> }>(); for (const a of ap) { const x = n.get(a.person_id) || { a: 0, c: new Set<string>() }; x.a++; x.c.add(a.congress_id); n.set(a.person_id, x); }
   for (let i = 0; i < pids.length; i += 100) await run(pids.slice(i, i + 100).map((p) => ({ action: "update", table: "ls_people", payload: { id: p, appearance_count: n.get(p)?.a || 0, congress_count: n.get(p)?.c.size || 0 } })));
   const og = Array.isArray(c.raw?.origins) ? c.raw.origins : [], now = new Date().toISOString();
-  await run([{ action: "update", table: "ls_congresses", payload: { id: congressId, program_status: "encontrada", program_checked_at: now, raw: { ...(c.raw || {}), manual_program: true, program_hash: h, origins: [...og, { s: `Acervo da equipe · ${cut(fonte, 120)}`, u: null }] } } }]);
+  await run([{ action: "update", table: "ls_congresses", payload: { id: congressId, program_status: "encontrada", program_checked_at: now, raw: { ...(c.raw || {}), prova_edicao: prova, manual_program: true, program_hash: h, origins: [...og, { s: `Acervo da equipe · ${cut(fonte, 120)}`, u: null }] } } }]);
   return { ok: true, gravadas: uniq.length, pessoas: pids.length, ignoradas: linhas.length - uniq.length };
 }

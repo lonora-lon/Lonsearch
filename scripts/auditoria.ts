@@ -1,5 +1,6 @@
 // Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
 // Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
+import { provaEdicao, outraEdicao, aulaBarrada } from "../lib/intel/edicao";
 import { spawnSync } from "node:child_process";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -219,6 +220,12 @@ async function data() {
   // D16 aula em dia fora do congresso · D17 duas pessoas numa ficha só
   const fora = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day")) { const v = vivos.get(a.congress_id); if (v?.start_date && a.day && (a.day < v.start_date || a.day > (v.end_date || v.start_date))) fora.set(v.id, v); }
   chk("D16 aula em dia fora do congresso", "S1", [...fora.values()], "ok");
+  // D19 a D21 (26/12/2026): programação de um ano em congresso de outro é o erro mais grave do sistema (S0)
+  const arqs = await readAll<any>("ls_program_files", "congress_id,source_url,public_url,title,status"), srcDe = new Map(arqs.map((f) => [f.public_url, f.source_url]));
+  chk("D19 programação sem prova de que é da edição", "S0", (await readAll<any>("ls_programs", "congress_id,url,days,raw_text")).filter((x) => { const v = vivos.get(x.congress_id); return v && provaEdicao(v, { source_url: srcDe.get(x.url) || x.url, days: x.days, text: x.raw_text }); }).map((x) => vivos.get(x.congress_id)), "ok");
+  chk("D20 arquivo aprovado de outra edição", "S0", arqs.filter((f) => f.status === "aprovado" && vivos.has(f.congress_id) && outraEdicao(f, vivos.get(f.congress_id))).map((f) => vivos.get(f.congress_id)), "ok");
+  const linkRuim = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day,source_url")) { const v = vivos.get(a.congress_id); if (v && aulaBarrada(a, v)) linkRuim.set(v.id, v); }
+  chk("D21 aula com link ou dia de outra edição", "S0", [...linkRuim.values()], "ok");
   const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos)/i.test(p.name));
   chk("D17 duas pessoas numa ficha", "S1", duas.map((p) => ({ area: "pessoa", name: p.name })), "ok");
   const runs = await readAll<any>("ls_runs", "id,area,status,started_at", (q) => q.eq("status", "running"));

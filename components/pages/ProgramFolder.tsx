@@ -44,18 +44,19 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
 const tituloArq = (t: string) => { const s = t.replace(/PR\uFFFD/g, "PRÉ").replace(/pr\uFFFD/gi, "pré").replace(/PROGRAMA\uFFFD{1,2}O/g, "PROGRAMAÇÃO").replace(/programa\uFFFD{1,2}o/gi, "programação").replace(/CIENT\uFFFDFIC/g, "CIENTÍFIC").replace(/\uFFFD+/g, "").replace(/\s+/g, " ").trim(); return s.length > 5 && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s; };
 
 export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
-  const [tab, setTab] = useState<"com" | "sem">("com");
+  const [tab, setTab] = useState<"com" | "sem" | "ver">("com");
   const { me } = useMe();
   const client = me?.role === "cliente"; // cliente vê o resultado; o controle de qualidade da busca é interno
   const all = ls.congresses.filter((c) => c.status !== "descartado");
   const nTalks = new Map<string, number>();
   for (const a of ls.apps) nTalks.set(a.congress_id, (nTalks.get(a.congress_id) || 0) + 1);
-  const fb = client ? ls.filesBy : ls.filesAllBy; // cliente: só programação aprovada; dono vê também o que está a conferir
-  const has = (id: string) => (fb.get(id) || []).length > 0 || ls.gradeIds.has(id);
+  const fb = tab === "ver" ? ls.filesAllBy : ls.filesBy; // dentro do congresso só entra arquivo que provou ser desta edição; o resto fica em "A conferir", só para o dono
+  const has = (id: string) => (ls.filesBy.get(id) || []).length > 0 || ls.gradeIds.has(id);
   const withFiles = all.filter((c) => has(c.id));
   const without = all.filter((c) => !has(c.id));
-  const f = useListFilter(tab === "com" ? withFiles : without);
-  const fileCount = withFiles.reduce((n, c) => n + (fb.get(c.id) || []).length, 0);
+  const conferir = client ? [] : all.filter((c) => (ls.filesAllBy.get(c.id) || []).length > 0);
+  const f = useListFilter(tab === "com" ? withFiles : tab === "ver" ? conferir : without);
+  const fileCount = withFiles.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
 
   return (
     <div className="page fade-in">
@@ -68,6 +69,7 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
         {client ? null : <div className="seg">
           <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>
           <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Não encontradas<span className="lx-n">{without.length}</span></button>
+          {conferir.length ? <button className={tab === "ver" ? "on" : ""} onClick={() => setTab("ver")}>A conferir<span className="lx-n">{conferir.length}</span></button> : null}
         </div>}
       </div>
 
@@ -84,8 +86,8 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div>
                   <b>{c.name}</b>
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
-                  {!ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Arquivo localizado · aulas ainda não lidas</span> : null}
-                  {nTalks.get(c.id) ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
+                  {tab === "ver" ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Não provou ser desta edição · fora das telas</span> : !ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Arquivo localizado · aulas ainda não lidas</span> : null}
+                  {nTalks.get(c.id) && tab !== "ver" ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
                 </div>
               </div>
               {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (

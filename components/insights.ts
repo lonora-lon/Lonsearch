@@ -9,7 +9,7 @@ import type { LO, Hospital, Purchase, Trial } from "./lonora";
 import { isBid, compLabel, brl, pct, talkOf, equipOf, itemsValue, doBR, parte, p1, moveu, cresceu } from "./lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { acentos } from "@/lib/intel/acentos";
-import { edYear, edWait, edWhere, type CI } from "./congressIntel";
+import { edWhere, type CI } from "./congressIntel";
 import { variaUF, temaPorAno, MIN_AULAS, MIN_CONG } from "./livro";
 import type { Pessoa } from "./Quem";
 
@@ -139,12 +139,12 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
   const fut = ci.filter((x) => x.future && x.daysTo != null && x.daysTo <= 365);
   // Próximos congressos com o tema na programação, por DATA (a Lonora não avalia nem classifica congressos: só fatos)
   for (const x of [...fut].filter((x) => !x.partial && x.famTalks >= 3).sort((a, b) => (a.c.start_date || "").localeCompare(b.c.start_date || "")).slice(0, 4)) {
-    const y = edYear(x), pv = x.prevBase;
-    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], past: pv ? y : undefined, w: (pv ? 560 : 800) - (x.daysTo || 0) / 2,
+    
+    out.push({ id: `cg:${x.c.id}`, tone: "agenda", uf: x.c.state, go: ["eventos", x.c.id], w: 800 - (x.daysTo || 0) / 2,
       k: `${x.famTalks}`, kl: `aulas sobre ${fam.short.toLowerCase()} ${edWhere(x)}`,
-      title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}${pv ? `: ${edWait(x)}` : ""}`,
-      body: `${pv ? `Histórico da edição de ${y}, já realizada: ${edWait(x)}. Naquela edição foram ` : "Programação desta edição: "}${x.talks} aulas e ${x.speakers} palestrantes; ${x.famTalks} aulas sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). ${pv ? "Quem palestrou atua" : "Os palestrantes atuam"} em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
-      chips: [{ s: "Congressos", t: `${x.famTalks} aulas do tema${pv ? ` em ${y}` : ""}` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
+      title: `${x.c.name}${x.predicted ? " (edição prevista)" : ` · ${emDias(x.daysTo, x.status === "acontecendo")}`}`,
+      body: `Programação desta edição: ${x.talks} aulas e ${x.speakers} palestrantes; ${x.famTalks} aulas sobre ${fam.short.toLowerCase()} (${p1(x.famShare)}% da programação). Os palestrantes atuam em ${x.reachHosp.length} hospitais com ${p1(x.reachShare)}% do volume SUS da linha. A Lonora não avalia nem recomenda congressos.`,
+      chips: [{ s: "Congressos", t: `${x.famTalks} aulas do tema` }, ...(x.reachVol ? [{ s: "SUS" as Src, t: `${p1(x.reachShare)}% do volume SUS na rede dos palestrantes` }] : []), ...(x.inCnes ? [{ s: "CNES" as Src, t: `${x.inCnes} palestrantes com vínculo hospitalar` }] : [])] });
   }
   // "Novo" = anunciado de verdade: visto pelos robôs nos últimos 30 dias E depois da carga inicial da base
   // (a primeira semana de cada área é a importação do histórico — não é notícia)

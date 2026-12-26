@@ -1,4 +1,4 @@
-// Importação "Pesquisa IA": congresso + programação indicados pelo Thiago (GPT/Gemini) e lidos pelo Claude.
+// Importação "Pesquisa neural": congresso + programação indicados pela equipe.
 // Uso: npx tsx scripts/importar-ia.ts arquivo.json
 // Formato do JSON (um objeto ou uma lista):
 // { "area": "cardiologia", "ia": "GPT", "congresso": { "name": "...", "start_date": "2025-09-18", "end_date": "2025-09-20",
@@ -51,9 +51,8 @@ const fixName = (n: string) => normalizePersonName(n);
 
 async function one(e: any) {
   const area = e.area;
-  const ia = e.ia || "IA";
   const progLink = e.link_programacao || e.link_bloqueado || null;
-  const origin = { s: `Pesquisa IA (${ia})`, u: progLink || e.congresso.official_url };
+  const origin = { s: "Pesquisa neural", u: progLink || e.congresso.official_url };
   const pool = await readAll<any>("ls_congresses", "id,key,name,start_date,end_date,official_url,ticket_url,program_url,sources,raw,status,area,city,state,venue", (q) => q.eq("area", area));
   const cg = e.congresso;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(cg.start_date || "")) { console.log(`pulado (sem data): ${cg.name}`); return; }
@@ -61,7 +60,7 @@ async function one(e: any) {
   if (c) {
     const og = Array.isArray(c.raw?.origins) ? c.raw.origins : [];
     if (!og.some((o: any) => o.s === origin.s)) og.push(origin);
-    const raw = { ...(c.raw || {}), origins: og, ia: true, manual_program: !!e.palestras?.length || c.raw?.manual_program };
+    const raw = { ...(c.raw || {}), origins: og, ia: true, manual_program: !!e.palestras?.length || c.raw?.manual_program, prova_edicao: e.prova || c.raw?.prova_edicao }; // e.prova = frase da fonte que mostra o ano ou as datas desta edição
     const fill: any = {};
     if (!c.city && cg.city) fill.city = cg.city;
     if (!c.state && cg.state) { fill.state = cg.state; fill.region = regionOf(cg.state, "Brasil") || null; }
@@ -76,7 +75,7 @@ async function one(e: any) {
       area, key: (area === "vascular" ? "" : area + ":") + congressKey(cg.name, cg.start_date), name: cg.name, kind, start_date: cg.start_date, end_date: cg.end_date || cg.start_date,
       city: cg.city || null, state: cg.state || null, country: "Brasil", region: regionOf(cg.state, "Brasil") || null, venue: cg.venue || null, scope, size: sizeOf(kind, scope, cg.start_date, cg.end_date),
       official_url: cg.official_url || null, ticket_url: progLink, program_url: progLink, score: 60, status: "a_confirmar",
-      sources: [origin.s], source_count: 1, raw: { origins: [origin], ia: true, manual_program: !!e.palestras?.length },
+      sources: [origin.s], source_count: 1, raw: { origins: [origin], ia: true, manual_program: !!e.palestras?.length, prova_edicao: e.prova },
     };
     c = await gw1({ action: "upsert", table: "ls_congresses", onConflict: "key", payload: row });
     console.log(`cadastrado: ${c.name}`);
@@ -94,7 +93,7 @@ async function one(e: any) {
       const path = `${area}/${slug(c.name).slice(0, 70)}-${c.id.slice(0, 8)}/${(c.start_date || "sem-data").slice(0, 10)}-${h.slice(0, 10)}.${ext}`;
       const up = await gw1({ action: "upload_url", payload: { path } });
       const put = await fetch(up.signedUrl, { method: "PUT", headers: { "content-type": mime || "application/octet-stream", "x-upsert": "true" }, body: buf as any });
-      if (put.ok) await gw1({ action: "insert", table: "ls_program_files", payload: { congress_id: c.id, area, source_url: src || "enviado manualmente", found_on: e.link_programacao || null, storage_path: path, public_url: up.publicUrl, kind, mime: mime || null, bytes: buf.byteLength, hash: h, title: `Programação científica · ${c.name}`, status: "aprovado", method: `Pesquisa IA (${ia})`, doc_type: "programacao" } });
+      if (put.ok) await gw1({ action: "insert", table: "ls_program_files", payload: { congress_id: c.id, area, source_url: src || "enviado manualmente", found_on: e.link_programacao || null, storage_path: path, public_url: up.publicUrl, kind, mime: mime || null, bytes: buf.byteLength, hash: h, title: `Programação científica · ${c.name}`, status: "aprovado", method: "Pesquisa neural", doc_type: "programacao" } });
       console.log(`  programação guardada (${kind}, ${Math.round(buf.byteLength / 1000)} KB)`);
     }
   }

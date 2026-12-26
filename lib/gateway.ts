@@ -13,6 +13,13 @@ export async function gwPublic(body: Record<string, any>): Promise<any> {
 }
 
 export async function gw(ops: Op[], token?: string): Promise<any[]> {
+  // programação, aula e arquivo só entram depois do Padrão de verificação (lib/crawler/porta.ts)
+  const { porta, vigiada } = await import("./crawler/porta");
+  if (!vigiada(ops)) return envia(ops, token);
+  const pode = await porta(ops, (o) => envia(o, token)), vao = pode.filter((o): o is Op => !!o), r = vao.length ? await envia(vao, token) : [];
+  let k = 0; return pode.map((o) => (o ? r[k++] : { barrado: true }));
+}
+async function envia(ops: Op[], token?: string): Promise<any[]> {
   const secret = process.env.LS_SECRET;
   const tk = token || authToken;
   if (!secret && !tk) throw new Error("sem credencial para gravar");

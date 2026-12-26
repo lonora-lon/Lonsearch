@@ -86,6 +86,19 @@ function Vigiadas({ l, visto }: { l: Vg[]; visto: (id: string) => void }) {
   </>;
 }
 
+/** o que tentou entrar e não passou no Padrão de verificação: nada disso está nas telas */
+function Barradas({ l, visto }: { l: Vg[]; visto: (id: string) => void }) {
+  const [ok, setOk] = useState("");
+  const texto = (x: Vg) => `Programação barrada na verificação da Lonora.\nCongresso: ${x.stats?.nome} (${x.stats?.data || "sem data"})\nMotivo: ${x.stats?.motivo}\nLink: ${x.stats?.link || "sem link"}\nVerifique a edição certa e ajuste.`;
+  return <>
+    <h3>Barradas na entrada <b>{l.length}</b></h3>
+    <p className="sx-ft">Não provaram ser da edição do congresso. Não entraram no banco nem nas telas.</p>
+    {l.slice(0, 30).map((x) => <article key={x.id} className="sx-card warn"><header><i className="sx-dot warn" /><div><b>{x.stats?.nome}</b><small>barrada {ago(x.started_at)}</small></div></header>
+      <p className="now"><span>{String(x.stats?.motivo || "").replace(/^./, (c) => c.toUpperCase())}.</span></p>
+      <div className="lo-acv-act">{/^https?:/.test(x.stats?.link || "") ? <a className="lo-more" href={safeHref(x.stats.link)} target="_blank" rel="noreferrer">Abrir a fonte ↗</a> : null}<button className="lo-more" onClick={() => { navigator.clipboard?.writeText(texto(x)).then(() => { setOk(x.id); setTimeout(() => setOk(""), 2500); }).catch(() => {}); }}>{ok === x.id ? "Copiado" : "Copiar para mandar ao Claude"}</button><button className="lo-more" onClick={() => visto(x.id)}>Já resolvi</button></div></article>)}
+  </>;
+}
+
 export default function SystemRoom() {
   const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [now, setNow] = useState(Date.now());
   const [st, setSt] = useState<string>("fontes"), [showWire, setShowWire] = useState(false);
@@ -120,7 +133,7 @@ export default function SystemRoom() {
     return () => { alive = false; clearTimeout(again); clearInterval(tl); clearInterval(t); clearInterval(c); clearInterval(tg); document.removeEventListener("visibilitychange", back); };
   }, []);
   const [vg, setVg] = useState<Vg[]>([]);
-  useEffect(() => { let on = true; supa().from("ls_investigations").select("id,congress_id,result,started_at,finished_at,accepted,stats").eq("engine", "vigia").or("result.eq.mudou,result.eq.vigiando").order("started_at", { ascending: false }).limit(200).then(({ data }) => { if (on && Array.isArray(data)) setVg(data as unknown as Vg[]); }); return () => { on = false; }; }, []);
+  useEffect(() => { let on = true; supa().from("ls_investigations").select("id,congress_id,result,started_at,finished_at,accepted,stats").or("engine.eq.vigia,engine.eq.barreira").or("result.eq.mudou,result.eq.vigiando,result.eq.barrada").order("started_at", { ascending: false }).limit(200).then(({ data }) => { if (on && Array.isArray(data)) setVg(data as unknown as Vg[]); }); return () => { on = false; }; }, []);
   const visto = (id: string) => { fetch("/api/admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ops: [{ action: "update", table: "ls_investigations", payload: { id } }] }) }).then((r) => { if (r.ok) setVg((l) => l.filter((x) => x.id !== id)); }).catch(() => {}); };
   const min = Math.floor(now / 60000);
   const live = useMemo(() => { const m = new Map<string, Live>(); if (s) for (const nd of NODES) if (nd.live) m.set(nd.id, nd.live(s, min * 60000)); return m; }, [s, min]);
@@ -267,6 +280,7 @@ export default function SystemRoom() {
             <div key={a}><header><i className="sx-dot" style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} /><b>{areaL(a)}</b><small>{r ? `${r.status === "running" ? "buscando agora" : ago(r.started_at, now)}` : "na agenda"}</small></header>
               <div className="bars" aria-hidden="true">{d.map((v, i) => <i key={i} className={v ? "" : "z"} style={{ height: `${v ? 10 + (v / mx) * 90 : 4}%`, animationDelay: `${i * 40}ms`, background: v ? AREA_META[a as keyof typeof AREA_META]?.color : undefined }} />)}</div>
               <p>{facts(cnt(nw, "congresso novo", "congressos novos"), cnt(pg, "programação", "programações"), cnt(rq, "página aberta", "páginas abertas"))}</p></div>); })}</div>
+          {vg.some((x) => x.result === "barrada") ? <Barradas l={vg.filter((x) => x.result === "barrada")} visto={visto} /> : null}
           <Vigiadas l={vg} visto={visto} />
         </> : null}
 
