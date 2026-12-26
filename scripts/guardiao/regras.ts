@@ -160,6 +160,7 @@ export function regras(): Res {
   const SOLTO = /(carimbo\([^}]*\}\s*>\s*)?\{(?:f|fmtN|pct|parte|p1|n1|money|brl)\(/g, conta: Record<string, number> = {}; for (const p of arq("components")) { if (LUGAR.test(p)) continue; const n = [...readFileSync(p, "utf8").matchAll(SOLTO)].filter((m) => !m[1]).length; if (n) conta[p] = n; }
   // LIÇÕES: cada erro já achado tem a sua trava viva; apagou a trava, não publica
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
+  is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas
   is("um congresso não é um estado", /tresNo = \(u: string\) => \(porUf\.get\(u\)\?\.size \|\| 0\) >= 3/.test(readFileSync("components/pages/Intel.tsx", "utf8")));
   // a porta de gravação roda também no servidor leve: nada do que ela usa pode puxar rede (já derrubou a montagem do site)

@@ -18,6 +18,7 @@ export const LICOES: Licao[] = [
   { em: "2026-12-26", erro: "Aula sem o link de onde veio", hoje: "Toda aula leva o link de quem publicou.", trava: [A, "D31 aula sem o nome da fonte ou sem link"] },
   { em: "2026-12-26", erro: "Um congresso só falava por um estado inteiro", hoje: "Estado só entra em comparação com 3 ou mais programações lidas.", trava: [R, "um congresso não é um estado"] },
   { em: "2026-12-26", erro: "Busca não achava o médico com um erro de grafia", hoje: "A busca aceita grafia parecida, e a pergunta escrita também.", trava: [R, "júlio peclati"] },
+  { em: "2026-12-26", erro: "Show e coquetel contavam como aula", hoje: "Atração, festa e intervalo aparecem na programação, mas não entram na conta.", trava: [R, "show não é aula"] },
   { em: "2026-12-24", erro: "O mesmo número com valores diferentes em duas telas", hoje: "As telas são abertas e lidas todo dia, e os números precisam ser iguais.", trava: ["scripts/guardiao/telas.ts", "está escrito igual em todas as telas"] },
   { em: "2026-12-23", erro: "Texto por cima de texto ou cortado no celular", hoje: "O desenho é medido em 10 larguras antes de publicar.", trava: ["scripts/guardiao/desenho.ts", "larguras"] },
 ];

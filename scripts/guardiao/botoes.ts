@@ -38,5 +38,7 @@ export async function botoes(casos: { url: string; quem: string; w: number; pgs:
 }
 if (/botoes\.ts$/.test(process.argv[1] || "")) {
   const [area, linha] = (process.argv[2] || "vascular/aorta").split("/"), A = process.env.URL || "http://127.0.0.1:3111", B = process.env.URL_DONO || "http://127.0.0.1:3112";
-  botoes([{ url: A, quem: "cliente", w: 1440, pgs: CLI }, { url: A, quem: "cliente", w: 390, pgs: CLI }, { url: B, quem: "dono", w: 1440, pgs: DONO }], area, linha).then((r) => { r.bad.slice(0, 80).forEach((x) => console.log("✗", x)); console.log(`Guardião · botões: ${r.n} botões apertados, ${r.ok.toLocaleString("pt-BR")} conferências certas, ${r.bad.length} erradas`); process.exit(r.bad.length ? 1 : 0); });
+  // três frentes ao mesmo tempo (uma atrás da outra levava quase 1 hora)
+  const meio = (l: string[], i: number) => l.filter((_, k) => k % 2 === i), casos = [0, 1].flatMap((i) => [{ url: A, quem: "cliente", w: 1440, pgs: meio(CLI, i) }, { url: A, quem: "cliente", w: 390, pgs: meio(CLI, i) }]).concat([{ url: B, quem: "dono", w: 1440, pgs: DONO }]), fila = [...casos], rs: Awaited<ReturnType<typeof botoes>>[] = [];
+  Promise.all([0, 1, 2].map(async () => { for (let c; (c = fila.shift());) rs.push(await botoes([c], area, linha)); })).then(() => ({ ok: rs.reduce((x, y) => x + y.ok, 0), n: rs.reduce((x, y) => x + y.n, 0), bad: [...new Set(rs.flatMap((x) => x.bad))] })).then((r) => { r.bad.slice(0, 80).forEach((x) => console.log("✗", x)); console.log(`Guardião · botões: ${r.n} botões apertados, ${r.ok.toLocaleString("pt-BR")} conferências certas, ${r.bad.length} erradas`); process.exit(r.bad.length ? 1 : 0); });
 }
