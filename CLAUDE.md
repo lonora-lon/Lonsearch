@@ -520,3 +520,9 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Função nova entra em `lib/funcoes.ts`** e aparece na Sala de controle.
 - **Leitura do banco**: só dono, robô e o servidor do site (identidade da Vercel) recebem a chave do dia; cliente nunca. Arquivo de programação sai só para o dono, por `/api/arquivo`. O gateway publicado importa o arquivo do repositório por commit fixo: mudou o gateway → publicar de novo apontando para o commit novo. `lib/intel/daTela.ts` tem cópia na pasta do gateway (A15).
 - `personKey` mora em `lib/crawler/chave.ts`, sem dependência de rede: a porta também roda no servidor leve.
+
+## Site atualizado (26/12/2026, noite) — não quebrar
+- **Números do site** = foto da base em 26/12/2026: 744 edições, 14.238 participações visíveis, 4.241 hospitais, 2.596 compras distintas, 10,1 mil publicações e 503 estudos distintos (a conta antiga repetia o estudo que está em duas linhas). Mudou um, mudam todos e a data: o Guardião compara dentro da página e trava a publicação.
+- **Congresso de 2027 no site nunca traz aula de 2026**: a parte de congressos mostra edições já realizadas, com o ano. Telas `img/tela*-3.webp`: congresso com nome genérico e médico borrado.
+- **Parte nova `#pergunte`** (`pe-*`): três perguntas e a resposta real da base. Em Compliance, "Como sei que a aula é daquele médico?".
+- **Pergunte à base**: "vêm aí" não é IA, e palavra comum sozinha (crescimento, SUS, cirurgia) não vira tema (`casa` em `pergunta.ts`). "Minas", "no Rio" e "Brasília" são entendidos.

@@ -109,7 +109,7 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
   if (P.oque === "editais") {
     const l = compras(lo, P.ufs).abertos.filter((b) => !P.cidade || normTxt(b.city || "") === P.cidade).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || ""));
     if (!l.length) { const br = compras(lo).abertos.length; return { frase: <>{Onde}, nenhum edital aberto com itens {nl} hoje.</>, nota: P.ufs.length && br ? `No Brasil, ${s1(br, "edital está aberto", "editais estão abertos")}.` : "A base é lida todo dia.", ir: { l: "Abrir Compras públicas", go: () => nav.go("compras") }, seguir: segueM }; }
-    return { frase: <>{Onde}, <b {...(P.cidade ? {} : carimbo("abertos", P.ufs))}>{s1(l.length, "edital aberto", "editais abertos")}</b> com itens {nl}. O primeiro a fechar é o de {l[0].orgao_name || "órgão público"}, em {dia(l[0].closes_at)}.</>,
+    return { frase: <>{Onde}, <b {...(P.cidade ? {} : carimbo("abertos", P.ufs))}>{s1(l.length, "edital aberto", "editais abertos")}</b> com itens {nl}. O primeiro a fechar, em {dia(l[0].closes_at)}: {l[0].orgao_name || "órgão público"}.</>,
       linhas: l.map((b) => ({ id: b.id, t: b.orgao_name || b.unit_name || "Órgão público", s: [[b.city, b.uf].filter(Boolean).join("/"), itemsValue(b) ? `${brl(itemsValue(b))} em itens da linha` : ""].filter(Boolean).join(". "), v: `até ${dia(b.closes_at)}`, go: () => nav.go("compras") })), seguir: segueM };
   }
   if (P.oque === "atas") {

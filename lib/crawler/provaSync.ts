@@ -45,7 +45,8 @@ export async function juntarProvados(log: Log, opts: { dry?: boolean } = {}) {
   if (!opts.dry) for (const p of provados) {
     const s = raiz(p.src), d = raiz(p.dst); if (s === d) continue;
     const [r] = await gw([{ action: "merge_people", payload: { src: s, dst: d } } as Op]); if (!r || r.error) continue; foi.set(s, d); n++;
-    if (p.nome) await gw([{ action: "update", table: "ls_people", payload: { id: d, name: p.nome } } as Op]);
+    // corrigiu a grafia: a que está escrita na fonte fica como apelido, senão a aula perde a prova e some da tela
+    if (p.nome) { const [f] = await readAll<any>("ls_people", "id,name,aliases", (q: any) => q.eq("id", d)); if (f && f.name !== p.nome) await gw([{ action: "update", table: "ls_people", payload: { id: d, name: p.nome, aliases: [...new Set([...(f.aliases || []), f.name])].filter((x) => x !== p.nome) } } as Op]); }
   }
   log("info", "palestrantes", `Nomes com segunda prova: ${opts.dry ? provados.length : n} fichas unificadas · ${duvida.length} pares seguem em dúvida`);
   return { provados, duvida, n };

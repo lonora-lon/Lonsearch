@@ -1,7 +1,7 @@
 {
- "assinatura": "503dede051b7696dd57320089d91ca6e69fad109579345dfdfaffeca0ed5a424",
- "em": "2026-12-26T21:20:23.902Z",
- "que": "Prova do nome em toda aula, Pergunte à base nova, assuntos em 20 linhas e o que a Lonora já aprendeu",
+ "assinatura": "8e8b7943f190aec4acffbcf6a5b2d08996ee8ef24a71ff3777b12657905da0e0",
+ "em": "2026-12-26T22:51:24.390Z",
+ "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 97500
+   "ok": 97587
   },
   {
    "n": "Código e segurança",
@@ -33,12 +33,19 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 859
+   "ok": 834
   },
   {
    "n": "Desenho em 10 larguras",
    "ok": 260
   }
  ],
- "antes": []
+ "antes": [
+  {
+   "em": "2026-12-26T21:20:23.902Z",
+   "que": "Prova do nome em toda aula, Pergunte à base nova, assuntos em 20 linhas e o que a Lonora já aprendeu",
+   "provas": 9,
+   "certas": 184319
+  }
+ ]
 }
