@@ -109,7 +109,7 @@ export function fileName(c: { name: string; start_date: string | null }, f: Prog
 }
 /** cópia de trabalho: só para a equipe Lonora. O cliente abre o arquivo na página de quem publicou (Lei 9.610/1998). */
 export const downloadUrl = (c: { name: string; start_date: string | null }, f: ProgramFile) =>
-  `${f.public_url}?download=${encodeURIComponent(fileName(c, f))}`;
+  `/api/arquivo?id=${f.id}&nome=${encodeURIComponent(fileName(c, f))}`;
 
 export const sizeLabel = (b?: number | null) => (!b ? "" : b > 1_000_000 ? `${(b / 1_000_000).toFixed(1).replace(".", ",")} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);
 

@@ -14,6 +14,7 @@ import { gw, gw1, type Op } from "../lib/gateway";
 import { congressKey } from "../lib/crawler/dedupe";
 import { identityOf } from "../lib/crawler/hunt/classify";
 import { personKey } from "../lib/crawler/program";
+import { chaveDe, mesmoNome, nomeInteiro } from "../lib/crawler/quemE";
 
 import { regionOf } from "../lib/crawler/geo";
 import { eventKind, scopeOf, sizeOf, slug, hash, notPersonName } from "../lib/crawler/text";
@@ -101,7 +102,12 @@ async function one(e: any) {
   const pal = (e.palestras || []).filter((p: any) => p.medico && p.medico.trim().split(/\s+/).length >= 2 && !notPersonName(p.medico));
   if (pal.length) {
     const people = new Map<string, string>();
-    for (const p of pal) { const n = fixName(p.medico); const k = personKey(n); if (!people.has(k) || n.length > people.get(k)!.length) people.set(k, n); }
+    const bases = [...new Set(pal.map((p: any) => personKey(fixName(p.medico))))] as string[], donas = new Map<string, any>();
+    for (let i = 0; i < bases.length; i += 80) for (const p of await readAll<any>("ls_people", "id,key,name,aliases,merged_into", (q) => q.in("key", bases.slice(i, i + 80)))) donas.set(p.key, p);
+    for (const p of donas.values()) if (p.merged_into) { const [d] = await readAll<any>("ls_people", "name,aliases", (q) => q.eq("id", p.merged_into)); if (d) p.aliases = [...(p.aliases || []), d.name, ...(d.aliases || [])]; }
+    const nomesK = new Map<string, string>();
+    const chave = (n: string) => { let k = chaveDe(n, donas.get(personKey(n))); if (nomesK.has(k) && !mesmoNome(nomesK.get(k)!, n)) k = nomeInteiro(n); if (!nomesK.has(k)) nomesK.set(k, n); return k; }; // QUEM É: o nome inteiro decide
+    for (const p of pal) { const n = fixName(p.medico); const k = chave(n); if (!people.has(k) || n.length > people.get(k)!.length) people.set(k, n); }
     const keysAll = [...people.keys()]; const existing: any[] = [];
     for (let i = 0; i < keysAll.length; i += 80) existing.push(...(await readAll<any>("ls_people", "id,key,name,opt_out,merged_into", (q) => q.in("key", keysAll.slice(i, i + 80)))));
     const byKey = new Map(existing.map((p: any) => [p.key, p.merged_into ? { ...p, id: p.merged_into, merged: true } : p]));
@@ -111,10 +117,10 @@ async function one(e: any) {
     const toSave = [...people].filter(([k]) => !blocked.has(k)).filter(([k]) => !byKey.get(k)?.merged).filter(([k, n]) => !byKey.has(k) || n.length > byKey.get(k).name.length).map(([key, name]) => ({ key, name, updated_at: new Date().toISOString() }));
     for (let i = 0; i < toSave.length; i += 200) { const [res] = await gw([{ action: "upsert", table: "ls_people", onConflict: "key", payload: toSave.slice(i, i + 200) } as Op]); for (const r of Array.isArray(res) ? res : []) byKey.set(r.key, r); }
     const rows = pal.map((p: any) => {
-      const n = fixName(p.medico), k = personKey(n);
+      const n = fixName(p.medico), k = chave(n);
       const role = ROLE[String(p.papel || "palestrante").toLowerCase()] || String(p.papel || "palestrante").toLowerCase();
-      return { key: hash(`${c.id}|${k}|${p.dia || ""}|${p.hora || ""}|${p.tema || ""}|${role}`), person_id: byKey.get(k)?.id, congress_id: c.id, role, talk: (cleanTalk(String(p.tema || "")) || "").slice(0, 400), session: p.sessao ? (cleanTalk(String(p.sessao)) || "").slice(0, 200) : null, day: readDay(p.dia, c.start_date, c.end_date).iso, start_time: p.hora || null, end_time: p.fim || null, source_url: e.link_programacao || null, origin: "ia" };
-    }).filter((r: any, i: number) => r.person_id && !blocked.has(personKey(fixName(pal[i].medico))));
+      return { key: hash(`${c.id}|${k}|${p.dia || ""}|${p.hora || ""}|${p.tema || ""}|${role}`), person_id: byKey.get(k)?.id, congress_id: c.id, role, talk: (cleanTalk(String(p.tema || "")) || "").slice(0, 400), session: p.sessao ? (cleanTalk(String(p.sessao)) || "").slice(0, 200) : null, day: readDay(p.dia, c.start_date, c.end_date).iso, start_time: p.hora || null, end_time: p.fim || null, source_url: e.link_programacao || null, source_name: n, origin: "ia" };
+    }).filter((r: any, i: number) => r.person_id && !blocked.has(chave(fixName(pal[i].medico))));
     const uniq = [...new Map(rows.map((r: any) => [r.key, r])).values()];
     for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) } as Op]);
     // recontagem dos médicos tocados

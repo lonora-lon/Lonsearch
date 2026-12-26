@@ -4,6 +4,8 @@
  * Fonte pública → motor/robô → conferência → banco → cruzamento → tela → porta de acesso → cliente.
  * Tudo aqui é leitura real (gateway admin_system + registros dos robôs em tempo real). Sem código interno na tela.
  */
+import { FUNCOES, FILA } from "@/lib/funcoes";
+import CONFERIDO from "@/lib/conferido.json";
 import { parte } from "@/lib/intel/conta";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supa } from "@/lib/supa";
@@ -101,6 +103,7 @@ function Barradas({ l, visto }: { l: Vg[]; visto: (id: string) => void }) {
 
 export default function SystemRoom() {
   const [s, setS] = useState<Status | null>(null), [err, setErr] = useState(""), [now, setNow] = useState(Date.now());
+  const [grupo, setGrupo] = useState("Travas e conferências");
   const [st, setSt] = useState<string>("fontes"), [showWire, setShowWire] = useState(false);
   const [logs, setLogs] = useState<Log[]>([]), [dayLogs, setDayLogs] = useState<Log[]>([]);
   const [hot, setHot] = useState<Record<string, number>>({}), [comets, setComets] = useState<number[]>([]);
@@ -208,6 +211,7 @@ export default function SystemRoom() {
     ...(s.motors || []).filter((m) => m.motor.startsWith("Guardião") && (m.rejected || m.status === "erro")).map((m) => ({ t: m.motor.endsWith("entrega") ? `O Guardião segurou: ${(m.notes?.retidos || []).map((x: any) => x.base).join(" e ") || "dado novo"}` : m.status === "erro" ? "O Guardião não terminou a conferência" : `${br(m.rejected || 0)} ${m.rejected === 1 ? "número não bateu" : "números não bateram"}`, d: m.motor.endsWith("entrega") ? "O cliente segue vendo a última versão boa. O motivo está na estação Guardião." : "O que não bateu está na estação Guardião.", at: "guardiao", tone: "laranja" })),
     vg.some((x) => x.result === "mudou") ? { t: `${cnt(vg.filter((x) => x.result === "mudou").length, "programação mudou", "programações mudaram")} no site do congresso`, d: "Veja o que mudou e mande para atualizar.", at: "robos", tone: "laranja" } : null,
   ].filter(Boolean) as any;
+  const CF = CONFERIDO as { em?: string; que?: string; provas: { n: string; ok: number }[]; antes: { em: string; que: string }[] };
   const curArea = typeof window !== "undefined" ? window.location.hash.split("/")[1] || "vascular" : "vascular";
 
   return (
@@ -335,15 +339,27 @@ export default function SystemRoom() {
         <p className="sx-ft">Além disso, o vigia confere a cada 15 minutos se alguma leitura travou, e os números das telas são recalculados de hora em hora. {agenda.filter((x) => x.at.getTime() - now >= 24 * H).slice(0, 3).map((x) => `${x.l}: ${brt(x.at)}`).join(" · ")}</p>
       </section>
 
+      <section className="sx-box sx-fun">
+        <h3>Tudo o que a Lonora faz <b>{FUNCOES.length}</b></h3>
+        <p className="sx-ft">Cada função entra aqui no mesmo dia em que é criada. O selo Novo fica por 14 dias.</p>
+        {CF.em ? <div className="sx-pub"><p><b>Versão no ar, conferida em {brt(new Date(CF.em))}</b>{CF.que}</p><ul>{CF.provas.map((x) => <li key={x.n}><i className="sx-dot ok" />{x.n}{x.ok > 1 ? <small>{br(x.ok)} conferências</small> : null}</li>)}</ul>{CF.antes.length ? <details><summary>Publicações anteriores</summary>{CF.antes.map((x) => <p key={x.em}>{brt(new Date(x.em))} · {x.que}</p>)}</details> : null}</div> : null}
+        {(["Travas e conferências", "Telas do cliente", "Só para você", "Motores e robôs"] as const).map((g) => { const l = FUNCOES.filter((x) => x.g === g).sort((a, b) => b.desde.localeCompare(a.desde) || a.n.localeCompare(b.n, "pt-BR")), nv = l.filter((x) => now - Date.parse(x.desde) < 14 * 24 * H && x.desde >= "2026-12-26").length, on = grupo === g; return (
+          <div key={g} className={`sx-fg ${on ? "on" : ""}`}>
+            <button aria-expanded={on} onClick={() => setGrupo(on ? "" : g)}><b>{g}</b><small>{l.length} funções{nv ? `, ${nv === 1 ? "1 nova" : `${nv} novas`}` : ""}</small><i aria-hidden="true">{on ? "−" : "+"}</i></button>
+            {on ? <div className="sx-fl">{l.map((x) => { const r = x.motor && s ? (s.motors || []).find((m) => m.motor.startsWith(x.motor!)) : null, st2 = x.off ? "off" : r ? (r.status === "erro" ? "err" : r.status === "running" ? "run" : r.status === "ok" ? "ok" : "warn") : "ok"; return (
+              <div key={x.id}><i className={`sx-dot ${st2}`} /><span><b>{x.n}{!x.off && x.desde >= "2026-12-26" && now - Date.parse(x.desde) < 14 * 24 * H ? <em>Novo</em> : null}</b><small>{x.d}</small><small className="q">{x.off ? `Desligada: ${x.off}` : [`desde ${x.desde.slice(8)}/${x.desde.slice(5, 7)}/${x.desde.slice(0, 4)}`, r?.finished_at ? `última vez ${ago(r.finished_at, now)}` : "", x.apoio ? "abre por link" : ""].filter(Boolean).join(" · ")}</small></span>{x.ver && !x.off && !["ficha", "visita"].includes(x.ver) ? <a href={`#/${curArea}/${x.ver}`}>Abrir</a> : null}</div>); })}</div> : null}
+          </div>); })}
+      </section>
+
       <section className="sx-build">
         <h3>Como a Lonora é construída e protegida</h3>
         <ol>
           <li><i>A</i><b>Você e Kalil</b><span>Decidem o que a indústria precisa responder e aprovam cada mudança.</span></li>
           <li><i>B</i><b>IA que programa</b><span>Escreve o código, testa e explica. Ela constrói o sistema; não inventa dado dentro dele.</span></li>
-          <li><i>C</i><b>Conferência automática</b><span>A auditoria confere código, banco e site antes e depois de cada publicação.</span></li>
+          <li><i>C</i><b>Conferência automática</b><span>Nada entra no ar sem passar por todas as conferências na cópia de teste. Uma falha e a publicação para.</span></li>
           <li><i>D</i><b>Cofre do código</b><span>Cada versão fica guardada no GitHub. Se algo sair errado, volta para a anterior.</span></li>
         </ol>
-        <div className="sx-next"><b>Próxima fase</b><span>Backup diário fora do banco</span><span>Alertas por e-mail</span><span>Leitor do acervo por IA, com revisão humana</span><span>Novas fontes privadas, só com parecer jurídico ou contrato</span></div>
+        <div className="sx-next"><b>Na fila</b>{FILA.map((x) => <span key={x.n} title={x.d}>{x.n}</span>)}</div>
       </section>
 
       {showWire ? <WireMap pronto={!!s} live={live} stateOf={stateOf} chegou={logs.length} onClose={() => setShowWire(false)} agora={running.length ? `${running[0].l} está lendo as fontes agora` : s && nx ? `Leituras em dia. A próxima: ${nx.l}, às ${hhmm(nx.at)}` : undefined} /> : null}

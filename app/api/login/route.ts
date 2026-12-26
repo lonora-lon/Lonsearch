@@ -1,3 +1,4 @@
+import { servidor } from "@/lib/leitura";
 import { after, NextResponse } from "next/server";
 import { COOKIE } from "@/lib/auth";
 import { gwPublic } from "@/lib/gateway";
@@ -15,7 +16,7 @@ export async function POST(req: Request) {
   if (f && f.until > now) return NextResponse.json({ error: "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
   const { password, email } = await req.json().catch(() => ({}));
   const em = typeof email === "string" ? email.trim().toLowerCase().slice(0, 254) : "";
-  const r = typeof password === "string" && password && password.length < 200 ? await gwPublic({ action: "login", password, client_ip: ip, ...(em ? { email: em } : {}) }) : { status: 401 };
+  const r = typeof password === "string" && password && password.length < 200 ? await gwPublic({ action: "login", password, client_ip: ip, vercel: await servidor(), ...(em ? { email: em } : {}) }) : { status: 401 };
   if ((r as any).status === 429) return NextResponse.json({ error: (r as any).error || "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
   if (!(r as any).token) {
     const cur = f && now - f.first < WINDOW ? f : { n: 0, first: now, until: 0 };

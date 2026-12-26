@@ -273,6 +273,13 @@ export function junkEventName(name: string): string | null {
   if (/\b(discount|desconto|inscreva.se|acesse aqui|clique aqui|saiba mais)\b/.test(t)) return "promoção / chamada, não é nome de evento";
   if (/\b(congreso|tratamiento|prevencion|inmunologia|experiencias desde|se centra|jornadas paralelas)\b/.test(t)) return "título em espanhol (evento fora do Brasil)";
   if (/\b(asco|esso|esmo|sabcs|ash annual|aua annual|eau congress|esc congress|acc\.?\d)\b|sociedade (americana|europeia|norte.americana)|american society|european society/.test(t)) return "evento internacional fora do Brasil";
+  // 26/12/2026: tudo isto já apareceu como se fosse congresso
+  if (/\b(participa d[eo]|marca presenca|presente na edicao|com participacao d[ae]|realiza (o )?[ivx\d]+ ?[ºo]? ?(forum|congresso|simposio))\b/.test(t)) return "notícia, não é nome de evento";
+  if (/\bboard review\b|\bcurso de (revisao|atualizacao)\b|^(o |a )?curso\b/.test(t)) return "curso de revisão, não é congresso";
+  if (/^(\W*[ivxlc\d]+\s*[ºo°]?\s*)?seminario\b/.test(t) && !/congresso|simposio/.test(t)) return "seminário, não é congresso";
+  if (/^pre.?congresso\b|^cursos? pre.?congresso/.test(t)) return "curso de pré-congresso";
+  if (/^entrega d[oae]s?\b|encontros mensais|sobre a cobertura d|^cobertura d|oficialmente licenciado|pocket highlights|atualizacao digital|licensed by/.test(t)) return "não é congresso (prêmio, reunião, cobertura ou aula)";
+  if (/^(abbott?|medtronic|boston scientific|cook medical|terumo|gore|johnson)\b/.test(t)) return "evento de empresa";
   if (/\b(apresenta|traz|conquista|relatam|revelou|exerce|deu inicio|discutiremos|reune|reuniu|destaca|anuncia|comemora)\b/.test(t) && !/^(\d+|[ivxlc]+)\s*[ºª°o]?\s/.test(t)) return "frase de notícia, não é nome de evento";
   if (/^(o|a|os|as|uma|um|no|na|e|como|revisao e discussao|discutir|atualizacoes? (dos|do|da|de))\s/.test(t) && !kw) return "frase, não é nome de evento";
   if (!kw && !/\b(19|20)\d{2}\b/.test(t) && !/(\d+\s*[ºª°o]|\b[ivxlc]+\b)\s/.test(t)) return "sem tipo de congresso, ano ou edição no nome";

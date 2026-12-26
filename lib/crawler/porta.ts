@@ -3,6 +3,7 @@
  * Não provou que é daquela edição, não entra. O robô segue e o caso vai para a fila da Sala de controle; importação da equipe para na hora.
  */
 import { readAll } from "../supa";
+import { defeitoLinha, limpo } from "../intel/leituraBoa";
 import { aulaBarrada, outraEdicao, provaEdicao } from "../intel/edicao";
 import type { Op } from "../gateway";
 
@@ -39,11 +40,16 @@ export async function porta(ops: Op[], gravar: (ops: Op[]) => Promise<any[]>): P
       continue;
     }
     // aulas
+    // A LEITURA ESTÁ BOA? (leituraBoa.ts): nome cortado, título que é nome de pessoa, texto de modelo de site e banca não entram
+    const novas = o.action === "update" ? [] : lista(o.payload).filter((l) => l.person_id && l.congress_id), nome = new Map<string, string>(), ids = [...new Set(novas.map((l) => l.person_id))];
+    for (let i = 0; i < ids.length; i += 80) for (const p of await readAll<any>("ls_people", "id,name", (q) => q.in("id", ids.slice(i, i + 80)))) nome.set(p.id, p.name);
+    const nomes = new Set([...nome.values()].map(limpo));
     const ok: any[] = [], fora: { l: any; m: string }[] = [];
     for (const l of lista(o.payload)) {
       if (!l.congress_id) { ok.push(l); continue; }
       const c = await de(l.congress_id), ia = l.origin === "ia";
       let m = c ? aulaBarrada(l, c) : "congresso não encontrado";
+      if (!m && nome.has(l.person_id)) { const d = defeitoLinha({ nome: nome.get(l.person_id)!, talk: l.talk, session: l.session, role: l.role }, nomes); if (d) m = `${d} (${nome.get(l.person_id)})`; }
       if (!m && ia && o.action !== "update" && !l.source_url) m = "aula sem o link de onde veio";
       if (!m && ia && o.action !== "update" && c && !c.raw?.prova_edicao && provaEdicao(c, { source_url: l.source_url })) m = "falta dizer onde a fonte prova a edição (raw.prova_edicao)";
       if (m && ia) throw Object.assign(new Error(`Padrão de verificação: ${c?.name || l.congress_id} · ${m}`), { fatal: true });

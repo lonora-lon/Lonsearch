@@ -5,6 +5,7 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
+import { FUNCOES } from "../../lib/funcoes";
 import { buscar } from "../../lib/intel/busca";
 import { assuntosDe } from "../../lib/intel/assuntos";
 import { estadoProg, ROTULO, NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
@@ -119,6 +120,11 @@ export function regras(): Res {
   { const L = readFileSync("components/pages/lists.tsx", "utf8"), C = readFileSync("components/pages/CongressList.tsx", "utf8"), R = readFileSync("app/api/dados/[tabela]/route.ts", "utf8");
     is("a coluna Programação usa a situação única e recebe as aulas", L.includes("estadoProg(aulas") && /<DownloadButton[^>]*aulas=/.test(C));
     is("cópia vencida nunca chega à tela", !/revalidate/.test(R) || /x-janela/.test(R)); }
+
+  /* ── Sala de controle: toda tela está registrada em lib/funcoes.ts (26/12/2026) ── */
+  { const A = readFileSync("components/App.tsx", "utf8").match(/const PAGES: Page\[\] = \[([^\]]+)\]/)![1].match(/"([a-z]+)"/g)!.map((x) => x.slice(1, -1)), F = new Set(FUNCOES.map((x) => x.ver).filter(Boolean));
+    for (const x of A) is(`a tela "${x}" está na Sala de controle (lib/funcoes.ts)`, F.has(x)); is("função registrada uma vez só", new Set(FUNCOES.map((x) => x.id)).size === FUNCOES.length); is("data de cada função existe", FUNCOES.every((x) => /^20\d\d-\d\d-\d\d$/.test(x.desde)));
+    is("a publicação passa pela trava", /scripts\/trava\.ts/.test(readFileSync("package.json", "utf8"))); }
 
   /* ── busca: a pessoa aparece como quer que seja procurada (26/12/2026, Júlio Peclat) ── */
   { const N = ["Julio Cesar Peclat de Oliveira", "Ana Paula Peclat", "Lucas Peclat", "Carlos Eduardo Virgini Magalhães", "Thiago Melo Souza", "Luiz Fernando Cruz", "Hospital das Clínicas de São Paulo"], a = (q: string) => buscar(N, q, (x) => x);

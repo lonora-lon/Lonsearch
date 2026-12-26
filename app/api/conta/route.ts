@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { COOKIE } from "@/lib/auth";
 import { gwSession } from "@/lib/session";
 import { confSession, ipOf } from "@/lib/conformidade";
 import { LEGAL } from "@/lib/legal";
@@ -16,7 +17,12 @@ export async function POST(req: Request) {
   }
   if (typeof b?.password === "string" && typeof b?.new_password === "string") {
     const r = await gwSession({ action: "change_password", password: b.password, new_password: b.new_password });
-    return NextResponse.json(r.ok ? { ok: true } : { error: r.error === "unauthorized" ? "Sua sessão terminou. Entre de novo." : r.error || "Não consegui trocar a senha." }, { status: r.ok ? 200 : 400 });
+    if (r.ok) { // os outros aparelhos saem; quem trocou recebe um acesso novo
+      const res = NextResponse.json({ ok: true });
+      if (r.token) res.cookies.set(COOKIE, r.token, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30 });
+      return res;
+    }
+    return NextResponse.json({ error: r.error === "unauthorized" ? "Sua sessão terminou. Entre de novo." : r.error || "Não consegui trocar a senha." }, { status: 400 });
   }
   return NextResponse.json({ error: "pedido inválido" }, { status: 400 });
 }

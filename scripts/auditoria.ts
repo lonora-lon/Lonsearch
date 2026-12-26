@@ -1,5 +1,9 @@
 // Portões automáticos do protocolo (docs/PROTOCOLO-QA.md). Uso: npx tsx scripts/auditoria.ts [--local|--prod]
 // Sai com código 1 se algum item S0/S1 falhar. Não grava nada em lugar nenhum.
+import { defeitoLinha, defeitosDaLeitura, limpo } from "../lib/intel/leituraBoa";
+import { mesmoNome } from "../lib/crawler/quemE";
+import { naoAula } from "../lib/intel/naoAula";
+import { junkEventName } from "../lib/crawler/text";
 import { FERRAMENTA } from "../lib/intel/estadoProg";
 import { provaEdicao, outraEdicao, aulaBarrada } from "../lib/intel/edicao";
 import { spawnSync } from "node:child_process";
@@ -231,8 +235,20 @@ async function data() {
   { const n = new Map<string, number>(); for (const a of await readAll<any>("ls_appearances", "congress_id,role")) if (a.role !== "convidado") n.set(a.congress_id, (n.get(a.congress_id) || 0) + 1);
     const st = await readAll<any>("ls_congresses", "id,program_status,sources,raw"); chk("D22 programação lida com situação errada", "S0", st.filter((c) => vivos.has(c.id) && (n.get(c.id) || 0) > 0 && c.program_status !== "encontrada").map((c) => vivos.get(c.id)), "ok");
     chk("D23 nome de ferramenta na fonte", "S0", st.filter((c) => vivos.has(c.id) && FERRAMENTA.test(JSON.stringify([c.sources, c.raw?.origins || []]))).map((c) => vivos.get(c.id)), "ok"); }
-  const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos)/i.test(p.name));
+  const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos|Albuquerque)/i.test(p.name));
   chk("D17 duas pessoas numa ficha", "S1", duas.map((p) => ({ area: "pessoa", name: p.name })), "ok");
+  // D24 a D30 (passadão de 26/12/2026): cada um nasceu de um erro real achado na leitura das programações
+  { const pes = new Map((await readAll<any>("ls_people", "id,name,aliases,merged_into,opt_out")).map((p) => [p.id, p])), aps = await readAll<any>("ls_appearances", "id,congress_id,person_id,talk,session,role,source_name");
+    const porC = new Map<string, any[]>(); for (const a of aps) { const p = pes.get(a.person_id); if (!p || p.opt_out || !vivos.has(a.congress_id)) continue; porC.set(a.congress_id, [...(porC.get(a.congress_id) || []), { ...a, nome: p.name }]); }
+    const lin: any[] = [], conj: any[] = []; for (const [c, L] of porC) { const ns = new Set(L.map((l) => limpo(l.nome))); for (const l of L) { const d = naoAula(l.talk) ? null : defeitoLinha(l, ns); if (d) lin.push({ area: vivos.get(c).area, name: `${vivos.get(c).name.slice(0, 40)}: ${l.nome} · ${d}` }); } for (const d of defeitosDaLeitura(L)) conj.push({ area: vivos.get(c).area, name: `${vivos.get(c).name.slice(0, 40)}: ${d}` }); }
+    chk("D24 linha com defeito de leitura", "S0", lin, "ok"); chk("D25 programação mal lida", "S1", conj, "ok");
+    chk("D26 aula na ficha de outra pessoa", "S0", aps.filter((a) => { const p = pes.get(a.person_id); return p && a.source_name && vivos.has(a.congress_id) && ![p.name, ...(p.aliases || [])].some((n) => mesmoNome(a.source_name, n) || limpo(a.source_name) === limpo(n)); }).map((a) => ({ area: "pessoa", name: `${a.source_name} → ${pes.get(a.person_id).name}` })), "ok");
+    const lig = new Set((await readAll<any>("lo_staff", "pkey,person_id")).map((x) => x.person_id).filter(Boolean)); chk("D27 hospital ligado a ficha antiga", "S1", [...lig].filter((i) => !pes.get(i as string) || pes.get(i as string).merged_into).map((i) => ({ area: "pessoa", name: String(i) })), "ok"); }
+  const num = (n: string) => { const m = n.match(/^\s*(\d{1,3})\s*[ºª°o]\s/) || n.match(/^\s*([IVXL]{1,7})\s/); return m ? m[1] : ""; }, serie = new Map<string, any[]>();
+  for (const c of live) { const k = `${c.area}|${num(c.name)}|${norm(c.name.replace(/\(.*?\)|[–|-].*$/g, ""))}`; if (num(c.name) && c.start_date) serie.set(k, [...(serie.get(k) || []), c]); }
+  chk("D28 mesmo número de edição em dois anos", "S1", [...serie.values()].filter((l) => new Set(l.map((c) => c.start_date.slice(0, 4))).size > 1).flat(), "ok");
+  chk("D29 nome que não é de congresso", "S1", live.filter((c) => junkEventName(c.name || "")), "ok");
+  chk("D30 link da programação aponta para a nossa cópia", "S0", lk.filter((c) => vivos.has(c.id) && /\/ls-programas\//.test(c.program_url || "")).map((c) => vivos.get(c.id)), "ok");
   const runs = await readAll<any>("ls_runs", "id,area,status,started_at", (q) => q.eq("status", "running"));
   const stuck = runs.filter((r) => Date.now() - Date.parse(r.started_at) > 20 * 60e3);
   add("D12 buscas presas", "S2", stuck.length === 0, stuck.length ? `${stuck.length} buscas "running" há mais de 20 min` : "ok");
@@ -247,7 +263,7 @@ async function data() {
       const wrong = ppl.filter((p) => !p.merged_into && !p.opt_out && (cnt.get(p.id) || 0) !== p.appearance_count);
       add("D9 contagens", "S2", wrong.length === 0, wrong.length ? `${wrong.length} médicos com contagem errada` : "ok");
       const orphan = ppl.filter((p) => !p.merged_into && !p.opt_out && !cnt.has(p.id));
-      add("D10 médicos sem participação", "S2", orphan.length === 0, orphan.length ? `${orphan.length}` : "ok");
+      add("D10 fichas sem participação esperando a limpeza diária", "S2", orphan.length < 500, `${orphan.length} fora das telas, saem na rotina das 6h`);
       const disc = new Set(cs.filter((c) => c.status === "descartado").map((c) => c.id));
       add("D11 participação em descartado", "S2", !apps.some((a) => disc.has(a.congress_id)), "ok");
     }

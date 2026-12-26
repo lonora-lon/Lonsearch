@@ -23,6 +23,7 @@ export function semMarca(s?: string | null): string {
   let t = conserta(s || "").normalize("NFC").replace(/\uFE0F/g, ""); if (SAT.test(t)) t = t.replace(/[:,–—-]?\s*[\p{L}\d-]+\s*[®™](\s+[A-Z][\p{L}]+)?/gu, ""); // nome registrado em simpósio patrocinado é anúncio, não tema
   t = t.replace(/[\u3164\u200b®™]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^\W*\d{1,2}\s*[:h]\s*\d{2}(\s*\(\d+\s*min\))?\s*([—–-]\s*|$)/i, ""); // horário grudado no título
+  t = t.replace(/&(ensp|emsp|nbsp|thinsp);/g, " ").replace(/&amp;/g, "&").replace(/^\W*(às\s+)?\d{1,2}[h:]\d{2}\s*(min)?\s*[—–-]?\s*/iu, "").replace(/\s*[·•|(—–-]\s*\d{1,2}[h:]\d{2}\s*(às|a|[—–-])\s*\d{1,2}[h:]\d{2}\)?\s*$/iu, "").replace(/\s*[—–•·|-]*\s*\b(cirurgi[ãa]o|avaliador(es|as?)?|comentador(es|as?)?|comentaristas?)\s*:\s*.*$/iu, (m, a, b, c, i) => (i > 8 ? "" : m)).trim();
   // linha quebrada na programação de origem: "O peso — impacta nos resultados do controle do — ritmo?" é uma frase só
   t = t.replace(/(\S+)\s—\s(?=(\S+))/gu, (m, a, b) => (/^(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|nas|nos|com|para|por|pela|pelo|ao|à|um|uma)$/i.test(a) || (/^[a-zà-ý]/.test(b) && !/^(a|o|as|os|e|ou|um|uma|que|qual|quais|quando|como|onde|quem|por|porque|é|de|da|do|em|na|no|com|sem|para|uso|the|what|when|how)$/i.test(b)) ? `${a} ` : m));
   // quem patrocina e quem conduz a mesa não fazem parte do tema ("— Patrocínio: Fulana", "Mediador: Dr. Fulano", "· 14h30 – 16h00")

@@ -7,7 +7,7 @@ import { useIntel } from "./pages/Intel";
 import { Sec, s1, short } from "./pages/Personal";
 import { Gente, Nomes, tituloAula, useQuem, type Pessoa } from "./Quem";
 import { ASSUNTOS, assuntosDe } from "@/lib/intel/assuntos";
-import { porAssunto, porVolume, aulasCom, aulas, carimbo } from "./livro";
+import { porAssunto, porVolume, aulas, carimbo } from "./livro";
 import { talkOf } from "./lonora";
 import type { Nav } from "./App";
 import "./assuntos.css";
@@ -33,7 +33,7 @@ export function Assuntos({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           return (
             <article key={s.id} className={on ? "on" : ""}>
               <h3>{s.n}</h3><p className="d">{s.d}</p>
-              <p className="q"><span {...carimbo("assunto", s.id)}>{aulasCom(s.aulas.length, s.pessoas.length)}</span>, em {s1(s.congs.length, "congresso", "congressos")}</p>
+              <p className="q">{s.pessoas.length > s.aulas.length ? <>{s1(s.pessoas.length, "médico", "médicos")} em <span {...carimbo("assunto", s.id)}>{s1(s.aulas.length, "aula", "aulas")}</span></> : <><span {...carimbo("assunto", s.id)}>{s1(s.aulas.length, "aula", "aulas")}</span>, com {s1(s.pessoas.length, "médico", "médicos")}</>}, em {s1(s.congs.length, "congresso", "congressos")}</p>
               {h.length ? <p className="o"><small>Quem ensina atende em</small><Nomes list={h.map((x) => ({ id: x.cnes, name: x.name }))} max={2} go={(id) => nav.go("hospitais", id)} /></p> : null}
               <button className="as-b" aria-expanded={on} onClick={() => setAb(on ? "" : s.id)}>{on ? "Fechar" : "Ver quem ensinou"}</button>
               {on ? <Gente list={P} go={(id) => nav.go("perfis", id)} max={8} /> : null}

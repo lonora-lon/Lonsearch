@@ -4,6 +4,7 @@ export { p1, n1, parte, doBR, pct, moveu, cresceu, pontos, arred } from "@/lib/i
 import { acentos } from "@/lib/intel/acentos";
 import { semMarca } from "@/lib/intel/semMarca";
 import ITENS from "@/lib/intel/itens-fora.json";
+import { daTela, precoOk } from "@/lib/intel/daTela";
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { readAll, assina, supa } from "@/lib/supa";
 import { doCofre, noCofre, respira } from "@/lib/cofre";
@@ -140,18 +141,7 @@ export function itemOk(fam: string, desc?: string | null): boolean {
   if (RX.salvo.test(d)) return true;
   return !RX.todas.test(h) && (!f?.tem || f.tem.test(d));
 }
-/** Peneira só das telas (23/12/2026): o que passou pelo motor e não é produto da linha. Carrinho de emergência, eletrodo descartável de
- *  eletrocardiograma e desfibrilador de parede apareciam como edital de "ritmo". O motor não muda; quando puder mudar, isto vai para itens-fora.json. */
-const TELA = /^\W*(LOTE \d+\W*)?(CARR(INH)?O (DE|MACA)|ESCADA|MODELO ANAT|CATETER NASAL|DISPOSITIVO DE ACESSO INTRAOSS|CANCELAD|KIT PARA DETERMINA|ELETRODO LABORAT|ESTETOSC|CONECTOR TIPO JACARE|CURATIVO FILME|COLCHAO)/;
-const PAREDE = /CARDIOVERS|DESFIBRIL/, IMPLANTAVEL = /IMPLANT|\bCDI\b|RESSINC|CAMERAL|SUBCUTAN|TRANSVEN|ENDOCARD|EPICARD|CARDIOVASCULAR/;
-const ECG = /\bECG\b|ELETROCARDIOG|PRECORDIAL|^\W*(DUZENTOS|OITENTA|SETENTA|CENTO)|ELETRODOS? (CARDIOLOGICO|DESCART|MULTIFUNC)|GEL (SOLIDO|CONDUTOR)|CIRCUITO VENTILATORIO|^\W*CABO DE CONEX(?!.*ABLA)/;
-const JUNTA: Record<string, RegExp> = { joelho: /JOELHO|FEMORO.?TIBIAL|PATEL|CONDIL/, quadril: /QUADRIL|ACETAB|COXO/, ombro: /OMBRO|GLENO|UMER/ }, OUTRA = /TORNOZELO|JOELHO|QUADRIL|ACETAB|OMBRO|GLENOID|COTOVELO|PUNHO/;
-export const daTela = (fam: string, desc?: string | null) => {
-  const d = (desc || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/\s+/g, " ").trim(); if (TELA.test(d)) return false;
-  if (fam === "coronaria") return !/^\W*PARAFUSO OSSEO/.test(d);
-  if (JUNTA[fam] && !JUNTA[fam].test(d) && OUTRA.test(d)) return false; // prótese de tornozelo com "componente tibial" não é de joelho
-  return fam !== "ritmo" || !(ECG.test(d.slice(0, 90)) || (PAREDE.test(d.slice(0, 90)) && !IMPLANTAVEL.test(d.slice(0, 260))));
-};
+export { daTela } from "@/lib/intel/daTela";
 /** O PNCP publica em horário de Brasília sem dizer o fuso, e o banco guarda como UTC: devolve o fuso certo
  *  (sem isso, prazo e data de resultado à meia-noite apareciam um dia antes). Data sem hora fica ao meio-dia. */
 export const brt = (v?: string | null): string | null => (!v ? null : /T00:00/.test(v) || v.length === 10 ? `${v.slice(0, 10)}T12:00:00-03:00` : `${v.slice(0, 19)}-03:00`);
@@ -164,7 +154,7 @@ export function cleanBuy(b: Purchase): Purchase | null {
   if ((b.items || []).length && !items.length) return null;
   if (/\bagua e esgoto|saneamento|motobomba|materiais? eletricos?\b/i.test(`${b.orgao_name} ${b.title}`.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))) return null; // "cabo de conexão" de painel elétrico não é de cateter
   // lance simbólico (centavos, R$ 1) não é preço de dispositivo
-  const prices = (b.prices || []).filter((p) => Number(p.unit) >= 5 && itemOk(f, p.descricao) && daTela(f, p.descricao)).map((p) => ({ ...p, f }));
+  const prices = (b.prices || []).filter((p) => precoOk(p.unit) && itemOk(f, p.descricao) && daTela(f, p.descricao)).map((p) => ({ ...p, f }));
   return { ...b, items, prices: prices.length ? prices : null, published_at: brt(b.published_at), opens_at: brt(b.opens_at), closes_at: brt(b.closes_at), result_at: brt(b.result_at), valid_until: brt(b.valid_until) };
 }
 /** O mesmo edital em duas linhas = um edital só, com os itens das duas (cada item lembra a sua linha). */

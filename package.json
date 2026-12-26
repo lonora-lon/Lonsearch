@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "tsx scripts/guardiao/regras.ts && next build",
+    "build": "tsx scripts/trava.ts && tsx scripts/guardiao/regras.ts && next build",
     "start": "next start",
     "crawl": "tsx scripts/run-local.ts"
   },

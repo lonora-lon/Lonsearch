@@ -1,3 +1,4 @@
+import { chaveDe, mesmoNome, nomeInteiro } from "./quemE";
 import { tidyLog } from "./tidy";
 import { withNetDeadline } from "./hunt/net";
 import { todayBR } from "./dates";
@@ -653,6 +654,11 @@ export async function savePeople(congressId: string, items: Item[]) {
   const people = new Map<string, { key: string; name: string; title?: string }>();
   const cg = (await readAll<Row>("ls_congresses", "id,start_date,end_date", (q) => q.eq("id", congressId)))[0];
   const apps: Row[] = [];
+  // QUEM É (quemE.ts): primeiro e último nome iguais não bastam; a ficha só é a mesma se o nome inteiro couber
+  const bases = [...new Set(items.flatMap((it) => (it.pause ? [] : it.speakers.map((sp) => personKey(normalizePersonName(sp.name))))).filter((k) => k.includes("-")))], donas = new Map<string, Row>();
+  for (let i = 0; i < bases.length; i += 80) for (const p of await readAll<Row>("ls_people", "id,key,name,aliases,merged_into", (q) => q.in("key", bases.slice(i, i + 80)))) donas.set(p.key, p);
+  const pontes = [...new Set([...donas.values()].filter((p) => p.merged_into).map((p) => p.merged_into))];
+  for (let i = 0; i < pontes.length; i += 80) for (const d of await readAll<Row>("ls_people", "id,name,aliases", (q) => q.in("id", pontes.slice(i, i + 80)))) for (const p of donas.values()) if (p.merged_into === d.id) p.aliases = [...(p.aliases || []), d.name, ...(d.aliases || [])];
   for (const it of items) {
     if (it.pause) continue;
     // curso de pré-congresso (dia fora da janela do congresso) não é aula do congresso
@@ -660,11 +666,13 @@ export async function savePeople(congressId: string, items: Item[]) {
     if (day && cg?.start_date && (day < cg.start_date || day > (cg.end_date || cg.start_date))) continue;
     for (const sp of it.speakers) {
       sp.name = normalizePersonName(sp.name);
-      const key = personKey(sp.name);
-      if (!key.includes("-") || notPersonName(sp.name)) continue;
+      const base = personKey(sp.name);
+      if (!base.includes("-") || notPersonName(sp.name)) continue;
+      let key = chaveDe(sp.name, donas.get(base) as any);
+      if (people.has(key) && !mesmoNome(people.get(key)!.name, sp.name)) key = nomeInteiro(sp.name); // duas pessoas parecidas na mesma programação
       const prev = people.get(key);
       if (!prev || sp.name.length > prev.name.length) people.set(key, { key, name: sp.name, title: sp.title || prev?.title });
-      apps.push({ pkey: key, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day, start_time: it.start || null, end_time: it.end || null });
+      apps.push({ pkey: key, lido: sp.name, role: (sp.role || "palestrante").toLowerCase(), talk: (cleanTalk(it.title) || "").slice(0, 400), session: cleanTalk(it.session)?.slice(0, 200) || null, day, start_time: it.start || null, end_time: it.end || null });
     }
   }
   if (!people.size) return;
@@ -685,7 +693,7 @@ export async function savePeople(congressId: string, items: Item[]) {
 
   const rows = apps.map((a) => ({
     key: hash(`${congressId}|${a.pkey}|${a.day}|${a.start_time}|${a.talk}|${a.role}`), person_id: byKey.get(a.pkey)?.id, congress_id: congressId,
-    role: a.role, talk: a.talk, session: a.session, day: a.day, start_time: a.start_time, end_time: a.end_time,
+    role: a.role, talk: a.talk, session: a.session, day: a.day, start_time: a.start_time, end_time: a.end_time, source_name: a.lido,
   })).filter((r, i) => r.person_id && !blocked.has(apps[i].pkey));
   const uniq = [...new Map(rows.map((r) => [r.key, r])).values()];
   for (let i = 0; i < uniq.length; i += 300) await gw([{ action: "upsert", table: "ls_appearances", onConflict: "key", payload: uniq.slice(i, i + 300) }]);

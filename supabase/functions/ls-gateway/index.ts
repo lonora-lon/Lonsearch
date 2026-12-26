@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
+import { daTela, precoOk } from "./daTela.ts"; // cópia de lib/intel/daTela.ts
 import ITENS from "./itens-fora.json" with { type: "json" }; // cópia de lib/intel/itens-fora.json (a auditoria confere se são iguais)
 
 // Gateway da Lonora (ex-LonSearch) (única porta com service role). Versão no repositório = versão publicada.
@@ -9,6 +10,14 @@ const ACERVO = "lo-acervo";
 // Robôs do GitHub Actions se identificam pelo token OIDC assinado pelo GitHub (sem segredo guardado no repositório)
 const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const GH_REPO = "lonora-lon/lonsearch";
+// O servidor do site se identifica pelo token que a própria Vercel assina a cada pedido: nem o cliente nem este repositório têm como copiar
+const VC = { team: "team_doS3Uv51BNGy78mNyuykZzkt", project: "prj_wra3dBBtI5lsbsDhXZsmDpl3hUzR", iss: ["https://oidc.vercel.com/lonora1", "https://oidc.vercel.com"] };
+const VC_JWKS = VC.iss.map((i) => createRemoteJWKSet(new URL(`${i}/.well-known/jwks`)));
+async function ehServidor(jwt?: string): Promise<boolean> {
+  if (!jwt || typeof jwt !== "string" || jwt.length > 5000) return false;
+  for (let i = 0; i < VC.iss.length; i++) try { const { payload } = await jwtVerify(jwt, VC_JWKS[i], { issuer: VC.iss[i] }); return payload.owner_id === VC.team && payload.project_id === VC.project && ["production", "preview"].includes(String(payload.environment)); } catch { /* tenta o outro emissor */ }
+  return false;
+}
 const FAM_AREA: Record<string, string> = { aorta: "vascular", dap: "vascular", varizes: "vascular", coronaria: "cardiologia", valvas: "cardiologia", ritmo: "cardiologia", litiase: "urologia", prostata: "urologia", quadril: "ortopedia", joelho: "ortopedia", coluna: "ortopedia",
   acesso: "vascular", trombose: "vascular", venoso: "vascular", carotidas: "vascular", malformacoes: "vascular", embolizacao: "vascular", visceral: "vascular", trauma_vasc: "vascular", linfedema: "vascular", lipedema: "vascular", feridas: "vascular", diag_vasc: "vascular",
   congenitas: "cardiologia", ic: "cardiologia", diag_cardio: "cardiologia", uroonco: "urologia", incontinencia: "urologia", andrologia: "urologia", reconstrucao: "urologia", ombro: "ortopedia", esporte: "ortopedia", trauma_orto: "ortopedia", pe: "ortopedia" };
@@ -26,7 +35,7 @@ function itemOk(fam: string, desc?: string | null) {
 const SHARE_CACHE = new Map<string, { t: number; v: unknown }>();
 const AREAS = new Set(["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"]);
 const BUCKET = "ls-programas";
-let cache: { secret: string; password: string; brave: string; readKey: string; at: number } | null = null;
+let cache: { secret: string; password: string; brave: string; readKey: string; leituraCliente: boolean; at: number } | null = null;
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json" } });
 const b64u = (buf: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(buf as ArrayBuffer))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -35,7 +44,7 @@ async function conf() {
   if (!cache || Date.now() - cache.at > 60_000) {
     const { data } = await db.from("ls_private").select("k,v");
     const m = new Map((data ?? []).map((r: any) => [r.k, r.v]));
-    cache = { secret: m.get("secret") ?? "", password: m.get("app_password") ?? "", brave: m.get("brave_key") ?? "", readKey: m.get("read_key") ?? "", at: Date.now() };
+    cache = { secret: m.get("secret") ?? "", password: m.get("app_password") ?? "", brave: m.get("brave_key") ?? "", readKey: m.get("read_key") ?? "", leituraCliente: m.get("leitura_cliente") === "1", at: Date.now() };
   }
   return cache;
 }
@@ -62,19 +71,19 @@ async function verify(token?: string): Promise<Claims | null> {
   try { p = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0)))); } catch { return null; }
   if (!(p.e > Date.now())) return null;
   if (p.s === "client" || p.s === "staff") {
-    if (!p.u || !(await userActive(p.u, p.o))) return null;
+    if (!p.u || !(await userActive(p.u, p.o, p.e - 30 * 86400_000))) return null;
   }
   return p;
 }
 
 // ---------- usuários (Lonora) ----------
 const activeCache = new Map<string, number>();
-async function userActive(u: string, o?: string) {
-  const k = `${u}|${o ?? ""}`;
+async function userActive(u: string, o?: string, desde = Infinity) {
+  const k = `${u}|${o ?? ""}|${desde}`;
   const hit = activeCache.get(k);
   if (hit && hit > Date.now()) return true;
-  const { data } = await db.from("lo_users").select("id,active,org_id,lo_orgs(active)").eq("id", u).maybeSingle();
-  const ok = !!data && data.active && (o ? data.org_id === o && (data as any).lo_orgs?.active !== false : true);
+  const { data } = await db.from("lo_users").select("id,active,org_id,pass_changed_at,lo_orgs(active)").eq("id", u).maybeSingle();
+  const ok = !!data && data.active && (o ? data.org_id === o && (data as any).lo_orgs?.active !== false : true) && !(data.pass_changed_at && Date.parse(data.pass_changed_at) > desde + 5000); // trocou a senha: os acessos antigos caem
   if (ok) activeCache.set(k, Date.now() + 60_000);
   return ok;
 }
@@ -126,7 +135,7 @@ Deno.serve(async (req) => {
 
   if (action === "login") {
     // IP do usuário final vem do /api/login (o gateway só enxerga o servidor da Vercel)
-    const ip = String(body.client_ip || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?").slice(0, 64);
+    const ip = String((body.client_ip && await ehServidor(body.vercel) ? body.client_ip : "") || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "?").slice(0, 64);
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     if (password.length > 200 || email.length > 254) return json({ error: "senha" }, 401);
@@ -155,19 +164,23 @@ Deno.serve(async (req) => {
   }
   // (cron_ticket removido: a busca automática é disparada pelo pg_cron com token assinado no banco)
 
-  const claims: Claims | null = secret && secret === c.secret ? { s: "secret", e: Infinity } : await verify(token);
-  if (!claims) return json({ error: "unauthorized" }, 401);
-  const role = roleOf(claims);
-
-  // ---------- ações de qualquer usuário logado ----------
-  if (action === "read_key") {
-    // chave do dia (UTC): HMAC-SHA256(read_key, AAAAMMDD) em hexa — o banco aceita a de hoje e a de ontem
+  // chave do dia (UTC): HMAC-SHA256(read_key, AAAAMMDD) em hexa; o banco aceita a de hoje e a de ontem. Só o servidor, o dono e os robôs recebem:
+  // com ela na mão, um cliente leria o banco inteiro por fora do contrato (achado da revisão independente, 26/12/2026)
+  const chave = async () => {
     if (!c.readKey) return json({ key: null });
     const day = new Date().toISOString().slice(0, 10).replace(/-/g, "");
     const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(c.readKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
     const hex = [...new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(day)))].map((b) => b.toString(16).padStart(2, "0")).join("");
     return json({ key: hex, day });
-  }
+  };
+  if (action === "read_key" && body.vercel && await ehServidor(body.vercel)) return chave();
+
+  const claims: Claims | null = secret && secret === c.secret ? { s: "secret", e: Infinity } : await verify(token);
+  if (!claims) return json({ error: "unauthorized" }, 401);
+  const role = roleOf(claims);
+
+  // ---------- ações de qualquer usuário logado ----------
+  if (action === "read_key") return role === "cliente" && !c.leituraCliente ? json({ error: "sem permissão" }, 403) : chave();
   if (action === "me") {
     if (!claims.u) return json({ role, user: { name: "Thiago", email: null }, org: null });
     const { data: u } = await db.from("lo_users").select("name,email,org_id").eq("id", claims.u).maybeSingle();
@@ -180,8 +193,11 @@ Deno.serve(async (req) => {
     if (np.length < 10 || np.length > 200) return json({ error: "A senha precisa ter de 10 a 200 caracteres." }, 400);
     const { data: u } = await db.from("lo_users").select("pass_hash").eq("id", claims.u).maybeSingle();
     if (!(await checkPassword(String(body.password || ""), u?.pass_hash))) return json({ error: "Senha atual incorreta." }, 401);
-    await db.from("lo_users").update({ pass_hash: await hashPassword(np) }).eq("id", claims.u);
-    return json({ ok: true });
+    await db.from("lo_users").update({ pass_hash: await hashPassword(np), pass_changed_at: new Date().toISOString() }).eq("id", claims.u);
+    activeCache.clear();
+    // quem trocou continua dentro, com um acesso novo; os outros aparelhos saem
+    await new Promise((r) => setTimeout(r, 20));
+    return json({ ok: true, token: await sign(claims.s, 30 * 86400_000, { u: claims.u, ...(claims.o ? { o: claims.o } : {}) }) });
   }
   // participação de mercado do PRÓPRIO cliente nos resultados homologados (fornecedor = CNPJ da empresa dele, pela raiz de 8 dígitos).
   // Nunca devolve nome, CNPJ ou fatia de outra empresa: só "a sua" contra "o resto do mercado".
@@ -194,8 +210,9 @@ Deno.serve(async (req) => {
     if (!area) return json({ error: "família inválida" }, 400);
     const orgId = role === "cliente" ? claims.o : role === "dono" ? String(body.org_id || "") : "";
     if (!orgId) return json({ configured: false });
-    const { data: org } = await db.from("lo_orgs").select("cnpjs,areas").eq("id", orgId).maybeSingle();
+    const { data: org } = await db.from("lo_orgs").select("cnpjs,areas,families").eq("id", orgId).maybeSingle();
     if (role === "cliente" && !((org?.areas as string[]) || []).includes(area)) return json({ error: "família fora do plano" }, 403);
+    if (role === "cliente" && ((org?.families as string[]) || []).length && !(org!.families as string[]).includes(fam)) return json({ error: "linha fora do contrato" }, 403);
     const roots = new Set(((org?.cnpjs as string[]) || []).map((x) => String(x).replace(/\D/g, "").slice(0, 8)).filter((x) => x.length === 8));
     if (!roots.size) return json({ configured: false });
     const now = new Date(), end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)), start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 24, 1));
@@ -208,7 +225,7 @@ Deno.serve(async (req) => {
     for (let off = 0; off < 50000; off += 500) {
       const { data, error } = await db.from("lo_purchases").select("id,prices").eq("family", fam).not("prices", "is", null).order("id").range(off, off + 499);
       if (error) return json({ error: "falha na leitura" }, 400);
-      for (const p of data || []) for (const x of (p.prices as { n?: number; unit?: number; descricao?: string }[]) || []) if (Number(x.unit) >= 5 && itemOk(fam, x.descricao)) good.add(`${p.id}|${x.n}`);
+      for (const p of data || []) for (const x of (p.prices as { n?: number; unit?: number; descricao?: string }[]) || []) if (precoOk(x.unit) && itemOk(fam, x.descricao) && daTela(fam, x.descricao)) good.add(`${p.id}|${x.n}`);
       if (!data || data.length < 500) break;
     }
     let tv = 0, mv = 0; const ed = new Set<string>(), edm = new Set<string>(), other = new Map<string, number>();
@@ -217,7 +234,7 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "falha na leitura" }, 400);
       for (const r of data || []) {
         const v = (Number(r.qty) > 0 ? Number(r.qty) : 1) * (Number(r.unit) || 0);
-        if (!(v > 0) || !good.has(`${r.purchase_id}|${r.n}`)) continue;
+        if (!(v > 0) || !precoOk(r.unit) || !good.has(`${r.purchase_id}|${r.n}`)) continue;
         const root = String(r.supplier_cnpj || "").slice(0, 8);
         tv += v; ed.add(r.purchase_id);
         if (roots.has(root)) { mv += v; edm.add(r.purchase_id); } else other.set(root, (other.get(root) || 0) + v);
@@ -409,6 +426,7 @@ Deno.serve(async (req) => {
     if (!u.id || u.reset) {
       tempPass = b64u(crypto.getRandomValues(new Uint8Array(12)));
       row.pass_hash = await hashPassword(tempPass);
+      if (u.id) row.pass_changed_at = new Date().toISOString();
     }
     const q = u.id ? db.from("lo_users").update(row).eq("id", u.id) : db.from("lo_users").insert(row);
     const { data, error } = await q.select("id,org_id,email,name,role,active,created_at,last_login_at").single();
@@ -484,6 +502,14 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const pub = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
         results.push({ signedUrl: data.signedUrl, path, publicUrl: pub }); continue;
+      }
+      if (act === "file_url") {
+        // cópia de trabalho das programações: armazenamento fechado; endereço temporário só para o dono e os robôs
+        const path = String(payload?.path || "");
+        if (!/^[a-z]+\/[A-Za-z0-9._\/-]+$/.test(path) || path.includes("..")) throw new Error("bad path");
+        const { data, error } = await db.storage.from(BUCKET).createSignedUrl(path, 300, payload?.download ? { download: String(payload.download).slice(0, 160) } : undefined);
+        if (error) throw error;
+        results.push({ url: data.signedUrl }); continue;
       }
       if (act === "merge_people") {
         // une duas fichas do mesmo médico (aparições, apelidos, nome mais completo) — função no banco

@@ -4,6 +4,8 @@
  * Título vazio NÃO entra aqui: há fonte que publica só o horário e a sessão, e a pessoa falou de verdade.
  */
 const RE = [
+  /^temas? livres?\b(?!\s*correlato).{0,90}$/i, /^apresenta[çc][ãa]o (dos|de) (\d+ )?(melhores )?(temas livres|trabalhos|p[ôo]ster|e-?p[ôo]ster).*$/i, /^(e-?p[ôo]steres?|trabalhos cient[íi]ficos)\b.{0,60}$/i,
+  /^assembl[ée]ia\b.{0,60}$/i, /^confraterniza[çc][ãa]o\b.*$/i, /^(banca|avaliadores|participantes|jurados)\b[^?]{0,140}$/i, /^debate q&a$/i, /^intervalo\b.*$/i, /^[^\p{L}\d]+$/u, /^simp[óo]sio$/i,
   /^happy hour\b.{0,40}$/i, /^batalha\b.{0,20}\bligas?\b/i,
   /^(premia[çc][ãa]o|homenage(m|ns))\b.{0,40}$/i,
   /^(discuss[ãa]o|debate|debatedor(es)?|palestrantes?|convidad[oa]s?|topic|curso|intervalo|coffee[- ]?break|almo[çc]o|coquetel|confraterniza[çc][ãa]o|credenciamento)( [ivx]{1,3})?\s*[:.]?$/i,

@@ -1,12 +1,16 @@
+import { headers } from "next/headers";
 import { gwPublic, serverReadKey } from "@/lib/gateway";
 import { SUPABASE_URL, SUPABASE_ANON } from "@/lib/supa";
 
 /** Leitura do banco feita só no servidor, com a chave do dia (nunca chega ao navegador). */
+/** token que a Vercel assina para este projeto a cada pedido; vazio fora dela */
+export const servidor = async (): Promise<string> => { try { return (await headers()).get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN || ""; } catch { return process.env.VERCEL_OIDC_TOKEN || ""; } };
 let key: { d: string; p: Promise<string | null> } | null = null;
 export function readKey(token?: string) {
   const d = new Date().toISOString().slice(0, 10); // AUDIT-OK: a chave do dia é em UTC no banco
   if (key?.d === d) return key.p;
-  const p = (token ? gwPublic({ token, action: "read_key" }).then((r) => (r.key as string) || null) : serverReadKey()).catch(() => null);
+  // o site se identifica pela assinatura da Vercel; o acesso da pessoa (token) só serve de reserva para o dono: cliente nunca recebe a chave
+  const p = (token ? servidor().then(async (vercel) => (vercel ? ((await gwPublic({ vercel, action: "read_key" })).key as string) : "") || ((await gwPublic({ token, action: "read_key" })).key as string) || null) : serverReadKey()).catch(() => null);
   key = { d, p }; p.then((v) => { if (!v) key = null; });
   return p;
 }

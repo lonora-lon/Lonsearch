@@ -10,7 +10,7 @@ import { readAll, SUPABASE_URL } from "../supa";
 import { gw1 } from "../gateway";
 import { savePeople, foraDaEdicao, programTakenBy } from "./run";
 
-type F = { congress_id: string; public_url: string; source_url?: string | null; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
+type F = { congress_id: string; public_url: string; storage_path?: string | null; source_url?: string | null; mime: string | null; kind: string | null; status: string; score: number | null; captured_at?: string };
 type C = { id: string; name: string; start_date: string | null; end_date: string | null; program_status: string | null; raw: any };
 
 /** página antiga em ISO-8859-1 lida como UTF-8 virava "Imp�e limites": respeita o charset declarado e, sem ele, testa UTF-8 */
@@ -42,7 +42,7 @@ export function gradeOk(p: { items: { title: string; speakers?: any[] }[]; quali
 
 export async function readStoredPrograms(area: string, opts: { only?: Set<string>; log?: (s: string) => void; deadline?: number } = {}) {
   const log = opts.log || (() => {});
-  const files = (await readAll<F>("ls_program_files", "congress_id,public_url,source_url,mime,kind,status,score,captured_at", (q) => q.eq("area", area)))
+  const files = (await readAll<F>("ls_program_files", "congress_id,public_url,storage_path,source_url,mime,kind,status,score,captured_at", (q) => q.eq("area", area)))
     .filter((f) => f.public_url && f.status === "aprovado" && /pdf|pagina|html/i.test(`${f.kind} ${f.mime}`));
   const progs = await readAll<{ congress_id: string; item_count: number }>("ls_programs", "congress_id,item_count");
   const have = new Map(progs.map((p) => [p.congress_id, p.item_count || 0]));
@@ -60,7 +60,9 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
       try {
         // só a pasta pública da própria Lonora (nunca um endereço de fora)
         if (!f.public_url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/ls-programas/`)) continue;
-        const r = await fetch(f.public_url); // supabase storage
+        // o armazenamento é fechado: o gateway dá um endereço que vale 5 minutos
+        const as = f.storage_path ? await gw1({ action: "file_url", payload: { path: f.storage_path } }).catch(() => null) : null;
+        const r = await fetch(as?.url || f.public_url);
         if (!r.ok) continue;
         const isPdf = /pdf/i.test(`${f.mime} ${f.kind}`);
         const lines = isPdf ? await pdfLines(await r.arrayBuffer()) : htmlToLines(decodeHtml(await r.arrayBuffer()));

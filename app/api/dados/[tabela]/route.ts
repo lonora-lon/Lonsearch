@@ -91,6 +91,13 @@ async function handle(req: Request, tabela: string, head: boolean) {
       if (!ok) return no("fora do plano contratado", 403);
     }
   }
+  if (me.role !== "dono") {
+    // programações: o cliente vê só o que está conferido, com o endereço de quem publicou; a nossa cópia de trabalho não sai daqui
+    if (tabela === "ls_program_files") { q.set("status", "eq.aprovado"); filtra = (l) => l.map((x) => ({ ...x, ...("public_url" in x ? { public_url: "" } : {}), ...("storage_path" in x ? { storage_path: "" } : {}), ...(/\/ls-programas\//.test(x.source_url || "") ? { source_url: null } : {}) })); }
+    if (tabela === "lo_staff") q.set("opt_out", "eq.false");
+    // nome retirado a pedido (LGPD) não viaja: vai só a marca de que saiu
+    if (tabela === "ls_v_people") filtra = (l) => l.map((x) => (x.opt_out ? { ...x, name: "", aliases: [], title: null, key: "" } : x));
+  }
   const k = await readKey(local ? undefined : token); if (!k) return no("base indisponível agora", 503);
   if (tabela === "lo_works" && !head) {
     let sai: Set<string>; try { sai = await retirados(k); } catch { return no("o banco não respondeu", 503); }
