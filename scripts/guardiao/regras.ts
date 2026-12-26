@@ -8,11 +8,13 @@
 import { FUNCOES } from "../../lib/funcoes";
 import { buscar } from "../../lib/intel/busca";
 import { assuntosDe } from "../../lib/intel/assuntos";
+import { LICOES } from "../../lib/licoes";
+import { entende } from "../../lib/intel/pergunta";
 import { estadoProg, ROTULO, NEGA, FERRAMENTA } from "../../lib/intel/estadoProg";
 import { provaEdicao, outraEdicao, aulaBarrada } from "../../lib/intel/edicao";
 import { congressIntel } from "../../components/congressIntel";
-import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import path, { join } from "node:path";
 import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
 import { variacao, passou, MIN_PREV, mesesVazios } from "../../lib/intel/firme";
 import { FAMILIES, combineFams, talkOf, daTela, semRepub, type LO } from "../../components/lonora";
@@ -156,6 +158,18 @@ export function regras(): Res {
   for (const p of [...arq("components"), ...arq("lib/intel"), ...arq("app")]) { if (LUGAR.test(p)) continue; readFileSync(p, "utf8").split("\n").forEach((l, i) => { for (const [n, re, menos] of PROIBE) if (re.test(l) && !(menos && menos.test(l)) && !/GUARDIAO-OK/.test(l)) bad.push(`${p}:${i + 1} ${n}`); else ok++; }); }
   // trava do número novo: conta quantos números cada tela escreve sem carimbo; passou do que já foi conferido, a publicação para
   const SOLTO = /(carimbo\([^}]*\}\s*>\s*)?\{(?:f|fmtN|pct|parte|p1|n1|money|brl)\(/g, conta: Record<string, number> = {}; for (const p of arq("components")) { if (LUGAR.test(p)) continue; const n = [...readFileSync(p, "utf8").matchAll(SOLTO)].filter((m) => !m[1]).length; if (n) conta[p] = n; }
+  // LIÇÕES: cada erro já achado tem a sua trava viva; apagou a trava, não publica
+  for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
+  // um congresso não é um estado: comparação entre estados exige 3 programações lidas
+  is("um congresso não é um estado", /tresNo = \(u: string\) => \(porUf\.get\(u\)\?\.size \|\| 0\) >= 3/.test(readFileSync("components/pages/Intel.tsx", "utf8")));
+  // a porta de gravação roda também no servidor leve: nada do que ela usa pode puxar rede (já derrubou a montagem do site)
+  { const visto = new Set<string>(), anda = (f: string): string[] => { if (visto.has(f) || !existsSync(f)) return []; visto.add(f); const t = readFileSync(f, "utf8"); return [...(/from "node:(dns|net|tls|fs)/.test(t) ? [f] : []), ...[...t.matchAll(/from "(\.[^"]+)"/g)].flatMap((m) => { const b = path.join(path.dirname(f), m[1]); return [`${b}.ts`, `${b}.tsx`].flatMap(anda); })]; };
+    const x = anda("lib/crawler/porta.ts"); is(`a porta de gravação não puxa rede${x.length ? `: ${x.join(", ")}` : ""}`, !x.length); }
+  // PERGUNTE À BASE: entende o que se escreve, acha com erro de grafia e, sem saber, diz que não sabe
+  { const B: any = { temas: temasDaArea("vascular"), pessoas: [{ id: "p1", name: "Julio Cesar Peclat de Oliveira" }, { id: "p2", name: "Fábio Henrique Rossi" }], hospitais: [{ cnes: "h1", name: "Hospital das Clínicas da UNICAMP de Campinas", city: "Campinas", uf: "SP", q12: 9 }], congressos: [{ id: "c1", name: "CICE 2026 – Congresso Internacional de Cirurgia Endovascular", start_date: "2026-04-30" }] };
+    const e = (t: string, a?: any) => { const q = entende(t, B, a); return [q.oque, q.linha || "", q.ufs.join(), q.achados.join(), q.limite || ""].join("|"); }, a0 = entende("Quem fala de aorta?", B);
+    const casos: [string, string, any?][] = [["Quem fala de aorta?", "medicos|aorta|||"], ["e em Minas Gerais?", "medicos|aorta|MG||", a0], ["e de carótidas?", "medicos|carotidas|||", a0], ["quais hospitais mais fazem aorta em São Paulo", "hospitais|aorta|SP||"], ["tem edital aberto de aorta?", "editais|aorta|||"], ["quanto custa uma endoprótese", "precos|aorta|||"], ["júlio peclati", "medico|||p1|"], ["quando é o próximo CICE", "congresso|||c1|"], ["unicamp", "hospital|||h1|"], ["quais hospitais têm médico que fala de aorta", "cruza|aorta|||"], ["qual o melhor médico de aorta", "medicos|aorta|||medico"], ["qual congresso devo patrocinar?", "congressos||||congresso"], ["xpto blablabla", "nada||||"], ["bom dia", "nada||||"], ["volume de EVAR no rio de janeiro", "volume|aorta|RJ||"]];
+    for (const [t, r, a] of casos) is(`pergunta “${t}”: esperava ${r}, entendeu ${e(t, a)}`, e(t, a) === r); }
   const LISTA = "scripts/guardiao/soltos.json"; if (process.env.APROVA === "1") writeFileSync(LISTA, JSON.stringify(conta, null, 1) + "\n"); const visto = JSON.parse(readFileSync(LISTA, "utf8")) as Record<string, number>;
   for (const [p, n] of Object.entries(conta)) if (n > (visto[p] || 0)) bad.push(`${p}: ${n - (visto[p] || 0)} número novo sem carimbo. Leve a conta para o Livro e use carimbo(); se for detalhe de uma ficha só, confira e aprove com APROVA=1`); else ok++;
   const tudo = arq("components").concat(arq("lib/intel")).map((p) => readFileSync(p, "utf8")).join("\n");

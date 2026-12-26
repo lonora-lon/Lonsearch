@@ -9,7 +9,6 @@ import type { Nav } from "./App";
 import { Capa, fatos } from "./Folha";
 import { Waiting, Instead } from "./Live";
 import { useMore, MoreBtn } from "./More";
-import { normTxt } from "./ui";
 import { UF_NAMES, emUF } from "@/lib/intel/themes";
 import { exportCsv } from "./pages/Talks";
 import { Head, Src, Xls, UfSelect, useUfScope } from "./pages/Lonora";

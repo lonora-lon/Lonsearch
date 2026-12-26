@@ -1,4 +1,6 @@
 import { get } from "./http";
+import { personKey } from "./chave";
+export { personKey };
 import { links, htmlToLines, norm, hostOf, strip } from "./text";
 
 export type Speaker = { name: string; role: string; title?: string };
@@ -261,12 +263,6 @@ export async function fetchProgram(officialUrl: string, homeHtml?: string): Prom
   }
   if (best) return { program: best, note: `${best.items.length} atividades · qualidade ${best.quality}%` };
   return { link: firstLink, note: firstLink ? "link de programação encontrado, conteúdo ainda não legível" : "programação ainda não publicada" };
-}
-
-export function personKey(name: string): string {
-  const toks = norm(name).replace(/[^a-z ]/g, " ").split(" ").filter((w) => w && !PARTICLES.has(w));
-  if (toks.length < 2) return toks.join("-");
-  return `${toks[0]}-${toks[toks.length - 1]}`;
 }
 
 /** Internet Archive: snapshot mais próximo da data do evento (para recuperar programações de edições passadas). */

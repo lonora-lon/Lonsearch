@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import { admin } from "../store";
 import type { Nav } from "../App";
-import { Seg, Icon, ago, normTxt, SearchInput, safeHref } from "../ui";
+import { Seg, Icon, ago, SearchInput, safeHref } from "../ui";
 
 const KIND: Record<string, string> = { noticia: "Notícia", dominio: "Novo domínio", web: "Busca web" };
 

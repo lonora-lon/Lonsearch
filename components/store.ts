@@ -131,7 +131,7 @@ export function useLS(area: Area = "vascular") {
     return () => { alive = false; vivo.current = false; clearTimeout(reT); clearTimeout(timer); document.removeEventListener("visibilitychange", back); };
   }, [loadPeople, area]);
 
-  const ids = useMemo(() => new Set(congresses.map((c) => c.id)), [congresses]);
+  const ids = useMemo(() => new Set(congresses.filter((c) => c.status !== "descartado").map((c) => c.id)), [congresses]); // descartado não leva aula nem pessoa a tela nenhuma
   // "convidado" = nome na lista oficial de palestrantes, sem palestra publicada: presença no congresso, nunca palestra
   const allA = useMemo(() => uniqApps(apps.filter((a) => ids.has(a.congress_id))), [apps, ids]);
   const appsA = useMemo(() => allA.filter((a) => a.role !== "convidado"), [allA]), listed = useMemo(() => allA.filter((a) => a.role === "convidado"), [allA]);

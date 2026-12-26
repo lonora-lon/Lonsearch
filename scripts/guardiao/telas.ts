@@ -52,7 +52,7 @@ async function conta(c: Caso) {
   const L = lessons(falas(ap.filter((a) => by.has(a.congress_id) && ids.has(a.person_id))).map((a: any) => ({ ...a, c: by.get(a.congress_id) })) as any), an = new Map<string, [number, number]>(), quem = new Set<string>();
   for (const l of L) { const y = (by.get(l.key.split("|")[0]).start_date || "").slice(0, 4), t = !!talkOf(fam, l.talk, l.session), o = an.get(y) || [0, 0]; o[0]++; if (t) { o[1]++; l.people.forEach((p) => quem.add(p)); } an.set(y, o); }
   for (const [y, [n, t]] of an) if (n >= 100) R.set(`fatia|${y}`, pt(t / n)); R.set("falou|BR", String(quem.size));
-  if (c.linhas.length <= 3) for (const id of c.linhas) for (const s of ASSUNTOS[id] || []) { const f0 = fams.find((x) => x.id === id); R.set(`assunto|${s.id}`, String(L.filter((l) => talkOf(f0, l.talk, l.session) && assuntosDe(id, l.talk, l.session).includes(s.id)).length)); }
+  if (c.linhas.length <= 3) for (const id of c.linhas) for (const s of ASSUNTOS[id] || []) { const f0 = fams.find((x) => x.id === id); R.set(`assunto|${id}.${s.id}`, String(L.filter((l) => talkOf(f0, l.talk, l.session) && assuntosDe(id, l.talk, l.session).includes(s.id)).length)); }
   return R;
 }
 async function pronta(p: Page) { let a = "", ig = 0; for (let i = 0; i < 90 && ig < 4; i++) { await p.waitForTimeout(400); const t = await p.evaluate(() => `${(document.querySelector(".page") as HTMLElement)?.innerText.length}|${!!document.querySelector(".ab, .wt")}`); t === a && t.endsWith("false") ? ig++ : (ig = 0); a = t; } }

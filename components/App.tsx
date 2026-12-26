@@ -48,7 +48,7 @@ const IntelKols = T(() => intel().then((m) => m.IntelKols));
 const IntelThemes = T(() => intel().then((m) => m.IntelThemes));
 const IntelCalendar = T(() => intel().then((m) => m.IntelCalendar));
 const IntelSheet = T(() => intel().then((m) => m.IntelSheet));
-const IntelAsk = T(() => intel().then((m) => m.IntelAsk));
+const Pergunte = T(() => import("./pages/Pergunte").then((m) => m.Pergunte));
 const ProgramGrid = T(() => talks().then((m) => m.ProgramGrid));
 const TalksBase = T(() => talks().then((m) => m.TalksBase));
 const Doctors = T(() => talks().then((m) => m.Doctors));
@@ -289,7 +289,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
             : page === "perfis" ? <IntelKols ls={ls} nav={nav} />
             : page === "temas" ? <IntelThemes ls={ls} nav={nav} />
             : page === "calendario" ? <IntelCalendar ls={ls} nav={nav} />
-            : page === "pergunte" ? <IntelAsk ls={ls} nav={nav} />
+            : page === "pergunte" ? <Pergunte ls={ls} lo={lo} nav={nav} />
             : page === "ficha" ? <IntelSheet ls={ls} nav={nav} id={sel} />
             : page === "nomes" ? <NamesReview ls={ls} />
             : page === "radar" ? <Radar ls={ls} nav={nav} />

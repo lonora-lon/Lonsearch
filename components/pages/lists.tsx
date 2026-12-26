@@ -34,7 +34,6 @@ export function placeLabel(c: { city?: string | null; state?: string | null; ven
   return cs || "Local a definir";
 }
 
-const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Busca + fase + ano — mesmo filtro nas duas abas. */
 export function useListFilter<T extends { name: string; start_date: string | null; end_date: string | null; city?: string | null; state?: string | null }>(rows: T[], initial: Phase = "todos") {

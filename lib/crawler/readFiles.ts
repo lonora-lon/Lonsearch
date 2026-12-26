@@ -4,6 +4,7 @@
  * Regras: edição anterior nunca entra (staleProgram); grade revisada/importada (origin='ia') não é substituída;
  * só grava se a leitura tiver ao menos 6 atividades e for melhor que a grade que já existe.
  */
+import { safeFetch } from "./hunt/net";
 import { parseProgram, pdfLines } from "./program";
 import { htmlToLines, hash } from "./text";
 import { readAll, SUPABASE_URL } from "../supa";
@@ -62,8 +63,8 @@ export async function readStoredPrograms(area: string, opts: { only?: Set<string
         if (!f.public_url.startsWith(`${SUPABASE_URL}/storage/v1/object/public/ls-programas/`)) continue;
         // o armazenamento é fechado: o gateway dá um endereço que vale 5 minutos
         const as = f.storage_path ? await gw1({ action: "file_url", payload: { path: f.storage_path } }).catch(() => null) : null;
-        const r = await fetch(as?.url || f.public_url);
-        if (!r.ok) continue;
+        const r = (await safeFetch(as?.url || f.public_url))?.res;
+        if (!r?.ok) continue;
         const isPdf = /pdf/i.test(`${f.mime} ${f.kind}`);
         const lines = isPdf ? await pdfLines(await r.arrayBuffer()) : htmlToLines(decodeHtml(await r.arrayBuffer()));
         const p = parseProgram(lines);

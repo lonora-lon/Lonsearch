@@ -476,7 +476,7 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - O Guardião trava "dos artroplastias", "7 aulas de 36 médicos", letra quebrada e frase sobre como o hospital compra. Tema "Prótese de joelho" passou a "Joelho" (inclui ligamento e menisco).
 
 ## Programações vasculares da pasta e travas novas (26/12/2026) — não quebrar
-- **Achou um erro = quatro passos** (ordem do Thiago, 26/12): corrigir, procurar o mesmo erro nas 7 áreas, gravar uma trava no Guardião e escrever aqui. O Guardião não aprende sozinho: cada erro vira regra escrita.
+- **Achou um erro = cinco passos** (ordem do Thiago, 26/12, repetida): corrigir, procurar o mesmo erro nas 7 áreas, gravar uma trava no Guardião, pôr a lição em `lib/licoes.ts` (aparece na Sala de controle; lição sem trava viva não deixa publicar) e escrever aqui. O Guardião não aprende sozinho: cada erro vira regra escrita.
 - **Guardião · dados** (`scripts/auditoria.ts --dados`, todo dia): D13 mesma programação em dois congressos (aconteceu com Brasil Central 2024 × 2025 e Jornada de Niterói × UROONCO), D14 congresso sem link da fonte, D15 link com o ano de outra edição, D16 aula em dia fora do congresso, D17 duas pessoas numa ficha.
 - **Guardião · links** (`scripts/links.ts`, segunda-feira e a cada publicação): diz quais fontes saíram do ar. 401/403/429 = o site recusa robô, não é link quebrado.
 - **Programação da equipe**: origem "Programação conferida pela equipe", com o link de quem publicou em cada aula. PDFs ficam com o Thiago; no banco só entram dados. `raw.manual_program` impede o robô de trocar. `raw.program_partial` = frase que a ficha mostra quando a fonte publicou só parte. Remontagem feita por IA não entra; notícia sem aulas só cadastra o congresso e o link.
@@ -503,3 +503,20 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Nome de ferramenta de IA não aparece** em tela, registro ou fonte (`FERRAMENTA`).
 - **Travas**: `regras.ts` para a publicação se a frase proibida, o nome de ferramenta ou o cache sem janela voltarem; `telas.ts` abre "Todas as edições" das áreas e confere linha por linha com o banco; auditoria D22 (situação errada) e D23 (nome de ferramenta), as duas S0.
 - **Última porta, dentro do Supabase** (gatilhos `porta_programa`, `porta_aula`, `porta_arquivo`, `porta_congresso`): recusa programação ou aula de outra edição, mudança de data que deixe aula fora do congresso, e robô que tente rebaixar congresso com aula lida. O barrado vai para "Barradas na entrada". Mudou `lib/intel/edicao.ts` → mudar também `ls_prova_edicao`.
+
+## Sem prova, não aparece (26/12/2026) — não quebrar
+- **O que houve**: a ligação da aula com o médico olhava só o primeiro e o último nome, e 150 aulas estavam na ficha do médico errado. Os testes comparavam tela com tela e nunca voltavam à fonte.
+- **Toda aula guarda `source_name`**, o nome como está escrito na fonte. `lib/crawler/quemE.ts` (`mesmoNome`): o nome inteiro precisa caber, na ordem, com o mesmo Júnior/Filho/Neto. Na dúvida, ficha separada. `personKey` sozinha nunca prova quem é.
+- **Quatro travas**: (1) `porta.ts` recusa aula sem o nome da fonte ou com nome que não bate; (2) no banco, `supabase/guardiao/prova_nome.sql`: `nome_ok` é recalculado a cada gravação e a cada mudança de ficha, e `ls_v_apps` só entrega `nome_ok`; (3) auditoria D26, D31 e D32 todo dia; (4) grafia diferente da fonte entra como apelido da ficha só depois de conferida. Mudou a regra em `quemE.ts` → mudar também `ls_mesmo_nome`.
+- **Leitura bem feita** (`lib/intel/leituraBoa.ts`, D24 e D25): nome cortado na quebra de linha, título que é nome de pessoa, texto de modelo de site e banca não entram. Programação relida entra por `scripts/importar-conferida.ts` (mostra antes com `DRY=1`, guarda cópia da anterior). D27 a D30: hospital em ficha antiga, edição repetida, notícia como congresso, link que aponta para a nossa cópia.
+- **Congresso descartado** não leva aula nem pessoa a tela nenhuma (`store.ts`, D11).
+
+## Pergunte à base, assuntos, publicação e leitura (26/12/2026) — não quebrar
+- **Pergunte à base**: `lib/intel/pergunta.ts` entende (sem IA) e `components/pages/Pergunte.tsx` responde em uma frase, com os números do Livro. O que sobra da pergunta é procurado como médico, hospital, cidade ou congresso. Não reconheceu, diz que não entendeu: nunca responde outra coisa. Médico de A a Z, congresso por data; pergunta por "melhor" médico ou por onde patrocinar recebe os fatos e o aviso de que a Lonora não classifica nem indica. Os casos ficam em `regras.ts`.
+- **Busca única** (`lib/intel/busca.ts`): tela nenhuma compara texto por conta própria.
+- **Assuntos dentro da linha** (`lib/intel/assuntos.ts`): regra nova → conferir a lista de títulos que ela pega antes de publicar.
+- **Temas**: estado só entra em comparação com 3 ou mais programações lidas; congresso em ordem de data; menos de 3 lidas = "Primeira leitura", sem "tema mais presente".
+- **Publicar só por `scripts/publicar.ts "o que muda"`** (`SO=1` só confere). A Vercel recusa versão sem o selo (`scripts/trava.ts`).
+- **Função nova entra em `lib/funcoes.ts`** e aparece na Sala de controle.
+- **Leitura do banco**: só dono, robô e o servidor do site (identidade da Vercel) recebem a chave do dia; cliente nunca. Arquivo de programação sai só para o dono, por `/api/arquivo`. O gateway publicado importa o arquivo do repositório por commit fixo: mudou o gateway → publicar de novo apontando para o commit novo. `lib/intel/daTela.ts` tem cópia na pasta do gateway (A15).
+- `personKey` mora em `lib/crawler/chave.ts`, sem dependência de rede: a porta também roda no servidor leve.

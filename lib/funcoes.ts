@@ -32,7 +32,7 @@ export const FUNCOES: Funcao[] = [
   { id: "ciencia", g: T, n: "Publicações e estudos", d: "Ciência da linha feita no Brasil.", desde: "2026-12-16", ver: "ciencia" },
   { id: "pesquisadores", g: T, n: "Fora dos palcos", d: "Quem publica e ainda não apareceu em congresso.", desde: "2026-12-22", ver: "pesquisadores" },
   { id: "regulacao", g: T, n: "Anvisa e comércio exterior", d: "Registros, decisões da Conitec e importação.", desde: "2026-12-16", ver: "regulacao" },
-  { id: "pergunte", g: T, n: "Pergunte à base", d: "Pergunta escrita, resposta com fonte. Funciona por regras, sem IA.", desde: "2026-12-26", ver: "pergunte", apoio: true },
+  { id: "pergunte", g: T, n: "Pergunte à base", d: "Escreve como fala: médico, hospital, congresso, volume, edital, preço. Entende erro de grafia e continuação. Por regras, sem IA.", desde: "2026-12-26", ver: "pergunte", apoio: true },
   { id: "metodo", g: T, n: "Método", d: "Como cada conta é feita.", desde: "2026-12-16", ver: "metodo", apoio: true },
   { id: "busca", g: T, n: "Busca única", d: "Acha médico, hospital, congresso e edital por qualquer parte do nome, mesmo com erro de grafia.", desde: "2026-12-26" },
   { id: "assuntos", g: T, n: "Linha, assunto por assunto", d: "O que se ensina, quem ensina e onde atende, dentro de cada linha.", desde: "2026-12-26", ver: "eventos" },
@@ -65,6 +65,9 @@ export const FUNCOES: Funcao[] = [
 
   { id: "t-edicao", g: G, n: "Padrão de verificação", d: "Programação só entra se a fonte provar que é daquela edição.", desde: "2026-12-26", motor: "Guardião · dados" },
   { id: "t-banco", g: G, n: "Trava dentro do banco", d: "Última porta: o próprio banco recusa aula de outro ano e não deixa congresso lido voltar a não encontrado.", desde: "2026-12-26" },
+  { id: "t-nome", g: G, n: "Prova do nome", d: "Toda aula guarda o nome como está na fonte. Se não bater com a ficha do médico, ela some da tela sozinha.", desde: "2026-12-26", motor: "Guardião · dados" },
+  { id: "t-leitura", g: G, n: "Leitura bem feita", d: "Nome cortado, título que é nome e texto de modelo de site não entram na base.", desde: "2026-12-26", motor: "Guardião · dados" },
+  { id: "t-acesso", g: G, n: "Porta de leitura", d: "O cliente só recebe o que está no contrato, e a chave do banco nunca chega a ele.", desde: "2026-12-26" },
   { id: "t-publicar", g: G, n: "Trava de publicação", d: "O sistema real só aceita versão que passou por todas as conferências na cópia de teste.", desde: "2026-12-26", motor: "Publicação" },
   { id: "g-regras", g: G, n: "Guardião das regras", d: "Casos reais de erro que nunca podem voltar.", desde: "2026-12-23", motor: "Guardião · regras" },
   { id: "g-contas", g: G, n: "Guardião das contas", d: "Refaz cada número por outro caminho.", desde: "2026-12-23", motor: "Guardião · contas" },

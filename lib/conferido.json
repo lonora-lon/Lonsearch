@@ -1,1 +1,44 @@
-{ "provas": [], "antes": [] }
+{
+ "assinatura": "503dede051b7696dd57320089d91ca6e69fad109579345dfdfaffeca0ed5a424",
+ "em": "2026-12-26T21:20:23.902Z",
+ "que": "Prova do nome em toda aula, Pergunte à base nova, assuntos em 20 linhas e o que a Lonora já aprendeu",
+ "provas": [
+  {
+   "n": "Código sem erro de tipo",
+   "ok": 1
+  },
+  {
+   "n": "Regras do sistema",
+   "ok": 97500
+  },
+  {
+   "n": "Código e segurança",
+   "ok": 20
+  },
+  {
+   "n": "Dados do banco",
+   "ok": 32
+  },
+  {
+   "n": "Contas refeitas por outro caminho",
+   "ok": 82867
+  },
+  {
+   "n": "Cópia de teste montada",
+   "ok": 1
+  },
+  {
+   "n": "Números escritos nas telas",
+   "ok": 2779
+  },
+  {
+   "n": "Botões, como cliente e como dono",
+   "ok": 859
+  },
+  {
+   "n": "Desenho em 10 larguras",
+   "ok": 260
+  }
+ ],
+ "antes": []
+}

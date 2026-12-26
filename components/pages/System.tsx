@@ -5,6 +5,7 @@
  * Tudo aqui é leitura real (gateway admin_system + registros dos robôs em tempo real). Sem código interno na tela.
  */
 import { FUNCOES, FILA } from "@/lib/funcoes";
+import { LICOES } from "@/lib/licoes";
 import CONFERIDO from "@/lib/conferido.json";
 import { parte } from "@/lib/intel/conta";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -349,6 +350,15 @@ export default function SystemRoom() {
             {on ? <div className="sx-fl">{l.map((x) => { const r = x.motor && s ? (s.motors || []).find((m) => m.motor.startsWith(x.motor!)) : null, st2 = x.off ? "off" : r ? (r.status === "erro" ? "err" : r.status === "running" ? "run" : r.status === "ok" ? "ok" : "warn") : "ok"; return (
               <div key={x.id}><i className={`sx-dot ${st2}`} /><span><b>{x.n}{!x.off && x.desde >= "2026-12-26" && now - Date.parse(x.desde) < 14 * 24 * H ? <em>Novo</em> : null}</b><small>{x.d}</small><small className="q">{x.off ? `Desligada: ${x.off}` : [`desde ${x.desde.slice(8)}/${x.desde.slice(5, 7)}/${x.desde.slice(0, 4)}`, r?.finished_at ? `última vez ${ago(r.finished_at, now)}` : "", x.apoio ? "abre por link" : ""].filter(Boolean).join(" · ")}</small></span>{x.ver && !x.off && !["ficha", "visita"].includes(x.ver) ? <a href={`#/${curArea}/${x.ver}`}>Abrir</a> : null}</div>); })}</div> : null}
           </div>); })}
+      </section>
+
+      <section className="sx-box sx-fun">
+        <h3>O que a Lonora já aprendeu <b>{LICOES.length}</b></h3>
+        <p className="sx-ft">Cada erro encontrado vira uma trava. Se alguma dessas travas sumir, a versão nova não vai ao ar.</p>
+        <div className={`sx-fg ${grupo === "licoes" ? "on" : ""}`}>
+          <button aria-expanded={grupo === "licoes"} onClick={() => setGrupo(grupo === "licoes" ? "" : "licoes")}><b>Erros que não voltam</b><small>{LICOES.length} lições</small><i aria-hidden="true">{grupo === "licoes" ? "−" : "+"}</i></button>
+          {grupo === "licoes" ? <div className="sx-fl">{LICOES.map((x) => <div key={x.erro}><i className="sx-dot ok" /><span><b>{x.erro}</b><small>{x.hoje}</small><small className="q">desde {x.em.slice(8)}/{x.em.slice(5, 7)}/{x.em.slice(0, 4)}</small></span></div>)}</div> : null}
+        </div>
       </section>
 
       <section className="sx-build">

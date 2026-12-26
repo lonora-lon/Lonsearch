@@ -29,13 +29,13 @@ export function Assuntos({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     return (
       <Sec key={f.id} sl="d" className="ps-gr as" t={<>{f.short}, <em className="gc">assunto por assunto</em></>} s="O que se ensina, quem ensina e onde atende, somando todos os congressos lidos. Uma aula pode tocar em dois assuntos.">
         <div className="as-l">{v.map((s) => {
-          const on = ab === s.id, da = new Set(s.pessoas.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])])), h = hs.filter((x) => da.has(x.cnes)), P: Pessoa[] = on ? s.pessoas.filter((p) => nome.get(p)).map((p) => { const a = s.aulas.filter((x) => x.people.includes(p)).sort((x, y) => (y.c?.start_date || "").localeCompare(x.c?.start_date || ""))[0]; return { ...(Q.pick([p], a.cid)[0] || { id: p, name: nome.get(p)!, cid: a.cid, cong: short(a.c?.name || ""), year: a.ano, n: 1 }), talk: tituloAula(a.talk, a.session), theme: false } as Pessoa; }).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : [];
+          const on = ab === `${f.id}.${s.id}`, da = new Set(s.pessoas.flatMap((p) => [...(lo.linksBy.byPerson.get(p) || [])])), h = hs.filter((x) => da.has(x.cnes)), P: Pessoa[] = on ? s.pessoas.filter((p) => nome.get(p)).map((p) => { const a = s.aulas.filter((x) => x.people.includes(p)).sort((x, y) => (y.c?.start_date || "").localeCompare(x.c?.start_date || ""))[0]; return { ...(Q.pick([p], a.cid)[0] || { id: p, name: nome.get(p)!, cid: a.cid, cong: short(a.c?.name || ""), year: a.ano, n: 1 }), talk: tituloAula(a.talk, a.session), theme: false } as Pessoa; }).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : [];
           return (
             <article key={s.id} className={on ? "on" : ""}>
               <h3>{s.n}</h3><p className="d">{s.d}</p>
-              <p className="q">{s.pessoas.length > s.aulas.length ? <>{s1(s.pessoas.length, "médico", "médicos")} em <span {...carimbo("assunto", s.id)}>{s1(s.aulas.length, "aula", "aulas")}</span></> : <><span {...carimbo("assunto", s.id)}>{s1(s.aulas.length, "aula", "aulas")}</span>, com {s1(s.pessoas.length, "médico", "médicos")}</>}, em {s1(s.congs.length, "congresso", "congressos")}</p>
+              <p className="q">{s.pessoas.length > s.aulas.length ? <>{s1(s.pessoas.length, "médico", "médicos")} em <span {...carimbo("assunto", `${f.id}.${s.id}`)}>{s1(s.aulas.length, "aula", "aulas")}</span></> : <><span {...carimbo("assunto", `${f.id}.${s.id}`)}>{s1(s.aulas.length, "aula", "aulas")}</span>, com {s1(s.pessoas.length, "médico", "médicos")}</>}, em {s1(s.congs.length, "congresso", "congressos")}</p>
               {h.length ? <p className="o"><small>Quem ensina atende em</small><Nomes list={h.map((x) => ({ id: x.cnes, name: x.name }))} max={2} go={(id) => nav.go("hospitais", id)} /></p> : null}
-              <button className="as-b" aria-expanded={on} onClick={() => setAb(on ? "" : s.id)}>{on ? "Fechar" : "Ver quem ensinou"}</button>
+              <button className="as-b" aria-expanded={on} onClick={() => setAb(on ? "" : `${f.id}.${s.id}`)}>{on ? "Fechar" : "Ver quem ensinou"}</button>
               {on ? <Gente list={P} go={(id) => nav.go("perfis", id)} max={8} /> : null}
             </article>
           );

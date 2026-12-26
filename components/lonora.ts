@@ -116,11 +116,14 @@ export function combineFams(area: Area, list: Family[]): Family | undefined {
  * nenhuma família da área (ex.: "Complicações tardias" numa sessão de aneurisma). Uma palestra sobre claudicação
  * numa sessão "Aortoilíaca" conta para doença arterial periférica, não para aorta.
  */
+const sib = (id: string) => Object.values(FAMILIES).flat().find((f) => f?.id === id);
 export function talkOf(fam: Family | undefined, talk: string | null | undefined, session?: string | null) {
   if (!fam) return false;
   const t = talk || "", mine = famIds(fam);
   // balão farmacológico em sessão de diálise é acesso vascular, não arterial periférica
   if (mine.includes("dap") && /bal[aã]o farmacol/i.test(t) && !/arter|\bda(o)?p\b|popl|femor|patelar/i.test(t) && /nefro|acesso vascular|f[ií]stula|hemodi/i.test(session || "")) return mine.includes("acesso");
+  // ponte de artéria com veia safena é cirurgia arterial, não tratamento de varizes
+  if (mine.includes("varizes") && /safena/i.test(t) && /revasculariza|by-?pass|ponte|obstru[çc][ãa]o arterial|enxerto/i.test(t) && !/varizes|venosa cr[ôo]nica/i.test(t)) return mine.some((m) => m !== "varizes" && !!sib(m)?.talk.test(t));
   if (fam.talk.test(t)) return true;
   const sibs = Object.values(FAMILIES).find((l) => l?.some((f) => mine.includes(f.id))) || [];
   if (sibs.some((f) => !mine.includes(f.id) && f.talk.test(t))) return false;

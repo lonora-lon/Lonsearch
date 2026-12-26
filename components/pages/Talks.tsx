@@ -16,7 +16,6 @@ import { dateLabel, placeLabel, DownloadButton } from "./lists";
 
 type LS = ReturnType<typeof useLS>;
 const tidy = (s?: string | null) => (s || "").replace(/[\u3164\u115F\u1160\u00A0]+/g, " ").replace(/\s{2,}/g, " ").trim();
-const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const ROLE: Record<string, string> = { convidado: "Na lista oficial", palestrante: "Palestrante", moderador: "Moderador", coordenador: "Coordenador", debatedor: "Debatedor", presidente: "Presidente", secretario: "Secretário", "secretário": "Secretário", apresentador: "Apresentador", conferencista: "Conferencista" };
 export const roleLabel = (r: string) => ROLE[r] || (r ? r[0].toUpperCase() + r.slice(1) : "Palestrante");
 export const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);

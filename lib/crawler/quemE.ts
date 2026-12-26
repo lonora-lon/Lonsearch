@@ -4,7 +4,7 @@
  * virava "José Leonidas Alves Junior". Agora o nome inteiro precisa caber no outro; senão é outra pessoa.
  */
 import { nameTokens } from "./people";
-import { personKey } from "./program";
+import { personKey } from "./chave";
 
 const SUF = new Set(["junior", "filho", "neto", "sobrinho", "segundo", "terceiro"]);
 const suf = (t: string[]) => t.filter((x) => SUF.has(x)).sort().join();

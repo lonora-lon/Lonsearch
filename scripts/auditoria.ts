@@ -134,8 +134,8 @@ function rules() {
   const csv = grep(/text\/csv|\.csv["`]/, files("components"), /exportCsv|function exportCsv|a\.download|createObjectURL/);
   add("A13 CSV fora do exportCsv", "S1", csv.length === 0, csv.length ? csv.join(" | ") : "ok");
   // A15 peneira de itens de edital: motor, telas e gateway usam o MESMO arquivo
-  const same = read("lib/intel/itens-fora.json") === read("supabase/functions/ls-gateway/itens-fora.json");
-  add("A15 peneira de itens igual no gateway", "S1", same, same ? "ok" : "lib/intel/itens-fora.json mudou: copie para supabase/functions/ls-gateway e publique o gateway");
+  const same = read("lib/intel/itens-fora.json") === read("supabase/functions/ls-gateway/itens-fora.json") && read("lib/intel/daTela.ts") === read("supabase/functions/ls-gateway/daTela.ts");
+  add("A15 peneira de itens igual no gateway", "S1", same, same ? "ok" : "lib/intel/itens-fora.json ou daTela.ts mudou: copie para supabase/functions/ls-gateway e publique o gateway");
   // A17 escopo do contrato igual às linhas das telas · A18 navegador nunca recebe a chave nem fala direto com o banco
   const dif = [...new Set([...Object.keys(FAMILY_IDS), ...Object.keys(FF)])].filter((a) => [...(FAMILY_IDS[a] || [])].sort().join() !== ((FF as any)[a] || []).map((f: any) => f.id).sort().join());
   add("A17 escopo do contrato = linhas das telas", "S0", !dif.length, dif.length ? `diferente em ${dif.join(", ")}` : "ok");
@@ -238,10 +238,13 @@ async function data() {
   const duas = (await readAll<any>("ls_people", "id,name,merged_into,opt_out")).filter((p) => !p.merged_into && !p.opt_out && ((p.name.match(/^(.+?)\s(?:e|&|\/)\s(.+)$/) || []).slice(1).filter((x: string) => x.trim().split(/\s+/).filter((w) => /^[A-ZÀ-Ú]/.test(w)).length >= 2).length === 2) && !/\se\s(Silva|Souza|Sousa|Castro|Melo|Costa|Lima|Santos|Albuquerque)/i.test(p.name));
   chk("D17 duas pessoas numa ficha", "S1", duas.map((p) => ({ area: "pessoa", name: p.name })), "ok");
   // D24 a D30 (passadão de 26/12/2026): cada um nasceu de um erro real achado na leitura das programações
-  { const pes = new Map((await readAll<any>("ls_people", "id,name,aliases,merged_into,opt_out")).map((p) => [p.id, p])), aps = await readAll<any>("ls_appearances", "id,congress_id,person_id,talk,session,role,source_name");
+  { const pes = new Map((await readAll<any>("ls_people", "id,name,aliases,merged_into,opt_out")).map((p) => [p.id, p])), aps = await readAll<any>("ls_appearances", "id,congress_id,person_id,talk,session,role,source_name,source_url");
     const porC = new Map<string, any[]>(); for (const a of aps) { const p = pes.get(a.person_id); if (!p || p.opt_out || !vivos.has(a.congress_id)) continue; porC.set(a.congress_id, [...(porC.get(a.congress_id) || []), { ...a, nome: p.name }]); }
     const lin: any[] = [], conj: any[] = []; for (const [c, L] of porC) { const ns = new Set(L.map((l) => limpo(l.nome))); for (const l of L) { const d = naoAula(l.talk) ? null : defeitoLinha(l, ns); if (d) lin.push({ area: vivos.get(c).area, name: `${vivos.get(c).name.slice(0, 40)}: ${l.nome} · ${d}` }); } for (const d of defeitosDaLeitura(L)) conj.push({ area: vivos.get(c).area, name: `${vivos.get(c).name.slice(0, 40)}: ${d}` }); }
     chk("D24 linha com defeito de leitura", "S0", lin, "ok"); chk("D25 programação mal lida", "S1", conj, "ok");
+    chk("D31 aula sem o nome da fonte ou sem link", "S0", aps.filter((a) => vivos.has(a.congress_id) && (!a.source_name || !a.source_url)).map((a) => ({ area: "aula", name: a.talk || a.id })), "ok");
+    // a trava do banco (ls_prova_nome) e a regra do código têm de concordar; aula escondida por ela precisa do olho de alguém
+    const esc = await readAll<any>("ls_appearances", "id,congress_id,source_name", (q) => q.eq("nome_ok", false)); chk("D32 aula escondida: o nome não bate com a fonte", "S1", esc.filter((a) => vivos.has(a.congress_id)).map((a) => ({ area: vivos.get(a.congress_id).area, name: `${a.source_name || "sem nome"} · ${vivos.get(a.congress_id).name}` })), "ok");
     chk("D26 aula na ficha de outra pessoa", "S0", aps.filter((a) => { const p = pes.get(a.person_id); return p && a.source_name && vivos.has(a.congress_id) && ![p.name, ...(p.aliases || [])].some((n) => mesmoNome(a.source_name, n) || limpo(a.source_name) === limpo(n)); }).map((a) => ({ area: "pessoa", name: `${a.source_name} → ${pes.get(a.person_id).name}` })), "ok");
     const lig = new Set((await readAll<any>("lo_staff", "pkey,person_id")).map((x) => x.person_id).filter(Boolean)); chk("D27 hospital ligado a ficha antiga", "S1", [...lig].filter((i) => !pes.get(i as string) || pes.get(i as string).merged_into).map((i) => ({ area: "pessoa", name: String(i) })), "ok"); }
   const num = (n: string) => { const m = n.match(/^\s*(\d{1,3})\s*[ºª°o]\s/) || n.match(/^\s*([IVXL]{1,7})\s/); return m ? m[1] : ""; }, serie = new Map<string, any[]>();
@@ -265,7 +268,8 @@ async function data() {
       const orphan = ppl.filter((p) => !p.merged_into && !p.opt_out && !cnt.has(p.id));
       add("D10 fichas sem participação esperando a limpeza diária", "S2", orphan.length < 500, `${orphan.length} fora das telas, saem na rotina das 6h`);
       const disc = new Set(cs.filter((c) => c.status === "descartado").map((c) => c.id));
-      add("D11 participação em descartado", "S2", !apps.some((a) => disc.has(a.congress_id)), "ok");
+      const barra = /new Set\(congresses\.filter\(\(c\) => c\.status !== "descartado"\)/.test(readFileSync("components/store.ts", "utf8")); // guardar pode, aparecer não
+      add("D11 aula de congresso descartado na tela", "S1", barra, barra ? `${apps.filter((a) => disc.has(a.congress_id)).length} guardadas, nenhuma aparece` : "a tela deixou de esconder");
     }
   } catch {}
 }

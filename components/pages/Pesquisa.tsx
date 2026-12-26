@@ -11,7 +11,7 @@ import { fatia, temaPorAno, carimbo, MIN_CONG } from "../livro";
 import { Instead, Waiting } from "../Live";
 import { Capa, fatos } from "../Folha";
 import { useMore, MoreBtn } from "../More";
-import { normTxt, safeHref } from "../ui";
+import { safeHref } from "../ui";
 import { todayBR } from "@/lib/crawler/dates";
 import type { Fora } from "@/lib/intel/foraDosPalcos";
 

@@ -49,8 +49,8 @@ export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
           <p>{D.fut.length ? <><b className="p">{s1(D.fut.length, "congresso", "congressos")}</b> de {area} {D.fut.length === 1 ? "tem" : "têm"} data marcada nos próximos 12 meses.</> : <>A agenda de {area} dos próximos 12 meses ainda não tem data anunciada.</>}</p>
           <ul className="ps-pts">
             {nx ? <li className="k-e"><Pt k="e" /><span><b>O próximo é <b className="l">{n <= 0 ? "agora" : inDays(n)}</b></b><small>{short(nx.name)}{nx.city ? `, ${nx.city}/${nx.state}` : ""}</small></span></li> : null}
-            {top ? <li className="k-p"><Pt k="p" /><span><b><b className="r">{top.l}</b> é o tema mais falado</b><small>{aulasCom(top.n, top.who.length)}, nas programações lidas</small></span></li> : null}
-            {D.pes ? <li className="k-c"><Pt k="c" /><span><b><b className="a">{s1(D.pes, "médico", "médicos")}</b> com aula registrada</b><small>{s1(D.aulas, "aula", "aulas")} em {s1(D.cong, "congresso lido", "congressos lidos")}, com tema, data e fonte</small></span></li> : null}
+            {top ? <li className="k-p"><Pt k="p" /><span><b><b className="r">{top.l}</b> {D.cong >= 3 ? "é o tema mais falado" : "tem mais aulas até aqui"}</b><small>{aulasCom(top.n, top.who.length)}, nas programações lidas</small></span></li> : null}
+            {D.pes ? <li className="k-c"><Pt k="c" /><span><b><b className="a">{s1(D.pes, "médico", "médicos")}</b> com aula registrada</b><small>{s1(D.aulas, "aula", "aulas")}, cada uma com tema, data e fonte</small></span></li> : null}
           </ul>
         </div>
         {D.temas.length > 1 ? <Rings list={D.temas.slice(0, 4).map((x, i) => ({ v: x.n / D.aulas, l: `das aulas foram sobre ${x.l.charAt(0).toLowerCase() + x.l.slice(1)}`, s: `${f(x.n)} de ${f(D.aulas)}`, c: cor[i] }))} /> : null}
