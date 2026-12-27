@@ -13,6 +13,7 @@ const RE = [
   /^abertura(\s*(oficial|solene|do evento|do congresso|e apresenta[çc][ãa]o|apresenta[çc][ãa]o)|\s*[/&e]+\s*boas[- ]vindas.*)?\s*\.?$/i, /^solenidade de abertura(\s*\/.*)?$/i, /^boas[- ]vindas$/i, /^(abertura opening|welcome( and opening)?|opening( ceremony)?|boas[- ]vindas e abertura.*)$/i,
   /^encerramento\b/i, /^perguntas(\s*(e|&)\s*respostas.*|\s+da plateia)?$/i, /^visita aos (estandes|expositores)$/i, /^entrega d[oae]s? pr[êe]mios?\b.{0,20}$/i,
   /^(\d+\s*[º°ªoa]\.?\s*)?(vice[- ]?)?(president[ea]|diretora?|secret[áa]ri[oa]|tesoureir[oa])\s*(-?\s*geral\s+)?(d[aoe]s?|regional|nacional|cient[íi]fic[oa]|executiv[oa]|do)\s.{2,110}$/i, /^apresenta[çc][ãa]o d[oa] (curso|comiss[ãa]o|programa[çc][ãa]o|evento)$/i, /^boas[- ]vindas( e apresenta[çc][ãa]o.{0,40})?$/i,
+  /^presidente d[oa] svs\b.*$/i, /^(special guest|expert \d{1,2})$/i, /^s[íi]ntese da (manh[ãa]|tarde)\b.{0,30}$/i, /^simp[óo]sio patrocinado$/i, /^reuni[ãa]o d[oa]s ex-residentes\b.{0,40}$/i,
   /^\d{1,3}$/, /^[A-ZÀ-Ý][a-zà-ý]+( [A-Za-zÀ-ý]+){0,3}, (AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)$/,
 ];
 const memo = new Map<string, boolean>();

@@ -159,6 +159,9 @@ export function regras(): Res {
   // trava do número novo: conta quantos números cada tela escreve sem carimbo; passou do que já foi conferido, a publicação para
   const SOLTO = /(carimbo\([^}]*\}\s*>\s*)?\{(?:f|fmtN|pct|parte|p1|n1|money|brl)\(/g, conta: Record<string, number> = {}; for (const p of arq("components")) { if (LUGAR.test(p)) continue; const n = [...readFileSync(p, "utf8").matchAll(SOLTO)].filter((m) => !m[1]).length; if (n) conta[p] = n; }
   is("corrigir a grafia guarda o nome da fonte como apelido", /name: p\.nome, aliases:/.test(readFileSync("lib/crawler/provaSync.ts", "utf8")));
+  is("ficha retirada leva o vínculo de hospital junto", ["lib/crawler/run.ts", "scripts/unificar-nomes.ts", "scripts/importar-conferida.ts"].every((f) => /acertaVinculos\(\)/.test(readFileSync(f, "utf8"))));
+  is("importação: sobrenome comum não une sozinho", /!COMMON\.has\(t\[t\.length - 1\]\)/.test(readFileSync("scripts/importar-conferida.ts", "utf8")));
+  is("título de sessão administrativa não é aula", ["Presidente do SVS Charpter: Fulano de Tal (SP) Vice - Presidente do SVS Charpter", "Special Guest", "Expert 1"].every((t) => naoAula(t)) && !naoAula("Expert opinion on EVAR"));
   // SITE: o mesmo número com o mesmo valor na página inteira, uma data só, e congresso que ainda vai acontecer nunca com aula de outro ano
   { const h = readFileSync("public/conheca/index.html", "utf8"), n = [...h.matchAll(/data-n="(\d+)"/g)].map((m) => +m[1]), br = (x: number) => x.toLocaleString("pt-BR"), mil = (x: number) => `${(Math.round(x / 100) / 10).toLocaleString("pt-BR")} mil`;
     is("site: edições iguais na faixa e nas dúvidas", h.includes(`Das ${br(n[0])} edições`)); is("site: participações iguais na faixa e nas etapas", h.split(mil(n[1])).length === 4); is("site: hospitais iguais na faixa e nas etapas", h.split(`"${br(n[2])}"`).length === 2); is("site: compras iguais na faixa e nas etapas", h.split(br(n[3])).length === 4);

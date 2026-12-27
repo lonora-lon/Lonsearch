@@ -12,4 +12,5 @@ import("../lib/crawler/peopleSync").then(async ({ dedupePeople }) => {
   const { juntarProvados } = await import("../lib/crawler/provaSync");
   const p = await juntarProvados((_l, _s, m) => console.log(m), { dry: !!process.env.DRY });
   for (const x of p.provados) console.log("  ", x.a, "=", x.b, "|", x.por);
+  if (!process.env.DRY) { const { acertaVinculos } = await import("../lib/crawler/vinculos"); console.log(`${await acertaVinculos()} vínculos de hospital acertados`); }
 });

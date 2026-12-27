@@ -33,7 +33,8 @@ const lotes = async (ops: Op[], n = 60) => { for (let i = 0; i < ops.length; i +
       if (ex.length === 1) { p = ex[0]; como.exato++; }
       else if (ex.length > 1) { p = ex.find((x) => area.get(x.id)?.has(c.area)) || ex[0]; como.exato++; }
       if (!p) { const s = daqui.filter((x) => { return mesmoNome(nome, x.name); }); if (s.length === 1) { p = s[0]; como.daqui++; amostra.push(`${nome} = ${p.name}`); } }
-      if (!p && !(t.length === 2 && COMMON.has(t[1]))) { const q = chave.get(personKey(nome)), v = q?.merged_into ? viva.get(q.merged_into) : q; if (v && area.get(v.id)?.has(c.area) && mesmoNome(nome, v.name)) { p = v; como.chave++; amostra.push(`${nome} ~ ${p.name}`); } }
+      if (!p && !COMMON.has(t[t.length - 1])) { // sobrenome comum: ficha separada; quem une é a segunda prova, todo dia
+        const q = chave.get(personKey(nome)), v = q?.merged_into ? viva.get(q.merged_into) : q; if (v && area.get(v.id)?.has(c.area) && mesmoNome(nome, v.name)) { p = v; como.chave++; amostra.push(`${nome} ~ ${p.name}`); } }
       if (!p) { let key = personKey(nome); if (chave.has(key)) key = t.join("|"); p = { key, name: nome, novo: true }; if (chave.has(key)) p = chave.get(key); else { novos.push(p); chave.set(key, p); exato.set(t.join(" "), [p]); } como.novo++; }
       quem.set(nome0, p);
     }
@@ -48,4 +49,5 @@ const lotes = async (ops: Op[], n = 60) => { for (let i = 0; i < ops.length; i +
     await gw([{ action: "update", table: "ls_congresses", payload: { id: c.id, program_status: "encontrada", raw: { ...(c.raw || {}), manual_program: true } } }]);
     console.log(`  gravadas ${linhas.length}, leitura antiga retirada (cópia guardada)`);
   }
+  if (!dry) { const { acertaVinculos } = await import("../lib/crawler/vinculos"); console.log(`${await acertaVinculos()} vínculos de hospital acertados`); }
 })();

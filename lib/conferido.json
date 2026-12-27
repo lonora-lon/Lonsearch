@@ -1,7 +1,7 @@
 {
- "assinatura": "8e8b7943f190aec4acffbcf6a5b2d08996ee8ef24a71ff3777b12657905da0e0",
- "em": "2026-12-26T22:51:24.390Z",
- "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
+ "assinatura": "3b59790af22d0e0d5924b7c3650e7c31bbf2928d11763eac94331b49558ef044",
+ "em": "2026-12-27T21:05:09.839Z",
+ "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 97587
+   "ok": 97608
   },
   {
    "n": "Código e segurança",
@@ -21,7 +21,7 @@
   },
   {
    "n": "Contas refeitas por outro caminho",
-   "ok": 82867
+   "ok": 82882
   },
   {
    "n": "Cópia de teste montada",
@@ -29,11 +29,11 @@
   },
   {
    "n": "Números escritos nas telas",
-   "ok": 2779
+   "ok": 2780
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 834
+   "ok": 867
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-26T22:51:24.390Z",
+   "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
+   "provas": 9,
+   "certas": 184381
+  },
   {
    "em": "2026-12-26T21:20:23.902Z",
    "que": "Prova do nome em toda aula, Pergunte à base nova, assuntos em 20 linhas e o que a Lonora já aprendeu",

@@ -23,6 +23,7 @@ import { cleanCity, detectGeo, regionOf, ufFromName } from "./geo";
 import { congressKey, findMatch, jaccard } from "./dedupe";
 import { fetchProgram, personKey, waybackSnapshot, type Item } from "./program";
 import { verifyCongress } from "./verify";
+import { acertaVinculos } from "./vinculos";
 import { dedupePeople } from "./peopleSync";
 import { readDay } from "./progDay";
 import { gradeOk } from "./readFiles";
@@ -716,4 +717,5 @@ async function recountPeople(log: (l: any, s: string, m: string) => void) {
   for (let i = 0; i < orphans.length; i += 50) await gw(orphans.slice(i, i + 50).map((p) => ({ action: "remove", table: "ls_people", payload: { id: p.id } } as Op)));
   log("info", "palestrantes", `Palestrantes: ${people.length} médicos mapeados · ${apps.length} participações`);
   await dedupePeople(log).catch((e) => log("warn", "palestrantes", `Unificação de nomes falhou: ${e?.message || e}`));
+  await acertaVinculos().catch((e) => log("warn", "palestrantes", `Vínculo com hospital não foi acertado: ${e?.message || e}`));
 }

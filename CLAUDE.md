@@ -526,3 +526,10 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Congresso de 2027 no site nunca traz aula de 2026**: a parte de congressos mostra edições já realizadas, com o ano. Telas `img/tela*-3.webp`: congresso com nome genérico e médico borrado.
 - **Parte nova `#pergunte`** (`pe-*`): três perguntas e a resposta real da base. Em Compliance, "Como sei que a aula é daquele médico?".
 - **Pergunte à base**: "vêm aí" não é IA, e palavra comum sozinha (crescimento, SUS, cirurgia) não vira tema (`casa` em `pergunta.ts`). "Minas", "no Rio" e "Brasília" são entendidos.
+
+## 46º CBACV relido na fonte (27/12/2026) — não quebrar
+- **A programação oficial mora em cbacv-2026.vercel.app**: é para lá que o botão "Programação científica" de bahiavascular2026.com.br/programacao leva. Confirmado pelo Thiago. A ficha cita o site oficial em `origins` e cada aula leva à página onde ela está escrita.
+- Relida inteira: 803 participações (eram 392), todas iguais à fonte, com presidente, moderador e debatedor. Nos simpósios sem horário por aula, cada médico tem a própria aula e a hora da sessão. "Expert" e "Special Guest" são debatedores, não aulas.
+- **Vínculo com hospital acompanha a ficha** (`lib/crawler/vinculos.ts`): roda no robô, na união de nomes e na importação.
+- **Importação**: sobrenome comum não une sozinho; quem une é a segunda prova.
+- **Falta reler** (o título da sessão repetido em vários médicos): SOCERGS 2022 a 2024, UROONCO Rio 2025, Uro Foco 2026, Jornada Alagoana 2026, Jornada Pernambucana de Urologia 2026, CBOP 2026 (autores de trabalho lidos como palestrantes).
