@@ -1,7 +1,7 @@
 {
- "assinatura": "3b59790af22d0e0d5924b7c3650e7c31bbf2928d11763eac94331b49558ef044",
- "em": "2026-12-27T21:05:09.839Z",
- "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",
+ "assinatura": "d71f0848bd46f23b86bfe34e01578a913892979baae4160069c90f2b52ed3798",
+ "em": "2026-12-28T13:10:02.180Z",
+ "que": "Lonora - acompanhamento contínuo do mercado no banner comercial",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 867
+   "ok": 855
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-27T21:05:09.839Z",
+   "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",
+   "provas": 9,
+   "certas": 184451
+  },
   {
    "em": "2026-12-26T22:51:24.390Z",
    "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
