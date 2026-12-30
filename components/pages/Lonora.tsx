@@ -29,13 +29,14 @@ import { UF_NAMES, emUF, deUF, oUF, OUF, noLugar, doLugar, maiu, THEMES } from "
 import { Guia } from "../Guia";
 import { itemClaro, itemNome, itemMudo } from "@/lib/intel/itemClaro";
 import dynamic from "next/dynamic";
-import type { Parada, Meses } from "./BrazilMapGL";
+import type { Parada, Meses } from "./BrazilMap3";
+import { noPalco } from "./Palco";
 import { Dispersao } from "./Dispersao";
 import { emDias, buildInsights, diversify, priceGroups, SRC_COLOR, SRC_LABEL, SRC_HINT, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
 import { AREA_CBO, KEY_EQUIP, talkOf } from "../lonora";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
 import { useMore, MoreBtn } from "../More";
-import { variaUF, lugar, soDe, semQuem, porQueFora, aulasDaLinha, quemFalou, carimbo, proxAnunciado, proxTema } from "../livro";
+import { variaUF, lugar, soDe, semQuem, porQueFora, aulasDaLinha, quemFalou, carimbo, proxAnunciado, proxTema, porVolume } from "../livro";
 import { congressIntel, edWait, edWhere, teveTema, type CI } from "../congressIntel";
 import { Brain, Marca } from "../Brand";
 import { Nature, NatureLegend } from "../Nature";
@@ -50,7 +51,7 @@ import { openRecorte } from "../FamPicker";
 import { FamPicker, LineChecklist } from "../FamPicker";
 
 /** o contorno dos estados é pesado: só chega ao abrir o Território */
-const BrazilMap = dynamic(() => import("./BrazilMapGL"), { ssr: false, loading: () => <div className="m3" /> });
+const BrazilMap = dynamic(() => import("./BrazilMap3"), { ssr: false, loading: () => <div className="m4-slot"><div className="m4" /></div> });
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => NF.format(Math.round(n));
@@ -1334,6 +1335,8 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
 const LENSES = [
   { k: "vol", ask: "Onde está o volume?" },
   { k: "cresc", ask: "Onde está crescendo?" },
+  { k: "hosp", ask: "Quais hospitais importam?" },
+  { k: "palco", ask: "Onde o palco encontra o mercado?" },
   { k: "spec", ask: "Onde estão os especialistas?" },
   { k: "pncp", ask: "Onde há editais públicos?" },
   { k: "cong", ask: "Onde se fala do tema nos congressos?" },
@@ -1347,10 +1350,16 @@ type LayerK = (typeof LENSES)[number]["k"];
 export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ins = useInsights(ls, lo);
   const S = useSignals(ls, lo), I = useIntel(ls), ci = useCI(ls, lo);
-  const [layer, setLayer] = useState<LayerK>("vol");
+  const [layer, setLayer0] = useState<LayerK>("vol"), escolheu = useRef(false);
+  const setLayer = (k: LayerK) => { escolheu.current = true; setLayer0(k); };
   const [moreL, setMoreL] = useState(false);
   const [vista, setVista] = useState<"lista" | "disp">("lista");
   // série mensal do SUS por estado (24 meses), a mesma que o Território e o mês a mês leem
+  // o mapa abre na pergunta do trabalho que a pessoa marcou (marketing no palco, vendas nos hospitais, direção e inteligência no mercado)
+  const perfilP = usePrefs().prefs?.perfil;
+  useEffect(() => { if (escolheu.current || !perfilP) return; setLayer0(perfilP === "marketing" ? "palco" : perfilP === "vendas" ? "hosp" : "vol"); }, [perfilP]);
+  // palco × mercado: de cada hospital, quem deu aula e em qual congresso (a mesma conta de Hospitais no palco)
+  const palcoD = useMemo(() => (lo.ready ? noPalco(ls, lo, I.talks as any, ci) : []), [lo.ready, lo.hospitals, lo.linksBy, lo.fam?.id, I.talks, ci, ls.people]); // eslint-disable-line react-hooks/exhaustive-deps
   const meses = useMemo<Meses | undefined>(() => { if (!lo.ready || !lo.comps.length) return undefined; const v = new Map<string, number>(); for (const m of lo.month) if (m.uf) v.set(`${m.uf}|${m.comp}`, (v.get(`${m.uf}|${m.comp}`) || 0) + Number(m.qty || 0)); return { comps: lo.comps.slice(-24), v, gap: lo.gapUF }; }, [lo.ready, lo.month, lo.comps, lo.gapUF]);
   // região: o mapa, a lista e a resposta escrita mostram sempre o mesmo pedaço do país (29/12/2026)
   const { prefs: pfx } = usePrefs(), meus = pfx?.ufs || [];
@@ -1378,7 +1387,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     if (layer === "benef") return ben?.by.get(u) ?? null;
     if (layer === "part") return ciha?.by.get(u)?.part || null;
     const v = data.get(u); if (!v) return null;
-    return layer === "vol" ? v.vol : layer === "cresc" ? variaUF(lo, u) : layer === "pncp" ? v.pncp : layer === "spec" ? v.spec : layer === "cong" ? v.famT : layer === "trial" ? v.trial : layer === "priv" ? (lo.ans?.ready ? lo.ans.byUf.get(u)?.events ?? null : null) : v.ins;
+    return layer === "vol" || layer === "hosp" || layer === "palco" ? v.vol : layer === "cresc" ? variaUF(lo, u) : layer === "pncp" ? v.pncp : layer === "spec" ? v.spec : layer === "cong" ? v.famT : layer === "trial" ? v.trial : layer === "priv" ? (lo.ans?.ready ? lo.ans.byUf.get(u)?.events ?? null : null) : v.ins;
   };
   const ufsAll = Object.keys(UF_NAMES);
   const vals = ufsAll.map(val).filter((x): x is number => x != null);
@@ -1392,8 +1401,8 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (!lo.ready) return <Wait lo={lo} />;
   if (lo.noSus) return <NoSus ls={ls} lo={lo} nav={nav} title="Território" />;
   if (lo.soAmb) return <SoAmb ls={ls} lo={lo} nav={nav} title="Território" />;
-  const unit: Record<LayerK, string> = { vol: `${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS em 12 meses`, cresc: "variação de 12 meses contra os 12 anteriores", spec: "especialistas da área (pessoas distintas) no cadastro de estabelecimentos", pncp: `editais de ${lo.fam?.device} nos últimos 2 anos`, cong: `aulas sobre ${lo.fam?.short.toLowerCase()} nos congressos do estado (programações lidas)`, trial: "estudos clínicos com centro no estado", ins: "sinais de mercado ativos", part: `registros particulares informados pelos hospitais (CIHA${ciha ? `, ${compLabel(ciha.from)} a ${compLabel(ciha.to)}` : ""}; é o mínimo observado)`, benef: `pessoas com plano de assistência médica (ANS${ben ? `, ${ben.period}` : ""})`, priv: `internações pagas por planos (ANS, ${compLabel(lo.ans?.from)} a ${compLabel(lo.ans?.to)})` };
-  const curta: Record<LayerK, string> = { vol: `${lo.fam?.proc} pelo SUS em 12 meses`, cresc: "em 12 meses", spec: "especialistas da área", pncp: "editais em 2 anos", cong: "aulas sobre o tema", trial: "estudos clínicos", ins: "sinais ativos", part: "registros particulares", benef: "pessoas com plano", priv: "internações pagas por planos" };
+  const unit: Record<LayerK, string> = { vol: `${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS em 12 meses`, hosp: `${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS em 12 meses`, palco: `${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS em 12 meses`, cresc: "variação de 12 meses contra os 12 anteriores", spec: "especialistas da área (pessoas distintas) no cadastro de estabelecimentos", pncp: `editais de ${lo.fam?.device} nos últimos 2 anos`, cong: `aulas sobre ${lo.fam?.short.toLowerCase()} nos congressos do estado (programações lidas)`, trial: "estudos clínicos com centro no estado", ins: "sinais de mercado ativos", part: `registros particulares informados pelos hospitais (CIHA${ciha ? `, ${compLabel(ciha.from)} a ${compLabel(ciha.to)}` : ""}; é o mínimo observado)`, benef: `pessoas com plano de assistência médica (ANS${ben ? `, ${ben.period}` : ""})`, priv: `internações pagas por planos (ANS, ${compLabel(lo.ans?.from)} a ${compLabel(lo.ans?.to)})` };
+  const curta: Record<LayerK, string> = { vol: `${lo.fam?.proc} pelo SUS em 12 meses`, hosp: `${lo.fam?.proc} pelo SUS em 12 meses`, palco: `${lo.fam?.proc} pelo SUS em 12 meses`, cresc: "em 12 meses", spec: "especialistas da área", pncp: "editais em 2 anos", cong: "aulas sobre o tema", trial: "estudos clínicos", ins: "sinais ativos", part: "registros particulares", benef: "pessoas com plano", priv: "internações pagas por planos" };
   const ranked = ufsAll.filter(naReg).map((u) => ({ u, v: val(u) })).filter((x): x is { u: string; v: number } => x.v != null && x.v !== 0).sort((a, b) => b.v - a.v);
   const totBR = layer === "cresc" ? 0 : layer === "spec" ? lo.peopleBR.n || 0 : ufsAll.map(val).reduce<number>((a, x) => a + (x || 0), 0);
   const ultimo = lo.comps[lo.comps.length - 1], periodo = ultimo && ["vol", "cresc"].includes(layer) ? (layer === "cresc" ? `${compLabel(lo.comps[Math.max(0, lo.comps.length - 12)])} a ${compLabel(ultimo)}, contra os 12 meses anteriores` : `${compLabel(lo.comps[Math.max(0, lo.comps.length - 12)])} a ${compLabel(ultimo)}`) : layer === "pncp" ? "últimos 2 anos" : layer === "cong" ? "programações lidas" : undefined;
@@ -1410,7 +1419,15 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     out.push({ k: "", v: "" }); out[out.length - 1] = { k: "Toque para ver o estado inteiro", v: "" }; return out; };
   // especialistas: a base é o total de PESSOAS no Brasil (quem atua em dois estados não conta duas vezes)
   const total = layer === "cresc" ? 0 : totBR || ranked.reduce((a, x) => a + x.v, 0);
-  const answer = !ranked.length ? (layer === "cresc" && !lo.full ? "A comparação de crescimento precisa de 24 meses de série, ainda em carga." : "Nenhum estado tem registro desta pergunta para a linha escolhida.")
+  // as duas perguntas novas: a resposta escrita vem antes do mapa, com os mesmos números da lista ao lado
+  const hospReg = porVolume(lo, foco), abertoDe = (h: Hospital) => lo.buysOf(h).filter(isBid).length;
+  const comAberto = hospReg.filter((h) => abertoDe(h) > 0).length;
+  const palcoReg = palcoD.filter((h) => !foco.length || (!!h.uf && foco.includes(h.uf))), palcoTema = palcoReg.filter((h) => h.falas.some((x) => x.tema)), palcoBase = palcoTema.length ? palcoTema : palcoReg;
+  const palcoCongs = (() => { const m = new Map<string, { cid: string; cong: string; ano: string; ja: boolean; d: string; hosp: Set<string>; n: number }>(); for (const h of palcoBase) for (const x of h.falas) { if (palcoTema.length && !x.tema) continue; const o = m.get(x.cid) || { cid: x.cid, cong: x.cong, ano: x.ano, ja: x.ja, d: ls.byId.get(x.cid)?.start_date || "", hosp: new Set<string>(), n: 0 }; o.hosp.add(h.cnes); o.n++; m.set(x.cid, o); } return [...m.values()].sort((a, b) => b.d.localeCompare(a.d)); })();
+  const cidUF = (h: Hospital) => [h.city, h.uf].filter(Boolean).join("/");
+  const ansHosp = hospReg.length ? <>{nomeReg ? <>{nomeReg}, os</> : "Os"} hospitais com mais {lo.fam?.proc} pelo SUS em 12 meses são <b>{nomeHosp(hospReg[0].name)}</b> ({cidUF(hospReg[0])}, {fmtN(hospReg[0].q12)}){hospReg[1] ? <>, <b>{nomeHosp(hospReg[1].name)}</b> ({cidUF(hospReg[1])}, {fmtN(hospReg[1].q12)})</> : null}{hospReg[2] ? <> e <b>{nomeHosp(hospReg[2].name)}</b> ({cidUF(hospReg[2])}, {fmtN(hospReg[2].q12)})</> : null}.{comAberto ? <> {comAberto === 1 ? "1 hospital" : `${fmtN(comAberto)} hospitais`} com produção da linha {comAberto === 1 ? "tem" : "têm"} edital aberto agora.</> : null}</> : null;
+  const ansPalco = palcoBase.length ? <>{nomeReg ? <>{nomeReg}, </> : null}<b {...carimbo("palco_hosp", foco)}>{fmtN(palcoBase.length)}</b> {palcoBase.length === 1 ? "hospital tem" : "hospitais têm"} médico que deu aula {palcoTema.length ? "da linha" : ""} em {palcoCongs.length === 1 ? "1 congresso" : `${fmtN(palcoCongs.length)} congressos`} dos últimos 24 meses. No mapa, cada fio liga o congresso ao hospital onde o médico atende.</> : null;
+  const answer = layer === "hosp" && ansHosp ? ansHosp : layer === "palco" && ansPalco ? ansPalco : !ranked.length ? (layer === "cresc" && !lo.full ? "A comparação de crescimento precisa de 24 meses de série, ainda em carga." : "Nenhum estado tem registro desta pergunta para a linha escolhida.")
     : layer === "cresc" ? (() => { const up = ranked.filter((x) => x.v > 0), dn = ranked.filter((x) => x.v < 0), est = ranked.length - up.length - dn.length, u = dn[dn.length - 1];
       return <>{up.length ? <><b>{OUF(up[0].u)}</b> foi quem mais cresceu, <b>{pct(up[0].v)}</b> em um ano: de {fmtN(data.get(up[0].u)?.prev || 0)} para <span {...carimbo("vol", up[0].u)}>{fmtN(data.get(up[0].u)?.vol || 0)}</span> {lo.fam?.proc}. {(() => { const q = [...up].sort((a, b) => ((data.get(b.u)?.vol || 0) - (data.get(b.u)?.prev || 0)) - ((data.get(a.u)?.vol || 0) - (data.get(a.u)?.prev || 0)))[0], n = (data.get(q.u)?.vol || 0) - (data.get(q.u)?.prev || 0); return q.u !== up[0].u && n > 0 ? <>Em quantidade, foi <b>{oUF(q.u)}</b>, com {fmtN(n)} a mais. </> : null; })()}</> : "Nenhum estado cresceu além da oscilação normal. "}{u ? <>{up.length ? "A maior queda foi" : "A maior queda"} {emUF(u.u)}, <b>{pct(u.v)}</b>. </> : null}{est ? `${est === 1 ? "Um estado ficou estável" : `${est} estados ficaram estáveis`}.` : ""}</>; })()
     : <>{nomeReg ? <>{nomeReg}, </> : null}<b>{nomeReg ? oUF(ranked[0].u) : OUF(ranked[0].u)}</b> tem mais: <b>{show(ranked[0].v)}</b> {curta[layer]}{total ? `, ${parte(ranked[0].v / total)} do Brasil` : ""}{ranked[1] ? <>. Depois vêm <b>{oUF(ranked[1].u)}</b>, com {show(ranked[1].v)}{ranked[2] ? <>, e <b>{oUF(ranked[2].u)}</b>, com {show(ranked[2].v)}</> : null}</> : null}.</>;
@@ -1437,7 +1454,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     return out;
   })();
   const dispPts = ufsAll.filter(naReg).map((u) => ({ u, vol: data.get(u)?.vol || 0, g: variaUF(lo, u) })), disp = dispPts.filter((x): x is { u: string; vol: number; g: number } => x.vol > 0 && x.g != null), dispFora = dispPts.filter((x) => x.vol > 0 && x.g == null).length;
-  const lentes = <div className="lo-lens" role="tablist">{LENSES.filter((x) => (x.k !== "priv" || lo.ans?.ready) && (x.k !== "benef" || ben) && (x.k !== "part" || ciha?.part) && (moreL || x.k === layer || (["vol", "cresc", "priv", "pncp"] as string[]).includes(x.k)) && !(x.k === "pncp" && lo.ans?.ready && !moreL && layer !== "pncp")).map((x) => <button key={x.k} role="tab" aria-selected={layer === x.k} className={layer === x.k ? "on" : ""} onClick={() => setLayer(x.k)}>{x.ask}</button>)}<button className="lo-lens-more" onClick={() => setMoreL(!moreL)}>{moreL ? "Menos perguntas" : "Mais perguntas"}</button></div>;
+  const lentes = <div className="lo-lens" role="tablist">{LENSES.filter((x) => (x.k !== "priv" || lo.ans?.ready) && (x.k !== "benef" || ben) && (x.k !== "part" || ciha?.part) && (moreL || x.k === layer || (["vol", "cresc", "hosp", "palco"] as string[]).includes(x.k))).map((x) => <button key={x.k} role="tab" aria-selected={layer === x.k} className={layer === x.k ? "on" : ""} onClick={() => setLayer(x.k)}>{x.ask}</button>)}<button className="lo-lens-more" onClick={() => setMoreL(!moreL)}>{moreL ? "Menos perguntas" : "Mais perguntas"}</button></div>;
   const K = ({ k, b, l, sub }: { k: LayerK; b: string; l: string; sub?: string }) => (
     <button className={`lo-sk ${layer === k ? "on" : ""}`} onClick={() => setLayer(k)}><b>{b}</b>{l}{sub ? <small>{sub}</small> : null}</button>
   );
@@ -1448,12 +1465,31 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="br2-reg" role="tablist" aria-label="Região">{Object.entries(REG).map(([k, [l]]) => <button key={k} role="tab" aria-selected={reg === k} className={reg === k ? "on" : ""} onClick={() => { setReg(k); if (sel) nav.go("mapa"); }}>{l}</button>)}</div>
       <Capa pg="mapa" t={answer} p={<p>Quanto mais {layer === "cresc" ? "intensa a cor (água é alta, laranja é queda), maior a variação de 12 meses contra os 12 anteriores" : `escuro o estado, maior o número de ${unit[layer]}`}.</p>} />
       <div className="lo-map">
-        <BrazilMap ls={ls} talks={I.talks as any} ci={ci} onCong={(id) => nav.go("eventos", id)} onCompras={() => nav.go("compras")} paradas={paradas} meses={meses} topo={<>{lentes}<p>{answer}</p></>} lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
+        <BrazilMap ls={ls} q={layer} palco={palcoD} onCong={(id) => nav.go("eventos", id)} onCompras={() => nav.go("compras")} paradas={paradas} meses={meses} topo={<>{lentes}<p>{answer}</p></>} lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
         <div className="lo-map-side">
           {!sel || !d ? (
             <>
-              {lo.full && disp.length >= 4 ? <div className="lo-side-tabs" role="tablist"><button role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => setVista("lista")}>Estado por estado</button><button role="tab" aria-selected={vista === "disp"} className={vista === "disp" ? "on" : ""} onClick={() => setVista("disp")}>Volume × crescimento</button></div> : null}
-              {vista === "disp" && lo.full && disp.length >= 4 ? <Dispersao pts={disp} nat={natG(lo)} fora={dispFora} proc={lo.fam?.proc || "procedimentos"} onPick={pick} /> : <>
+              {lo.full && disp.length >= 4 && layer !== "hosp" && layer !== "palco" ? <div className="lo-side-tabs" role="tablist"><button role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => setVista("lista")}>Estado por estado</button><button role="tab" aria-selected={vista === "disp"} className={vista === "disp" ? "on" : ""} onClick={() => setVista("disp")}>Volume × crescimento</button></div> : null}
+              {layer === "hosp" && hospReg.length ? <>
+                <div className="lo-side-h"><span>{reg === "br" ? "Os hospitais com mais volume" : `${REG[reg][0]}: os hospitais com mais volume`}</span><small>{reg === "br" ? "No Brasil" : "Na região"}, <span {...carimbo("vol", foco)}>{fmtN(lugar(lo, foco).vol)}</span> {lo.fam?.proc} pelo SUS em 12 meses{periodo ? ` · ${periodo}` : ""}</small></div>
+                {hospReg.slice(0, 12).map((h, i) => { const ab = abertoDe(h); return (
+                  <a key={h.cnes} className="lo-rank" onClick={() => nav.go("hospitais", h.cnes)}>
+                    <span className="lo-rank-n">{i + 1}</span><span className="lo-rank-u">{nomeHosp(h.name)}<small>{cidUF(h)}{h.growth != null ? ` · ${pct(h.growth)} em um ano` : ""}{ab ? ` · ${ab === 1 ? "1 edital aberto" : `${ab} editais abertos`}` : ""}</small></span>
+                    <span className="lo-rank-bar"><i style={{ width: `${Math.max(3, (h.q12 / hospReg[0].q12) * 100)}%`, background: "linear-gradient(90deg, #1EA8E0, #1FC8B0)" }} /></span>
+                    <b>{fmtN(h.q12)}</b>
+                  </a>); })}
+                <p className="ix-note">Do maior para o menor volume no SUS. Toque num hospital para abrir a ficha completa; no mapa, os que brilham são estes.</p>
+                <p className="pk-d"><Descoberta de={[BASE_N.SUS, BASE_N.PNCP]} /></p>
+              </> : layer === "palco" && palcoCongs.length ? <>
+                <div className="lo-side-h"><span>Congressos dos últimos 24 meses</span><small>com médicos de hospitais {reg === "br" ? "do Brasil" : `da região ${REG[reg][0]}`}, do mais recente ao mais antigo. O mercado {reg === "br" ? "no Brasil" : "da região"}: <span {...carimbo("vol", foco)}>{fmtN(lugar(lo, foco).vol)}</span> {lo.fam?.proc} pelo SUS em 12 meses</small></div>
+                {palcoCongs.slice(0, 12).map((c) => (
+                  <a key={c.cid} className="lo-rank cg" onClick={() => nav.go("eventos", c.cid)}>
+                    <span className="lo-rank-u">{c.cong}<small><Tm>{c.ja ? `edição de ${c.ano}` : `programação de ${c.ano}`}</Tm> · {c.n === 1 ? "1 aula" : `${fmtN(c.n)} aulas`}{palcoTema.length ? " da linha" : ""}</small></span>
+                    <b>{c.hosp.size === 1 ? "1 hospital" : `${fmtN(c.hosp.size)} hospitais`}</b>
+                  </a>))}
+                <p className="ix-note">Ordem de data, sem nota: a Lonora mostra fatos, não indica congresso. Toque num congresso para abrir a ficha; no mapa, os anéis roxos são estes congressos.</p>
+                <p className="pk-d"><Descoberta de={[BASE_N.Congressos, BASE_N.CNES, BASE_N.SUS]} /></p>
+              </> : vista === "disp" && lo.full && disp.length >= 4 ? <Dispersao pts={disp} nat={natG(lo)} fora={dispFora} proc={lo.fam?.proc || "procedimentos"} onPick={pick} /> : <>
               <div className="lo-side-h"><span>{reg === "br" ? "Estado por estado" : `${REG[reg][0]}, estado por estado`}</span><small>{curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)}{periodo ? ` · ${periodo}` : ""}</small></div>
               {ranked.slice(0, 12).map((x, i) => (
                 <a key={x.u} className="lo-rank" onClick={() => pick(x.u)}>
