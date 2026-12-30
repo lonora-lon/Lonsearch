@@ -1,7 +1,7 @@
 {
- "assinatura": "a079a247eafc725f983d4d3375486b3baa2249cf8849d369e9fb51afc67efc9f",
- "em": "2026-12-30T20:00:20.234Z",
- "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",
+ "assinatura": "0c70e6a338be0431ba73ecfa3549d0d8c8e330c860c2b4b667126b313696ec5f",
+ "em": "2026-12-30T20:46:59.812Z",
+ "que": "Pente fino: letra mínima de 12 px, cores só da paleta, título igual ao nome da aba, pesos na escala e critérios do Pergunte à base em pílulas",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109825
+   "ok": 109828
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 929
+   "ok": 926
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T20:00:20.234Z",
+   "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",
+   "provas": 9,
+   "certas": 151703
+  },
   {
    "em": "2026-12-30T19:16:14.502Z",
    "que": "Site com a imagem certa do Território e os dois convites separados (Raio-X por e-mail ou demonstração); botões e abas que dizem o que acontecem; Acompanhar avisa no toque e no limite",

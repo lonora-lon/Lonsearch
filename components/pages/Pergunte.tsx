@@ -179,7 +179,7 @@ const OQUE: Record<string, string> = { volume: "volume no SUS", hospitais: "hosp
 export function entendeu(P: Pergunta, temas: { id: string; label: string }[], fams: { id: string; short: string }[]) {
   const c = [OQUE[P.oque] || P.oque];
   const ln = P.linha ? fams.find((f) => f.id === P.linha)?.short : null; if (ln) c.push(`linha ${ln.toLowerCase()}`);
-  for (const t of P.temas) { const l = temas.find((x) => x.id === t)?.label; if (l && l.toLowerCase() !== ln?.toLowerCase()) c.push(`tema ${l.toLowerCase()}`); }
+  for (const t of P.temas) { const l = temas.find((x) => x.id === t)?.label; if (l && !(ln && l.toLowerCase().startsWith(ln.toLowerCase()))) c.push(`tema ${l.toLowerCase()}`); }
   c.push(P.ufs.length ? nomeLugar(P.ufs) : "Brasil inteiro");
   if (P.anos.length) c.push(P.anos.join(" e "));
   if (P.proximo) c.push("o que ainda vai acontecer");

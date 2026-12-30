@@ -28,7 +28,7 @@ export function LoResearchers({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const v = d?.k === ids ? d.v : null, list = buscar((v?.lista || []).filter((p) => p.n >= min && (!cn || p.cnes)), q, (p) => [p.nome, `${p.inst.join(" ")} ${p.cnes?.onde.join(" ") || ""}`]);
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Fora dos palcos" sub={<>Quem produz ciência sobre {lo.fam?.sci} e ainda não foi visto como palestrante.</>}
+      <Head ls={ls} lo={lo} title="Pesquisadores fora dos palcos" sub={<>Quem produz ciência sobre {lo.fam?.sci} e ainda não foi visto como palestrante.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Pesquisadores fora dos palcos · ${lo.fam?.short}`, ["Nome na publicação", "Instituição na publicação", "Publicações da linha", "Mais recente", "Mesmo nome no CNES", "Onde (CNES)", "Publicação", "Link"], list.map((p) => [p.nome, p.inst.join("; "), p.n, p.ultimo || "", p.cnes?.esp, p.cnes?.onde.join("; "), p.obras[0]?.t, p.obras[0]?.u]), { linha: lo.fam?.short, fonte: "OpenAlex e PubMed (autoria com instituição brasileira); programações lidas pela Lonora" })} />} />
       {err || !v ? <Waiting>Comparando autores com as programações…</Waiting> : <>
         <Capa pg="pesquisadores" t={v.lista.length ? <><b className="r">{v.lista.length === 1 ? "Um pesquisador" : `${fmtN(v.lista.length)} pesquisadores`}</b> publicam sobre {lo.fam?.sci} no Brasil e ainda não apareceram nos palcos que a Lonora leu.</> : <>Nesta linha, quem publica com frequência já apareceu nos congressos lidos.</>}

@@ -1155,7 +1155,7 @@ export function LoScience({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const list = [...buscar(lo.works.filter((w) => !y || String(w.year) === y), q, (w) => [`${w.title} ${w.venue} ${(w.institutions || []).map((i) => i.name).join(" ")}`, ...(w.authors || []).map((a) => a.name || "")])].sort((a, b) => (b.year || 0) - (a.year || 0) || (a.title || "").localeCompare(b.title || ""));
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title="Ciência" sub={<>O que a ciência brasileira publica e testa sobre {lo.fam?.sci}, com o link de cada trabalho.</>}
+      <Head ls={ls} lo={lo} title="Publicações e estudos clínicos" sub={<>O que a ciência brasileira publica e testa sobre {lo.fam?.sci}, com o link de cada trabalho.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Publicações · ${lo.fam?.short}`, ["Ano", "Título", "Periódico", "Instituições no Brasil", "Autores", "DOI", "PMID"], list.map((w) => [w.year, w.title, w.venue, (w.institutions || []).map((i) => i.name).join("; "), (w.authors || []).map((a) => a.name).join("; "), w.doi, w.pmid]), { linha: lo.fam?.short, fonte: "OpenAlex e PubMed, autoria com instituição brasileira" })} />} />
       {lo.works.length || lo.trials.length ? (() => {
         const fim = years.filter((x) => x < new Date().getFullYear()), i0 = years.indexOf(fim[0]), i1 = years.indexOf(fim[fim.length - 1]), a = perY[i0] || 0, b = perY[i1] || 0, at = lo.trials.filter((t) => /RECRUITING|NOT_YET|ENROLLING|ACTIVE/i.test(t.status || "")).length, rec = lo.trials.filter((t) => /^RECRUITING|^ENROLLING/i.test(t.status || "")).length;
@@ -1910,7 +1910,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <div className="lo-bf-cover-s">{date} · {scope}{me?.org?.name ? ` · preparado para ${me.org.name}` : ""}</div>
       </div>
       <header className="fo-top lo-bf-head">
-        <h1>Resumo executivo</h1>
+        <h1>Resumo para a diretoria</h1>
         <div className="fo-tr"><Congelar ls={ls} lo={lo} nav={nav} /><button className="fo-bt" onClick={printBrief}>Exportar PDF</button><FamPicker /></div>
         <p>{!lo.fam?.members ? lo.fam?.label : lo.fam.members.length === lo.fams.length ? `Todas as linhas de ${AREA_META[ls.area].label.toLowerCase()}` : `${lo.fam.members.length} linhas`} · {scope} · {date}{ed ? ` · edição ${ed}` : ""}. Congressos, hospitais e território em uma página, para {PERFIS[p.perfil].l.toLowerCase()}.</p>
       </header>

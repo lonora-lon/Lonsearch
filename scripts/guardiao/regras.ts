@@ -249,6 +249,11 @@ export function regras(): Res {
   { const tp = readFileSync("components/pages/TerrPainel.tsx", "utf8"), lm = readFileSync("components/pages/Lonora.tsx", "utf8");
     is("território: o mapa vem com o que dá para decidir em volta", /Acontecendo agora/.test(tp) && /Editais abertos/.test(tp) && /Próximos congressos/.test(tp) && /carimbo\("vol", escopo\)/.test(tp) && /<TerrPainel /.test(lm) && /import\("\.\/BrazilMap"\)/.test(lm));
     is("território: congresso por data e nomes de A a Z", /localeCompare\(b\.nome, "pt-BR"\)/.test(tp) && /\(a\.start_date \|\| ""\)\.localeCompare\(b\.start_date/.test(tp)); }
+  { const css = (d: string): string[] => readdirSync(d).flatMap((x) => { const q = join(d, x); return statSync(q).isDirectory() ? css(q) : /\.css$/.test(x) && !/mapa[34]\.css$/.test(x) ? [q] : []; });
+    const miudo = [...css("app"), ...css("components")].flatMap((f) => [...readFileSync(f, "utf8").replace(/@media print[\s\S]*?\n\}/g, "").matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => +m[1] < 12).map((m) => `${f} ${m[1]}px`));
+    is("pente fino: letra mínima de 12 px", !miudo.length, miudo.slice(0, 5).join(", "));
+    const fl = readFileSync("app/folha.css", "utf8");
+    is("pente fino: alta em água e queda em laranja, sem verde e vermelho soltos", /\.lo-up, em\.up[^}]*#0E9E8A/.test(fl) && /\.lo-down, em\.down[^}]*#D9772B/.test(fl)); }
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas
