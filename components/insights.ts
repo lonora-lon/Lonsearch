@@ -77,9 +77,11 @@ export function porEmbalagem(un?: string | null): number | null {
  * 2) fora: valores fora da faixa robusta do grupo — em escala logarítmica, além de 1,5 × a distância entre o 1º e o 3º quartil.
  * Mostra mediana e faixa central (25%–75%), que não se deixa levar por um valor extremo.
  */
-export function priceGroups(lo: LO, since?: string) {
+/** `noLugar`: só editais do lugar escolhido (estado da compra). Sem ele = Brasil inteiro, e a tela TEM de dizer isso (precoDoLugar em Lonora.tsx). */
+export function priceGroups(lo: LO, since?: string, noLugar?: (uf?: string | null) => boolean) {
   const groups = new Map<string, { label: string; rows: { unit: number; at: string; b: Purchase; d: string }[]; out: number }>();
   for (const b of lo.buys) for (const p of b.prices || []) {
+    if (noLugar && !noLugar(b.uf)) continue;
     if (!p.unit || p.unit <= 0) continue;
     if (since && (p.at || "") < since) continue;
     if (NOT_THIS.test(p.descricao || "") || NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
@@ -106,7 +108,7 @@ export function priceGroups(lo: LO, since?: string) {
     const u = rows.map((r) => r.unit).sort((x, y) => x - y);
     // metade central de 2 mil a 37 mil = coisas diferentes com o mesmo nome (válvula cirúrgica × transcateter): sem preço de referência
     const wide = u.length >= 3 && q(u, 0.75) / Math.max(1, q(u, 0.25)) > 6;
-    return { ...g, wide, rows, out: all - rows.length, n: u.length, med: median(u), p25: q(u, 0.25), p75: q(u, 0.75), min: u[0] || 0, max: u[u.length - 1] || 0, ufs: new Set(rows.map((r) => r.b.uf).filter(Boolean)).size };
+    return { ...g, wide, rows, out: all - rows.length, n: u.length, med: median(u), p25: q(u, 0.25), p75: q(u, 0.75), min: u[0] || 0, max: u[u.length - 1] || 0, ufs: new Set(rows.map((r) => r.b.uf).filter(Boolean)).size, de: rows.map((r) => r.at.slice(0, 7)).filter(Boolean).sort()[0] || "", ate: rows.map((r) => r.at.slice(0, 7)).filter(Boolean).sort().pop() || "" };
   }).filter((g) => g.n).sort((a, b) => b.n - a.n);
 }
 
@@ -291,8 +293,8 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const ch = now.length >= 3 && before.length >= 3 ? (median(now) - median(before)) / median(before) : null;
     out.push({ id: `preco:${g.label}`, tone: "preco", go: ["compras"], w: 450 + g.n,
       k: brl(g.med), kl: `preço típico${ch != null ? ` · ${pct(ch)} em 12 meses` : ""}`,
-      title: `${g.label}: preço típico de ${brl(g.med)} nos editais`,
-      body: `Preço homologado em ${g.n} editais públicos de ${g.ufs} estado${g.ufs === 1 ? "" : "s"} (cada edital conta uma vez); metade deles entre ${brl(g.p25)} e ${brl(g.p75)}.${g.out ? ` ${g.out} edita${g.out === 1 ? "l" : "is"} fora da faixa central não ${g.out === 1 ? "entra" : "entram"} na conta.` : ""} Valor agregado e anônimo, sem fornecedor.`,
+      title: `${g.label}: preço típico de ${brl(g.med)} nos editais do Brasil`,
+      body: `Preço homologado no Brasil inteiro, em ${g.n} editais públicos de ${g.ufs} estado${g.ufs === 1 ? "" : "s"} (cada edital conta uma vez); metade deles entre ${brl(g.p25)} e ${brl(g.p75)}.${g.out ? ` ${g.out} edita${g.out === 1 ? "l" : "is"} fora da faixa central não ${g.out === 1 ? "entra" : "entram"} na conta.` : ""} Valor agregado e anônimo, sem fornecedor.`,
       chips: [{ s: "PNCP", t: `${g.n} edita${g.n === 1 ? "l" : "is"} com preço homologado` }] });
   }
   // 10 · Tema nos congressos × volume no SUS

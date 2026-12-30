@@ -17,7 +17,7 @@ import { AREA_META } from "./Home";
 import { useIntel } from "./Intel";
 import { Nucleo, type Entra, type Sai } from "../Nucleo";
 import { exportCsv } from "./Talks";
-import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, isBid, isCred, useFam, LoCtx, MIN_PREV, equipOf, itemsValue, sumItems, semRepub, itemOk, daTela, FAMILIES, doBR, parte, arred, p1, FamCtx, famIds, pagos, dosP, moveu, cresceu, nomeHosp } from "../lonora";
+import { type LO, type Hospital, type Purchase, compLabel, brl, pct, isOpen, isBid, isCred, useFam, LoCtx, MIN_PREV, equipOf, itemsValue, sumItems, semRepub, itemOk, daTela, FAMILIES, doBR, parte, arred, p1, FamCtx, famIds, pagos, dosP, moveu, cresceu, nomeHosp, janela12 } from "../lonora";
 import { SaveBtn, useMe } from "../me";
 import { Acompanhar, useAcompanho } from "../acompanho";
 import { safeHref, today, fmtRange, normTxt, sameBrand, buildSeries } from "../ui";
@@ -25,7 +25,7 @@ import { supa, readAll } from "@/lib/supa";
 import { acentos } from "@/lib/intel/acentos";
 import { Capa, Partes, fatos } from "../Folha";
 import { SoAmb } from "../Ambulatorio";
-import { UF_NAMES, emUF, deUF, oUF, OUF, noLugar, doLugar, maiu, THEMES } from "@/lib/intel/themes";
+import { UF_NAMES, emUF, deUF, oUF, OUF, noLugar, doLugar, maiu, THEMES, nomeLugar, ufsDe } from "@/lib/intel/themes";
 import { Guia } from "../Guia";
 import { itemClaro, itemNome, itemMudo } from "@/lib/intel/itemClaro";
 import dynamic from "next/dynamic";
@@ -34,6 +34,7 @@ import { noPalco } from "./Palco";
 import { Dispersao } from "./Dispersao";
 import { emDias, buildInsights, diversify, priceGroups, SRC_COLOR, SRC_LABEL, SRC_HINT, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
 import { AREA_CBO, KEY_EQUIP, talkOf } from "../lonora";
+import { precoDoLugar, periodoPreco, mesAno, type Sc } from "../precoLugar";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
 import { useMore, MoreBtn } from "../More";
 import { variaUF, lugar, soDe, semQuem, porQueFora, aulasDaLinha, quemFalou, carimbo, proxAnunciado, proxTema, porVolume } from "../livro";
@@ -109,8 +110,8 @@ export function Coverage({ ls, lo, refC }: { ls: LS; lo: LO; refC: string }) {
 const Bar = ({ v, max, color }: { v: number; max: number; color?: string }) => (
   <span className="ix-bar"><i style={{ width: `${Math.max(3, (v / (max || 1)) * 100)}%`, background: color || "#0a1733" }} /></span>
 );
-export const Xls = ({ n, onClick }: { n: number; onClick: () => void }) => (
-  <button className="fo-bt" onClick={onClick} disabled={!n}>Exportar planilha</button>
+export const Xls = ({ n, onClick, label }: { n: number; onClick: () => void; label?: string }) => (
+  <button className="fo-bt" onClick={onClick} disabled={!n}>{label || "Exportar planilha"}</button>
 );
 function ExportMenu({ n, items }: { n: number; items: { k: string; d: string; run: () => void }[] }) {
   const [open, setOpen] = useState(false), btn = useRef<HTMLButtonElement>(null);
@@ -703,7 +704,7 @@ export function LoHospitals({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in lx-page-fill">
       <Head ls={ls} lo={lo} title="Hospitais" sub={<><b {...(!uf && only === "todos" && !q ? carimbo("hosp", terr ? mine : []) : {})}>{fmtN(list.filter((x) => x.q12).length)} hospitais</b>{terr && mine.length && !uf ? ` ${doLugar(mine)}` : uf ? ` ${deUF(uf)}` : ""} fazem {lo.fam?.proc} pelo SUS{lo.hospitals[0]?.ref_comp ? <>, nos 12 meses até {compLabel(lo.hospitals[0].ref_comp)}</> : null}. {ord === "acr" ? "Primeiro os que mais ganharam procedimentos em um ano." : ord === "cre" ? "Primeiro os que mais perderam procedimentos em um ano." : "Do maior volume para o menor."}</>}
         right={<ExportMenu n={list.length} items={[
-          { k: "Planilha (Excel)", d: "Todas as colunas da Lonora", run: () => exportCsv(`Hospitais · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Procedimentos em 12 meses", "12 meses anteriores", "Variação", "Endovascular 12m", "Cirurgia aberta 12m", "Valor SUS 12m (R$)", "Compras públicas ligadas"], list.map((x) => [x.name, x.cnes, x.city, x.uf, x.q12, x.qprev, x.growth == null ? "" : pct(x.growth), x.endo12, x.open12, x.v12, lo.buysOf(x).length])) },
+          { k: "Planilha (CSV, abre no Excel)", d: "Com linha, lugar, período e fonte dentro do arquivo", run: () => exportCsv(`Hospitais · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", `Procedimentos (${janela12(lo)})`, "12 meses anteriores", "Variação", "Endovascular 12m", "Cirurgia aberta 12m", "Valor SUS 12m (R$)", "Compras públicas ligadas"], list.map((x) => [x.name, x.cnes, x.city, x.uf, x.q12, x.qprev, x.growth == null ? "" : pct(x.growth), x.endo12, x.open12, x.v12, lo.buysOf(x).length]), { linha: lo.fam?.short, lugar: nomeLugar(uf ? [uf] : terr ? mine : []), periodo: janela12(lo), fonte: "SIH/SUS (internações aprovadas), DATASUS" + "; cadastro CNES; PNCP para compras públicas" }) },
         ]} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar hospital, cidade ou CNES" /></label>
@@ -977,7 +978,7 @@ export function PersonWorks({ name }: { name: string }) {
 /* ───────────── 3. Compras públicas ───────────── */
 export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   const [st0, setSt] = useState<"abertas" | "todas" | null>(null), [q, setQ] = useState("");
-  const sc = useUfScope(), mb = useMore(`${st0}|${q}|${sc.uf}|${lo.fam?.id}`, 8), [pt, setPt] = useState("editais");
+  const sc = useUfScope(), mb = useMore(`${st0}|${q}|${sc.uf}|${lo.fam?.id}`, 8), [pt, setPt] = useState("editais"), [br, setBr] = useState(false);
   if (!lo.ready) return <Wait lo={lo} />;
   // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
   const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
@@ -986,18 +987,26 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || (b.published_at || "").localeCompare(a.published_at || ""));
   const ufs = [...new Set(lo.buys.map((b) => b.uf).filter(Boolean) as string[])].sort();
   const total = sumItems(list); // só os itens da linha, não o edital inteiro
+  const pr = precoDoLugar(lo, sc, br), lugarSc = nomeLugar(ufsDe(sc)), t0 = today();
+  // a exportação leva o que a aba aberta mostra (30/12/2026: em Preços, o botão baixava a lista de editais)
+  const atasL = (() => { const todas = lo.buys.filter((b) => b.valid_until && b.valid_until >= t0).sort((a, b) => (a.valid_until || "").localeCompare(b.valid_until || "")), aqui = todas.filter((b) => sc.inScope(b.uf)); return { l: aqui.length ? aqui : todas, lugar: aqui.length ? lugarSc : "Brasil inteiro" }; })();
+  const baixa = pt === "precos"
+    ? { l: "Exportar preços", n: pr.groups.length, run: () => exportCsv(`Preços homologados · ${lo.fam?.short}`, ["Produto", "Lugar", "Preço por", "Editais com resultado", "Estados", "Menor (R$)", "Metade dos editais: de (R$)", "Preço típico (R$)", "Metade dos editais: até (R$)", "Maior (R$)", "Primeiro resultado", "Último resultado", "Situação"], pr.groups.map((g) => [g.label, pr.lugar, "unidade", g.n, g.ufs, arred(g.min, 2), arred(g.p25, 2), arred(g.med, 2), arred(g.p75, 2), arred(g.max, 2), mesAno(g.de), mesAno(g.ate), g.wide ? "sem preço de referência: o mesmo nome reúne produtos muito diferentes" : ""]), { linha: lo.fam?.short, lugar: pr.lugar, periodo: periodoPreco(pr.groups), fonte: "PNCP (Portal Nacional de Contratações Públicas), preços homologados", nota: pr.recuo ? `${maiu(noLugar(pr.quer))} não há 3 editais com resultado para o mesmo produto; os preços são do Brasil inteiro.` : "Mediana por unidade, um voto por edital. Sem nome de fornecedor e sem marca." }) }
+    : pt === "atas"
+    ? { l: "Exportar atas", n: atasL.l.length, run: () => exportCsv(`Atas de preços a vencer · ${lo.fam?.short}`, ["Órgão", "Cidade", "UF", "Vigência estimada até", "Link"], atasL.l.map((b) => [b.orgao_name, b.city, b.uf, b.valid_until?.slice(0, 10), b.url]), { linha: lo.fam?.short, lugar: atasL.lugar, fonte: "PNCP (Portal Nacional de Contratações Públicas)", nota: "Vigência ESTIMADA: um ano depois do resultado homologado (Lei 14.133, art. 84). Não é prazo oficial de edital. Confirme na ata." }) }
+    : { l: "Exportar editais", n: list.length, run: () => exportCsv(`Editais · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor dos itens da linha (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 16).replace("T", " "), itemsValue(b) || "", (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]), { linha: lo.fam?.short, lugar: lugarSc, periodo: st === "abertas" ? "editais abertos hoje" : "todos os editais lidos", fonte: "PNCP (Portal Nacional de Contratações Públicas)", nota: "Valor estimado pelos órgãos, só nos itens da linha; não é preço contratado." }) };
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Compras públicas" sub={<>Quem publica edital com itens {lo.fam?.members ? "das suas linhas" : `de ${lo.fam?.short.toLowerCase()}`} no Brasil, quanto pede, até quando e por que preço saiu.</>}
-        right={<Xls n={list.length} onClick={() => exportCsv(`Compras públicas · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor dos itens da linha (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 10), itemsValue(b) || "", (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]))} />} />
+        right={<Xls n={baixa.n} label={baixa.l} onClick={baixa.run} />} />
       {lo.buys.length ? (() => {
-        const openBR = lo.buys.filter(isBid), open = openBR.filter((b) => sc.inScope(b.uf)).sort((x, y) => (x.closes_at || "9").localeCompare(y.closes_at || "9")), pg = priceGroups(lo).find((g) => !g.wide && g.n >= 3), t = today();
+        const openBR = lo.buys.filter(isBid), open = openBR.filter((b) => sc.inScope(b.uf)).sort((x, y) => (x.closes_at || "9").localeCompare(y.closes_at || "9")), pg = pr.groups.find((g) => !g.wide && g.n >= 3), t = today();
         const exp = lo.buys.filter((b) => b.valid_until && b.valid_until >= t && sc.inScope(b.uf) && b.valid_until <= new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10)).sort((x, y) => x.valid_until!.localeCompare(y.valid_until!));
         const y1 = new Date(Date.parse(t) - 365 * 864e5).toISOString().slice(0, 10), ano = buys.filter((b) => sc.inScope(b.uf) && (b.published_at || "") >= y1), v = sumItems(ano), p0 = open[0], n0 = p0?.closes_at ? Math.max(0, Math.round((Date.parse(p0.closes_at.slice(0, 10)) - Date.parse(t)) / 864e5)) : null;
         return <Capa pg="compras"
           t={open.length ? <><b className="l" {...carimbo("abertos", sc.uf === "__br" ? [] : sc.uf ? [sc.uf] : sc.mine)}>{open.length === 1 ? "Um edital aberto" : `${fmtN(open.length)} editais abertos`}</b> {open.length === 1 ? "tem" : "têm"} itens da linha agora. {open.length === 1 ? "Fecha" : "O primeiro fecha"} {n0 == null ? "em data a confirmar" : n0 === 0 ? "hoje" : n0 === 1 ? "amanhã" : `em ${n0} dias`}: {p0.orgao_name || "órgão público"}{p0.uf && !normTxt(p0.orgao_name || "").includes(normTxt(ufName(p0.uf))) ? `, ${emUF(p0.uf)}` : ""}.</> : openBR.length ? <>Nenhum edital aberto {sc.mine.length === 1 ? "no seu estado" : "nos seus estados"} hoje. No Brasil, <b className="l">{openBR.length === 1 ? "há um" : `há ${openBR.length}`}</b> com prazo correndo.</> : <>Nenhum edital da linha com prazo correndo hoje. Abaixo, o que já saiu e por quanto; o próximo aparece aqui no dia em que for publicado.</>}
           list={fatos(
-            pg ? { k: "Preço típico", v: brl(pg.med), s: `${pg.label.toLowerCase()}, em ${pg.n} editais com resultado` } : null,
+            pg ? { k: "Preço típico", v: brl(pg.med), s: `${pg.label.toLowerCase()}, ${pr.ufs.length ? noLugar(pr.ufs) : "no Brasil inteiro"}, em ${pg.n} editais com resultado` } : null,
             exp.length ? { k: "Atas que vencem", v: exp.length, u: exp.length === 1 ? "ata" : "atas", s: `em até 120 dias; a primeira em ${dBr(exp[0].valid_until!.slice(0, 10))}` } : null,
             ano.length ? { k: "Publicados em um ano", v: ano.length, u: ano.length === 1 ? "edital" : "editais", s: `${sc.uf && sc.uf !== "__br" ? emUF(sc.uf) : sc.uf === "__br" || !sc.mine.length ? "em todo o Brasil" : (sc.mine.length === 1 ? "no seu estado" : "nos seus estados")}, com item da linha` } : null,
             v > 0 ? { k: "Valor estimado", v: brlShort(v).replace("R$ ", "R$ "), s: "pelos órgãos, só nos itens da linha; não é preço contratado" } : null)} />;
@@ -1024,7 +1033,8 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         </>
       )}
       </> : null}
-      {pt === "precos" ? <PricePanel lo={lo} parte="precos" inScope={sc.inScope} /> : pt === "atas" ? <PricePanel lo={lo} parte="atas" inScope={sc.inScope} /> : pt === "ritmo" ? <><BuyRhythm lo={lo} inScope={sc.inScope} /><Planos lo={lo} inScope={sc.inScope} /></> : null}
+      {pt === "precos" || pt === "atas" ? <div className="lx-bar"><div className="lx-filters"><UfSelect s={sc} ufs={ufs} /></div></div> : null}
+      {pt === "precos" ? <PricePanel lo={lo} parte="precos" sc={sc} pr={pr} br={br} setBr={setBr} /> : pt === "atas" ? <PricePanel lo={lo} parte="atas" sc={sc} pr={pr} br={br} setBr={setBr} /> : pt === "ritmo" ? <><BuyRhythm lo={lo} inScope={sc.inScope} /><Planos lo={lo} inScope={sc.inScope} /></> : null}
       <Src>Fonte: PNCP (Portal Nacional de Contratações Públicas). Só editais de compra de material; credenciamento de serviço fica fora. Edital não é compra realizada; valor estimado não é preço contratado. Preço homologado é mostrado só agregado (mediana e faixa), nunca o nome de quem venceu.</Src>
     </div>
   );
@@ -1094,9 +1104,9 @@ export function MyShare({ lo }: { lo: LO }) {
 }
 
 /** Preço homologado agregado e anônimo + atas que vencem (recompra prevista). */
-function PricePanel({ lo, parte, inScope }: { lo: LO; parte: "precos" | "atas"; inScope: (u?: string | null) => boolean }) {
-  const all = priceGroups(lo).filter((g) => g.n >= 3), // 3 editais no mínimo: com 2, a "mediana" já foi média de uma fibra e um aparelho
-     groups = all.filter((g) => !g.wide), wide = all.filter((g) => g.wide);
+function PricePanel({ lo, parte, sc, pr, br, setBr }: { lo: LO; parte: "precos" | "atas"; sc: Sc; pr: ReturnType<typeof precoDoLugar>; br: boolean; setBr: (v: boolean) => void }) {
+  const inScope = sc.inScope, all = pr.groups,
+     groups = all.filter((g) => !g.wide), wide = all.filter((g) => g.wide), noL = pr.ufs.length ? noLugar(pr.ufs) : "no Brasil inteiro";
   const [more, setMore] = useState(false);
   const t = today();
   // primeiro as dos estados da pessoa; sem nenhuma ali, as do Brasil, e a tela diz isso
@@ -1104,7 +1114,9 @@ function PricePanel({ lo, parte, inScope }: { lo: LO; parte: "precos" | "atas"; 
   return (
     <>
       {parte === "precos" ? <div className="ix-box cp-pr">
-        <div className="ix-box-h"><Check size={17} /> Preço típico por produto<small className="ix-h-s">editais públicos com resultado</small></div>
+        <div className="ix-box-h"><Check size={17} /> Preço típico por produto, <span className="cp-lugar">{noL}</span><small className="ix-h-s">por unidade · editais públicos com resultado{periodoPreco(groups) ? ` · ${periodoPreco(groups)}` : ""}</small></div>
+        {pr.recuo ? <p className="lo-a cp-recuo">{maiu(noLugar(pr.quer))} ainda não há 3 editais com resultado para o mesmo produto. Os preços abaixo são do <b>Brasil inteiro</b>.</p>
+          : pr.quer.length ? <p className="lo-a cp-recuo">{br ? <>Preços do <b>Brasil inteiro</b>. </> : <>Preços só dos editais {doLugar(pr.quer)}. </>}<button className="lo-more" onClick={() => setBr(!br)}>{br ? `Ver só ${noLugar(pr.quer)}` : "Ver o Brasil inteiro"}</button></p> : null}
         {groups.length ? (more ? groups : groups.slice(0, 6)).map((g) => (
           <div key={g.label} className="lo-pr">
             {(() => { const span = Math.max(1, g.max - g.min), at = (v: number) => `${Math.max(0, Math.min(100, ((v - g.min) / span) * 100))}%`; return (<>
@@ -1112,7 +1124,7 @@ function PricePanel({ lo, parte, inScope }: { lo: LO; parte: "precos" | "atas"; 
             {/* faixa estática (não é controle): linha = do menor ao maior preço; trecho cheio = metade central dos editais; traço = preço do meio */}
             <div className="lo-pr-bar" aria-hidden="true"><i style={{ left: at(g.p25), width: `calc(${at(g.p75)} - ${at(g.p25)})` }} /><u style={{ left: at(g.med) }} /></div>
             <div className="lo-pr-l"><span>{brl(g.min)}<small>menor</small></span><span className="mid">{brl(g.p25)} a {brl(g.p75)}<small>metade dos editais</small></span><span>{brl(g.max)}<small>maior</small></span></div>
-            <small className="lo-pr-n">{g.n} edita{g.n === 1 ? "l" : "is"} com resultado · {g.ufs} estado{g.ufs === 1 ? "" : "s"}</small>
+            <small className="lo-pr-n">{pr.lugar} · {g.n} edita{g.n === 1 ? "l" : "is"} com resultado · {g.ufs} estado{g.ufs === 1 ? "" : "s"}{periodoPreco([g]) ? ` · ${periodoPreco([g])}` : ""}</small>
             </>); })()}
           </div>
         )) : <p className="ix-empty">Os preços homologados aparecem quando os editais têm resultado publicado.</p>}
@@ -1143,7 +1155,7 @@ export function LoScience({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Ciência" sub={<>O que a ciência brasileira publica e testa sobre {lo.fam?.sci}, com o link de cada trabalho.</>}
-        right={<Xls n={list.length} onClick={() => exportCsv(`Publicações · ${lo.fam?.short}`, ["Ano", "Título", "Periódico", "Instituições no Brasil", "Autores", "DOI", "PMID"], list.map((w) => [w.year, w.title, w.venue, (w.institutions || []).map((i) => i.name).join("; "), (w.authors || []).map((a) => a.name).join("; "), w.doi, w.pmid]))} />} />
+        right={<Xls n={list.length} onClick={() => exportCsv(`Publicações · ${lo.fam?.short}`, ["Ano", "Título", "Periódico", "Instituições no Brasil", "Autores", "DOI", "PMID"], list.map((w) => [w.year, w.title, w.venue, (w.institutions || []).map((i) => i.name).join("; "), (w.authors || []).map((a) => a.name).join("; "), w.doi, w.pmid]), { linha: lo.fam?.short, fonte: "OpenAlex e PubMed, autoria com instituição brasileira" })} />} />
       {lo.works.length || lo.trials.length ? (() => {
         const fim = years.filter((x) => x < new Date().getFullYear()), i0 = years.indexOf(fim[0]), i1 = years.indexOf(fim[fim.length - 1]), a = perY[i0] || 0, b = perY[i1] || 0, at = lo.trials.filter((t) => /RECRUITING|NOT_YET|ENROLLING|ACTIVE/i.test(t.status || "")).length, rec = lo.trials.filter((t) => /^RECRUITING|^ENROLLING/i.test(t.status || "")).length;
         return <Capa pg="ciencia"
@@ -1258,7 +1270,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         <button className="lo-oq-tg" onClick={() => setAll(!all)}><span>Todos os hospitais, com o motivo</span><small>Do maior volume para o menor · {fmtN(rank.length)} hospitais</small><em>{all ? "Fechar" : "Abrir"}</em></button>
         {all ? <div className="lo-oq-rank">
           {rank.slice(0, 150).map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><b>{fmtN(x.h.q12)}<small>em 12 meses</small></b><span><strong>{x.h.name}</strong><small>{place(x.h.city, x.h.uf)}. {motivo(lo, x, false)}</small></span></button>)}
-          <div className="lo-oq-exp"><Xls n={rank.length} onClick={() => exportCsv(`Oportunidades · ${lo.fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Motivos"], rank.map((x) => [x.h.name, x.h.city, x.h.uf, x.h.q12, x.s.map((y) => y.fact).join(" | ")]))} /></div>
+          <div className="lo-oq-exp"><Xls n={rank.length} onClick={() => exportCsv(`Oportunidades · ${lo.fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Motivos"], rank.map((x) => [x.h.name, x.h.city, x.h.uf, x.h.q12, x.s.map((y) => y.fact).join(" | ")]), { linha: lo.fam?.short, periodo: janela12(lo), fonte: "SIH/SUS (internações aprovadas), DATASUS" + "; PNCP; cadastro CNES", nota: "Fatos observados para investigar, não recomendação comercial." })} /></div>
         </div> : null}
       </section>
       <Src>SIH/SUS, CNES, PNCP e agenda de congressos, cruzados por regras fixas. A ordem usa só fatos da instituição; nenhuma avaliação de pessoas.</Src>
@@ -1313,7 +1325,7 @@ export function LoDiscoveries({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Sinais de mercado" sub={<>O que mudou ou tem prazo em {lo.fam?.label.toLowerCase()}, do mais urgente para o menos.</>}
-        right={<Xls n={list.length} onClick={() => exportCsv(`Sinais de mercado · ${lo.fam?.short}`, ["Tipo", "Sinal", "Detalhe", "Fontes", "UF"], list.map((x) => [TONE[x.tone].l, x.title, x.body, x.chips.map((c) => `${c.s}: ${c.t}`).join(" | "), x.uf]))} />} />
+        right={<Xls n={list.length} onClick={() => exportCsv(`Sinais de mercado · ${lo.fam?.short}`, ["Tipo", "Sinal", "Detalhe", "Fontes", "UF"], list.map((x) => [TONE[x.tone].l, x.title, x.body, x.chips.map((c) => `${c.s}: ${c.t}`).join(" | "), x.uf]), { linha: lo.fam?.short, fonte: "Cruzamento da Lonora: SIH/SUS, CNES, PNCP, programações de congressos e estudos clínicos", nota: "Conteúdo informativo, não é recomendação comercial." })} />} />
       {list[0] && !tone ? <Capa pg="descobertas" t={<><b>{fmtN(list.length)} {list.length === 1 ? "sinal ativo" : "sinais ativos"}</b> hoje. O mais urgente: {list[0].title}.</>} list={(Object.keys(TONE) as Tone[]).map((k) => ({ k, n: todos.filter((x) => x.tone === k).length })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 4).map((x) => ({ k: TONE[x.k].l, v: x.n, u: x.n === 1 ? "sinal" : "sinais", go: () => setTone(x.k) }))} fio={false} /> : null}
       <div className="lx-bar">
         <div className="lx-filters">

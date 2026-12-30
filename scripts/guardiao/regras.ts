@@ -26,7 +26,8 @@ import { ordena, andar } from "../../lib/intel/ordemPerfil";
 import { obraDaLinha } from "../../lib/intel/obraDaLinha";
 import { estadoBusca, ROTULO_BUSCA, NEGATIVA } from "../../lib/intel/estadoProg";
 import { lugar, soDe, aulasCom, proxAnunciado, proxTema, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
-import { TEMA_LINHA, temaDaLinha, THEMES } from "../../lib/intel/themes";
+import { TEMA_LINHA, temaDaLinha, THEMES, nomeLugar, ufsDe } from "../../lib/intel/themes";
+import { precoDoLugar } from "../../components/precoLugar";
 
 export type Res = { ok: number; bad: string[] };
 export function regras(): Res {
@@ -223,6 +224,23 @@ export function regras(): Res {
   // nada de botão de recarregar: a tela busca de novo sozinha
   { const r = execSync(`grep -rln 'location.reload()' components --include=*.tsx || true`).toString().trim(); is(`tela sem botão de recarregar${r ? `: ${r}` : ""}`, !r); }
   // LIÇÕES: cada erro já achado tem a sua trava viva; apagou a trava, não publica
+  /* ── o número diz de onde é (30/12/2026: preço do Brasil lido como da Bahia; planilha sem período) ── */
+  { const dap = FAMILIES.vascular!.find((f) => f.id === "dap")!, buy = (id: string, uf: string, unit: number) => ({ id: `dap:${id}`, uf, prices: [{ unit, descricao: "STENT PERIFÉRICO AUTOEXPANSÍVEL", unidade: "UN", at: "2026-05-10", f: "dap" }] });
+    const lo = { fam: dap, fams: [dap], buys: [buy("1", "SP", 100), buy("2", "SP", 110), buy("3", "SP", 120), buy("4", "BA", 900), buy("5", "BA", 950), buy("6", "BA", 1000), buy("7", "PE", 5000)] } as unknown as LO;
+    const esc = (uf: string, mine: string[] = []) => ({ uf, mine, inScope: (u?: string | null) => (uf === "__br" ? true : uf ? u === uf : !mine.length || (!!u && mine.includes(u))) });
+    const ba = precoDoLugar(lo, esc("BA")), sp = precoDoLugar(lo, esc("", ["SP"])), pe = precoDoLugar(lo, esc("PE")), br = precoDoLugar(lo, esc("BA"), true);
+    is("preço: com Bahia escolhida, a conta usa só a Bahia e diz Bahia", ba.lugar === "Bahia" && !ba.recuo && ba.groups[0]?.med === 950, JSON.stringify({ l: ba.lugar, m: ba.groups[0]?.med }));
+    is("preço: com os estados da pessoa, a conta usa só eles", sp.lugar === "São Paulo" && sp.groups[0]?.med === 110);
+    is("preço: lugar sem 3 editais cai para o Brasil e AVISA (recuo)", pe.recuo && pe.lugar === "Brasil inteiro" && pe.groups[0]?.n === 7);
+    is("preço: pedir o Brasil mostra o Brasil e diz Brasil", br.lugar === "Brasil inteiro" && !br.recuo && br.groups[0]?.n === 7);
+    is("lugar por extenso", nomeLugar([]) === "Brasil inteiro" && nomeLugar(["BA", "PE"]) === "Bahia e Pernambuco" && ufsDe({ uf: "__br", mine: ["SP"] }).length === 0);
+    const csv = readFileSync("components/csv.ts", "utf8"), lon = readFileSync("components/pages/Lonora.tsx", "utf8");
+    is("planilha sem contexto não compila (ctx obrigatório)", /rows: \(string \| number \| null \| undefined\)\[\]\[\], ctx: Ctx \| "crm"\)/.test(csv) && /"Período dos dados"/.test(csv) && /"Gerado em"/.test(csv) && /"Fonte", ctx\.fonte/.test(csv));
+    is("compras: a exportação segue a aba aberta", /const baixa = pt === "precos"/.test(lon) && /Exportar preços/.test(lon) && /Exportar atas/.test(lon) && /Exportar editais/.test(lon) && /<Xls n=\{baixa\.n\} label=\{baixa\.l\}/.test(lon));
+    is("compras: o painel de preços usa o preço do lugar", /function PricePanel\([^)]*pr: ReturnType<typeof precoDoLugar>/.test(lon) && !/function PricePanel[\s\S]{0,400}priceGroups\(lo\)/.test(lon) && /cp-recuo/.test(lon));
+    const soltos = [...arq("components"), ...arq("app")].filter((f) => !/csv\.ts$/.test(f)).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/priceGroups\(lo\)/g)].map(() => f));
+    is("preço do Brasil só onde a tela diz Brasil", soltos.every((f) => /Brasil inteiro|do Brasil/.test(readFileSync(f, "utf8"))), soltos.join(", ")); }
+
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas

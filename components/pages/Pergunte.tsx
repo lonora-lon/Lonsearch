@@ -120,7 +120,7 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
   }
   if (P.oque === "precos") {
     const g = priceGroups(lo).filter((y) => y.n >= 3 && !y.wide); if (!g.length) return { frase: <>Ainda não há editais suficientes para dizer o preço típico {nl}.</>, nota: "São precisos pelo menos 3 resultados comparáveis.", ir: { l: "Ver os editais", go: () => nav.go("compras") }, seguir: segueM };
-    return { frase: <><b>{g[0].label}</b> sai por {brl(g[0].med)} no preço típico das compras públicas.</>, nota: `Metade dos resultados ficou entre ${brl(g[0].p25)} e ${brl(g[0].p75)}, em ${s1(g[0].n, "edital", "editais")} do Brasil. É preço homologado, não tabela de fornecedor.`, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras") })), seguir: segueM };
+    return { frase: <><b>{g[0].label}</b> sai por {brl(g[0].med)} no preço típico das compras públicas do Brasil inteiro.</>, nota: `Metade dos resultados ficou entre ${brl(g[0].p25)} e ${brl(g[0].p75)}, em ${s1(g[0].n, "edital", "editais")} do Brasil. É preço homologado, não tabela de fornecedor.`, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras") })), seguir: segueM };
   }
 
   if (P.oque === "medico") {

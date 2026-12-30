@@ -36,7 +36,7 @@ export function ProvaFolha({ ps, titulo, programas = [], onClose }: { programas?
       </li>)}</ol>
       {programas.length ? <details><summary>As {programas.length} programações lidas, com o endereço de cada uma</summary><ul>{programas.map((c) => <li key={c.id}>{safeHref(c.url) ? <a href={safeHref(c.url)} target="_blank" rel="noreferrer">{c.nome}{c.nome.includes(c.ano) ? "" : `, ${c.ano}`} ↗</a> : <>{c.nome}{c.nome.includes(c.ano) ? "" : `, ${c.ano}`}<small> (página pública que não está mais no ar)</small></>}</li>)}</ul></details> : null}
       <section className="rs"><h3>Quem responde pelo quê</h3>{RESP.map((t) => <p key={t}>{t}</p>)}</section>
-      <footer><button onClick={copia}>{ok ? "✓ Copiado" : "Copiar"}</button><button onClick={() => exportCsv(`Prova dos números${titulo ? ` · ${titulo}` : ""}`, PROVA_CAB, ps.map(provaLinha))}>Baixar planilha</button></footer>
+      <footer><button onClick={copia}>{ok ? "✓ Copiado" : "Copiar"}</button><button onClick={() => exportCsv(`Prova dos números${titulo ? ` · ${titulo}` : ""}`, PROVA_CAB, ps.map(provaLinha), { fonte: "Registro de provas da Lonora: fonte, período e conta de cada número" })}>Baixar planilha</button></footer>
     </Sheet>
   );
 }

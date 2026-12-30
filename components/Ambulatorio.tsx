@@ -10,7 +10,7 @@ import type { Nav } from "./App";
 import { Capa, fatos } from "./Folha";
 import { Waiting, Instead } from "./Live";
 import { useMore, MoreBtn } from "./More";
-import { UF_NAMES, emUF } from "@/lib/intel/themes";
+import { UF_NAMES, emUF, nomeLugar, ufsDe } from "@/lib/intel/themes";
 import { exportCsv } from "./pages/Talks";
 import { Head, Src, Xls, UfSelect, useUfScope } from "./pages/Lonora";
 import { NF } from "../lib/intel/nf";
@@ -47,7 +47,7 @@ export function SoAmb({ ls, lo, nav, title }: { ls: LS; lo: LO; nav: Nav; title:
   const uf = [...(d?.l || []).reduce((m, x) => m.set(x.uf, (m.get(x.uf) || 0) + x.q), new Map<string, number>())].sort((a, b) => b[1] - a[1]), tot = L.total, mx = com[0]?.q || 1;
   return (
     <div className="page fade-in">
-      <Head ls={ls} lo={lo} title={title} sub={<>{lo.fam?.short} é feito no ambulatório, sem internação. A leitura vem da produção ambulatorial do SUS.</>} right={<Xls n={com.length} onClick={() => exportCsv(`Ambulatório SUS · ${lo.fam?.short}${sc.uf && sc.uf !== "__br" ? ` · ${sc.uf}` : ""}${q ? ` · busca ${q}` : ""}`, ["Unidade", "CNES", "Cidade", "UF", `Produção aprovada em ${compLabel(d!.comp)}`, "Valor aprovado (R$)"], L.linhas.map((r) => [...r]))} />} />
+      <Head ls={ls} lo={lo} title={title} sub={<>{lo.fam?.short} é feito no ambulatório, sem internação. A leitura vem da produção ambulatorial do SUS.</>} right={<Xls n={com.length} onClick={() => exportCsv(`Ambulatório SUS · ${lo.fam?.short}${sc.uf && sc.uf !== "__br" ? ` · ${sc.uf}` : ""}${q ? ` · busca ${q}` : ""}`, ["Unidade", "CNES", "Cidade", "UF", `Produção aprovada em ${compLabel(d!.comp)}`, "Valor aprovado (R$)"], L.linhas.map((r) => [...r]), { linha: lo.fam?.short, lugar: nomeLugar(ufsDe(sc)), periodo: compLabel(d!.comp), fonte: "SIA/SUS (produção ambulatorial aprovada), DATASUS; cadastro CNES" })} />} />
       {d === undefined || d === null ? <Waiting>Lendo a produção ambulatorial…</Waiting> : !d.l.length ? <Instead act={{ l: "Ver os congressos da linha", go: () => nav.go("eventos") }}>A produção ambulatorial desta linha está sendo lida; os estados entram nos próximos ciclos.</Instead> : <>
         <Capa t={!fora && tot ? <>Em {compLabel(d.comp)}, o SUS aprovou <b className="p">{f(tot)} {proc}</b> {sc.uf && sc.uf !== "__br" ? emUF(sc.uf) : sc.mine.length && !sc.uf ? "nos seus estados" : ondeLeu(d)}, em <b className="a">{f(dentro.length)} {dentro.length === 1 ? "unidade" : "unidades"}</b>.</> : <>Em {compLabel(d.comp)}, {sc.uf && sc.uf !== "__br" ? emUF(sc.uf).toLowerCase() : "nos seus estados"} ainda não há {proc} no que já foi lido. {ondeLeu(d).replace(/^n/, "N")}, foram {f(d.q)}, em {f(d.l.length)} unidades.</>}
           acts={fora ? <button onClick={() => sc.setUf("__br")}>Ver o Brasil inteiro</button> : undefined}

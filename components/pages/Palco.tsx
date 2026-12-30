@@ -8,11 +8,11 @@ import { buscar, nomesDe } from "@/lib/intel/busca";
 import { useMemo, useState } from "react";
 import type { LS } from "../store";
 import type { Nav } from "../App";
-import { type LO, talkOf, pct } from "../lonora";
+import { type LO, talkOf, pct, janela12 } from "../lonora";
 import { lessons, type CI } from "../congressIntel";
 import { carimbo } from "../livro";
 import { sameBrand, today, normTxt } from "../ui";
-import { THEMES, noLugar, maiu } from "@/lib/intel/themes";
+import { THEMES, noLugar, maiu, nomeLugar, ufsDe } from "@/lib/intel/themes";
 import { Tm } from "../Tempo";
 import { tituloAula } from "../Quem";
 import { Descoberta, BASE_N } from "../Selo";
@@ -70,7 +70,7 @@ export function LoStage({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     const by = new Map<string, Fala[]>(); for (const x of h.falas) if (vale(x)) by.set(x.pid, [...(by.get(x.pid) || []), x]);
     return [...by.values()].map((l) => { const o = [...l].sort((a, b) => Number(b.tema) - Number(a.tema) || Number(!!b.nx) - Number(!!a.nx) || b.ano.localeCompare(a.ano) || a.aula.localeCompare(b.aula, "pt-BR")); return { f: o[0], mais: l.length - 1 }; }).sort((a, b) => a.f.nome.localeCompare(b.f.nome, "pt-BR"));
   };
-  const baixa = () => exportCsv(`Hospitais no palco · ${fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Médico", "Aula", "Fala da linha", "Congresso", "Ano da edição", "Próxima edição", "Data"], list.flatMap((h) => h.falas.filter(vale).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => [h.nome, h.cidade, h.uf, h.q12, x.nome, tituloAula(x.aula, x.ses), x.tema ? "Sim" : "Não", x.cong, x.ano, x.nx?.c.name || "", x.nx ? (x.nx.predicted ? "data prevista" : x.nx.c.start_date) : ""])));
+  const baixa = () => exportCsv(`Hospitais no palco · ${fam?.short}`, ["Hospital", "Cidade", "UF", "Procedimentos no SUS em 12 meses", "Médico", "Aula", "Fala da linha", "Congresso", "Ano da edição", "Próxima edição", "Data"], list.flatMap((h) => h.falas.filter(vale).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).map((x) => [h.nome, h.cidade, h.uf, h.q12, x.nome, tituloAula(x.aula, x.ses), x.tema ? "Sim" : "Não", x.cong, x.ano, x.nx?.c.name || "", x.nx ? (x.nx.predicted ? "data prevista" : x.nx.c.start_date) : ""])), { linha: fam?.short, lugar: nomeLugar(ufsDe(sc)), periodo: "aulas dos últimos 24 meses; volume em " + janela12(lo), fonte: "Programações oficiais dos congressos; SIH/SUS e CNES (DATASUS)" });
   return (
     <div className="page fade-in ps cg pk">
       <Head ls={ls} lo={lo} title="Hospitais no palco" sub="Quem de cada hospital dá aula, sobre o quê, em qual congresso e quando o congresso volta." right={<><UfSelect s={sc} ufs={ufs} /><Xls n={list.length} onClick={baixa} /></>} />

@@ -196,4 +196,8 @@ const juntar = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).j
 /** o lugar dito como gente fala: "em São Paulo e no Paraná" · "nos seus 5 estados" · "no Brasil" (nunca "no seu recorte") */
 export const noLugar = (ufs: string[]) => (!ufs.length ? "no Brasil" : ufs.length <= 3 ? juntar(ufs.map(emUF)) : `nos seus ${ufs.length} estados`);
 export const doLugar = (ufs: string[]) => (!ufs.length ? "do Brasil" : ufs.length <= 3 ? juntar(ufs.map(deUF)) : `dos seus ${ufs.length} estados`);
+/** Nome do lugar para arquivo e rótulo: [] = "Brasil inteiro"; ["BA"] = "Bahia"; 4+ estados = siglas. */
+export const nomeLugar = (ufs: string[]) => (!ufs.length ? "Brasil inteiro" : ufs.length <= 3 ? juntar(ufs.map((u) => UF_NAMES[u] || u)) : ufs.join(", "));
+/** Estados de um filtro de tela (useUfScope): "__br" = Brasil inteiro; vazio = os estados da pessoa. */
+export const ufsDe = (sc: { uf: string; mine: string[] }) => (sc.uf === "__br" ? [] : sc.uf ? [sc.uf] : sc.mine);
 export const maiu = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

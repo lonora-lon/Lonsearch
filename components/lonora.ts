@@ -519,6 +519,8 @@ export const isOpen = (b: Purchase) => !!b.closes_at && (/T12:00:00-03:00$/.test
 /** edital com prazo de proposta correndo: é o que toda contagem de "edital aberto" usa (credenciamento contínuo é contado à parte) */
 export const isBid = (b: Purchase) => isOpen(b) && !isCred(b);
 export const compLabel = (c?: string | null) => (c && c.length === 6 ? `${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][Number(c.slice(4)) - 1]}/${c.slice(2, 4)}` : "a próxima carga");
+/** Período da conta de 12 meses do SUS, escrito por extenso para a tela e para o arquivo: "12 meses até out/26". */
+export const janela12 = (lo: { hospitals: { ref_comp?: string | null }[] }) => { const c = lo.hospitals.reduce((m, h) => ((h.ref_comp || "") > m ? h.ref_comp || "" : m), ""); return c ? `12 meses até ${compLabel(c)}` : "12 meses"; };
 export const brl = (v?: number | null) => (v == null || isNaN(Number(v)) ? "valor não informado" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }));
 /** Fração em % com uma casa e vírgula: 0,054 → "5,4". */
 /** "0,3% do Brasil"; parte pequena demais para arredondar nunca vira zero */
