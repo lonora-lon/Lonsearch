@@ -118,8 +118,12 @@ export function combineFams(area: Area, list: Family[]): Family | undefined {
  * numa sessão "Aortoilíaca" conta para doença arterial periférica, não para aorta.
  */
 const sib = (id: string) => Object.values(FAMILIES).flat().find((f) => f?.id === id);
-export function talkOf(fam: Family | undefined, talk: string | null | undefined, session?: string | null) {
+const LINHA_AULA = new Map<string, boolean>();
+export function talkOf(fam: Family | undefined, talk: string | null | undefined, session?: string | null): boolean {
   if (!fam) return false;
+  const k = `${famIds(fam).join(",")}\u0001${talk || ""}\u0001${session || ""}`; let r = LINHA_AULA.get(k); if (r === undefined) { r = talkOf0(fam, talk, session); if (LINHA_AULA.size > 300000) LINHA_AULA.clear(); LINHA_AULA.set(k, r); } return r;
+}
+function talkOf0(fam: Family, talk: string | null | undefined, session?: string | null): boolean {
   const t = talk || "", mine = famIds(fam);
   // balão farmacológico em sessão de diálise é acesso vascular, não arterial periférica
   if (mine.includes("dap") && /bal[aã]o farmacol/i.test(t) && !/arter|\bda(o)?p\b|popl|femor|patelar/i.test(t) && /nefro|acesso vascular|f[ií]stula|hemodi/i.test(session || "")) return mine.includes("acesso");

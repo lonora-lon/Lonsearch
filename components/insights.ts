@@ -12,6 +12,7 @@ import { acentos } from "@/lib/intel/acentos";
 import { edWhere, type CI } from "./congressIntel";
 import { variaUF, temaPorAno, MIN_AULAS, MIN_CONG } from "./livro";
 import type { Pessoa } from "./Quem";
+import { NF } from "../lib/intel/nf";
 
 /** Paleta única da Lonora (Thiago): água = alta, atual, positivo · piscina = dado, SUS, futuro · roxinho = destaque, projeção, previsto · laranjinha = edição anterior, queda, atenção, preço. */
 export type Src = "SUS" | "CNES" | "PNCP" | "Congressos" | "Ciência" | "Estudos";
@@ -44,7 +45,7 @@ export const TONE: Record<Tone, { l: string; c: string }> = {
 export type Insight = { first_seen?: string; k_prev?: string | null; k: string; kl: string; id: string; tone: Tone; /** ano da edição passada de onde vêm os números: é histórico, nunca "novo" */ past?: string; /** preenchidos só na tela */ who?: Pessoa[]; buy?: Purchase; trials?: Trial[]; title: string; body: string; chips: { s: Src; t: string }[]; go: [string, string?]; w: number; /** dias até o prazo (edital ou ata): é o que manda na ordem */ due?: number; uf?: string | null; cnes?: string };
 
 type Talk = { person_id: string; congress_id: string; talk: string; session?: string | null; c: any };
-const fmt = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmt = (n: number) => NF.format(Math.round(n));
 /** "arco cirúrgico" → "arcos cirúrgicos": só as palavras do equipamento, até a preposição */
 const plural = (t: string, n: number) => (n === 1 ? t : t.replace(/^\S+(?: (?!para\b|de\b|com\b|com|p\/)\S+)*/, (x) => x.split(" ").map((w) => (/[aeiou]$/i.test(w) ? `${w}s` : w)).join(" ")));
 const uf = (u?: string | null) => (u ? UF_NAMES[u] || u : "estado não informado");

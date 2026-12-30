@@ -2,6 +2,7 @@
 import { ATIVAS } from "@/lib/intel/ativas";
 import { AREA_META } from "../pages/Home";
 import type { Area } from "../store";
+import { NF } from "../../lib/intel/nf";
 
 export type Status = {
   at: string;
@@ -33,7 +34,7 @@ export const ago = (iso?: string | null, now = Date.now()) => {
   const h = Math.round(m / 60); if (h < 48) return `há ${h} h`;
   { const d = Math.round(h / 24); return `há ${d} dia${d === 1 ? "" : "s"}`; }
 };
-export const n = (x?: number | null) => (x == null ? "" : Math.round(x).toLocaleString("pt-BR"));
+export const n = (x?: number | null) => (x == null ? "" : NF.format(Math.round(x)));
 export const brt = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Próxima execução de uma expressão cron (5 campos, UTC): números, *, listas, intervalos e passos. */

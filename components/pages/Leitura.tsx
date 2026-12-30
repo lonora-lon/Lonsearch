@@ -20,8 +20,9 @@ import { Sec, s1 } from "./Personal";
 import { Head, LineChart, NoSus, Src, UfSelect, Wait, useCI, useUfScope } from "./Lonora";
 import "./personal.css";
 import "./leitura.css";
+import { NF } from "../../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 export function LoReading({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const I = useIntel(ls), ci = useCI(ls, lo), sc = useUfScope(), [indo, setIndo] = useState(""), [erro, setErro] = useState(false);
   const chave = sc.uf === "__br" ? "" : sc.uf || sc.mine.join(",");

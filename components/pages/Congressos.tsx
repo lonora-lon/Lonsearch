@@ -37,8 +37,9 @@ import "./personal.css";
 /** programação que a fonte publicou só em parte: a tela diz, nunca passa por completa */
 const parcialDe = (c: any): string => (c?.raw?.program_partial as string) || "";
 import "./congressos.css";
+import { NF } from "../../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"], MESL = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const yr = (x: CI) => (x.base?.start_date || "").slice(0, 4);
 const place = (c?: string | null, u?: string | null) => [c, u].filter(Boolean).join("/") || "local a confirmar";

@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LO } from "../lonora";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { BR_PATHS, BR_CENTER, BR_VIEW, projectBR } from "@/lib/intel/brMap";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 type Box = { x: number; y: number; w: number; h: number };
 const FULL: Box = { x: 0, y: 0, w: BR_VIEW.w, h: BR_VIEW.h };
 /** caixa que envolve os estados pedidos, com folga */

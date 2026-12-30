@@ -10,6 +10,7 @@ import { THEMES, TEMA_LINHA, noLugar, oUF, type Theme } from "@/lib/intel/themes
 import { variacao } from "@/lib/intel/firme";
 import { lessons, LEAD, type Lesson } from "./congressIntel";
 import { naoAula } from "@/lib/intel/naoAula";
+import { NF } from "../lib/intel/nf";
 
 const memo = new WeakMap<object, Map<string, any>>();
 /** o mesmo pedido, sobre os mesmos dados, devolve o mesmo resultado (e não custa outra conta) */
@@ -71,7 +72,7 @@ export const fatia = (talks: Fala[], fam: Family | null | undefined, ano: string
 /** quem deu aula da linha (pessoa conta uma vez; mesa e debate não contam) */
 export const quemFalou = (talks: Fala[], fam?: Family | null): Set<string> => uma(talks, `quem|${fk(fam)}`, () => new Set(aulasDaLinha(talks, fam).flatMap((l) => l.people)));
 
-const nf = (n: number) => n.toLocaleString("pt-BR");
+const nf = (n: number) => NF.format(n);
 /** "41 aulas sobre joelho, com 34 médicos"; em mesa e aula conjunta há mais gente que aula, e a frase começa por quem falou: "14 médicos em 2 aulas sobre coronária" */
 export const aulasCom = (n: number, m: number, tema = "") => { const a = `${nf(n)} ${n === 1 ? "aula" : "aulas"}${tema ? ` ${tema}` : ""}`, p = `${nf(m)} ${m === 1 ? "médico" : "médicos"}`; return m > n ? `${p} em ${a}` : `${a}, com ${p}`; };
 
@@ -95,7 +96,12 @@ export function temasDaArea(area: string): (Theme & { fam?: Family })[] {
 }
 export const temaPorId = (area: string) => new Map(temasDaArea(area).map((t) => [t.id, t]));
 /** de que temas é a aula. O título manda; a sessão só decide quando o título não diz nenhum tema */
+const TEMAS = new Map<string, string[]>();
 export function temasDe(area: string, talk?: string | null, session?: string | null): string[] {
+  // a mesma aula é marcada uma vez só (30/12/2026: refazer por tela custava 7 s na abertura)
+  const k = `${area}\u0001${talk || ""}\u0001${session || ""}`; let r = TEMAS.get(k); if (!r) { r = temasDe0(area, talk, session); if (TEMAS.size > 200000) TEMAS.clear(); TEMAS.set(k, r); } return [...r];
+}
+function temasDe0(area: string, talk?: string | null, session?: string | null): string[] {
   const l = temasDaArea(area), t = talk || "", livre = l.filter((x) => !x.fam), no = livre.filter((x) => x.re.test(t)), comLinha = l.filter((x) => x.fam && talkOf(x.fam, t, session));
   const mudo = !no.length && !l.some((x) => x.fam && x.fam.talk.test(t));
   return [...comLinha, ...(mudo && session ? livre.filter((x) => x.re.test(session)) : no)].map((x) => x.id);

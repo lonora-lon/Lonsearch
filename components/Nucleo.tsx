@@ -7,6 +7,7 @@
 import { useEffect, useRef } from "react";
 import { Tm } from "./Tempo";
 import "./nucleo.css";
+import { NF } from "../lib/intel/nf";
 
 export type Entra = { id: string; nome: string; cor: string; valor: string; frase: string; semana?: string; dica?: string; go: () => void };
 export type Sai = { id: string; nome: string; cor: string; n: number; ex: string; go: () => void };
@@ -72,7 +73,7 @@ export function Nucleo({ entra, sai, total, titulo, nota, go }: { entra: Entra[]
       <div className="nu-m" ref={box}>
         <canvas ref={cv} aria-hidden="true" />
         <ul className="nu-e" aria-label="O que entra">{entra.map((e) => <li key={e.id}><button onClick={e.go} title={e.dica}><small><i style={{ background: e.cor }} />{e.nome}</small><b>{e.valor}</b><span>{e.frase}{e.semana ? <em>{e.semana}</em> : null}</span></button></li>)}</ul>
-        <button className="nu-c" ref={mio} onClick={go} aria-label={`${total} sinais de mercado: ver todos`}><span><b>{total.toLocaleString("pt-BR")}</b><small>{total === 1 ? "sinal hoje" : "sinais hoje"}</small></span></button>
+        <button className="nu-c" ref={mio} onClick={go} aria-label={`${total} sinais de mercado: ver todos`}><span><b>{NF.format(total)}</b><small>{total === 1 ? "sinal hoje" : "sinais hoje"}</small></span></button>
         <ul className="nu-s" aria-label="O que sai">{sai.map((s) => <li key={s.id}><button onClick={s.go}><small><i style={{ background: s.cor }} />{s.nome}</small><b>{s.n}</b><span><Tm>{s.ex}</Tm></span></button></li>)}</ul>
       </div>
       <footer><button className="nu-v" onClick={go}>Ver todos os sinais <Go /></button></footer>

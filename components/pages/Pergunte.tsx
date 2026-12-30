@@ -24,8 +24,9 @@ import { EXAMPLES, useIntel, LegalNote } from "./Intel";
 import { Head, useCI } from "./Lonora";
 import { noPalco } from "./Palco";
 import { dateLabel, placeLabel } from "./lists";
+import { NF } from "../../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 const s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
 const isLead = (r?: string | null) => /moderador|coordenador|presidente|debatedor|secret/.test(r || "");
 type Linha = { id: string; t: React.ReactNode; s?: React.ReactNode; v?: React.ReactNode; go?: () => void };

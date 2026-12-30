@@ -14,3 +14,5 @@
 .qm-t { display: inline-flex; align-items: center; gap: 5px; background: rgba(139, 108, 240, .14); color: #5B3FC4; font-weight: 500; }
 .qm-t svg { flex: none; width: 11px; height: 11px; }
 .qm-n .dl, .qm-n a.dl:hover { color: #5B3FC4; font-weight: 500; text-decoration-color: rgba(91, 63, 196, .35); }
+/* fundo escuro: o roxo da linha vira lilás claro, senão some (Thiago, 30/12) */
+.fo-capa .qm-n .dl, .fo-capa .qm-n a.dl:hover, .ps-cover .qm-n .dl, .nu .qm-n .dl { color: #C3B1FC; text-decoration-color: rgba(195, 177, 252, .45); }

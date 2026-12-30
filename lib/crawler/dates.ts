@@ -1,5 +1,8 @@
 /** Data de hoje no horário de Brasília (YYYY-MM-DD). toISOString() usa UTC e vira o dia às 21h. */
-export const todayBR = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const HOJE_F = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+let HOJE: [number, string] = [0, ""];
+// o dia de hoje é conferido a cada 20 s, não a cada chamada (30/12/2026: a abertura chamava isto milhares de vezes)
+export const todayBR = () => { const n = Date.now(); if (n - HOJE[0] > 20000) HOJE = [n, HOJE_F.format(new Date(n))]; return HOJE[1]; };
 
 import { norm } from "./text";
 

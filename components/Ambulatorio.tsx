@@ -13,10 +13,11 @@ import { useMore, MoreBtn } from "./More";
 import { UF_NAMES, emUF } from "@/lib/intel/themes";
 import { exportCsv } from "./pages/Talks";
 import { Head, Src, Xls, UfSelect, useUfScope } from "./pages/Lonora";
+import { NF } from "../lib/intel/nf";
 
 type A = { cnes: string; uf: string; q: number; v: number; nome: string; cidade: string };
 export type Amb = { comp: string; l: A[]; q: number; v: number; ufs: number };
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 /** enquanto o motor não leu os 27 estados, o total nunca é chamado de Brasil */
 export const ondeLeu = (d: Amb) => (d.ufs < 27 ? `nos ${d.ufs} estados já lidos` : "no Brasil");
 const memo = new Map<string, Promise<Amb>>();

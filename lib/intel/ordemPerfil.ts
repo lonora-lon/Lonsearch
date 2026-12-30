@@ -24,3 +24,11 @@ export function ordena<T>(t: Trabalho | undefined, l: T[], k: (x: T) => string, 
   const o = tab[t || "marketing"], i = (x: T) => { const c = k(x) === "n" ? "m" : k(x), j = o.indexOf(c); return j < 0 ? 99 : j; };
   return l.map((x, n) => [x, n] as const).sort((a, b) => i(a[0]) - i(b[0]) || a[1] - b[1]).map((x) => x[0]);
 }
+/** os andares da Personal abaixo do bloco de cima, na mesma lógica: agora (prazos e ligação) · cong (próximos congressos) · palco (palco × hospitais) · contas · ent (para entender: quem puxou, quem paga, preços) */
+export const ANDARES: Record<Trabalho, string[]> = {
+  marketing: ["agora", "cong", "palco", "contas", "ent"],
+  vendas: ["agora", "contas", "palco", "cong", "ent"],
+  inteligencia: ["ent", "agora", "contas", "palco", "cong"],
+  direcao: ["agora", "ent", "contas", "cong", "palco"],
+};
+export const andar = (t: Trabalho | undefined, k: string) => { const i = ANDARES[t || "marketing"].indexOf(k); return i < 0 ? 9 : i; };

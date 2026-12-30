@@ -9,8 +9,9 @@ import { parte, type Leitura, type Textos } from "@/lib/intel/leitura";
 import { provaDe, provaLinha, PROVA_CAB, RESP, basesDe, type Prova } from "@/lib/intel/prova";
 import { UF_NAMES } from "@/lib/intel/themes";
 import { todayBR } from "@/lib/crawler/dates";
+import { NF } from "../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR"), s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
+const f = (n: number) => NF.format(Math.round(n)), s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
 const nomeArq = (t: Textos) => `Lonora - Leitura do mercado - ${t.linha} - ${t.siglas}`.normalize("NFC").replace(/[^\p{L}\p{N} ._-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 120);
 /** as provas de tudo o que o arquivo mostra */
 export function provasDe(L: Leitura, t: Textos, lo: LO): Prova[] {

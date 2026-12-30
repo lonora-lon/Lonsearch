@@ -5,6 +5,7 @@ import { nextCron } from "./system/nodes";
 import { Num } from "./Live";
 import type { LS } from "./store";
 import "./vivo.css";
+import { NF } from "../lib/intel/nf";
 
 /**
  * O sistema trabalhando, à vista: contagem até a próxima conferência, o que já entrou hoje e o ritmo da semana.
@@ -58,14 +59,14 @@ function Anel({ at, on }: { at: number; on: boolean }) {
 /** Faixa grande (Personal): próxima leitura, última entrega de cada base e o ritmo dos últimos 7 dias. */
 export function Vivo({ ls }: { ls: LS }) {
   // todas as entregas à vista, sem rodízio (Thiago, 29/12: um por vez escondia as outras bases)
-  const v = useVivo(ls), n = v.ultimos.length, [ab, setAb] = useState(false);
+  const v = useVivo(ls), n = v.ultimos.length;
   if (!n || !v.lido) return null;
-  const u = v.ultimos[0], nx = v.fila[0], mx = Math.max(1, ...v.dias.map((d) => d.n)), hoje = v.dias[6], sem = v.dias.reduce((a, d) => a + d.n, 0), br = (x: number) => x.toLocaleString("pt-BR");
+  const nx = v.fila[0], mx = Math.max(1, ...v.dias.map((d) => d.n)), hoje = v.dias[6], sem = v.dias.reduce((a, d) => a + d.n, 0), br = (x: number) => NF.format(x);
   return (
     <section className="vv" aria-label="A Lonora em funcionamento">
       <div className="vv-a"><Anel at={nx.at} on={!!v.rodando} /><p>{v.rodando ? <><small>Lendo agora</small><b className="vv-clk">{v.rodando}</b></> : <><small>{nx.l} em</small><Relogio at={nx.at} /></>}</p></div>
-      <div className="vv-b"><i /><p><small>Última entrega, {ago(u.at, Date.now())}</small><b>{u.l}{u.n ? <>, {br(u.n)} {u.u === "p" ? (u.n === 1 ? "página conferida" : "páginas conferidas") : u.n === 1 ? "registro lido" : "registros lidos"}</> : null}</b><em>{u.s}</em>{n > 1 ? <button className="vv-all" onClick={() => setAb(!ab)} aria-expanded={ab}>{ab ? "Fechar a lista" : `Ver as ${n} entregas`}</button> : null}</p></div>
-      {ab ? <ul className="vv-list">{v.ultimos.map((x) => <li key={x.l}><b>{x.l}</b><span>{x.n ? `${br(x.n)} ${x.u === "p" ? (x.n === 1 ? "página conferida" : "páginas conferidas") : x.n === 1 ? "registro lido" : "registros lidos"}` : "conferido"}</span><em>{ago(x.at, Date.now())}{x.s ? ` · ${x.s}` : ""}</em></li>)}</ul> : null}
+      {/* todas as entregas à vista, sem clique (Thiago, 30/12/2026): a mais recente primeiro, com o ponto aceso */}
+      <ul className="vv-ent" aria-label="Últimas entregas">{v.ultimos.map((x, k) => <li key={x.l} className={k === 0 ? "nv" : ""}><i /><b>{x.l}</b><span>{x.n ? `${br(x.n)} ${x.u === "p" ? (x.n === 1 ? "página conferida" : "páginas conferidas") : x.n === 1 ? "registro lido" : "registros lidos"}` : "conferido"}</span><em>{ago(x.at, Date.now())}</em></li>)}</ul>
       {sem ? <div className="vv-c"><div className="vv-bars" role="img" aria-label={`Registros lidos por dia nos últimos 7 dias, ${br(sem)} no total`}>{v.dias.map((d, k) => <span key={d.d} className={k === 6 ? "h" : ""} title={`${d.d.split("-").reverse().slice(0, 2).join("/")}: ${br(d.n)} registros`}><i style={{ height: `${d.n ? Math.max(8, Math.sqrt(d.n / mx) * 100) : 3}%` }} /></span>)}</div><p><small>{hoje.n ? "Lidos hoje" : "Lidos em 7 dias"}</small><b><Num v={hoje.n || sem} /></b></p></div> : null}
     </section>
   );

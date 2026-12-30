@@ -22,7 +22,7 @@ import { variacao, passou, MIN_PREV, mesesVazios } from "../../lib/intel/firme";
 import { FAMILIES, combineFams, talkOf, daTela, semRepub, type LO } from "../../components/lonora";
 import { naoAula } from "../../lib/intel/naoAula";
 import { ambLista } from "../../lib/intel/ambLista";
-import { ordena } from "../../lib/intel/ordemPerfil";
+import { ordena, andar } from "../../lib/intel/ordemPerfil";
 import { obraDaLinha } from "../../lib/intel/obraDaLinha";
 import { estadoBusca, ROTULO_BUSCA, NEGATIVA } from "../../lib/intel/estadoProg";
 import { lugar, soDe, aulasCom, proxAnunciado, proxTema, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
@@ -216,6 +216,10 @@ export function regras(): Res {
     is("publicação: a peneira vale na tela e na lista de pesquisadores", /obraDaLinha\(/.test(lo) && /obraDaLinha\(/.test(readFileSync("app/api/pesquisadores/route.ts", "utf8")));
     is("estado das bases: nenhuma base some", /falta: true/.test(cf) && /"M02 %", "M04 %"/.test(lo));
     is("nada roda sozinho escondendo o resto", !/setInterval\(\(\) => setI\(/.test(vv)); }
+  // a Personal inteira segue o trabalho: andares na ordem, nenhum some, e nada fecha esperando clique (Thiago, 30/12/2026)
+  { const ps = readFileSync("components/pages/Personal.tsx", "utf8");
+    is("personal: os andares seguem o trabalho", ["vendas", "marketing", "inteligencia", "direcao"].every((t) => ["agora", "cong", "palco", "contas", "ent"].every((k) => andar(t as any, k) < 9)) && andar("vendas", "contas") < andar("vendas", "cong") && andar("marketing", "cong") < andar("marketing", "contas"));
+    is("personal: nenhuma parte fecha esperando clique", !/<Sec[^>]*\bcel(=\{cel\})?\s/.test(ps)); }
   // nada de botão de recarregar: a tela busca de novo sozinha
   { const r = execSync(`grep -rln 'location.reload()' components --include=*.tsx || true`).toString().trim(); is(`tela sem botão de recarregar${r ? `: ${r}` : ""}`, !r); }
   // LIÇÕES: cada erro já achado tem a sua trava viva; apagou a trava, não publica

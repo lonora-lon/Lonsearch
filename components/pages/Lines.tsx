@@ -18,8 +18,9 @@ import { Head, Src, LineChart } from "./Lonora";
 import { Nature } from "../Nature";
 import { Capa } from "../Folha";
 import { type Line, type Decision, type LineTalk, type Klass, KLASS_L, lineTalks, gridSize, isLeadRole } from "../lines";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 const pctS = parte;
 async function priv(action: string, body: Record<string, unknown> = {}) {
   const r = await fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });

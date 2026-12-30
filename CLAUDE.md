@@ -547,3 +547,8 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Ambulatório**: lista e planilha pela mesma conta (`lib/intel/ambLista.ts`), unidade sem nome pelo CNES, "produção aprovada".
 - **Estado das bases**: a última leitura de cada base é buscada à parte; parcial e sem registro aparecem em laranja (`Conferido.tsx`).
 - **Publicações**: valva aórtica e estudo em animal ficam fora da tela (`lib/intel/obraDaLinha.ts`, também em `/api/pesquisadores`).
+
+## Personal: bloco claro, andares por trabalho e abertura rápida (30/12/2026) — não quebrar
+- **Bloco Hoje** (`ps-hoje`, claro): um cartão por assunto (palco, mercado, hospitais, editais) com número-âncora, frase curta, gráfico pequeno (`Spark`, `Anel`, `Barra`, `Prazos`) e detalhe; o do trabalho da pessoa abre em destaque. Os anéis antigos viraram a linha de rodapé de cada cartão.
+- **Andares** (`ANDARES`/`andar` em `lib/intel/ordemPerfil.ts`): Agora (prazos + ligação de hoje), Próximos congressos, Palco × hospitais, Contas e Para entender, na ordem do trabalho. A ordem é visual (`order`); os atalhos (`Guia`) seguem a posição na tela. Nada fecha esperando clique. Saíram da tela: mês a mês (está no bloco e no Território), "O que está por trás" e a pergunta (está na busca); "Pronto para levar" só existe no papel (Salvar em PDF) e o e-mail foi para os botões do topo.
+- **Entregas** (`Vivo.tsx`): todas à vista, sem "Ver as N". **Abertura**: contas que dependem só do texto são guardadas (`guarda` em ui.tsx, `temasDe`, `talkOf`, `sameBrand`), formatador único (`NF` em lib/intel/nf.ts) e hoje conferido a cada 20 s (`todayBR`): a Personal ficou pronta em 5 s (eram 27). Linha de progresso na espera (`Progresso` em Abrindo.tsx), que continua de uma tela de espera para a outra.

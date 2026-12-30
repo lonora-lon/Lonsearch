@@ -16,8 +16,9 @@ import { isLead } from "./Talks";
 import { Pergunte, Sec, Pt, Rings, s1, short, inDays } from "./Personal";
 import { Gente, tituloAula, type Pessoa } from "../Quem";
 import "./personal.css";
+import { NF } from "../../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 const mes = (d: string) => new Date(d + "T12:00").toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
 export function PersonalArea({ ls, nav }: { ls: LS; nav: Nav }) {
   const { me } = useMe(), I = useIntel(ls), t = today(), A = AREA_META[ls.area].label, area = A.toLowerCase();

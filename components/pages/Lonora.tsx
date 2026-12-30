@@ -51,7 +51,7 @@ import { FamPicker, LineChecklist } from "../FamPicker";
 const BrazilMap = dynamic(() => import("./BrazilMap"), { ssr: false, loading: () => <div className="lo-br" style={{ minHeight: 420 }} /> });
 
 /* ───────────── peças ───────────── */
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 /** "1 procedimento de aorta" · "23 procedimentos de aorta" (o plural do cadastro vira singular quando é um) */
 export const nProc = (n: number, proc?: string) => `${fmtN(n)} ${n === 1 ? (proc || "procedimentos").replace(/^(\S+?)(ões|s)\b/, (_, a, b) => (b === "ões" ? `${a}ão` : a)) : proc || "procedimentos"}`;
 /** "14d" → "14 dias" */
@@ -1645,6 +1645,7 @@ const printBrief = () => { document.body.classList.add("print-brief"); setTimeou
 export { PERFIS, usePrefs } from "../prefs";
 export type { Perfil, Prefs } from "../prefs";
 import { PERFIS, usePrefs, type Perfil, type Prefs } from "../prefs";
+import { NF } from "../../lib/intel/nf";
 
 /** O que se sabe do hospital em uma frase. Nunca nota nem índice. */
 export function motivo(lo: LO, r: { h: Hospital; open: unknown[]; buys: unknown[]; next: unknown[]; s: Signal[] }, comVol = true): string {

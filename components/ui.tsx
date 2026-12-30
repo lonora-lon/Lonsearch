@@ -78,7 +78,9 @@ export function SearchInput({ value, onChange, placeholder, width }: { value: st
   );
 }
 
-export const normTxt = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** guarda o resultado de uma conta que depende só do texto (30/12/2026: a abertura da Personal levava 25 s refazendo as mesmas contas) */
+export function guarda<T>(fn: (s: string) => T, max = 60000): (s: string) => T { const m = new Map<string, T>(); return (s: string) => { const k = s || ""; let v = m.get(k); if (v === undefined && !m.has(k)) { v = fn(k); if (m.size >= max) m.clear(); m.set(k, v); } return v as T; }; }
+export const normTxt = guarda((s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase());
 
 // ---------- Tempo / edições ----------
 
@@ -91,7 +93,7 @@ export function phase(c: { start_date: string | null; end_date: string | null })
   return "passado";
 }
 const GENERIC = new Set(["encontro", "congresso", "simposio", "jornada", "forum", "cirurgia", "vascular", "angiologia", "endovascular", "brasileiro", "internacional", "nacional", "evento", "hibrido", "edicao", "angiologia", "interativo"]);
-const kindOf = (n: string) => { const t = normTxt(n); return /simposio/.test(t) ? "s" : /jornada/.test(t) ? "j" : /encontro/.test(t) ? "e" : /congress/.test(t) ? "c" : "o"; };
+const kindOf = guarda((n: string) => { const t = normTxt(n); return /simposio/.test(t) ? "s" : /jornada/.test(t) ? "j" : /encontro/.test(t) ? "e" : /congress/.test(t) ? "c" : "o"; });
 export function sameSeries(a: { name: string }, b: { name: string }): boolean {
   const A = acronyms(a.name), B = acronyms(b.name);
   if (A.some((x) => B.includes(x))) return true;
@@ -111,10 +113,14 @@ export function sameSeries(a: { name: string }, b: { name: string }): boolean {
  * núcleo de palavras distintivas. Sigla de SOCIEDADE sozinha não basta (SOCERJ organiza vários congressos).
  */
 const SOCIETY = new Set(["sbacv", "sbc", "sbu", "socerj", "socergs", "sbhci", "sboc", "sbco", "sbot", "sbem", "abhh", "sobrac", "sbccv", "sobrice", "amb", "sbd", "solaci", "esc", "sbacvsp", "socesp"]);
-const brandCore = (name: string) => normTxt(seriesLabel(name).split(/\s(?:\+|together with|e o|e a|junto com)\s/i)[0]).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-const distinct = (name: string) => nameTokens(seriesLabel(name).split(/\s(?:\+|together with)\s/i)[0]).filter((x) => !GENERIC.has(x) && !SOCIETY.has(x) && !["congresso", "simposio", "jornada", "encontro", "forum", "meeting", "summit", "brasileiro", "brasileira", "internacional", "nacional", "estadual", "regional", "anual"].includes(x));
-const leadAcronym = (n: string) => { const m = n.trim().replace(/^(\d+\s*[ºª°]?|[IVXLC]+)\s+/, "").match(/^([A-Z]{4,})(?![\p{L}\d])/u); const s = m ? m[1].toLowerCase() : ""; return s && !SOCIETY.has(s) ? s : ""; };
+const brandCore = guarda((name: string) => normTxt(seriesLabel(name).split(/\s(?:\+|together with|e o|e a|junto com)\s/i)[0]).replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim());
+const distinct = guarda((name: string) => nameTokens(seriesLabel(name).split(/\s(?:\+|together with)\s/i)[0]).filter((x) => !GENERIC.has(x) && !SOCIETY.has(x) && !["congresso", "simposio", "jornada", "encontro", "forum", "meeting", "summit", "brasileiro", "brasileira", "internacional", "nacional", "estadual", "regional", "anual"].includes(x)));
+const leadAcronym = guarda((n: string) => { const m = n.trim().replace(/^(\d+\s*[ºª°]?|[IVXLC]+)\s+/, "").match(/^([A-Z]{4,})(?![\p{L}\d])/u); const s = m ? m[1].toLowerCase() : ""; return s && !SOCIETY.has(s) ? s : ""; });
+const MARCA = new Map<string, boolean>(), acrEv = guarda((n: string) => acronyms(n).filter((x) => !SOCIETY.has(x)));
 export function sameBrand(a: { name: string }, b: { name: string }): boolean {
+  const k = `${a.name}\u0001${b.name}`; let r = MARCA.get(k); if (r === undefined) { r = sameBrand0(a, b); if (MARCA.size > 400000) MARCA.clear(); MARCA.set(k, r); } return r;
+}
+function sameBrand0(a: { name: string }, b: { name: string }): boolean {
   const ca = brandCore(a.name), cb = brandCore(b.name);
   if (ca && ca === cb) return true;
   // a mesma sigla ABRE os dois nomes ("CISP – Congresso Internacional São Paulo…" × "CISP – XXV Encontro São Paulo"): o evento pode
@@ -123,7 +129,7 @@ export function sameBrand(a: { name: string }, b: { name: string }): boolean {
   if (!sameLead && kindOf(a.name) !== kindOf(b.name)) return false;
   const da = distinct(a.name), db = distinct(b.name);
   const eq = da.length === db.length && da.every((x) => db.includes(x));
-  const A = acronyms(a.name).filter((x) => !SOCIETY.has(x)), B = acronyms(b.name).filter((x) => !SOCIETY.has(x));
+  const A = acrEv(a.name), B = acrEv(b.name);
   if (A.some((x) => B.includes(x))) {
     // sigla do evento em comum: o núcleo distintivo de um contido no outro (ex.: "CICE" × "CICE – Congresso … Endovascular")
     const [sm, bg] = da.length <= db.length ? [da, db] : [db, da];
@@ -134,7 +140,8 @@ export function sameBrand(a: { name: string }, b: { name: string }): boolean {
 
 // ---------- Marca (série) × edição, com previsão da próxima ----------
 export type Series = { id: string; label: string; editions: Congress[]; last: Congress; predicted?: string; basis: string; cadence?: string };
-export function seriesLabel(name: string): string {
+export const seriesLabel = guarda(seriesLabel0);
+function seriesLabel0(name: string): string {
   return name
     .replace(/\b(19|20)\d{2}\b/g, "")
     .replace(/^\s*(\d{1,3}\s*[ºª°o]?|[IVXLC]{1,7})\s+/i, "")

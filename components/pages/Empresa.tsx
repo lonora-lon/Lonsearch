@@ -16,8 +16,9 @@ import { usePrefs } from "../prefs";
 import { useMe } from "../me";
 import { REGRAS } from "@/lib/intel/regras";
 import { UF_NAMES } from "@/lib/intel/themes";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR"), dia = (d: string) => new Date(d).toLocaleDateString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n)), dia = (d: string) => new Date(d).toLocaleDateString("pt-BR");
 const nome = (id: string) => AREA_META[id as keyof typeof AREA_META]?.label || id;
 
 /* ───────────── Decisões: o que a empresa fez com o que viu ───────────── */

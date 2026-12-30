@@ -317,3 +317,13 @@ button.live-pill { font: inherit; cursor: pointer; } button.live-pill:focus-visi
 @media (prefers-reduced-motion: reduce) { .tx-cur::before { animation: none; } }
 /* estados de uso geral: ok (confirmado) · at (requer revisão) · dest (destaque de verdade) */
 .st-ok { color: var(--confirma); } .st-at { color: var(--atencao); } .st-dest { color: var(--destaque); }
+
+/* linha de abertura (30/12/2026): fina, em degradê da marca, com um brilho que corre; parada, continua dizendo quanto falta */
+.ab-pg { display: flex; align-items: center; gap: 14px; margin: 22px 4px 0; }
+.ab-pg > span { position: relative; flex: 1; height: 3px; border-radius: 99px; background: rgba(10, 23, 51, .07); overflow: hidden; }
+.ab-pg > span > i { position: absolute; inset: 0; transform-origin: 0 50%; border-radius: inherit; background: linear-gradient(90deg, #6E4FE0, #1EA8E0 55%, #1FC8B0); }
+.ab-pg > span::after { content: ""; position: absolute; top: 0; bottom: 0; width: 22%; left: -22%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85), transparent); animation: abpg 1.6s cubic-bezier(.4,0,.2,1) infinite; }
+.ab-pg small { min-width: 38px; text-align: right; font-size: 13px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+@keyframes abpg { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ab-pg > span::after { animation: none; display: none; } }
+.ab-m { margin-top: 10px; }

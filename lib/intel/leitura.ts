@@ -8,6 +8,7 @@ import { UF_NAMES, maiu, noLugar } from "./themes";
 import type { CI } from "@/components/congressIntel";
 import { lugar, soDe, semQuem, variaUF, aulas, temaPorAno, carimbo, MIN_AULAS } from "@/components/livro";
 import { noPalco, type NoPalco } from "@/components/pages/Palco";
+import { NF } from "./nf";
 
 const AREA: Record<string, string> = { vascular: "Vascular", cardiologia: "Cardiologia", urologia: "Urologia", ortopedia: "Ortopedia" };
 export { MIN_AULAS, parte };
@@ -39,7 +40,7 @@ export function montaLeitura(ls: LS, lo: LO, talks: any[], ci: CI[], ufs: string
   const Y = Number(hoje.slice(0, 4)), ciencia = Array.from({ length: 5 }, (_, i) => String(Y - 4 + i)).map((ano) => ({ ano, n: lo.works.filter((w) => String(w.year) === ano).length })).filter((x) => x.n);
   return { programas, ufs, hs, vol, brVol, share: brVol ? vol / brVol : 0, g, so, semBR, gBR, fora, metade, metadeVol: ac, palco, medicos, todos, estados, meses, tema, ciencia, estudos: lo.trials.filter((t) => /RECRUIT|ENROLL|NOT_YET/i.test(t.status || "")).length, ref: lo.hospitals[0]?.ref_comp || comps[comps.length - 1] || "", valor: soma(hs, (h) => h.v12 || 0) };
 }
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR"), s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
+const f = (n: number) => NF.format(Math.round(n)), s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
 const junta = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
 /** os textos da leitura, escritos uma vez só: a tela, o PowerPoint e a planilha dizem exatamente a mesma coisa */
 export function textos(L: Leitura, lo: LO) {

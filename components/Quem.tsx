@@ -9,6 +9,7 @@ import { safeHref } from "./ui";
 import { todayBR } from "@/lib/crawler/dates";
 import "./quem.css";
 import { Diamante } from "./Selo";
+import { NF } from "../lib/intel/nf";
 
 /**
  * Regra do Thiago (22/12/2026): número sem nome não serve. Todo "3 especialistas", "2 editais" ou "1 estudo" vem com
@@ -85,7 +86,7 @@ export function Edital({ b, max = 2 }: { b: Purchase; max?: number }) {
   const cap = (s: string) => itemClaro(s); // texto completo no edital oficial
   return (
     <div className="qm">
-      <ul>{(all ? it : it.slice(0, max)).map((x, i) => <li key={i}><b>{cap(x.descricao || "")}</b><span>{[x.qtd ? `${Number(x.qtd).toLocaleString("pt-BR")} ${un(x.unidade, Number(x.qtd))}` : "", x.valor_unit_est ? `${brl(x.valor_unit_est)}${Number(x.qtd) === 1 ? "" : " cada"}, estimado` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>
+      <ul>{(all ? it : it.slice(0, max)).map((x, i) => <li key={i}><b>{cap(x.descricao || "")}</b><span>{[x.qtd ? `${NF.format(Number(x.qtd))} ${un(x.unidade, Number(x.qtd))}` : "", x.valor_unit_est ? `${brl(x.valor_unit_est)}${Number(x.qtd) === 1 ? "" : " cada"}, estimado` : ""].filter(Boolean).join(" · ")}</span></li>)}</ul>
       <div className="ac">{it.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${it.length - max} ${it.length - max === 1 ? "item" : "itens"}`}</button> : null}{u ? <a href={safeHref(u)} target="_blank" rel="noreferrer">Abrir o edital no portal oficial ↗</a> : null}</div>
     </div>
   );

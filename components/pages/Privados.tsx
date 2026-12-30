@@ -11,8 +11,9 @@ import { Instead, Waiting } from "../Live";
 import { Nature } from "../Nature";
 import { useMore, MoreBtn } from "../More";
 import { usePayerFlags } from "../payers";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 const back = (c: string, k: number) => { const d = new Date(Date.UTC(Number(c.slice(0, 4)), Number(c.slice(4)) - 1 - k, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
 type R = { cnes: string; part: number; plano: number; uf: string };
 type E = { cnes: string; name: string | null; legal_name: string | null; city: string | null; uf: string | null; cnpj: string | null; owner_cnpj: string | null };

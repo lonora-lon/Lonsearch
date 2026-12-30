@@ -14,8 +14,9 @@ import { useMore, MoreBtn } from "../More";
 import { safeHref } from "../ui";
 import { todayBR } from "@/lib/crawler/dates";
 import type { Fora } from "@/lib/intel/foraDosPalcos";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 const p1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 /** Quem publica sobre a linha e não foi localizado nas programações lidas: A a Z, fatos com fonte, sem nota. */

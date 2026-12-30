@@ -38,10 +38,11 @@ export function useTalks(ls: LS, listed = false): Talk[] {
 
 export { exportCsv } from "../csv";
 import { exportCsv } from "../csv";
+import { NF } from "../../lib/intel/nf";
 
 const ExportBtn = ({ onClick, n }: { onClick: () => void; n: number }) => (
   <button className="lx-xls" onClick={onClick} disabled={!n} title="Baixar planilha (abre no Excel)">
-    <span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>{n ? `Exportar ${n.toLocaleString("pt-BR")} linha${n === 1 ? "" : "s"}` : "Exportar"}
+    <span className="lx-kind" style={{ background: "#16A34A" }}>XLS</span>{n ? `Exportar ${NF.format(n)} linha${n === 1 ? "" : "s"}` : "Exportar"}
   </button>
 );
 
@@ -136,7 +137,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestras</h1>
-          <p>{list.length.toLocaleString("pt-BR")} participações de {nDoc.toLocaleString("pt-BR")} médicos em {nCong.toLocaleString("pt-BR")} congressos, com quem falou, sobre o quê e onde</p>
+          <p>{NF.format(list.length)} participações de {NF.format(nDoc)} médicos em {NF.format(nCong)} congressos, com quem falou, sobre o quê e onde</p>
         </div>
         {client ? null : <ExportBtn n={list.length} onClick={() => exportCsv(`Palestras · ${AREA_META[ls.area].label}`, ["Congresso", "Data", "Local", "Médico", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], list.map((t) => [t.c.name, t.c.start_date, placeLabel(t.c), t.medico, t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]))} />}
       </div>
@@ -155,7 +156,7 @@ export function TalksBase({ ls, nav }: { ls: LS; nav: Nav }) {
             {l.map((t) => <div key={t.id}><span>{t.talk || t.session || "sem título na programação"}</span><a onClick={() => nav.go("medicos", t.person_id)}>{t.medico}</a><small>{facts(roleLabel(t.role), dayLabel(t.day), t.start_time?.slice(0, 5))}</small></div>)}
           </section>
         ))}
-        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais · {(list.length - limit).toLocaleString("pt-BR")} na lista</button></div> : null}
+        {list.length > limit ? <div className="lx-empty"><button className="lx-more" onClick={() => setLimit((l) => l + 160)}>Mostrar mais · {NF.format(list.length - limit)} na lista</button></div> : null}
       </div>
     </div>
   );
@@ -193,7 +194,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div>
           <div className="lx-eyebrow" style={{ color: AREA_META[ls.area].c2 }}>{AREA_META[ls.area].label}</div>
           <h1>Palestrantes</h1>
-          <p>{stats.length.toLocaleString("pt-BR")} médicos em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos · {all.length.toLocaleString("pt-BR")} participações</p>
+          <p>{NF.format(stats.length)} médicos em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos · {NF.format(all.length)} participações</p>
         </div>
         <ExportBtn n={list.length} onClick={() => client ? exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Palestrante", "Último congresso"], list.map((x) => [x.name, x.last])) : exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]))} />
       </div>

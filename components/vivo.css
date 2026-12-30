@@ -15,3 +15,14 @@
 .vv-all { justify-self: start; margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--p-pisc); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .vv-list { grid-column: 1 / -1; margin: 4px 0 0; padding: 12px 0 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 28px; border-top: 1px solid var(--hr); }
 .vv-list li { display: grid; gap: 1px; } .vv-list b { font-size: 14px; font-weight: 500; } .vv-list span { font-size: 13.5px; color: var(--ink); } .vv-list em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+/* entregas à vista (30/12/2026): relógio e semana em cima, as entregas numa faixa fina embaixo, sem clique */
+.vv { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "a c" "e e"; row-gap: 14px !important; padding: 16px 26px 14px !important; }
+.vv > .vv-a { grid-area: a; } .vv > .vv-c { grid-area: c; } .vv > .vv-ent { grid-area: e; }
+.vv-ent { margin: 0; padding: 12px 0 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 24px; border-top: 1px solid rgba(10, 23, 51, .06); }
+.vv-ent li { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 10px; align-items: baseline; animation: vvi .5s cubic-bezier(.2,.8,.2,1) both; }
+.vv-ent li > i { grid-row: 1 / 4; align-self: start; margin-top: 6px; width: 6px; height: 6px; border-radius: 99px; background: rgba(10, 23, 51, .18); }
+.vv-ent li.nv > i { background: var(--p-agua); box-shadow: 0 0 0 4px rgba(31, 200, 176, .16); animation: vvpe 2.4s ease-in-out infinite; }
+.vv-ent b { font-size: 13.5px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); line-height: 1.3; } .vv-ent span { font-size: 12.5px; color: var(--ink); opacity: .8; } .vv-ent em { font-style: normal; font-size: 12px; color: var(--muted); }
+@keyframes vvpe { 50% { box-shadow: 0 0 0 7px rgba(31, 200, 176, 0); } }
+@media (prefers-reduced-motion: reduce) { .vv-ent li, .vv-ent li.nv > i { animation: none; } }
+@container (max-width: 620px) { .vv { grid-template-columns: minmax(0, 1fr) !important; grid-template-areas: "a" "c" "e"; } .vv-ent { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

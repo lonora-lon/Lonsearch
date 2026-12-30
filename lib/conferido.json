@@ -1,7 +1,7 @@
 {
- "assinatura": "b63e7e3a4806066941c89ee6876f5270b45d6cf50f906314f006de98795121d3",
- "em": "2026-12-30T03:14:59.654Z",
- "que": "Só vascular, guardião de identidade da programação, Personal por trabalho, cores com ícone, Território novo, Programações com 2027 e ambulatório fechando com a planilha",
+ "assinatura": "f8574e70ef02471ab639ed8ae5964325d88f8c6b1363828edcbea0f84e8f9978",
+ "em": "2026-12-30T12:21:07.926Z",
+ "que": "Personal nova: bloco claro com cartões, andares na ordem do trabalho, entregas à vista, abertura 5 vezes mais rápida e linha de progresso",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,11 +9,11 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 99398
+   "ok": 100128
   },
   {
    "n": "Código e segurança",
-   "ok": 20
+   "ok": 19
   },
   {
    "n": "Dados do banco",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 928
+   "ok": 904
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T03:14:59.654Z",
+   "que": "Só vascular, guardião de identidade da programação, Personal por trabalho, cores com ícone, Território novo, Programações com 2027 e ambulatório fechando com a planilha",
+   "provas": 9,
+   "certas": 141319
+  },
   {
    "em": "2026-12-28T13:10:02.180Z",
    "que": "Lonora - acompanhamento contínuo do mercado no banner comercial",

@@ -28,8 +28,9 @@ import { AcervoLeitor } from "./AcervoLeitor";
 import { EtapaConta, Trilha, relerContas, useEmpresa } from "../empresa";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { ETAPAS, CAMINHO, caminhoOf, etapaOf } from "../jornada";
+import { NF } from "../../lib/intel/nf";
 
-const fmtN = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(Math.round(n));
 const usd = (v: number) => v >= 1e6 ? `US$ ${(v / 1e6).toFixed(1).replace(".", ",")} mi` : `US$ ${fmtN(v / 1e3)} mil`;
 async function priv(action: string, body: Record<string, unknown> = {}) {
   const r = await fetch("/api/priv", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action, ...body }) });

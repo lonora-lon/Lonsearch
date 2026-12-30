@@ -10,8 +10,9 @@ export function Guia({ mapa, chave }: { mapa: [string, string][]; /** muda quand
   useEffect(() => {
     const root = ref.current?.parentElement; if (!root) return; let t: any;
     const ler = () => {
-      const hs = [...root.querySelectorAll<HTMLElement>("h2, h3, h4, .ix-box-h, .lo-h2, .ix-q-h")].filter((h) => h.offsetParent && !ref.current?.contains(h) && !h.closest(".fo-capa, .ps-cover, nav")), usado = new Set<string>(), out: Item[] = [];
+      const hs = [...root.querySelectorAll<HTMLElement>("h2, h3, h4, .ix-box-h, .lo-h2, .ix-q-h")].filter((h) => h.offsetParent && !ref.current?.contains(h) && !h.closest(".fo-capa, .ps-cover, .ps-hoje, nav")), usado = new Set<string>(), out: Item[] = [];
       for (const h of hs) { const s = (h.textContent || "").replace(/\s+/g, " ").trim(), m = mapa.find(([k, l]) => s.startsWith(k) && !usado.has(l)); if (m) { usado.add(m[1]); out.push({ l: m[1], el: h }); } }
+      out.sort((a, b) => a.el.getBoundingClientRect().top - b.el.getBoundingClientRect().top); // a ordem é a da tela (a Personal muda a ordem dos andares pelo trabalho)
       setItems((a) => (a.length === out.length && a.every((x, i) => x.el === out[i].el) ? a : out));
     };
     ler(); const mo = new MutationObserver(() => { clearTimeout(t); t = setTimeout(ler, 200); }); mo.observe(root, { childList: true, subtree: true });

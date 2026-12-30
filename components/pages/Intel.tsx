@@ -22,13 +22,14 @@ import { Guia } from "../Guia";
 import { PersonHospitals, PersonWorks, LineChart } from "./Lonora";
 import { PersonFocus } from "../PersonFocus";
 import { buildSeries, sameSeries, safeHref } from "../ui";
+import { NF } from "../../lib/intel/nf";
 
 type LS = ReturnType<typeof useLS>;
 const strip = (s: string) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const isLead = (r: string) => /moderador|coordenador|presidente|debatedor|secret/.test(r);
 const today = () => todayBR();
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
-const fmtN = (n: number) => n.toLocaleString("pt-BR");
+const fmtN = (n: number) => NF.format(n);
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /* ───────────── Motor de inteligência (cálculo no navegador, sem IA) ─────────────

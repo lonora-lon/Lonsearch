@@ -25,8 +25,9 @@ import { Head, Src, UfSelect, Wait, Xls, useCI, useUfScope } from "./Lonora";
 import "./personal.css";
 import "./congressos.css";
 import "./palco.css";
+import { NF } from "../../lib/intel/nf";
 
-const f = (n: number) => Math.round(n).toLocaleString("pt-BR");
+const f = (n: number) => NF.format(Math.round(n));
 export type Fala = { pid: string; nome: string; aula: string; ses?: string | null; tema: boolean; cid: string; cong: string; ano: string; ja: boolean; nx: CI | null };
 export type NoPalco = { cnes: string; nome: string; cidade: string | null; uf: string | null; q12: number; growth: number | null; falas: Fala[] };
 
