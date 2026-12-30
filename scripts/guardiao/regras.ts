@@ -241,6 +241,11 @@ export function regras(): Res {
     const soltos = [...arq("components"), ...arq("app")].filter((f) => !/csv\.ts$/.test(f)).flatMap((f) => [...readFileSync(f, "utf8").matchAll(/priceGroups\(lo\)/g)].map(() => f));
     is("preço do Brasil só onde a tela diz Brasil", soltos.every((f) => /Brasil inteiro|do Brasil/.test(readFileSync(f, "utf8"))), soltos.join(", ")); }
 
+  { const h = readFileSync("public/conheca/index.html", "utf8");
+    is("site: cada convite diz o próprio compromisso", /class="rx-tipo"/.test(h) && /combinar o dia e o horário/.test(h) && /chega por e-mail em até 2 dias úteis/.test(h) && /a\.dataset\.pedido==='demo'\?'demo':'raiox'/.test(h)); }
+  { const ac = readFileSync("components/acompanho.tsx", "utf8"), cg = readFileSync("components/pages/Congressos.tsx", "utf8"), mn = readFileSync("components/menu.tsx", "utf8");
+    is("acompanhar: diz o que acontece e não tira nada calado no limite", /if \(!ja && a\.length >= MAX\) return "cheio"/.test(ac) && !/\.slice\(0, MAX\)/.test(ac) && /Vai aparecer na sua Personal/.test(ac));
+    is("botão diz o que vai acontecer", /"Adicionar à comparação"/.test(cg) && /Ver comparação lado a lado/.test(cg) && /"Pesquisadores fora dos palcos"/.test(mn) && /"Anvisa e importações"/.test(mn) && /"Resumo para a diretoria"/.test(mn)); }
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas

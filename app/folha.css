@@ -332,3 +332,9 @@ button.live-pill { font: inherit; cursor: pointer; } button.live-pill:focus-visi
 .cp-lugar { font-weight: inherit; }
 .cp-recuo { margin: 4px 0 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
 .cp-recuo .lo-more { margin: 0; }
+/* Acompanhar: diz o que acontece no toque, e no limite pede para escolher (30/12/2026) */
+.acp-w { position: relative; display: inline-flex; }
+.acp-av { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: max-content; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: #fff; color: var(--tinta, #0a1733); font-size: 13px; line-height: 1.4; font-weight: 400; box-shadow: 0 8px 28px rgba(10, 23, 51, .16); white-space: normal; text-align: left; animation: acp-in .2s ease-out; }
+.acp-av.cheio { border-left: 3px solid var(--passada, #F59A4A); }
+@keyframes acp-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 640px) { .acp-av { max-width: 240px; } }

@@ -177,7 +177,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
           {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           {x.ant ? <button type="button" onClick={() => nav.go("eventos", x.ant!.c.id)}>Abrir a edição de {(x.ant.c.start_date || "").slice(0, 4)}</button> : null}
           {!x.predicted && x.future && x.c.start_date ? <button type="button" onClick={() => baixaIcs({ id: x.c.id, titulo: x.c.name, quando: x.c.start_date!, ate: x.c.end_date, local: [x.c.city, x.c.state].filter(Boolean).join("/"), link: safeHref(site) || undefined })}>Pôr no calendário</button> : null}
-          <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Comparar"}</button>
+          <button className={inCmp ? "on" : ""} onClick={toggle}>{inCmp ? "✓ Na comparação" : "Adicionar à comparação"}</button>
           {!x.predicted ? <Acompanhar k="congresso" id={x.c.id} l={x.c.name} area={ls.area} /> : null}
         </>} />
       {x.base && parcialDe(x.base) ? <p className="cg-ind"><b>{parcialDe(x.base)}</b></p> : null}
@@ -340,10 +340,10 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="cg-pe"><span>Só fatos públicos, por data. A Lonora não avalia, não recomenda e não fala em nome dos congressos.</span>{THEMES[ls.area] ? <button onClick={() => nav.go("calendario")}>Ver o ano em barras e por estado</button> : null}<button disabled={!list.length} onClick={() => exportCsv(`Congressos · ${lo.fam?.short}`, ["Congresso", "Início", "Cidade", "UF", "Situação", "Programação usada", "Palestras", "Palestrantes", "Dias", "Palestras do tema", "% do tema na programação", "Hospitais na rede", "% do volume SUS da rede", "% do volume SUS do estado"], list.map((x) => [x.c.name, x.c.start_date, x.c.city, x.c.state, x.status, x.base ? "esta edição" : "sem aula lida", x.base ? x.talks : "", x.base ? x.speakers : "", x.base ? x.days : "", x.base ? x.famTalks : "", x.base ? arred(x.famShare * 100, 1) : "", x.base ? x.reachHosp.length : "", x.base ? arred(x.reachShare * 100, 1) : "", arred(x.ufShare * 100, 1)]), { linha: lo.fam?.short, fonte: "Sites e programações oficiais dos congressos; SIH/SUS e CNES (DATASUS) para os hospitais", nota: "Fatos públicos por data. A Lonora não avalia nem recomenda congressos e não fala em nome deles." })}>Exportar planilha</button></div>
       {comp.length ? (
         <div className="lo-tray" role="region" aria-label="Comparação">
-          <span className="lo-tray-k">Comparar</span>
+          <span className="lo-tray-k">Na comparação</span>
           {comp.map((x) => <span key={x.c.id} className="lo-tray-c">{x.c.name.length > 34 ? x.c.name.slice(0, 32) + "…" : x.c.name}<button aria-label="Tirar" onClick={() => toggle(x.c.id)}>×</button></span>)}
           {comp.length < 3 ? <span className="lo-tray-h">{comp.length === 1 ? "escolha mais um ou dois" : "pode somar mais um"}</span> : null}
-          <button className="lo-tray-go" disabled={comp.length < 2} onClick={() => { setShowCmp(true); setTimeout(() => document.querySelector(".lo-cmp")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80); }}>Ver lado a lado</button>
+          <button className="lo-tray-go" disabled={comp.length < 2} onClick={() => { setShowCmp(true); setTimeout(() => document.querySelector(".lo-cmp")?.scrollIntoView({ block: "start", behavior: "smooth" }), 80); }}>Ver comparação lado a lado</button>
           <button className="lo-tray-clear" onClick={() => { setCmp([]); setShowCmp(false); }}>Limpar</button>
         </div>
       ) : null}

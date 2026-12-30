@@ -546,6 +546,10 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 @media(max-width:760px){.of-h,.of-c article{grid-template-columns:minmax(0,1fr)}.of-f{height:auto;aspect-ratio:1/1;border-radius:26px}.of-f img{height:100%;object-position:40% 50%}.of-l{position:relative;z-index:3;display:grid;gap:9px;margin:-74px 14px 0}.of-l button,.of-l button:nth-child(n){position:relative;inset:auto;min-height:56px;width:100%}.of-l button:after{display:none}.of-l b{font-size:17px}.of-l svg{width:44px;height:44px}.of-c{margin:14px 0 0;border-radius:26px}.of-c article{padding:28px 24px;gap:24px}.of-c .r{padding:22px 0 0;border-left:0;border-top:1px solid #ffffff26}
 .of-e{grid-template-columns:minmax(0,1fr);gap:0}.of-e:before{left:31px;right:auto;top:20px;bottom:90px;width:1.500px;height:auto;background:linear-gradient(180deg,#8b6cf0,#1ea8e0,#1fc8b0)}.of-e li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 20px;padding:0 0 30px}.of-e svg{grid-row:1/3;width:64px;height:64px;padding:14px;box-shadow:0 0 0 6px #fafcff}.of-e b{margin-top:4px}.of-n{grid-template-columns:repeat(2,minmax(0,1fr))}.of-n span{font-size:15px}.of-u{grid-template-columns:minmax(0,1fr);gap:34px}.of-m{margin-inline:-6vw}}
 @media(prefers-reduced-motion:reduce){.of-c s,.of-c .r{opacity:1!important;transform:none!important;animation:none!important}.of-l i,.of-fio .lz{display:none}}
+/* 30/12/2026: os dois convites com o próprio compromisso */
+.rx-tipo{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);margin:0 0 26px}
+.rx-tipo button{font:inherit;font-size:14px;border:0;background:none;padding:8px 14px;border-radius:999px;color:inherit;opacity:.7;cursor:pointer}
+.rx-tipo button[aria-selected="true"]{background:#fff;color:#0a1733;opacity:1}
 /* acrescentado em 23/12/2026: antes e depois, segurança, piloto e Raio-X de exemplo */
 .pq-v.tr{grid-template-columns:repeat(3,1fr)}
 .ad,.cq,.pi{position:relative;color:var(--ink);background:#fff;padding:clamp(80px,8.4vw,146px) 0}.ad{background:linear-gradient(180deg,#fff,#f6f9ff)}.cq{background:linear-gradient(180deg,#f7faff,#fff 60%)}.pi{padding-top:clamp(20px,3vw,50px)}
@@ -849,10 +853,11 @@ summary{padding:3mm 0 1mm}summary:after{display:none}details p{padding:0 0 3mm}d
 </div></section>
 <section class="block last" id="raiox">
 <div class="wrap split">
-<div><div class="eyebrow">Raio-X gratuito</div>
-<h2>Veja o mercado<br>da sua linha.</h2>
-<p class="sub">Receba uma página com os dados disponíveis sobre o volume no SUS, os hospitais com mais procedimentos e os congressos que discutem seu tema.</p>
-<p class="rx-p">Chega no seu e-mail em até 2 dias úteis. Sem custo e sem compromisso.</p></div>
+<div><div class="rx-tipo" role="tablist" aria-label="O que você quer pedir"><button type="button" role="tab" data-t="raiox" aria-selected="true">Raio-X por e-mail</button><button type="button" role="tab" data-t="demo" aria-selected="false">Demonstração ao vivo</button></div>
+<div class="eyebrow" id="rx-ey">Raio-X gratuito</div>
+<h2 id="rx-h">Veja o mercado<br>da sua linha.</h2>
+<p class="sub" id="rx-s">Receba uma página com os dados disponíveis sobre o volume no SUS, os hospitais com mais procedimentos e os congressos que discutem seu tema.</p>
+<p class="rx-p" id="rx-q">Chega no seu e-mail em até 2 dias úteis. Sem custo e sem compromisso.</p></div>
 <form id="request" novalidate>
 <label>Seu nome<input name="nome" autocomplete="name" required maxlength="80" pattern=".*\S.*" placeholder="Nome e sobrenome"></label>
 <label>E-mail da empresa<input name="email" type="email" autocomplete="email" required maxlength="160" placeholder="voce@empresa.com.br"></label>
@@ -941,7 +946,11 @@ const form=one('#request'),f=form.elements;
 function other(){f.outra.required=f.linha.value==='Outra linha';one('#other').hidden=!f.outra.required}
 f.linha.onchange=other;other();
 let pedido='Raio-X da linha';const t0=Date.now(),bt=form.querySelector('.btn.primary>span'),er=form.querySelector('.rx-e');
-all('a[href="#raiox"]').forEach(a=>a.addEventListener('click',()=>{const d=a.dataset.pedido==='demo';pedido=d?'Demonstração':'Raio-X da linha';bt.textContent=d?'Pedir demonstração':'Pedir Raio-X'}));
+// dois convites, dois compromissos (30/12/2026): quem pede demonstração vê que vai combinar um horário; quem pede Raio-X, que recebe por e-mail
+const TX={raiox:['Raio-X gratuito','Veja o mercado<br>da sua linha.','Receba uma página com os dados disponíveis sobre o volume no SUS, os hospitais com mais procedimentos e os congressos que discutem seu tema.','Chega no seu e-mail em até 2 dias úteis. Sem custo e sem compromisso.','Pedir Raio-X','Raio-X da linha'],demo:['Demonstração ao vivo','Veja a Lonora aberta<br>na sua linha.','Uma conversa por vídeo, com a plataforma aberta na sua linha e no seu território. Leve quem decide com você.','Em até 2 dias úteis a equipe escreve para combinar o dia e o horário. Sem custo e sem compromisso.','Pedir demonstração','Demonstração']};
+const tipo=t=>{const x=TX[t];document.getElementById('rx-ey').textContent=x[0];document.getElementById('rx-h').innerHTML=x[1];document.getElementById('rx-s').textContent=x[2];document.getElementById('rx-q').textContent=x[3];bt.textContent=x[4];pedido=x[5];all('.rx-tipo button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)))};
+all('.rx-tipo button').forEach(b=>b.addEventListener('click',()=>tipo(b.dataset.t)));
+all('a[href="#raiox"]').forEach(a=>a.addEventListener('click',()=>tipo(a.dataset.pedido==='demo'?'demo':'raiox')));
 form.onsubmit=async e=>{
  e.preventDefault();const v=k=>f[k].value.trim(),diz=m=>{er.textContent=m;er.hidden=!m};
  const ruim=[...form.querySelectorAll('input:not(.hp),select')].find(x=>!x.checkValidity());if(ruim){diz(ruim.name==='ok'?'Para enviar, marque que aceita receber o contato.':ruim.name==='email'?'Confira o e-mail.':'Falta preencher um campo.');ruim.focus();return}

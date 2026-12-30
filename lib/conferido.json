@@ -1,7 +1,7 @@
 {
- "assinatura": "b0fbb1339fc70ba3c2eb8f4c26d85674fd0c47c874c74ae63a64d67bb3813a94",
- "em": "2026-12-30T18:38:45.657Z",
- "que": "Compras e planilhas: o preço diz de onde é (estado ou Brasil, período e amostra), a exportação segue a aba aberta e toda planilha leva linha, lugar, período e fonte dentro do arquivo",
+ "assinatura": "30f937630302776f0214f8af0cc238d64741bf029cd4d7c01fd1fdd9ff2a2245",
+ "em": "2026-12-30T19:16:14.502Z",
+ "que": "Site com a imagem certa do Território e os dois convites separados (Raio-X por e-mail ou demonstração); botões e abas que dizem o que acontecem; Acompanhar avisa no toque e no limite",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 108751
+   "ok": 108813
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 919
+   "ok": 915
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T18:38:45.657Z",
+   "que": "Compras e planilhas: o preço diz de onde é (estado ou Brasil, período e amostra), a exportação segue a aba aberta e toda planilha leva linha, lugar, período e fonte dentro do arquivo",
+   "provas": 9,
+   "certas": 150606
+  },
   {
    "em": "2026-12-30T17:55:41.789Z",
    "que": "Território novo: cena 3D em Three.js, uma pergunta por vez, caminho Brasil › estado › hospital, ficha do hospital no mapa, diamantes de descoberta e explicação de cada símbolo",

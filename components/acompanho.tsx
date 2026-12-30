@@ -17,18 +17,25 @@ export function useAcompanho(area: string) {
     const on = (e: StorageEvent | Event) => { if (!(e instanceof StorageEvent) || e.key === key) ler(); };
     window.addEventListener(EV, on); window.addEventListener("storage", on); return () => { window.removeEventListener(EV, on); window.removeEventListener("storage", on); };
   }, [me, key]);
-  const toggle = useCallback((k: Item["k"], id: string, l: string) => {
-    const a = le(key), ja = a.some((x) => x.k === k && x.id === id), n = ja ? a.filter((x) => !(x.k === k && x.id === id)) : [{ k, id, l, area, em: new Date().toISOString() }, ...a].slice(0, MAX);
+  /** "saiu" · "entrou" · "cheio" (no limite nada some calado: a pessoa escolhe o que tirar — 30/12/2026) */
+  const toggle = useCallback((k: Item["k"], id: string, l: string): "saiu" | "entrou" | "cheio" => {
+    const a = le(key), ja = a.some((x) => x.k === k && x.id === id);
+    if (!ja && a.length >= MAX) return "cheio";
+    const n = ja ? a.filter((x) => !(x.k === k && x.id === id)) : [{ k, id, l, area, em: new Date().toISOString() }, ...a];
     try { localStorage.setItem(key, JSON.stringify(n)); } catch {} window.dispatchEvent(new Event(EV));
+    return ja ? "saiu" : "entrou";
   }, [key, area]);
   const list = all.filter((x) => x.area === area);
   return { list, tem: (k: Item["k"], id: string) => list.some((x) => x.k === k && x.id === id), toggle };
 }
+export const MAX_ACOMPANHO = MAX;
+const AVISO = { entrou: "Vai aparecer na sua Personal e em O que mudou, neste navegador.", saiu: "Deixou de acompanhar.", cheio: `Você já acompanha ${MAX} itens. Deixe de acompanhar um para incluir este.` };
 export function Acompanhar({ k, id, l, area }: { k: Item["k"]; id: string; l: string; area: string }) {
-  const { tem, toggle } = useAcompanho(area), on = tem(k, id);
+  const { tem, toggle } = useAcompanho(area), on = tem(k, id), [av, setAv] = useState<keyof typeof AVISO | null>(null);
+  useEffect(() => { if (!av) return; const t = setTimeout(() => setAv(null), av === "cheio" ? 7000 : 4500); return () => clearTimeout(t); }, [av]);
   return (
-    <button className={`acp ${on ? "on" : ""}`} aria-pressed={on} title={on ? "Deixar de acompanhar" : "Aparece na sua Personal e em O que mudou. Fica guardado só neste navegador"} onClick={(e) => { e.stopPropagation(); toggle(k, id, l); }}>
+    <span className="acp-w"><button className={`acp ${on ? "on" : ""}`} aria-pressed={on} title={on ? "Deixar de acompanhar" : "Aparece na sua Personal e em O que mudou. Fica guardado só neste navegador"} onClick={(e) => { e.stopPropagation(); setAv(toggle(k, id, l)); }}>
       <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.200" /><path className="mais" d="M10 6.800v6.400M6.800 10h6.400" /><path className="ok" d="m6.800 10.300 2.200 2.200 4.300-4.800" /></svg>{on ? "Acompanhando" : "Acompanhar"}
-    </button>
+    </button>{av ? <small className={`acp-av ${av}`} role="status">{AVISO[av]}</small> : null}</span>
   );
 }

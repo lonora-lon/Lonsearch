@@ -26,7 +26,7 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
   const L: (Lugar | false)[] = [
     (fam || temas) && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
     // Novidades responde "o que mudou e por que conferir agora": abre em O que mudou; o Resumo executivo (que repetia a Personal) fica por último (29/12/2026)
-    fam && { id: "alertas", l: "Novidades", i: IC.novo, g: "Início", tabs: [["alertas", "O que mudou"], ["boletim", "Boletim da semana"], ["descobertas", "Sinais de mercado"], ["briefing", "Resumo executivo"], ...(dono ? [["visao", "Radar"] as [Page, string]] : [])] },
+    fam && { id: "alertas", l: "Novidades", i: IC.novo, g: "Início", tabs: [["alertas", "O que mudou desde a sua visita"], ["boletim", "Boletim para a reunião da semana"], ["descobertas", "Sinais de mercado"], ["briefing", "Resumo para a diretoria"], ...(dono ? [["visao", "Radar"] as [Page, string]] : [])] },
     { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O ano dos congressos"]] as [Page, string][] : []), ["programacoes", "Programações"], ["congressos", "Todas as edições"], ...(temas && !fam ? [["calendario", "Calendário"] as [Page, string]] : [])] },
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [[temas ? "perfis" : "medicos", "Palestrantes"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },
@@ -34,7 +34,7 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
     fam && { id: "mapa", l: "Território", i: IC.mapa, g: "Mercado", tabs: [["mapa", "Território"], ["leitura", "Leitura do mercado"]] },
     fam && { id: "compras", l: "Compras públicas", i: IC.compras, g: "Mercado", tabs: [["compras", "Compras públicas"]] },
     // abre em Fora dos palcos, o cruzamento que só a Lonora faz; Publicações e estudos segue como segunda aba (29/12/2026)
-    fam && { id: "pesquisadores", l: "Ciência e regulação", i: IC.ciencia, g: "Mercado", tabs: [["pesquisadores", "Fora dos palcos"], ["ciencia", "Publicações e estudos"], ["regulacao", "Anvisa e comércio exterior"]] },
+    fam && { id: "pesquisadores", l: "Ciência e regulação", i: IC.ciencia, g: "Mercado", tabs: [["pesquisadores", "Pesquisadores fora dos palcos"], ["ciencia", "Publicações e estudos clínicos"], ["regulacao", "Anvisa e importações"]] },
     GUARDA_CLIENTE && !dono && { id: "salvos", l: "Minha empresa", i: IC.empresa, g: "Sua empresa", tabs: [...(fam ? [["salvos", "Minha lista"], ["portfolio", "Carteira e produtos"]] as [Page, string][] : []), ["decisoes", "Decisões"], ["relatorios", "Relatórios guardados"], ["linhas", "Minhas linhas"]] },
     dono && { id: "sistema", l: "Sala de controle", i: IC.sala, g: "Só para você", tabs: [["sistema", "Tudo funcionando"], ["clientes", "Clientes e acessos"], ["linhas", "Linhas dos clientes"], ["buscas", "Buscas e registros"], ["radar", "Radar de notícias"], ["nomes", "Nomes a revisar"], ["acervo", "Acervo"], ["fontes", "Fontes"]] },
   ];
