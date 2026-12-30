@@ -22,9 +22,9 @@ export type Linha = { k: string; v: string };
  * regiões, estado em destaque no mesmo mapa (sem trocar de tela), ficha do estado ao passar o mouse com os números cruzados,
  * e legenda que diz o período. O que o mapa mostra é sempre o mesmo recorte da lista e da resposta escrita.
  */
-export default function BrazilMap({ lo, val, color, show, sel, foco, layer, periodo, max, diverging, onPick, onHosp, ficha }: {
+export default function BrazilMap({ lo, val, color, show, sel, foco, layer, periodo, max, diverging, onPick, onHosp, ficha, brilho }: {
   lo: LO; val: (u: string) => number | null; color: (x: number | null) => string; show: (x: number | null) => string; sel?: string; foco?: string[];
-  layer: string; periodo?: string; max: number; diverging: boolean; onPick: (u: string) => void; onHosp: (cnes: string) => void; ficha?: (u: string) => Linha[];
+  layer: string; periodo?: string; max: number; diverging: boolean; onPick: (u: string) => void; onHosp: (cnes: string) => void; ficha?: (u: string) => Linha[]; brilho?: Set<string>;
 }) {
   const [hov, setHov] = useState<{ x: number; y: number; t: string; l: Linha[] } | null>(null);
   const [dots, setDots] = useState(true);
@@ -97,9 +97,10 @@ export default function BrazilMap({ lo, val, color, show, sel, foco, layer, peri
         {sel && BR_PATHS[sel] ? <path d={BR_PATHS[sel]} className="lo-br-sel br2-sel" /> : null}
         {foco?.length && !sel ? foco.map((u) => BR_PATHS[u] ? <path key={u} d={BR_PATHS[u]} className="br2-foco" /> : null) : null}
         {dots ? visiveis.map(({ h, x, y, r }) => (
-          <circle key={h.cnes} cx={x} cy={y} r={r / k} className="lo-br-dot br2-dot" onClick={(e) => { e.stopPropagation(); if (!moveu.current) onHosp(h.cnes); }}
+          <circle key={h.cnes} cx={x} cy={y} r={r / k} className={`lo-br-dot br2-dot ${brilho?.has(h.cnes) ? "ab" : ""}`} onClick={(e) => { e.stopPropagation(); if (!moveu.current) onHosp(h.cnes); }}
             onMouseMove={(e) => { e.stopPropagation(); tip(e, h.name, [{ k: [h.city, h.uf].filter(Boolean).join("/"), v: "" }, { k: `${lo.fam?.proc} pelo SUS em 12 meses`, v: fmtN(h.q12) }, ...(h.qprev ? [{ k: "nos 12 meses anteriores", v: fmtN(h.qprev) }] : []), { k: "", v: "Toque para abrir o hospital" }]); }} />
         )) : null}
+        {dots && brilho ? visiveis.filter((p) => brilho.has(p.h.cnes)).slice(0, 40).map(({ h, x, y, r }) => <circle key={`p${h.cnes}`} cx={x} cy={y} r={(r + 6) / k} className="br2-pulso" />) : null}
         {Object.entries(BR_CENTER).map(([u, [x, y]]) => {
           const peq = ["DF", "SE", "AL", "RN", "PB", "ES", "RJ", "SC"].includes(u);
           if ((peq && zoom < 2.2 && u !== sel) || !naArea(u) && (sel || foco?.length)) return null;
@@ -110,7 +111,7 @@ export default function BrazilMap({ lo, val, color, show, sel, foco, layer, peri
       <div className="lo-br-legend br2-leg">
         <span className="br2-lt"><b>{layer}</b>{periodo ? <small>{periodo}</small> : null}</span>
         <span className="br2-ramp"><i style={{ background: ramp }} /><span><small>{diverging ? "queda" : "menor"}</small><small>{diverging ? "alta" : "maior"}</small></span></span>
-        <button className={`lo-br-toggle ${dots ? "on" : ""}`} onClick={() => setDots(!dots)} aria-pressed={dots}><i />{fmtN(visiveis.length)} hospitais{sel ? ` ${UF_NAMES[sel] ? "no estado" : ""}` : foco?.length ? " na região" : ""}</button>
+        {brilho?.size ? <span className="br2-ab"><i />hospital com edital aberto</span> : null}<button className={`lo-br-toggle ${dots ? "on" : ""}`} onClick={() => setDots(!dots)} aria-pressed={dots}><i />{fmtN(visiveis.length)} hospitais{sel ? ` ${UF_NAMES[sel] ? "no estado" : ""}` : foco?.length ? " na região" : ""}</button>
         <small className="br2-dica">Arraste para mover · {typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl"} + roda ou pinça para aproximar</small>
       </div>
     </div>

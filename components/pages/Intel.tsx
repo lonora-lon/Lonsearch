@@ -328,7 +328,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
           <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
             <span className="ix-th-dot" /><span className="ix-th-l">{t.label}{t.id === minha ? <u>sua linha</u> : null}</span>
             <span className="ix-th-v"><b {...(t.id === minha && now > 0 && yf ? carimbo("fatia", yf) : {})}>{now >= 0.05 ? `${n1(now)}%` : now > 0 ? "<1%" : fmtN(n)}</b>{yf && prevY && nCg(yf) >= 3 && nCg(prevY) >= 3 && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {n1(Math.abs(delta))}</em> : null}</span>
-            <small>{now > 0 ? `das aulas, ${fmtN(n)} ${n === 1 ? "aula" : "aulas"}${yf ? ` em ${yf}` : ""}` : `aula${n === 1 ? "" : "s"} em outros anos`}</small>
+            <small>{now > 0 ? `${fmtN(n)} de ${fmtN(yTalks)} aulas lidas${yf ? ` em ${yf}` : ""}, em ${yCongs} ${yCongs === 1 ? "programação" : "programações"}` : `aula${n === 1 ? "" : "s"} em outros anos`}</small>
           </button>
         ))}
       </div>

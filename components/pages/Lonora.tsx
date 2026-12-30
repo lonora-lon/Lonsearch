@@ -52,7 +52,8 @@ import { openRecorte } from "../FamPicker";
 import { FamPicker, LineChecklist } from "../FamPicker";
 
 /** o contorno dos estados é pesado: só chega ao abrir o Território */
-const BrazilMap = dynamic(() => import("./BrazilMap3"), { ssr: false, loading: () => <div className="m4-slot"><div className="m4" /></div> });
+const BrazilMap = dynamic(() => import("./BrazilMap"), { ssr: false, loading: () => <div className="lo-br lo-br2" /> });
+const TerrPainel = dynamic(() => import("./TerrPainel").then((m) => m.TerrPainel), { ssr: false });
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => NF.format(Math.round(n));
@@ -1241,7 +1242,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const Q = [
     { id: "grow", c: "aqua", q: "Onde o volume cresce acima do Brasil?", d: `Hospitais com ${lo.fam?.proc} subindo pelo menos 10 pontos acima do país, ordenados pelo acréscimo real.`, rows: grow, empty: lo.full ? `Os hospitais seguem o ritmo do país (${pct(nat)} em 12 meses).` : "A comparação precisa de 24 meses de série, ainda em carga." },
     { id: "bids", c: "steel", q: "Onde há edital agora ou em breve?", d: `Edital público aberto com itens da linha, ou ata de registro de preços que vence em até 120 dias.${creds.length ? ` Além desses, ${creds.length === 1 ? "um hospital mantém" : `${creds.length} hospitais mantêm`} credenciamento contínuo, sem data para disputar: ${creds.slice(0, 3).map((h) => h.name).join(", ")}${creds.length > 3 ? ` e mais ${creds.length - 3}` : ""}.` : ""}`, rows: bids, empty: "Sem prazo correndo nos hospitais dos seus estados. O motor confere os editais todo dia às 08:30." },
-    { id: "room", c: "lav", q: "Onde há estrutura e pouco volume?", d: `Habilitados e equipados para a linha no CNES, mas abaixo da metade dos hospitais em volume. Espaço para crescer.`, rows: room, empty: "Nestes estados, nenhum hospital habilitado e equipado ficou abaixo da metade dos hospitais em volume." },
+    { id: "room", c: "lav", q: "Onde há estrutura e pouco volume?", d: `Estrutura cadastrada no CNES (habilitação e equipamento da linha) e volume no SUS abaixo da metade dos hospitais. É pista, não conclusão: a pergunta para a visita é onde a rede faz os procedimentos dessa linha.`, rows: room, empty: "Nestes estados, nenhum hospital habilitado e equipado ficou abaixo da metade dos hospitais em volume." },
     { id: "stage", c: "slate", q: "Onde não há congresso da especialidade?", d: `Estados com pelo menos 2% do volume do Brasil e sem congresso anunciado para os próximos 12 meses (edição só prevista aparece marcada).`, rows: stage, empty: "Os estados que você vê com 2% ou mais do volume têm congresso anunciado." },
   ];
   const ufs = [...byUf.keys()].sort();
@@ -1252,7 +1253,7 @@ export function LoOpportunities({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         right={<select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}>{mine.length ? <option value="">Só {mine.length <= 3 ? mine.join(", ") : `meus ${mine.length} estados`}</option> : <option value="">Brasil inteiro</option>}{ufs.map((u) => <option key={u} value={u}>{ufName(u)}</option>)}</select>} />
       {Q.some((x) => x.rows.length) ? <Capa pg="oportunidades" fio={false}
         t={grow[0] ? <>{grow[0].t} é o hospital que mais ganhou volume: <b className="a">{grow[0].k}</b> em um ano{bids.length ? <>. E {bids.length === 1 ? "um hospital tem" : `${bids.length} hospitais têm`} <b className="l">edital ou ata com prazo</b></> : null}.</> : bids[0] ? <>{bids[0].t}: <b className="l">{bids[0].k}</b>, {bids[0].s.split(" · ").slice(1).join(", ")}.</> : <>{fmtN(room.length)} hospitais têm estrutura pronta e ainda fazem pouco volume nesta linha.</>}
-        list={fatos({ k: "Crescem acima do Brasil", v: grow.length, u: grow.length === 1 ? "hospital" : "hospitais", s: `o país ${moveu(nat)} em um ano` }, { k: "Com prazo de compra", v: bids.length, u: bids.length === 1 ? "hospital" : "hospitais", s: "edital aberto ou ata que vence em 120 dias" }, { k: "Com estrutura e pouco volume", v: room.length, u: room.length === 1 ? "hospital" : "hospitais", s: `habilitados, com ${equipOf(lo.fam).label}` }, { k: "Sem congresso à vista", v: stage.length, u: stage.length === 1 ? "estado" : "estados", s: "com peso no volume e nenhuma data anunciada" })} /> : null}
+        list={fatos({ k: "Crescem acima do Brasil", v: grow.length, u: grow.length === 1 ? "hospital" : "hospitais", s: `o país ${moveu(nat)} em um ano` }, { k: "Com prazo de edital ou ata", v: bids.length, u: bids.length === 1 ? "hospital" : "hospitais", s: "edital aberto ou ata que vence em 120 dias" }, { k: "Com estrutura e pouco volume", v: room.length, u: room.length === 1 ? "hospital" : "hospitais", s: `habilitados, com ${equipOf(lo.fam).label}` }, { k: "Sem congresso à vista", v: stage.length, u: stage.length === 1 ? "estado" : "estados", s: "com peso no volume e nenhuma data anunciada" })} /> : null}
       <div className="lo-oq">
         {Q.filter((x) => x.rows.length).map((x) => { const open = openQ === x.id; const rows = open ? x.rows : x.rows.slice(0, 5); return (
           <section key={x.id} className={`lo-oq-c c-${x.c}`}>
@@ -1449,6 +1450,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const mine = sel ? ins.filter((x) => x.uf === sel) : [];
   const all = lo.hospitals.reduce((a, h) => a + h.q12, 0) || 1;
   const pick = (u: string) => nav.go("mapa", u === sel ? undefined : u);
+  const brilho = new Set(lo.hospitals.filter((h) => h.q12 && lo.buysOf(h).some(isBid)).map((h) => h.cnes));
   // "Mostre-me": as descobertas da linha, uma por estado, com os mesmos números da lista (frases inteiras por si)
   const paradas: Parada[] = (() => {
     const proc = lo.fam?.proc || "procedimentos", volU = ufsAll.filter(naReg).map((u) => ({ u, v: data.get(u)?.vol || 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v), totV = ufsAll.reduce((a, u) => a + (data.get(u)?.vol || 0), 0) || 1;
@@ -1476,9 +1478,10 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {lentes}
       <div className="br2-reg" role="tablist" aria-label="Região">{Object.entries(REG).map(([k, [l]]) => <button key={k} role="tab" aria-selected={reg === k} className={reg === k ? "on" : ""} onClick={() => { setReg(k); if (sel) nav.go("mapa"); }}>{l}</button>)}</div>
       <Capa pg="mapa" t={answer} p={<p>Quanto mais {layer === "cresc" ? "intensa a cor (água é alta, laranja é queda), maior a variação de 12 meses contra os 12 anteriores" : `escuro o estado, maior o número de ${unit[layer]}`}.</p>} />
-      <div className="lo-map">
-        <BrazilMap ls={ls} q={layer} palco={palcoD} onCong={(id) => nav.go("eventos", id)} onCompras={() => nav.go("compras")} paradas={paradas} meses={meses} topo={<>{lentes}<p>{answer}</p></>} lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
-        <div className="lo-map-side">
+      <TerrPainel ls={ls} lo={lo} nav={nav} sel={sel} escopo={sel ? [sel] : foco} ci={ci} palco={palcoD}
+        trials={(sel ? [sel] : foco.length ? foco : ufsAll).reduce((a, u) => a + (data.get(u)?.trial || 0), 0)} foraSUS={sel ? ciha?.by.get(sel)?.part || null : null}
+        mapa={<BrazilMap lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} brilho={brilho} />}
+        esquerda={<div className="lo-map-side">
           {!sel || !d ? (
             <>
               {lo.full && disp.length >= 4 && layer !== "hosp" && layer !== "palco" ? <div className="lo-side-tabs" role="tablist"><button role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => setVista("lista")}>Estado por estado</button><button role="tab" aria-selected={vista === "disp"} className={vista === "disp" ? "on" : ""} onClick={() => setVista("disp")}>Volume × crescimento</button></div> : null}
@@ -1552,8 +1555,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
               {top.length ? <div className="ix-box" style={{ marginTop: 12 }}><div className="ix-box-h">Hospitais do estado</div>{top.map((h) => <a key={h.cnes} className="ix-row ix-click lo-hrow" onClick={() => nav.go("hospitais", h.cnes)}><span><b>{h.name}</b><small>{h.city}</small></span><Bar v={h.q12} max={top[0].q12} /><b>{fmtN(h.q12)}</b></a>)}</div> : null}
             </>
           )}
-        </div>
-      </div>
+        </div>} />
       <Src>Contornos: IBGE. Volume: SIH/SUS{lo.ans?.ready ? " · Saúde suplementar: ANS D-TISS (12 meses fechados; os meses mais recentes ficam de fora porque os prestadores enviam com atraso)" : ""} · Especialistas: CNES · Editais: PNCP · Congressos: base Lonora · Estudos: ClinicalTrials.gov. Pontos = hospitais, do tamanho do volume no SUS.</Src>
     </div>
   );
@@ -2050,11 +2052,12 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         </header>
         <section className="lo-vs-thesis"><Diamante size={16} /><div><em>O hospital em uma linha</em><b>{th.t}.</b></div>{lug ? <span className="lo-vs-ix">Pelo volume no SUS<b>{lug.v}</b><small>{lug.u}</small></span> : null}</section>
         <section className="lo-vs-kpis">
-          <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} no SUS · 12 meses</span>
+          <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} no SUS · 12 meses até {compLabel(h.ref_comp)}</span>
           <span><b className={!h.growth ? "" : h.growth > 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>contra os 12 meses anteriores</span>
-          <span><b>{brl(h.v12)}</b>pago pelo SUS · 12 meses</span>
+          <span><b>{brl(h.v12)}</b>pago pelo SUS · 12 meses até {compLabel(h.ref_comp)}</span>
           {h.endo12 > 0 ? <span><b>{parte(h.endo12 / Math.max(1, h.q12))}</b>por via endovascular</span> : <span><b>{parte(pc)}</b>dos hospitais do SUS têm volume menor</span>}
         </section>
+        {(() => { const cf = [...check.slice(0, 3), ...(f.buys.length ? [] : ["Quem centraliza a compra desta linha: o próprio hospital, a mantenedora ou a rede?"])]; return cf.length ? <section className="lo-vs-check"><h3>O que confirmar na visita</h3><ol>{cf.map((c, i) => <li key={i}>{c}</li>)}</ol></section> : null; })()}
         <div className="lo-vs-grid">
           <section>
             <h3>Estrutura · CNES {cap ? compLabel(cap.comp) : ""}</h3>
@@ -2086,7 +2089,6 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             {f.trials.slice(0, 2).map((x) => <p key={x.id} className="lo-vs-li"><span className="lo-pill">Estudo</span>{x.title.slice(0, 100)}{x.title.length > 100 ? "…" : ""}</p>)}
           </section>
         </div>
-        {check.length ? <section className="lo-vs-check"><h3>Para confirmar com o hospital</h3><ol>{check.slice(0, 4).map((c, i) => <li key={i}>{c}</li>)}</ol></section> : null}
         <footer className="lo-vs-f">Fontes: SIH/SUS (produção até {compLabel(h.ref_comp)}), CNES, PNCP, ClinicalTrials.gov e programações públicas de congressos. Fatos públicos, sem nota de pessoas. Conteúdo informativo, não é recomendação comercial. Gerado pela Lonora em {date}.</footer>
       </article>
     </div>

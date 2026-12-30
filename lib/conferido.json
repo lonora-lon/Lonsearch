@@ -1,7 +1,7 @@
 {
- "assinatura": "30f937630302776f0214f8af0cc238d64741bf029cd4d7c01fd1fdd9ff2a2245",
- "em": "2026-12-30T19:16:14.502Z",
- "que": "Site com a imagem certa do Território e os dois convites separados (Raio-X por e-mail ou demonstração); botões e abas que dizem o que acontecem; Acompanhar avisa no toque e no limite",
+ "assinatura": "a079a247eafc725f983d4d3375486b3baa2249cf8849d369e9fb51afc67efc9f",
+ "em": "2026-12-30T20:00:20.234Z",
+ "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 108813
+   "ok": 109825
   },
   {
    "n": "Código e segurança",
@@ -29,11 +29,11 @@
   },
   {
    "n": "Números escritos nas telas",
-   "ok": 2055
+   "ok": 2068
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 915
+   "ok": 929
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T19:16:14.502Z",
+   "que": "Site com a imagem certa do Território e os dois convites separados (Raio-X por e-mail ou demonstração); botões e abas que dizem o que acontecem; Acompanhar avisa no toque e no limite",
+   "provas": 9,
+   "certas": 150664
+  },
   {
    "em": "2026-12-30T18:38:45.657Z",
    "que": "Compras e planilhas: o preço diz de onde é (estado ou Brasil, período e amostra), a exportação segue a aba aberta e toda planilha leva linha, lugar, período e fonte dentro do arquivo",

@@ -10,7 +10,7 @@ import { buscar } from "@/lib/intel/busca";
 import { naoAula } from "@/lib/intel/naoAula";
 import { talkId } from "../congressIntel";
 import { entende, type Pergunta } from "@/lib/intel/pergunta";
-import { emUF, maiu, noLugar } from "@/lib/intel/themes";
+import { emUF, maiu, noLugar, nomeLugar } from "@/lib/intel/themes";
 import { estadoProg, ROTULO } from "@/lib/intel/estadoProg";
 import { type LO, brl, cresceu, doBR, itemsValue, pct, semRepub, useFam, useLonora } from "../lonora";
 import { carimbo, compras, lugar, porVolume, semQuem, soDe, temasDaArea } from "../livro";
@@ -68,6 +68,7 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
       {R ? (
         <section className="pa-r" aria-live="polite">
           <small className="pa-q">{!nav.sel && !q ? "Um exemplo já respondido" : P?.seguiu ? "Continuando a pergunta anterior" : "Sua pergunta"}: {ask}</small>
+          {P && P.oque !== "nada" ? <p className="pa-ent" aria-label="Como a pergunta foi entendida"><small>Entendi assim</small>{entendeu(P, temas, fams).map((c) => <span key={c}>{c}</span>)}</p> : null}
           <h2><Tm>{R.frase}</Tm></h2>
           {R.nota ? <p className="ps-note">{R.nota}</p> : null}
           {R.linhas?.length ? <More key={ask} list={R.linhas} /> : null}
@@ -119,8 +120,10 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
     return { frase: <>{Onde}, a próxima ata de preços a vencer é a de <b>{l[0].orgao_name}</b>, em {dia(l[0].valid_until)}.</>, nota: "Data calculada: um ano depois do resultado, como prevê a Lei 14.133. Confirme no edital.", linhas: l.slice(0, 100).map((b) => ({ id: b.id, t: b.orgao_name || "Órgão público", s: [b.city, b.uf].filter(Boolean).join("/"), v: `vence ${dia(b.valid_until)}`, go: () => nav.go("compras") })), seguir: segueM };
   }
   if (P.oque === "precos") {
-    const g = priceGroups(lo).filter((y) => y.n >= 3 && !y.wide); if (!g.length) return { frase: <>Ainda não há editais suficientes para dizer o preço típico {nl}.</>, nota: "São precisos pelo menos 3 resultados comparáveis.", ir: { l: "Ver os editais", go: () => nav.go("compras") }, seguir: segueM };
-    return { frase: <><b>{g[0].label}</b> sai por {brl(g[0].med)} no preço típico das compras públicas do Brasil inteiro.</>, nota: `Metade dos resultados ficou entre ${brl(g[0].p25)} e ${brl(g[0].p75)}, em ${s1(g[0].n, "edital", "editais")} do Brasil. É preço homologado, não tabela de fornecedor.`, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras") })), seguir: segueM };
+    // o lugar da pergunta vale na conta; sem 3 editais nele, o Brasil, e a frase diz isso (30/12/2026)
+    const loc = P.ufs.length ? priceGroups(lo, undefined, (u) => !!u && P.ufs.includes(u)).filter((y) => y.n >= 3 && !y.wide) : [], g = loc.length ? loc : priceGroups(lo).filter((y) => y.n >= 3 && !y.wide), ondeP = loc.length ? noLugar(P.ufs) : "no Brasil inteiro", recuo = P.ufs.length && !loc.length;
+    if (!g.length) return { frase: <>Ainda não há editais suficientes para dizer o preço típico {nl}.</>, nota: "São precisos pelo menos 3 resultados comparáveis.", ir: { l: "Ver os editais", go: () => nav.go("compras") }, seguir: segueM };
+    return { frase: <><b>{g[0].label}</b> sai por {brl(g[0].med)} no preço típico das compras públicas {ondeP}.</>, nota: `${recuo ? `${maiu(noLugar(P.ufs))} não há 3 editais com resultado para o mesmo produto; a conta é do Brasil inteiro. ` : ""}Metade dos resultados ficou entre ${brl(g[0].p25)} e ${brl(g[0].p75)}, em ${s1(g[0].n, "edital", "editais")}. É preço homologado, não tabela de fornecedor.`, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras") })), seguir: segueM };
   }
 
   if (P.oque === "medico") {
@@ -170,3 +173,16 @@ const lh = (h: LO["hospitals"][number], go: (id: string) => void): Linha => ({ i
 const dia = (s?: string | null) => (s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : "data a confirmar");
 const maiuNome = (s: string) => s.replace(/(^|\s)(\p{L})/gu, (m) => m.toUpperCase()).replace(/\s(De|Do|Da|Dos|Das)\s/g, (m) => m.toLowerCase());
 const resumoP = (d?: { talks: number; congs: Set<string> }) => (d ? `${d.talks ? `${s1(d.talks, "aula", "aulas")}, ` : ""}${s1(d.congs.size, "congresso", "congressos")}` : "");
+
+/** O que a pergunta virou, em português, antes da resposta (30/12/2026): só o que foi aplicado na conta. */
+const OQUE: Record<string, string> = { volume: "volume no SUS", hospitais: "hospitais", editais: "editais", precos: "preços homologados", atas: "atas de preços", cruza: "palco × hospitais", congressos: "congressos", aulas: "aulas", medicos: "médicos que deram aula", medico: "um médico", hospital: "um hospital", congresso: "um congresso" };
+export function entendeu(P: Pergunta, temas: { id: string; label: string }[], fams: { id: string; short: string }[]) {
+  const c = [OQUE[P.oque] || P.oque];
+  const ln = P.linha ? fams.find((f) => f.id === P.linha)?.short : null; if (ln) c.push(`linha ${ln.toLowerCase()}`);
+  for (const t of P.temas) { const l = temas.find((x) => x.id === t)?.label; if (l && l.toLowerCase() !== ln?.toLowerCase()) c.push(`tema ${l.toLowerCase()}`); }
+  c.push(P.ufs.length ? nomeLugar(P.ufs) : "Brasil inteiro");
+  if (P.anos.length) c.push(P.anos.join(" e "));
+  if (P.proximo) c.push("o que ainda vai acontecer");
+  if (P.mesa) c.push("mesa e moderação");
+  return c;
+}
