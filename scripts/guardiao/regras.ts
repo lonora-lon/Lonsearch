@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 /**
  * GUARDIÃO · 1ª porta: as REGRAS. Não usa banco nem internet; roda em segundos e trava a publicação (npm run build).
  * Três tipos de prova, porque uma só não basta:
@@ -5,6 +6,7 @@
  *   b) relações que têm de valer para QUALQUER dado (somar estados = Brasil; embaralhar não muda nada), testadas em bases sorteadas;
  *   c) leitura do código: ninguém refaz conta nem arredonda fora do lugar.
  */
+import { identityOf, judge } from "../../lib/crawler/hunt/classify";
 import { FUNCOES } from "../../lib/funcoes";
 import { buscar } from "../../lib/intel/busca";
 import { assuntosDe } from "../../lib/intel/assuntos";
@@ -19,6 +21,10 @@ import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/int
 import { variacao, passou, MIN_PREV, mesesVazios } from "../../lib/intel/firme";
 import { FAMILIES, combineFams, talkOf, daTela, semRepub, type LO } from "../../components/lonora";
 import { naoAula } from "../../lib/intel/naoAula";
+import { ambLista } from "../../lib/intel/ambLista";
+import { ordena } from "../../lib/intel/ordemPerfil";
+import { obraDaLinha } from "../../lib/intel/obraDaLinha";
+import { estadoBusca, ROTULO_BUSCA, NEGATIVA } from "../../lib/intel/estadoProg";
 import { lugar, soDe, aulasCom, proxAnunciado, proxTema, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
 import { TEMA_LINHA, temaDaLinha, THEMES } from "../../lib/intel/themes";
 
@@ -61,6 +67,18 @@ export function regras(): Res {
     barra("dia da semana que não bate com o ano", provaEdicao(c26, { source_url: U, days: [], text: "15 DE OUTUBRO – SEXTA-FEIRA" }));
     barra("curso de pré-congresso", outraEdicao({ source_url: U + "pre-congresso2027/" }, c27)); barra("curso publicado 17 meses antes", outraEdicao({ source_url: U + "wp-content/uploads/2026/04/Programa.pdf" }, c27));
     barra("anais no lugar da programação", outraEdicao({ source_url: U + "SBOT_Anais-Eletronicos_2027.pdf" }, c27));
+    // programação certa no congresso certo (caso de 29/12/2026): os três cenários pedidos pelo Thiago, no arquivo e no robô
+    { const en = { name: "I Simpósio Interdisciplinar Vascular Entre Nós - Santa Casa de São Paulo 2026", start_date: "2026-06-19", end_date: "2026-06-19" }, cb = { name: "46º Congresso Brasileiro de Angiologia e de Cirurgia Vascular (CBACV 2026)", start_date: "2026-10-06", end_date: "2026-10-09" };
+      barra("arquivo de outro congresso (28º CBCENF no Simpósio Vascular)", outraEdicao({ source_url: "https://www.cofen.gov.br/wp-content/uploads/2026/11/Programacao-Sessao-de-lancamento-de-livros_28o-CBCENF_ATUALIZADO-30_11.pdf", found_on: "https://www.cofen.gov.br/28o-cbcenf-divulga-programacao-atualizada/" }, en));
+      barra("mesmo congresso, outra edição (45º CBACV no 46º)", outraEdicao({ source_url: U + "programacao-45o-cbacv.pdf" }, cb));
+      passa("congresso e edição certos (46º CBACV)", outraEdicao({ source_url: U + "programacao-46o-cbacv-2026.pdf" }, cb));
+      passa("evento conjunto: as duas edições do nome valem (23ª Jornada + 8º Simpósio)", outraEdicao({ source_url: "https://eventos.santacasa.org.br/evento/23a-jornada-8o-simposio-2025", title: "Programação · 23ª Jornada de Urologia + 8º Simpósio de Endourologia" }, { name: "23ª Jornada de Urologia + 8º Simpósio de Endourologia", start_date: "2025-05-10", end_date: "2025-05-10" }));
+      const g = "08:00 Abertura 08:30 Mesa redonda 09:00 Palestra 09:30 Conferencia 10:00 Sessao 10:30 Debate moderador palestrante coordenador sala 1 sala 2 ";
+      const robo = (n: string, d: string, ctx: string, t: string) => { const v = judge(g + t, ctx, identityOf(n, d), { official: true, days: 1 }); return !v.reject && v.identity; };
+      is("robô: só cidade e instituição não provam o congresso, nem no site oficial", !robo(en.name, en.start_date, "programacao.pdf", "Santa Casa de São Paulo 2026 programação científica de enfermagem"));
+      is("robô: aceita a programação do próprio evento", robo(en.name, en.start_date, "programacao.pdf", "I Simpósio Interdisciplinar Vascular Entre Nós 2026 programação científica"));
+      is("robô: XIV no texto prova a 14ª edição", robo("XIV Encontro Norte-Nordeste de Angiologia e Cirurgia Vascular", "2025-08-01", "programacao.pdf", "XIV ENCONTRO NORTE E NORDESTE 2025 programação científica"));
+      is("robô: recusa a 45ª edição no 46º congresso", !robo(cb.name, cb.start_date, "programacao 45o-cbacv 2025", "45º CBACV 2025")); }
     barra("aula fora dos dias", aulaBarrada({ day: "2026-04-09" }, c27)); barra("aula com link de 2026", aulaBarrada({ day: null, source_url: U + "2026/programacao" }, c27));
     passa("dias com o ano certo", provaEdicao(c26, { source_url: U, days: ["15 de outubro de 2026"] })); passa("dia da semana que bate", provaEdicao(c26, { source_url: U, days: [], text: "15 DE OUTUBRO – QUINTA-FEIRA" }));
     passa("ano no endereço", provaEdicao(c27, { source_url: "https://science2027.com.br/programacao" })); passa("data curta no texto", provaEdicao({ start_date: "2022-07-30" }, { source_url: U, text: "30/07/22 das 9h às 14h" }));
@@ -170,6 +188,36 @@ export function regras(): Res {
     const M = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"], dt = [...new Set([...[...h.matchAll(/Base da Lonora em (\d+)\/(\d+)\/(\d+)/g)].map((m) => `${+m[1]}-${+m[2]}-${m[3]}`), ...[...h.matchAll(/(\d+) de (\p{L}+) de (20\d\d)/gu)].map((m) => `${+m[1]}-${M.indexOf(m[2]) + 1}-${m[3]}`)])];
     is(`site: uma data só da base (${dt.join(", ")})`, dt.length === 1);
     is("site: congresso futuro sem aula de outro ano", ![...h.matchAll(/<li>(?:(?!<\/li>)[^])*<\/li>/g)].some((m) => /\b20(2[7-9]|3\d)\b|previsto/.test(m[0]) && /\daulas?\b|\d aulas?\b/.test(m[0]))); }
+  // AMBULATÓRIO: tela e planilha fecham (auditoria 28/12/2026)
+  { const U = (cnes: string, uf: string, q: number, nome = "") => ({ cnes, uf, q, v: q * 10, nome, cidade: "" });
+    const l = [...Array.from({ length: 39 }, (_, i) => U(`n${i}`, "SP", 18 + (i === 0 ? 18 : 0), `Hospital ${i}`)), ...Array.from({ length: 81 }, (_, i) => U(`s${i}`, "SP", 21 + (i < 3 ? 1 : 0)))];
+    const r = ambLista(l, (u) => u === "SP");
+    is("ambulatório: unidades sem nome entram na lista e na planilha", r.lista.length === 120 && r.linhas.length === 120 && r.linhas.reduce((a, x) => a + x[4], 0) === r.total);
+    is("ambulatório: unidade sem nome aparece uma vez, pelo CNES", r.linhas.filter((x) => x[1] === "s0").length === 1 && /CNES s0/.test(String(r.linhas.find((x) => x[1] === "s0")![0])));
+    is("ambulatório: estado sem produção não exporta outros estados", ((x) => x.fora && !x.linhas.length)(ambLista(l, (u) => u === "MG")));
+    is("ambulatório: a busca vale para a tela e para a planilha", ((x) => x.lista.length === 1 && x.linhas.length === 1)(ambLista(l, () => true, "Hospital 38")));
+    is("ambulatório: a tela usa a mesma conta da planilha", /ambLista\(/.test(readFileSync("components/Ambulatorio.tsx", "utf8")) && !/\.filter\(\(x\) => x\.nome\)/.test(readFileSync("components/Ambulatorio.tsx", "utf8"))); }
+  // PERSONAL NA ORDEM DO TRABALHO: nada some, só muda o que vem primeiro
+  { const L = ["m", "c", "p", "e"].map((k) => ({ k })), o = (t?: any) => ordena(t, L, (x) => x.k).map((x) => x.k).join("");
+    is("personal: marketing abre pelo palco", o("marketing") === "pmce"); is("personal: vendas abre pelos hospitais", o("vendas") === "cpem");
+    is("personal: inteligência abre pelo mercado", o("inteligencia") === "mcpe"); is("personal: direção abre pelo mercado e pelos editais antes do palco", o("direcao") === "mcep");
+    is("personal: quem não respondeu vê o palco primeiro", o(undefined) === "pmce"); is("personal: linha sem SUS fica no lugar do mercado", ordena("vendas", [{ k: "n" }, { k: "c" }], (x) => x.k)[0].k === "c");
+    is("personal: nenhum assunto some ao trocar o trabalho", ["vendas", "marketing", "inteligencia", "direcao"].every((t) => o(t).length === 4)); }
+  // nada de palavra negativa sem saída nas telas do cliente: o termo já vem com o que está acontecendo (Thiago, 29/12/2026)
+  { const dono = /System\.tsx|Clients\.tsx|nodes\.ts|Empresa\.tsx|Acervo|TitularForm/;
+    const r = execSync(`grep -rlniE "n.o encontrad|nenhum resultado|sem resultado|indispon.vel|n.o h. dados" components --include=*.tsx --include=*.ts || true`).toString().trim().split("\n").filter((x) => x && !dono.test(x));
+    is(`tela sem palavra negativa sem saída${r.length ? `: ${r.join(", ")}` : ""}`, !r.length);
+    is("programações: estados com saída", estadoBusca(true, true) === "buscando" && estadoBusca(false, true) === "verificacao" && estadoBusca(false, false) === "sem_confirmacao" && !Object.values(ROTULO_BUSCA).some((x) => NEGATIVA.test(x)));
+    is("programações: os anos vêm de todos os congressos (2027 aparece)", /useListFilter\([^)]*, "todos", all\)/.test(readFileSync("components/pages/ProgramFolder.tsx", "utf8"))); }
+  // trava das lições de 29/12/2026
+  { const cg = readFileSync("components/pages/Congressos.tsx", "utf8"), lo = readFileSync("components/lonora.ts", "utf8"), cf = readFileSync("components/Conferido.tsx", "utf8"), vv = readFileSync("components/Vivo.tsx", "utf8");
+    is("congresso: o mercado segue o que a pessoa escolheu", /prefs\?\.ufs/.test(cg) && /onde acontece o congresso/.test(cg));
+    is("publicação: valva aórtica não é aorta", !obraDaLinha("aorta", "Surgical Bailout in Patients Undergoing Transfemoral Transcatheter Aortic Valve Replacement") && !obraDaLinha("aorta", "Abdominal aortic branches of red-rumped agouti (Dasyprocta leporina)") && obraDaLinha("aorta", "EVAR for abdominal aortic aneurysm in Brazil") && obraDaLinha("aorta", "Bicuspid aortic valve aortopathy and ascending aorta dissection"));
+    is("publicação: a peneira vale na tela e na lista de pesquisadores", /obraDaLinha\(/.test(lo) && /obraDaLinha\(/.test(readFileSync("app/api/pesquisadores/route.ts", "utf8")));
+    is("estado das bases: nenhuma base some", /falta: true/.test(cf) && /"M02 %", "M04 %"/.test(lo));
+    is("nada roda sozinho escondendo o resto", !/setInterval\(\(\) => setI\(/.test(vv)); }
+  // nada de botão de recarregar: a tela busca de novo sozinha
+  { const r = execSync(`grep -rln 'location.reload()' components --include=*.tsx || true`).toString().trim(); is(`tela sem botão de recarregar${r ? `: ${r}` : ""}`, !r); }
   // LIÇÕES: cada erro já achado tem a sua trava viva; apagou a trava, não publica
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));

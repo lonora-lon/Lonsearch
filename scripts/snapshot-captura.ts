@@ -1,4 +1,5 @@
 /** Foto da base para a landing de captura (landing-captura/). Só agregados por linha × estado, sem nome de hospital ou pessoa. */
+import { ligada } from "../lib/intel/ativas";
 import { writeFileSync } from "fs";
 import { FAMILIES } from "../components/lonora";
 import { readAll } from "../lib/supa";
@@ -16,7 +17,7 @@ import { readAll } from "../lib/supa";
     }
   }
   const fams: any[] = [];
-  for (const [area, list] of Object.entries(FAMILIES)) for (const f of list || []) {
+  for (const [area, list] of Object.entries(FAMILIES).filter(([a]) => ligada(a))) for (const f of list || []) {
     if (f.members) continue;
     const by = agg[f.id]; if (!by || !by.BR || by.BR.q < 1) continue;
     const ufs: Record<string, number[]> = {};

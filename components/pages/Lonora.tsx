@@ -1347,6 +1347,11 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const S = useSignals(ls, lo);
   const [layer, setLayer] = useState<LayerK>("vol");
   const [moreL, setMoreL] = useState(false);
+  // região: o mapa, a lista e a resposta escrita mostram sempre o mesmo pedaço do país (29/12/2026)
+  const { prefs: pfx } = usePrefs(), meus = pfx?.ufs || [];
+  const [reg, setReg] = useState<string>("br");
+  const REG: Record<string, [string, string[]]> = { br: ["Brasil", []], ...(meus.length ? { meus: [meus.length === 1 ? "Seu estado" : "Seus estados", meus] as [string, string[]] } : {}), N: ["Norte", ["AC", "AM", "AP", "PA", "RO", "RR", "TO"]], NE: ["Nordeste", ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"]], CO: ["Centro-Oeste", ["DF", "GO", "MS", "MT"]], SE: ["Sudeste", ["ES", "MG", "RJ", "SP"]], S: ["Sul", ["PR", "RS", "SC"]] };
+  const foco = (REG[reg] || REG.br)[1], naReg = (u: string) => !foco.length || foco.includes(u), nomeReg = reg === "br" ? "" : reg === "meus" ? noLugar(meus) : `Na região ${REG[reg][0]}`;
   // além do SUS: quem declara atender particular (CNES), registros fora do SUS (CIHA, piso) e pessoas com plano (ANS)
   const pf = usePayerFlags(), ben = useBenef(), ciha = useCiha(lo, lo.ready);
   const declara = useMemo(() => { const m = new Map<string, { n: number; part: number; plano: number }>(); if (pf) for (const h of lo.hospitals) if (h.uf && h.q12) { const v = m.get(h.uf) || { n: 0, part: 0, plano: 0 }; v.n++; const f = pf.get(h.cnes); if (f?.part) v.part++; if (f?.plano) v.plano++; m.set(h.uf, v); } return m; }, [pf, lo.hospitals]);
@@ -1384,13 +1389,26 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (lo.soAmb) return <SoAmb ls={ls} lo={lo} nav={nav} title="Território" />;
   const unit: Record<LayerK, string> = { vol: `${lo.fam?.proc} ${pagos(lo.fam?.proc)} pelo SUS em 12 meses`, cresc: "variação de 12 meses contra os 12 anteriores", spec: "especialistas da área (pessoas distintas) no cadastro de estabelecimentos", pncp: `editais de ${lo.fam?.device} nos últimos 2 anos`, cong: `aulas sobre ${lo.fam?.short.toLowerCase()} nos congressos do estado (programações lidas)`, trial: "estudos clínicos com centro no estado", ins: "sinais de mercado ativos", part: `registros particulares informados pelos hospitais (CIHA${ciha ? `, ${compLabel(ciha.from)} a ${compLabel(ciha.to)}` : ""}; é o mínimo observado)`, benef: `pessoas com plano de assistência médica (ANS${ben ? `, ${ben.period}` : ""})`, priv: `internações pagas por planos (ANS, ${compLabel(lo.ans?.from)} a ${compLabel(lo.ans?.to)})` };
   const curta: Record<LayerK, string> = { vol: `${lo.fam?.proc} pelo SUS em 12 meses`, cresc: "em 12 meses", spec: "especialistas da área", pncp: "editais em 2 anos", cong: "aulas sobre o tema", trial: "estudos clínicos", ins: "sinais ativos", part: "registros particulares", benef: "pessoas com plano", priv: "internações pagas por planos" };
-  const ranked = ufsAll.map((u) => ({ u, v: val(u) })).filter((x): x is { u: string; v: number } => x.v != null && x.v !== 0).sort((a, b) => b.v - a.v);
+  const ranked = ufsAll.filter(naReg).map((u) => ({ u, v: val(u) })).filter((x): x is { u: string; v: number } => x.v != null && x.v !== 0).sort((a, b) => b.v - a.v);
+  const totBR = layer === "cresc" ? 0 : layer === "spec" ? lo.peopleBR.n || 0 : ufsAll.map(val).reduce<number>((a, x) => a + (x || 0), 0);
+  const ultimo = lo.comps[lo.comps.length - 1], periodo = ultimo && ["vol", "cresc"].includes(layer) ? (layer === "cresc" ? `${compLabel(lo.comps[Math.max(0, lo.comps.length - 12)])} a ${compLabel(ultimo)}, contra os 12 meses anteriores` : `${compLabel(lo.comps[Math.max(0, lo.comps.length - 12)])} a ${compLabel(ultimo)}`) : layer === "pncp" ? "últimos 2 anos" : layer === "cong" ? "programações lidas" : undefined;
+  /** ficha do estado no mapa: os números cruzados, cada um com a sua unidade */
+  const ficha = (u: string) => { const v = data.get(u), g = variaUF(lo, u), out: { k: string; v: string }[] = [];
+    if (v?.vol) out.push({ k: `${lo.fam?.proc} pelo SUS em 12 meses`, v: `${fmtN(v.vol)}${totBR && layer === "vol" ? ` · ${parte(v.vol / totBR)} do Brasil` : ""}` });
+    if (g != null) out.push({ k: "variação em um ano", v: pct(g) });
+    if (v?.hosp) out.push({ k: "hospitais com produção", v: fmtN(v.hosp) });
+    if (v?.spec) out.push({ k: "especialistas da área no cadastro", v: fmtN(v.spec) });
+    if (v?.open) out.push({ k: "editais abertos da linha", v: fmtN(v.open) });
+    if (v?.cong) out.push({ k: "congressos nos próximos 12 meses", v: fmtN(v.cong) });
+    if (v?.trial) out.push({ k: "estudos clínicos", v: fmtN(v.trial) });
+    if (!["vol", "cresc", "spec", "pncp", "cong", "trial"].includes(layer)) { const x = val(u); if (x != null) out.push({ k: curta[layer], v: show(x) }); }
+    out.push({ k: "", v: "" }); out[out.length - 1] = { k: "Toque para ver o estado inteiro", v: "" }; return out; };
   // especialistas: a base é o total de PESSOAS no Brasil (quem atua em dois estados não conta duas vezes)
-  const total = layer === "cresc" ? 0 : layer === "spec" ? lo.peopleBR.n || ranked.reduce((a, x) => a + x.v, 0) : ranked.reduce((a, x) => a + x.v, 0);
+  const total = layer === "cresc" ? 0 : totBR || ranked.reduce((a, x) => a + x.v, 0);
   const answer = !ranked.length ? (layer === "cresc" && !lo.full ? "A comparação de crescimento precisa de 24 meses de série, ainda em carga." : "Nenhum estado tem registro desta pergunta para a linha escolhida.")
     : layer === "cresc" ? (() => { const up = ranked.filter((x) => x.v > 0), dn = ranked.filter((x) => x.v < 0), est = ranked.length - up.length - dn.length, u = dn[dn.length - 1];
       return <>{up.length ? <><b>{OUF(up[0].u)}</b> foi quem mais cresceu, <b>{pct(up[0].v)}</b> em um ano: de {fmtN(data.get(up[0].u)?.prev || 0)} para <span {...carimbo("vol", up[0].u)}>{fmtN(data.get(up[0].u)?.vol || 0)}</span> {lo.fam?.proc}. {(() => { const q = [...up].sort((a, b) => ((data.get(b.u)?.vol || 0) - (data.get(b.u)?.prev || 0)) - ((data.get(a.u)?.vol || 0) - (data.get(a.u)?.prev || 0)))[0], n = (data.get(q.u)?.vol || 0) - (data.get(q.u)?.prev || 0); return q.u !== up[0].u && n > 0 ? <>Em quantidade, foi <b>{oUF(q.u)}</b>, com {fmtN(n)} a mais. </> : null; })()}</> : "Nenhum estado cresceu além da oscilação normal. "}{u ? <>{up.length ? "A maior queda foi" : "A maior queda"} {emUF(u.u)}, <b>{pct(u.v)}</b>. </> : null}{est ? `${est === 1 ? "Um estado ficou estável" : `${est} estados ficaram estáveis`}.` : ""}</>; })()
-    : <><b>{OUF(ranked[0].u)}</b> tem mais: <b>{show(ranked[0].v)}</b> {curta[layer]}{total ? `, ${parte(ranked[0].v / total)} do Brasil` : ""}{ranked[1] ? <>. Depois vêm <b>{oUF(ranked[1].u)}</b>, com {show(ranked[1].v)}{ranked[2] ? <>, e <b>{oUF(ranked[2].u)}</b>, com {show(ranked[2].v)}</> : null}</> : null}.</>;
+    : <>{nomeReg ? <>{nomeReg}, </> : null}<b>{nomeReg ? oUF(ranked[0].u) : OUF(ranked[0].u)}</b> tem mais: <b>{show(ranked[0].v)}</b> {curta[layer]}{total ? `, ${parte(ranked[0].v / total)} do Brasil` : ""}{ranked[1] ? <>. Depois vêm <b>{oUF(ranked[1].u)}</b>, com {show(ranked[1].v)}{ranked[2] ? <>, e <b>{oUF(ranked[2].u)}</b>, com {show(ranked[2].v)}</> : null}</> : null}.</>;
   const sel = nav.sel && UF_NAMES[nav.sel] ? nav.sel : undefined;
   const d = sel ? data.get(sel) : undefined;
   const top = sel ? lo.hospitals.filter((h) => h.uf === sel && h.q12).slice(0, 5) : [];
@@ -1404,13 +1422,14 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Território" sub="Escolha a pergunta. A resposta vem escrita e o mapa muda junto." />
       <div className="lo-lens" role="tablist">{LENSES.filter((x) => (x.k !== "priv" || lo.ans?.ready) && (x.k !== "benef" || ben) && (x.k !== "part" || ciha?.part) && (moreL || x.k === layer || (["vol", "cresc", "priv", "pncp"] as string[]).includes(x.k)) && !(x.k === "pncp" && lo.ans?.ready && !moreL && layer !== "pncp")).map((x) => <button key={x.k} role="tab" aria-selected={layer === x.k} className={layer === x.k ? "on" : ""} onClick={() => setLayer(x.k)}>{x.ask}</button>)}<button className="lo-lens-more" onClick={() => setMoreL(!moreL)}>{moreL ? "Menos perguntas" : "Mais perguntas"}</button></div>
+      <div className="br2-reg" role="tablist" aria-label="Região">{Object.entries(REG).map(([k, [l]]) => <button key={k} role="tab" aria-selected={reg === k} className={reg === k ? "on" : ""} onClick={() => { setReg(k); if (sel) nav.go("mapa"); }}>{l}</button>)}</div>
       <Capa pg="mapa" t={answer} p={<p>Quanto mais {layer === "cresc" ? "intensa a cor (água é alta, laranja é queda), maior a variação de 12 meses contra os 12 anteriores" : `escuro o estado, maior o número de ${unit[layer]}`}.</p>} />
       <div className="lo-map">
-        <BrazilMap lo={lo} val={val} color={color} show={show} sel={sel} layer={LENSES.find((x) => x.k === layer)!.ask.replace("?", "")} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
+        <BrazilMap lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
         <div className="lo-map-side">
           {!sel || !d ? (
             <>
-              <div className="lo-side-h"><span>Estado por estado</span><small>{curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)}</small></div>
+              <div className="lo-side-h"><span>{reg === "br" ? "Estado por estado" : `${REG[reg][0]}, estado por estado`}</span><small>{curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)}{periodo ? ` · ${periodo}` : ""}</small></div>
               {ranked.slice(0, 12).map((x, i) => (
                 <a key={x.u} className="lo-rank" onClick={() => pick(x.u)}>
                   <span className="lo-rank-n">{i + 1}</span><span className="lo-rank-u">{ufName(x.u)}{layer === "cresc" ? <small>de {fmtN(data.get(x.u)?.prev || 0)} para <span {...carimbo("vol", x.u)}>{fmtN(data.get(x.u)?.vol || 0)}</span></small> : null}</span>
@@ -1418,8 +1437,8 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
                   <b {...(layer === "vol" ? carimbo("vol", x.u) : layer === "cresc" ? carimbo("varia", x.u) : {})}>{show(x.v)}</b>
                 </a>
               ))}
-              {!ranked.length ? <p className="ix-empty">Sem dados nesta pergunta ainda.</p> : null}
-              <p className="ix-note">Clique num estado (no mapa ou na lista) para ver o território completo.</p>
+              {!ranked.length ? <p className="ix-empty">{reg === "br" ? "Esta pergunta entra no mapa assim que a base da linha for lida." : "Nesta região a pergunta ainda não tem registro. Volte ao Brasil para ver os outros estados."}</p> : null}
+              <p className="ix-note">Toque num estado, no mapa ou na lista, para ver o território completo. O número ao lado é {curta[layer]}{periodo ? `, ${periodo}` : ""}.</p>
             </>
           ) : (
             <>
@@ -1918,7 +1937,7 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const Q = useQuem(ls, lo, useIntel(ls).talks as any); // a mesma conta da página do hospital: só quem deu aula
   const h = lo.hospitals.find((x) => x.cnes === nav.sel) || null;
   if (!lo.ready) return <Wait lo={lo} />;
-  if (!h) return <div className="page fade-in"><div className="lo-empty"><b>Hospital não encontrado nesta seleção de linhas.</b><span><a onClick={() => nav.go("hospitais")}>Voltar aos hospitais →</a></span></div></div>;
+  if (!h) return <div className="page fade-in"><div className="lo-empty"><b>Este hospital não tem produção nas linhas escolhidas agora.</b><span><a onClick={() => openRecorte()}>Trocar as linhas</a> · <a onClick={() => nav.go("hospitais")}>Ver os hospitais destas linhas →</a></span></div></div>;
   const qs = lo.hospitals.map((x) => x.q12).filter((x) => x > 0).sort((a, b) => a - b);
   const pc = qs.length ? qs.filter((x) => x < h.q12).length / qs.length : 0;
   const spk = Q.daConta(h.cnes), th = thesisOf(lo, h, pc, undefined, 2, spk.length);
@@ -2041,7 +2060,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   type Ev = { id: string; at: string; c: string; tag: string; t: string; s: string; go: () => void };
   const progAt = new Map<string, string>(); for (const f of ((ls as any).files || []) as any[]) if (futIds.has(f.congress_id) && ls.gradeIds.has(f.congress_id) && (f.captured_at || "") > from && (f.captured_at || "") > bootEnd) progAt.set(f.congress_id, f.captured_at > (progAt.get(f.congress_id) || "") ? f.captured_at : progAt.get(f.congress_id)!);
   const evs: Ev[] = [
-    ...born.map((x) => ({ id: "s" + x.id, at: x.first_seen || "", c: "aqua", tag: `Novo · ${TONE[x.tone]?.l}`, t: x.title, s: x.due != null ? frase1(x.body) : `${diasK(x.k)} ${x.kl}`, go: () => nav.go(x.go[0], x.go[1]) })),
+    ...born.map((x) => ({ id: "s" + x.id, at: x.first_seen || "", c: "aqua", tag: `Novo · ${TONE[x.tone]?.l}`, t: x.title, s: frase1(x.body) || `${diasK(x.k)} ${x.kl}`, go: () => nav.go(x.go[0], x.go[1]) })), // a segunda linha explica (quem, onde, quando), nunca repete o título
     ...newC.map((c) => ({ id: "c" + c.id, at: c.first_seen_at || "", c: "lav", tag: "Congresso anunciado", t: c.name, s: `${fmtRange(c.start_date, c.end_date)}${c.city ? ` · ${c.city}` : ""}`, go: () => nav.go("eventos", c.id) })),
     ...progIds.map((c) => ({ id: "p" + c.id, at: progAt.get(c.id) || "", c: "lav", tag: "Programação nova publicada", t: c.name, s: `programação desta edição · ${fmtRange(c.start_date, c.end_date)}`, go: () => nav.go("eventos", c.id) })),
     ...newB.map((b) => ({ id: "n" + b.id, at: b.published_at || "", c: "steel", tag: "Edital publicado", t: b.orgao_name || "Órgão público", s: `${b.city ? `${b.city}/${b.uf}` : b.uf || ""}${itemsValue(b) ? ` · ${brl(itemsValue(b))} em itens da linha` : ""}${oQue(b) ? ` · ${oQue(b)}` : ""}`, go: () => nav.go("compras") })),

@@ -4,7 +4,7 @@ import { padraoFala } from "@/lib/intel/falas"; // nenhuma empresa na tela; o me
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { supa, readAll, assina } from "@/lib/supa";
 import { doCofre, noCofre, respira } from "@/lib/cofre";
-import { outraEdicao } from "@/lib/intel/edicao";
+import { outraEdicao, outroEvento } from "@/lib/intel/edicao";
 import { todayBR } from "@/lib/crawler/dates";
 
 export type Congress = {
@@ -157,7 +157,8 @@ export function useLS(area: Area = "vascular") {
   };
   /** só arquivos aprovados (o que a tela chama de programação); filesAllBy = os que NÃO provaram ser desta edição ou estão a conferir (controle interno, nunca dentro da ficha do congresso) */
   const filesBy = useMemo(() => groupFiles(files.filter((f) => f.status === "aprovado" && daEdicao(f))), [files, byId, gradeIds]); // eslint-disable-line react-hooks/exhaustive-deps
-  const filesAllBy = useMemo(() => groupFiles(files.filter((f) => f.status !== "aprovado" || !daEdicao(f))), [files, byId, gradeIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  // arquivo que anuncia OUTRO evento não fica pendurado em congresso nenhum, nem em "A conferir" (o Guardião D33 aponta)
+  const filesAllBy = useMemo(() => groupFiles(files.filter((f) => { const c = byId.get(f.congress_id); return f.status !== "barrado" && (!c || !outroEvento(f, c)) && (f.status !== "aprovado" || !daEdicao(f)); })), [files, byId, gradeIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const invBy = useMemo(() => new Map(invs.map((x) => [x.congress_id, x])), [invs]);
   return { area, files, filesBy, filesAllBy, gradeIds, invBy, ready, connected, congresses, programs: programsA, runs, logs, setLogs, sources, signals, people: peopleA, apps: appsA, listed, peopleAll: people, appsAll: apps, peopleReady, running, byId, progById, reloadPeople: loadPeople };
 }

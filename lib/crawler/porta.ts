@@ -4,7 +4,7 @@
  */
 import { readAll } from "../supa";
 import { defeitoLinha, limpo } from "../intel/leituraBoa";
-import { aulaBarrada, outraEdicao, provaEdicao } from "../intel/edicao";
+import { aulaBarrada, outraEdicao, outroEvento, provaEdicao } from "../intel/edicao";
 import { mesmoNome } from "./quemE";
 import type { Op } from "../gateway";
 
@@ -30,8 +30,14 @@ export async function porta(ops: Op[], gravar: (ops: Op[]) => Promise<any[]>): P
   for (const o of ops) {
     if (!TAB.has(o.table || "") || !/insert|upsert|update/.test(o.action)) { out.push(o); continue; }
     if (o.table === "ls_program_files") {
-      for (const f of lista(o.payload)) if (f.status === "aprovado" && f.congress_id) { const c = await de(f.congress_id), m = c ? outraEdicao(f, c) : null; if (m) { f.status = "revisar"; f.evidence = { ...(f.evidence && !Array.isArray(f.evidence) ? f.evidence : {}), barrado: m }; } }
-      out.push(o); continue;
+      // arquivo de OUTRO evento (outra edição numerada ou outra sigla) não entra nem como "a conferir": vai para "Barradas na entrada"
+      const fica: any[] = [];
+      for (const f of lista(o.payload)) { const c = f.congress_id ? await de(f.congress_id) : undefined, x = c ? outroEvento(f, c) : null;
+        if (x) { await barrar(gravar, c, f.congress_id, `Arquivo ${x}`, f.source_url || null, { titulo: f.title, achado_em: f.found_on }); continue; }
+        if (f.status === "aprovado" && c) { const m = outraEdicao(f, c); if (m) { f.status = "revisar"; f.evidence = { ...(f.evidence && !Array.isArray(f.evidence) ? f.evidence : {}), barrado: m }; } }
+        fica.push(f); }
+      if (!fica.length) { out.push(null); continue; }
+      out.push(Array.isArray(o.payload) ? { ...o, payload: fica } : o); continue;
     }
     if (o.table === "ls_programs") {
       const p = o.payload; if (!p?.congress_id || !p.items) { out.push(o); continue; }

@@ -293,6 +293,10 @@ for _f in FAMILIES.values():
     _f.setdefault("xitem", r"(?!)")
     for _k in ("pull", "core", "out", "opm", "item", "ctx", "xitem"): _f[_k + "_re"] = re.compile(_f[_k])
     _f["oa_title_re"] = re.compile(_f["oa_title"], re.I)
+# Áreas ligadas (lib/intel/ativas.json, o mesmo interruptor das telas e dos robôs). A classificação do código continua olhando TODAS as linhas
+# (um código é de uma linha só: desligar a cardiologia não pode empurrar um código dela para a vascular); só não se lê nem se grava o que está desligado.
+ATIVAS = set(json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib", "intel", "ativas.json"), encoding="utf-8"))["areas"])
+LIGADAS = {fid: f for fid, f in FAMILIES.items() if f["area"] in ATIVAS}
 # item de edital que é serviço, locação ou contratação de empresa não é preço de dispositivo
 # edital de SERVIÇO (credenciar hospital/clínica, contratar procedimento) não é mercado de dispositivo, mesmo que liste materiais
 SERVICE_BID = re.compile(r"PRESTACAO DE SERVICO|CREDENCIAMENTO DE (UNIDADE|PESSOAS|CLINICA|HOSPITA|PRESTADOR|ESTABELEC|EMPRESA|ENTIDADE)|SERVICOS? (MEDICO|HOSPITALAR|DE SAUDE|ASSISTENCIA)|FORMA COMPLEMENTAR AO SISTEMA|CONTRATACAO DE (EMPRESA|PESSOA|SERVICO)|LOCACAO|COMODATO")
@@ -365,6 +369,7 @@ def m01_sigtap():
             if not code: continue
             c = classify_proc(code, n)
             if c is None: continue
+            if c[0] not in LIGADAS: continue  # linha de área desligada
             if code in revised: continue  # revisão humana manda: o robô não sobrescreve
             rows.append({"code": code, "name": nm.title(), "family": c[0], "include": c[1], "rule": c[2], "competence": comp,
                          "updated_at": datetime.now(timezone.utc).isoformat()})
@@ -372,7 +377,7 @@ def m01_sigtap():
         upsert("lo_procedures", rows, "code")
         inc = [r for r in rows if r["include"]]
         m.ok = len(inc); m.bad += len(rows) - len(inc)
-        m.notes = {"tabela": name, "competencia": comp, "por_familia": {f: sum(1 for r in inc if r["family"] == f) for f in FAMILIES}, "materiais": sum(1 for r in inc if r["code"].startswith("07")), "fora_da_familia": len(rows) - len(inc)}
+        m.notes = {"tabela": name, "competencia": comp, "por_familia": {f: sum(1 for r in inc if r["family"] == f) for f in LIGADAS}, "materiais": sum(1 for r in inc if r["code"].startswith("07")), "fora_da_familia": len(rows) - len(inc)}
         m.finish()
     except Exception as e:
         traceback.print_exc(); m.notes["erro"] = str(e)[:500]; m.finish("erro")
@@ -532,7 +537,7 @@ def m03_cnes():
             mun[str(x["id"])[:6]] = x["nome"]
         if len(mun) < 5000: raise RuntimeError("lista de municípios do IBGE incompleta: nada foi gravado para não apagar a cidade dos hospitais")
         want = {str(p["cnes"]).zfill(7) for p in read("lo_sus_production", "cnes")}
-        want |= {str(p["cnes"]).zfill(7) for p in read("lo_staff", "cnes")}  # onde atuam os palestrantes ligados
+        want |= {str(p["cnes"]).zfill(7) for t in ("lo_staff", "lo_establishments") for p in read(t, "cnes")}  # quem já está na base continua sendo atualizado; onde atuam os palestrantes ligados
         print(f"  CNES: {len(want)} estabelecimentos (produção SUS + onde atuam palestrantes)")
         tmp = os.path.join(tempfile.gettempdir(), "cnes.zip")
         with requests.get("https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CNES/cnes_estabelecimentos.zip", headers=UA, timeout=600, stream=True) as rr:
@@ -609,7 +614,7 @@ def m05_pncp():
         # quem está há mais tempo sem atualização vai primeiro (antes, a ordem fixa deixava sempre as mesmas linhas sem tempo)
         upd = {}
         for k, r in known.items(): fk = k.split(":", 1)[0]; upd[fk] = max(upd.get(fk, ""), (r.get("updated_at") or "")[:10])
-        fams = sorted(FAMILIES.items(), key=lambda x: upd.get(x[0], ""))
+        fams = sorted(LIGADAS.items(), key=lambda x: upd.get(x[0], ""))
         per, health = {}, {"ok": 0, "bad": 0, "streak": 0}
         for i, (fid, f) in enumerate(fams):
             # prazo justo: cada família tem a sua fatia do tempo que resta (antes, as primeiras gastavam tudo)
@@ -714,7 +719,7 @@ def m05_pncp():
                 upsert("lo_purchase_results", list({r["id"]: r for r in results_priv}.values()), "id"); results_priv = []
         DEADLINE = final
         cortadas = [k for k, v in per.items() if v.get("cortado")]
-        m.notes = {"candidatos": cands, "familias": list(FAMILIES), "por_familia": per, "buscas": {"ok": health["ok"], "sem_resposta": health["bad"]}, "linhas_cortadas": cortadas}
+        m.notes = {"candidatos": cands, "familias": list(LIGADAS), "por_familia": per, "buscas": {"ok": health["ok"], "sem_resposta": health["bad"]}, "linhas_cortadas": cortadas}
         # sem resposta do portal ou linha cortada pelo prazo = parcial; nunca "ok" com lacuna
         m.finish("erro" if not health["ok"] else "parcial" if cortadas or health["bad"] > 0.1 * (health["ok"] + health["bad"]) else "ok")
     except PncpFora:
@@ -733,7 +738,7 @@ def m09_ciencia():
         for r in read("lo_works", "family,updated_at"): have[r["family"]] = max(have.get(r["family"], ""), (r.get("updated_at") or "")[:10])
         only = set(filter(None, os.environ.get("OA_LINHAS", "").split(",")))
         # linha sem obra ou parada há mais tempo vai primeiro: o prazo não zera sempre as mesmas
-        for fid, f in sorted(FAMILIES.items(), key=lambda x: have.get(x[0], "")):
+        for fid, f in sorted(LIGADAS.items(), key=lambda x: have.get(x[0], "")):
             if only and fid not in only: continue
             if time.time() > DEADLINE: sem_tempo.append(fid); continue
             rows = {}
@@ -786,6 +791,7 @@ CBO_AREA = {
     "225121": ("oncologia", "Oncologia clínica"), "225290": ("oncologia", "Cirurgia oncológica"), "225330": ("oncologia", "Radioterapia"), "225255": ("oncologia", "Mastologia"),
     "225155": ("endocrinologia", "Endocrinologia"), "225185": ("hematologia", "Hematologia"),
 }
+CBO_AREA = {k: v for k, v in CBO_AREA.items() if v[0] in ATIVAS}
 UFS = list(UF_COD.values())
 
 def datasus_file(kind, name, dest):
@@ -946,7 +952,8 @@ def match_people(staff, manual=()):
 def m04_capacidade():
     m = Motor("M04 Capacidade e especialistas · CNES")
     try:
-        want = {str(p["cnes"]).zfill(7) for p in read("lo_sus_production", "cnes")}
+        # hospital já conhecido continua na base, mesmo sem produção das linhas ligadas
+        want = {str(p["cnes"]).zfill(7) for t in ("lo_capacity", "lo_sus_production") for p in read(t, "cnes")}
         aamm = os.environ.get("CNES_COMP") or latest_comp()
         if not aamm: raise RuntimeError("competência do CNES não encontrada")
         hab, eqn, ltn = cnes_labels()
@@ -1016,7 +1023,7 @@ def m10_estudos():
     try:
         per = {}
         fields = "NCTId,BriefTitle,Phase,OverallStatus,StartDate,PrimaryCompletionDate,CompletionDate,Condition,LocationFacility,LocationCity,LocationState,LocationCountry"
-        for fid, f in FAMILIES.items():
+        for fid, f in LIGADAS.items():
             rows = {}
             for q in f["oa"]:
                 token = None
@@ -1094,7 +1101,8 @@ def m06_ans():
     (lista curada em tuss_familias.py) × município do prestador. Conta INTERNAÇÕES (eventos distintos), itens e valor pago.
     Sem dado de pessoa: o arquivo da ANS não traz paciente identificável e a Lonora só guarda o agregado por município."""
     import pandas as pd
-    from tuss_familias import TUSS
+    from tuss_familias import TUSS as _T
+    TUSS = {k: v for k, v in _T.items() if v[0] in LIGADAS}
     m = Motor("M06 Mercado privado · ANS D-TISS")
     base = "https://dadosabertos.ans.gov.br/FTP/PDA/TISS/HOSPITALAR"
     try:

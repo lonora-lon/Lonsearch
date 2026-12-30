@@ -1,3 +1,4 @@
+import { obraDaLinha } from "@/lib/intel/obraDaLinha";
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { COOKIE } from "@/lib/auth";
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   if (!h || Date.now() - h.t > 600_000) {
     const p = (async () => {
       const [works, people] = await Promise.all([
-        lerTudo<any>(k, "lo_works", `select=id,title,year,url,authors,institutions&family=in.(${pedidas.join(",")})`, "id.asc"),
+        lerTudo<any>(k, "lo_works", `select=id,family,title,year,url,authors,institutions&family=in.(${pedidas.join(",")})`, "id.asc").then((l) => l.filter((w) => obraDaLinha(w.family, w.title))),
         lerTudo<any>(k, "ls_people", "select=name,aliases,opt_out", "id.asc"),
       ]);
       return foraDosPalcos(works, people, (nomes) => rpc<any>(k, "lo_cnes_por_nome", { cbos: Object.keys(AREA_CBO[area]), nomes }));

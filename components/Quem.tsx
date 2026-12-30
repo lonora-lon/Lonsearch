@@ -8,6 +8,7 @@ import type { LS } from "./store";
 import { safeHref } from "./ui";
 import { todayBR } from "@/lib/crawler/dates";
 import "./quem.css";
+import { Diamante } from "./Selo";
 
 /**
  * Regra do Thiago (22/12/2026): número sem nome não serve. Todo "3 especialistas", "2 editais" ou "1 estudo" vem com
@@ -61,10 +62,10 @@ export const tituloAula = (x?: string | null, sessao?: string | null) => {
   return MUDO.test(t) && /^simp/i.test(t) ? "Em simpósio satélite" : "Participação na programação";
 };
 /** Nomes na própria frase: citou "12 médicos", os nomes estão ali. Os primeiros à vista e o resto abre no lugar, sem trocar de tela. */
-export function Nomes({ list, go, max = 4 }: { list: { id: string; name: string }[]; go?: (id: string) => void; max?: number }) {
+export function Nomes({ list, go, max = 4 }: { list: { id: string; name: string; theme?: boolean }[]; go?: (id: string) => void; max?: number }) {
   const [all, setAll] = useState(false); if (!list.length) return null;
   const v = all || list.length <= max + 1 ? list : list.slice(0, max), r = list.length - v.length;
-  return <span className="qm-n">{v.map((x, i) => <span key={x.id}>{i ? (i === v.length - 1 && !r ? " e " : ", ") : ""}{go ? <a role="link" tabIndex={0} onClick={() => go(x.id)} onKeyDown={(e) => e.key === "Enter" && go(x.id)}>{x.name}</a> : x.name}</span>)}{r ? <> <button onClick={() => setAll(true)}>e mais {r}</button></> : null}</span>;
+  return <span className="qm-n">{v.map((x, i) => <span key={x.id}>{i ? (i === v.length - 1 && !r ? " e " : ", ") : ""}{go ? <a role="link" tabIndex={0} className={x.theme ? "dl" : undefined} onClick={() => go(x.id)} onKeyDown={(e) => e.key === "Enter" && go(x.id)}>{x.name}</a> : <span className={x.theme ? "dl" : undefined}>{x.name}</span>}</span>)}{r ? <> <button onClick={() => setAll(true)}>e mais {r}</button></> : null}</span>;
 }
 /** Lista de pessoas com a aula de cada uma. Abre inteira ali mesmo, sem trocar de tela. */
 export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id: string) => void; max?: number; semCong?: boolean }) {
@@ -72,7 +73,7 @@ export function Gente({ list, go, max = 3, semCong }: { list: Pessoa[]; go: (id:
   if (!list.length) return null;
   return (
     <div className="qm">
-      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t">{p.direto === false ? "Em sessão da sua linha" : "Falou da sua linha"}</em> : null}{p.talk}{semCong ? null : <> · <span className={p.past === false ? "tx-cur" : "tx-past"}>{p.cong}{p.cong.includes(p.year) ? "" : `, ${p.year}`}</span></>}</span></li>)}</ul>
+      <ul>{(all ? list : list.slice(0, max)).map((p) => <li key={p.id} className={p.theme ? "dl" : undefined}><button onClick={() => go(p.id)}>{p.name}</button><span>{p.theme ? <em className="qm-t"><Diamante size={11} />{p.direto === false ? "Em sessão da sua linha" : "Falou da sua linha"}</em> : null}{p.talk}{semCong ? null : <> · <span className={p.past === false ? "tx-cur" : "tx-past"}>{p.cong}{p.cong.includes(p.year) ? "" : `, ${p.year}`}</span></>}</span></li>)}</ul>
       {list.length > max ? <button className="mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver mais ${list.length - max} ${list.length - max === 1 ? "nome" : "nomes"}`}</button> : null}
     </div>
   );

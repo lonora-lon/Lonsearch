@@ -2,7 +2,7 @@
  * Cada edição só mostra o que é dela (ordem do Thiago, 26/12/2026: programação de 2026 em congresso de 2027 é inadmissível).
  * Regra única para robô, telas e Guardião. Sem IA: lê os anos escritos no endereço, no título e nos dias da programação.
  */
-type Cg = { start_date?: string | null; end_date?: string | null };
+type Cg = { start_date?: string | null; end_date?: string | null; name?: string | null };
 type Arq = { source_url?: string | null; found_on?: string | null; title?: string | null };
 
 const limpa = (s?: string | null) => { try { return decodeURIComponent(s || ""); } catch { return s || ""; } };
@@ -12,9 +12,31 @@ export const anosDe = (s?: string | null): number[] => [...new Set([...limpa(s).
 export const anosDosDias = (days?: (string | null)[] | null): number[] => [...new Set((days || []).flatMap((d) => { const m = String(d || "").match(/(?<!\d)\d{1,2}[/.]\d{1,2}[/.](\d\d)(?!\d)/); return m ? [2000 + Number(m[1])] : anosDe(d); }))];
 const ANEXO = /pr[eé][-_ ]?congresso|p[oó]s[-_ ]?congresso|\bcursos?\b|[-_/]curso[-_.]|\bcourse\b|[-_/]course[-_.]|hands?[-_ ]?on|comercial|commercial|patroc|sponsor|orienta[cç]|guidelines?|diretriz|regras|regulamento|temas?[-_ ]?livres?|abstracts?|anais\b|visao[-_ ]geral|vis[aã]o geral|e-?book|manual|tur[ií]stic/i;
 
+const sem = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const ROM: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100 };
+const rom = (r: string) => { let n = 0; for (let i = 0; i < r.length; i++) { const v = ROM[r[i]], w = ROM[r[i + 1]] || 0; n += v < w ? -v : v; } return n; };
+/** edição e sigla escritas no nome do congresso ("46º … (CBACV 2026)", "XXV Encontro …") */
+export function marcaDoNome(nome?: string | null): { ed?: number; eds: number[]; sigla?: string } {
+  // evento conjunto ("23ª Jornada + 8º Simpósio") tem mais de uma edição no nome: todas valem
+  const n = nome || "", ar = [...n.matchAll(/(\d{1,3})\s*[ºª°]/g)].map((m) => Number(m[1])), ro = [...sem(n).matchAll(/(?:^|\s)([ivxlc]{2,7})\s+(?:congresso|simposio|encontro|jornada|forum)/g)].map((m) => rom(m[1]));
+  const eds = [...new Set([...ar, ...ro])], sig = (n.match(/\b([A-Z]{4,8})\b/g) || []).map((x) => x.toLowerCase()).find((x) => !/^(?=[ivxlc]+$)/.test(x));
+  return { ed: eds[0], eds, sigla: sig };
+}
+/** o endereço ou o título do arquivo anuncia OUTRO evento: outra edição numerada ("28º", "45º CBACV") ou outra sigla de congresso ("CBCENF").
+ *  Caso real, 29/12/2026: PDF do 28º Congresso de Enfermagem (CBCENF) ligado ao I Simpósio Vascular Entre Nós. */
+export function outroEvento(a: Arq, c: Cg): string | null {
+  const t = sem(`${limpa(a.source_url)} ${limpa(a.found_on)} ${a.title || ""}`), { eds, sigla } = marcaDoNome(c.name);
+  for (const m of t.matchAll(/(?:^|[^0-9])(\d{1,3})\s*(?:º|ª|°|o)\s*[-_ ]?\s*(congresso|simposio|encontro|jornada|forum|summit|meeting|(?:cb|sb|ab)[a-z]{2,6})(?![a-z])/g)) {
+    const n = Number(m[1]), w = m[2];
+    if (eds.length && !eds.includes(n)) return `é a ${n}ª edição, não a ${eds.join("ª ou ")}ª`;
+    if (!eds.length && /^(cb|sb|ab)/.test(w) && w !== sigla) return `é de outro evento (${w.toUpperCase()})`;
+  }
+  return null;
+}
 /** motivo para um arquivo NÃO ser a programação desta edição; null = é dela */
 export function outraEdicao(a: Arq, c: Cg): string | null {
   const y = Number((c.start_date || "").slice(0, 4)); if (!y) return null;
+  const outro = c.name ? outroEvento(a, c) : null; if (outro) return outro;
   const txt = `${limpa(a.source_url).replace(/^https?:\/\/[^/]+/, "")} ${a.title || ""}`;
   if (ANEXO.test(txt)) return "não é a programação do congresso";
   const ys = anosDe(`${txt} ${limpa(a.source_url).match(/^https?:\/\/([^/]+)/)?.[1] || ""}`), fim = Number((c.end_date || c.start_date || "").slice(0, 4));

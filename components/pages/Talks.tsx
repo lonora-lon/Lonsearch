@@ -76,7 +76,7 @@ export function ProgramGrid({ ls, nav, id }: { ls: LS; nav: Nav; id: string }) {
   const days = [...new Set(rows.map((r) => r.day).filter(Boolean))] as string[];
   const roles = [...new Set(rows.map((r) => r.role))];
   const list = buscar(rows.filter((r) => (!day || r.day === day) && (!role || r.role === role)), q, (r) => `${outros.get(r.person_id) || r.medico} ${r.talk} ${r.session || ""}`);
-  if (!c) return <div className="page"><div className="lx-empty">Congresso não encontrado.</div></div>;
+  if (!c) return <div className="page"><div className="lx-empty">Este congresso está em outra área ou saiu da base. A lista de congressos mostra os desta área.</div></div>;
   const doctors = new Set(rows.map((r) => r.person_id)).size;
   const link = c.program_url || rows.find((r) => r.source_url)?.source_url;
   return (

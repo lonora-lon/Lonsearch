@@ -339,7 +339,10 @@ def m22b_ciha():
         months = sorted({n[6:10] for n in names}, key=lambda a: (a[:2], a[2:]), reverse=True)
         window = months[: int(os.environ.get("CIHA_MESES", "24"))]
         done = set()
-        for r in last_runs("M22b Cirurgia particular · CIHA"): done |= set((r.get("notes") or {}).get("arquivos", []))
+        import hashlib
+        chash = hashlib.sha1(",".join(sorted(codes)).encode()).hexdigest()[:12]  # área ligada depois: a lista muda e tudo é relido
+        for r in last_runs("M22b Cirurgia particular · CIHA"):
+            if (r.get("notes") or {}).get("codigos") == chash: done |= set(r["notes"].get("arquivos", []))
         todo = sorted([n for n in names if n[6:10] in window and (n[6:10] in window[:2] or n.upper() not in done)], key=lambda n: (n[6:8], n[8:10]), reverse=True)
         print(f"  CIHA: {len(todo)} arquivos; rótulos de fonte: {labels or 'não encontrados'}")
         processed = []
@@ -354,7 +357,7 @@ def m22b_ciha():
                 if rows: put(m, "lo_ciha_production", rows, "cnes,comp,proc,payer_code"); m.ok += len(rows)
                 processed.append(name.upper())
                 if late(): ex.shutdown(wait=False, cancel_futures=True); break
-        m.notes = {"arquivos": sorted(set(processed) | done), "lidos_agora": len(processed), "rotulos_fonte": labels, "meses": window,
+        m.notes = {"arquivos": sorted(set(processed) | done), "codigos": chash, "lidos_agora": len(processed), "rotulos_fonte": labels, "meses": window,
                    "regra": "piso observado; plano da CIHA nunca somado à ANS"}
         close(m)
     except Exception as e:
@@ -385,7 +388,7 @@ def family_of_device(tech):
     t = M.norm(tech)
     if not t or DEV_NOT.search(t): return None
     hits = [k for k, rx in DEV_RE.items() if rx.search(t)]
-    return hits[0] if len(hits) == 1 else None  # nome técnico que cai em 2 famílias fica de fora
+    return hits[0] if len(hits) == 1 and hits[0] in M.LIGADAS else None  # nome técnico que cai em 2 famílias fica de fora
 
 
 def _csv_stream(url, enc="latin-1"):
@@ -472,7 +475,7 @@ def _conitec(m):
                     for k_, f_ in M.FAMILIES.items():
                         if "codes" in f_: continue  # linhas por lista de códigos: o termo genérico (ex.: RENAL) não basta para ligar uma decisão
                         if re.search(f_["core"], t): fam = k_; break
-                if not fam: continue
+                if fam not in M.LIGADAS: continue
                 rec = next((v for k, v in d.items() if "RECOMENDA" in k and v), "")
                 dt = next((v for k, v in d.items() if "DATA" in k and v), "")
                 kid = re.sub(r"[^A-Z0-9]", "", M.norm(tech))[:80] + ":" + re.sub(r"\D", "", dt)[:8]
@@ -497,6 +500,7 @@ NCM = {
 
 
 def m17_comex():
+    NCM = {k: v for k, v in globals()["NCM"].items() if any(f_ in M.LIGADAS for f_ in v)}
     m = motor("M17 Comércio exterior · Comex Stat")
     try:
         y1 = datetime.now().year
@@ -536,7 +540,7 @@ def m05c_compras_ampliadas():
         from datetime import timedelta
         since = (datetime.now(timezone.utc) - timedelta(days=int(os.environ.get("PNCP_DIAS", "730")))).isoformat()[:10]
         per, rows = {}, {}
-        fams = list(M.FAMILIES.items())
+        fams = list(M.LIGADAS.items())
         for kind in ("contrato", "ata", "pca"):
             for fid, f_ in fams:
                 if late(): break
@@ -581,7 +585,7 @@ def m09b_pubmed():
         dois = {(w.get("doi") or "").lower() for w in have if w.get("doi")}
         pmids = {str(w.get("pmid")) for w in have if w.get("pmid")}
         per = {}
-        for fid, f_ in M.FAMILIES.items():
+        for fid, f_ in M.LIGADAS.items():
             if late(): break
             q = "(" + " OR ".join(f'"{t}"[Title/Abstract]' for t in f_["oa"]) + ') AND (Brazil[Affiliation] OR Brasil[Affiliation]) AND 2021:3000[dp]'
             r = M.http_get("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi", params={"db": "pubmed", "term": q, "retmax": 2000, "retmode": "json"})

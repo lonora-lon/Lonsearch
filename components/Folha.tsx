@@ -26,7 +26,7 @@ export const txtFato = (x: Fato) => `${x.pre || ""}${typeof x.v === "number" ? x
 /** as duas perguntas que a frase da capa não responde: de onde vem e o que faço com isso */
 export function Uso({ pg }: { pg: string }) {
   const u = USO[pg]; if (!u) return null;
-  return <dl className="fo-uso"><div><dt><Check size={14} />De onde vem</dt><dd>{u.de}</dd></div><div><dt><svg className="sl-u" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg>Para que serve</dt><dd>{u.para}</dd></div></dl>;
+  return <dl className="fo-uso"><div className="de"><dt><Check size={14} />De onde vem</dt><dd>{u.de}</dd></div><div className="pq"><dt><Diamante size={14} />Para que serve</dt><dd>{u.para}</dd></div></dl>;
 }
 /** página de muitas partes: até cinco portas, cada uma já com a resposta curta. Uma parte por vez, sem rolar atrás dela */
 export type Parte = { id: string; l: string; s?: string | null; i?: "gente" | "faz" | "tem" | "prazo" | "preco" | "ata" | "mes"; novo?: boolean };

@@ -5,7 +5,7 @@ import { mesmoNome } from "../lib/crawler/quemE";
 import { naoAula } from "../lib/intel/naoAula";
 import { junkEventName } from "../lib/crawler/text";
 import { FERRAMENTA } from "../lib/intel/estadoProg";
-import { provaEdicao, outraEdicao, aulaBarrada } from "../lib/intel/edicao";
+import { provaEdicao, outraEdicao, aulaBarrada, outroEvento } from "../lib/intel/edicao";
 import { spawnSync } from "node:child_process";
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -229,6 +229,7 @@ async function data() {
   const arqs = await readAll<any>("ls_program_files", "congress_id,source_url,public_url,title,status"), srcDe = new Map(arqs.map((f) => [f.public_url, f.source_url]));
   chk("D19 programação sem prova de que é da edição", "S0", (await readAll<any>("ls_programs", "congress_id,url,days,raw_text")).filter((x) => { const v = vivos.get(x.congress_id); return v && provaEdicao(v, { source_url: srcDe.get(x.url) || x.url, days: x.days, text: x.raw_text }); }).map((x) => vivos.get(x.congress_id)), "ok");
   chk("D20 arquivo aprovado de outra edição", "S0", arqs.filter((f) => f.status === "aprovado" && vivos.has(f.congress_id) && outraEdicao(f, vivos.get(f.congress_id))).map((f) => vivos.get(f.congress_id)), "ok");
+  chk("D33 arquivo de outro evento ligado a congresso", "S0", arqs.filter((f) => f.status !== "barrado" && vivos.has(f.congress_id) && outroEvento(f, vivos.get(f.congress_id))).map((f) => ({ ...vivos.get(f.congress_id), name: `${vivos.get(f.congress_id).name} ← ${outroEvento(f, vivos.get(f.congress_id))}` })), "ok");
   const linkRuim = new Map<string, any>(); for (const a of await readAll<any>("ls_appearances", "congress_id,day,source_url")) { const v = vivos.get(a.congress_id); if (v && aulaBarrada(a, v)) linkRuim.set(v.id, v); }
   chk("D21 aula com link ou dia de outra edição", "S0", [...linkRuim.values()], "ok");
   // D22 e D23 (26/12/2026): programação lida marcada como não encontrada, e nome de ferramenta na fonte

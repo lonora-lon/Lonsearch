@@ -140,6 +140,7 @@ async function explore(page: Page, url: string): Promise<{ files: { url: string;
       const v = judge(tx, `${title} ${url} ${via}`, id, { official: true, days, isStale: dl.length ? staleProgram(dl, c.start_date, c.end_date) : false, kind: judgeAs || kind });
       const doc: DocOut = { url, foundOn: url, method: generated ? "robô de navegador (PDF gerado)" : `robô de navegador · ${via}`, kind, ext, mime, bytes: buf.byteLength, hash, score: v.score, type: v.type, completeness: v.completeness, evidence: v.evidence, title: (title || via).slice(0, 200), buf };
       if (v.reject) R.rejected.push({ url, motivo: v.reject });
+      else if (!v.identity) R.rejected.push({ url, motivo: "não prova ser deste congresso (cidade, tema ou ano não bastam)" });
       else if (v.score >= 70) R.accepted.push(doc);
       else if (v.score >= 45) R.review.push(doc);
       else R.rejected.push({ url, motivo: `nota baixa (${v.score})` });

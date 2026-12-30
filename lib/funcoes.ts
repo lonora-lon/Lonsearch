@@ -53,7 +53,7 @@ export const FUNCOES: Funcao[] = [
   { id: "acervo", g: V, n: "Central de acervo", d: "Entrada manual de listas e arquivos, com revisão antes de publicar.", desde: "2026-12-22", ver: "acervo" },
   { id: "motores", g: V, n: "Motores", d: "Página antiga dos motores; hoje tudo está na Sala de controle.", desde: "2026-12-09", ver: "motores", apoio: true },
 
-  { id: "robo-agenda", g: M, n: "Robô de congressos", d: "Procura congressos novos nas 7 áreas, todo dia de manhã.", desde: "2026-12-05", ver: "buscas" },
+  { id: "robo-agenda", g: M, n: "Robô de congressos", d: "Procura congressos novos todo dia de manhã.", desde: "2026-12-05", ver: "buscas" },
   { id: "robo-programas", g: M, n: "Robô de programações", d: "Procura a programação de cada congresso, todo dia à tarde.", desde: "2026-12-05", ver: "buscas" },
   { id: "vigia", g: M, n: "Vigia de programações", d: "Abre o link das programações conferidas e avisa se o congresso mudou algo.", desde: "2026-12-23", motor: "Vigia de programações" },
   { id: "m-sus", g: M, n: "Produção do SUS", d: "Procedimentos de cada hospital, mês a mês.", desde: "2026-12-09", motor: "M02 " },

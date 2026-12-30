@@ -1,4 +1,5 @@
 "use client";
+import { obraDaLinha } from "@/lib/intel/obraDaLinha";
 import { MIN_PREV, variacao, mesesVazios } from "@/lib/intel/firme";
 export { p1, n1, parte, doBR, pct, moveu, cresceu, pontos, arred } from "@/lib/intel/conta";
 import { acentos } from "@/lib/intel/acentos";
@@ -262,7 +263,11 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     soft(() => Promise.all([
       supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected").order("id", { ascending: false }).limit(80),
       supa().from("lo_motor_runs").select("id,notes").like("motor", "M02 %").order("id", { ascending: false }).limit(6),
-    ]).then(([x, n]) => { if (x.error || n.error) throw x.error || n.error; const nt = new Map(((n.data as any[]) || []).map((y) => [y.id, y.notes])); return ((x.data as any[]) || []).map((y) => ({ ...y, notes: nt.get(y.id) ?? null })) as MotorRun[]; })),
+      // a última leitura de cada base, mesmo quando ela ficou fora das 80 mais recentes (auditoria 28/12: a produção do SUS estava na posição 155)
+      ...["M02 %", "M04 %", "M05 %", "M06 %", "M09 %", "M10 %", "M16 %"].map((m) => supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected").like("motor", m).order("id", { ascending: false }).limit(4)),
+    ]).then(([x, n, ...por]) => { if (x.error || n.error) throw x.error || n.error; const nt = new Map(((n.data as any[]) || []).map((y) => [y.id, y.notes])), vis = new Set<number>(), out: MotorRun[] = [];
+      for (const y of [...((x.data as any[]) || []), ...por.flatMap((p) => (p.data as any[]) || [])]) if (!vis.has(y.id)) { vis.add(y.id); out.push({ ...y, notes: nt.get(y.id) ?? null }); }
+      return out.sort((a, b) => b.id - a.id); })),
   ]);
   const estT = (l: Est[]) => l.map((e: any) => ({ ...e, name: siglas(e.name) }));
   const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
@@ -276,7 +281,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
   const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await Promise.all([
     soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
-    soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f), "Ciência"),
+    soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f).then((l) => l.filter((w) => obraDaLinha(String(w.id).split(":")[0], w.title))), "Ciência"),
     soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
     soft(() => readAll<Capacity>("lo_r_capacity", "cnes,comp,habs,equip,beds"), "Capacidade"),
     cbos.length ? soft(() => readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),

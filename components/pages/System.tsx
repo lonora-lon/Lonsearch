@@ -4,6 +4,7 @@
  * Fonte pública → motor/robô → conferência → banco → cruzamento → tela → porta de acesso → cliente.
  * Tudo aqui é leitura real (gateway admin_system + registros dos robôs em tempo real). Sem código interno na tela.
  */
+import { ligada } from "@/lib/intel/ativas";
 import { FUNCOES, FILA } from "@/lib/funcoes";
 import { LICOES } from "@/lib/licoes";
 import CONFERIDO from "@/lib/conferido.json";
@@ -22,7 +23,7 @@ import { BASES, GHA, H, KIND_PT, NODES, STATIONS, ago, areaL, brt, lastRun, moto
 import "./system.css";
 
 type Log = { at: string; level: string; stage: string; message: string; m?: boolean };
-const AREAS = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
+const AREAS = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"].filter(ligada);
 const compact = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1).replace(".", ",")} mi` : x >= 1e4 ? `${Math.round(x / 1e3)} mil` : br(x));
 const hhmm = (d: Date | string) => new Date(d).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 const wait = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, "0")} min` : m ? `${m} min ${String(s % 60).padStart(2, "0")} s` : `${s} s`; };
@@ -182,7 +183,7 @@ export default function SystemRoom() {
     switch (id) {
       case "fontes": { const bad = srcErr.length + BASES.filter((b) => baseSt(b) === "err").length; return { v: br(nSrc), g: ((nSrc - bad) / nSrc) * 100, st: bad ? "warn" : "ok", sub: `${nSrc - bad} respondendo` }; }
       case "motores": return { v: String(mot.length), g: (motOk / mot.length) * 100, st: worst(mot.map((x) => x.id)), sub: `${motOk} já trabalhando` };
-      case "robos": return { v: "7", g: (recent / 7) * 100, st: worst(["r_cong", "r_inv"]), sub: recent === 7 ? "áreas em dia" : `${recent} áreas em dia` };
+      case "robos": return { v: String(AREAS.length), g: (Math.min(recent, AREAS.length) / AREAS.length) * 100, st: worst(["r_cong", "r_inv"]), sub: AREAS.length === 1 ? (recent ? "área em dia" : "área") : `${recent} áreas em dia` };
       case "entrada": return { v: parte(acc / Math.max(1, acc + rej)), g: (acc / Math.max(1, acc + rej)) * 100, st: "ok", sub: "passam na prova" };
       case "banco": return { v: compact(rows), g: ((s.db_mb || 0) / 500) * 100, st: (s.db_mb || 0) > 450 ? "err" : (s.db_mb || 0) > 380 ? "warn" : "ok", sub: "registros" };
       case "regras": return { v: br(sig), g: 100, st: stateOf("m_sig"), sub: "sinais valendo" };
@@ -270,7 +271,7 @@ export default function SystemRoom() {
           <h3>Bases oficiais e científicas <b>{BASES.length}</b></h3>
           <div className="sx-bases">{BASES.map((b) => { const x = baseSt(b), f = s ? b.fresh?.(s) : null, r = s && b.pre ? lastRun(s, b.pre) : null, n1 = b.pre ? nextOf(b.pre) : null; return <a key={b.n} href={safeHref(b.url)} target="_blank" rel="noreferrer" className={x}><header><i className={`sx-dot ${x}`} /><b>{b.n}</b><small>{b.org}</small></header><p>{b.gives}</p><footer>{!s ? <span>lendo…</span> : null}{f ? <span>dado até {f}</span> : null}{r ? <span>{(() => { if (!r.finished_at && now - Date.parse(r.started_at) < 6 * H) return `lendo agora, desde ${brt(new Date(r.started_at))}`; const okR = r.status !== "erro" ? r : null; const good = okR ? okR.finished_at || okR.started_at : (s!.motor_hist || []).filter((x) => x.motor === r.motor && x.st !== "erro" && x.f).map((x) => x.f!).sort().pop(); return okR ? `lida ${ago(good, now)}` : `sem resposta ${ago(r.finished_at || r.started_at, now)}${good ? ` · última leitura boa ${ago(good, now)}` : ""}`; })()}</span> : !s ? null : b.pre ? <span>primeira leitura {n1 ? brt(n1) : "no próximo ciclo"}</span> : <span>consultada quando uma programação some do ar</span>}</footer></a>; })}</div>
           {srcs.length ? <><h3>Sites que anunciam congressos <b>{srcs.length}</b></h3>
-          <div className="sx-pills"><button className={!area ? "on" : ""} onClick={() => setArea("")}>Todas</button>{byArea.filter((x) => x.l.length).map(({ a, l }) => <button key={a} className={area === a ? "on" : ""} onClick={() => setArea(area === a ? "" : a)}><i style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} />{areaL(a)}<small>{l.length}</small></button>)}
+          <div className="sx-pills">{AREAS.length > 1 ? <button className={!area ? "on" : ""} onClick={() => setArea("")}>Todas</button> : null}{byArea.filter((x) => AREAS.length > 1 && x.l.length).map(({ a, l }) => <button key={a} className={area === a ? "on" : ""} onClick={() => setArea(area === a ? "" : a)}><i style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} />{areaL(a)}<small>{l.length}</small></button>)}
             <span className="sp" />{srcs.some((x) => (x.found || 0) > 0) ? <button className={only === "novo" ? "on" : ""} onClick={() => setOnly(only === "novo" ? "" : "novo")}>Com eventos na última leitura</button> : null}{srcErr.length ? <button className={only === "err" ? "on" : ""} onClick={() => setOnly(only === "err" ? "" : "err")}>Sem resposta<small>{srcErr.length}</small></button> : null}</div>
           <div className="sx-srcs">{shown.map((x) => { const bad = srcErr.includes(x); return <a key={x.id} href={safeHref(x.url)} target="_blank" rel="noreferrer" className={bad ? "err" : ""}><i className="sx-dot" style={{ background: bad ? "var(--p-lar)" : AREA_META[x.area as keyof typeof AREA_META]?.color }} /><span><b>{x.name}</b><small>{facts(KIND_PT[x.kind] || x.kind, areaL(x.area))}</small></span><em>{bad ? whyErr(x.err) : facts(cnt(x.found, "evento lido", "eventos lidos") || "sem novidade", x.at ? ago(x.at, now) : null)}</em></a>; })}</div>
           {!shown.length ? <Instead tone="agua" act={{ l: "Ver todas", go: () => { setArea(""); setOnly(""); } }}>{only === "err" ? "Todas as fontes desta área responderam na última leitura." : "Escolha outra área para ver as fontes."}</Instead> : null}</> : null}
@@ -280,7 +281,7 @@ export default function SystemRoom() {
 
         {st === "robos" ? <>
           <div className="sx-cards">{S.nodes.map((id) => <NodeCard key={id} nd={NODES.find((x) => x.id === id)!} lv={live.get(id)} st={id === "r_nav" ? "ok" : stateOf(id)} />)}</div>
-          <h3>As 7 áreas nos últimos 14 dias</h3>
+          <h3>{AREAS.length === 1 ? "A área nos últimos 14 dias" : `As ${AREAS.length} áreas nos últimos 14 dias`}</h3>
           <div className="sx-areas">{AREAS.map((a) => { const h = (s?.run_hist || []).filter((x) => x.area === a), r = (s?.runs || []).find((x) => x.area === a), d = Array.from({ length: 14 }, (_, i) => { const k = new Date(now - (13 - i) * 24 * H).toISOString().slice(0, 10); return h.filter((x) => x.s.startsWith(k)).reduce((q, x) => q + (x.req || 0), 0); }), mx = Math.max(1, ...d); const nw = h.reduce((q, x) => q + (x.n || 0), 0), pg = h.reduce((q, x) => q + (x.p || 0), 0), rq = h.reduce((q, x) => q + (x.req || 0), 0); return (
             <div key={a}><header><i className="sx-dot" style={{ background: AREA_META[a as keyof typeof AREA_META]?.color }} /><b>{areaL(a)}</b><small>{r ? `${r.status === "running" ? "buscando agora" : ago(r.started_at, now)}` : "na agenda"}</small></header>
               <div className="bars" aria-hidden="true">{d.map((v, i) => <i key={i} className={v ? "" : "z"} style={{ height: `${v ? 10 + (v / mx) * 90 : 4}%`, animationDelay: `${i * 40}ms`, background: v ? AREA_META[a as keyof typeof AREA_META]?.color : undefined }} />)}</div>

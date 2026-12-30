@@ -36,15 +36,15 @@ export function placeLabel(c: { city?: string | null; state?: string | null; ven
 
 
 /** Busca + fase + ano — mesmo filtro nas duas abas. */
-export function useListFilter<T extends { name: string; start_date: string | null; end_date: string | null; city?: string | null; state?: string | null }>(rows: T[], initial: Phase = "todos") {
+export function useListFilter<T extends { name: string; start_date: string | null; end_date: string | null; city?: string | null; state?: string | null }>(rows: T[], initial: Phase = "todos", anosDe?: { start_date: string | null }[]) {
   const [q, setQ] = useState("");
   const [phase, setPhase] = useState<Phase>(initial);
   const [year, setYear] = useState<string>("todos");
   const years = useMemo(() => {
     const ys = new Set<string>();
-    for (const r of rows) if (r.start_date) ys.add(r.start_date.slice(0, 4));
+    for (const r of anosDe || rows) if (r.start_date) ys.add(r.start_date.slice(0, 4));
     return [...ys].sort();
-  }, [rows]);
+  }, [rows, anosDe]);
   const list = useMemo(() => {
     const order = { acontecendo: 0, futuros: 1, passados: 2 } as const;
     return buscar(rows, q, (r) => `${r.name} ${r.city || ""} ${r.state || ""}`)

@@ -25,7 +25,7 @@ const junto = (r: { part: number; plano: number }) => (r.part > 0 && r.part < 5)
 export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const codes = useMemo(() => lo.procs.filter((p) => p.include && !p.code.startsWith("0702")).map((p) => p.code).sort(), [lo.procs]);
   const key = codes.join(), [d, setD] = useState<{ key: string; rows: R[]; est: Map<string, E>; from: string; to: string } | null>(null), [err, setErr] = useState(false);
-  const [quem, setQuem] = useState<"tudo" | "part" | "plano">("tudo"), [fora, setFora] = useState(false), sc = useUfScope(), mo = useMore(`${key}|${quem}|${fora}|${sc.uf}`), flags = usePayerFlags();
+  const [tent, setTry] = useState(0), [quem, setQuem] = useState<"tudo" | "part" | "plano">("tudo"), [fora, setFora] = useState(false), sc = useUfScope(), mo = useMore(`${key}|${quem}|${fora}|${sc.uf}`), flags = usePayerFlags();
   useEffect(() => {
     if (!codes.length) return; let on = true; setErr(false);
     (async () => {
@@ -37,9 +37,9 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       for (let i = 0; i < ids.length; i += 80) ps.push(readAll<E>("lo_establishments", "cnes,name,legal_name,city,uf,cnpj,owner_cnpj", (q: any) => q.in("cnes", ids.slice(i, i + 80))));
       for (const l of await Promise.all(ps)) for (const e of l) est.set(e.cnes, e);
       if (on) setD({ key, rows: [...m.values()], est, from, to });
-    })().catch(() => on && setErr(true));
+    })().catch(() => { if (!on) return; setErr(true); setTimeout(() => on && setTry((x) => x + 1), 8000); });
     return () => { on = false; };
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, tent]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!lo.ready) return <Wait lo={lo} />;
   const org = new Set(lo.buys.flatMap((b) => [b.orgao_cnpj]).filter(Boolean) as string[]), sus = new Map(lo.hospitals.map((h) => [h.cnes, h.q12]));
   const V = (r: R) => (quem === "part" ? r.part : quem === "plano" ? r.plano : r.part + r.plano);
@@ -51,7 +51,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Particular e planos" sub={<>Hospitais que informaram {lo.fam?.proc || "procedimentos"} fora do SUS, e quais não aparecem em edital público da linha. É o mínimo observado: só entra o que o hospital comunicou.</>}
         right={<Xls n={list.length} onClick={() => exportCsv(`Particular e planos · ${lo.fam?.short}`, ["Hospital", "CNES", "Cidade", "UF", "Particular (piso)", "Planos (piso)", "Total (piso)", "Edital público da linha"], list.map((r) => [r.name, r.cnes, r.city, r.uf, junto(r) ? "não separado" : fmtN(r.part), junto(r) ? "não separado" : fmtN(r.plano), mask(r.part + r.plano), r.edital ? "sim" : "não localizado"]))} />} />
-      {err ? <Instead tone="laranja" act={{ l: "Recarregar", go: () => location.reload() }}>Esta base não respondeu agora.</Instead> : d?.key !== key && codes.length ? <Waiting>Lendo o que os hospitais informaram…</Waiting> : !full.length ? <Capa t={<>Nenhum hospital informou {lo.fam?.proc || "esta linha"} fora do SUS nos últimos 12 meses publicados.</>} p={<p>Isso não quer dizer que não aconteça no particular: o hospital é que comunica, e muitos não comunicam. Por isso a Lonora não estima esse número.</p>} acts={<button onClick={() => nav.go("hospitais")}>Ver hospitais do SUS</button>} /> : <>
+      {err ? <Waiting>Buscando de novo o que os hospitais informaram…</Waiting> : d?.key !== key && codes.length ? <Waiting>Lendo o que os hospitais informaram…</Waiting> : !full.length ? <Capa t={<>Nenhum hospital informou {lo.fam?.proc || "esta linha"} fora do SUS nos últimos 12 meses publicados.</>} p={<p>Isso não quer dizer que não aconteça no particular: o hospital é que comunica, e muitos não comunicam. Por isso a Lonora não estima esse número.</p>} acts={<button onClick={() => nav.go("hospitais")}>Ver hospitais do SUS</button>} /> : <>
         <Capa pg="particular" t={sco.length ? <><b className="p">{sco.length === 1 ? "Um hospital" : `${fmtN(sco.length)} hospitais`}</b> {sco.length === 1 ? "informou" : "informaram"} atendimento particular ou por plano nesta linha.{sem.length ? <> <b className="r">{sem.length === sco.length ? (sem.length === 1 ? "Ele não aparece" : "Nenhum deles aparece") : `${fmtN(sem.length)} não ${sem.length === 1 ? "aparece" : "aparecem"}`}</b> em edital público.</> : null}</> : <>Nestes estados, nenhum hospital informou atendimento fora do SUS nesta linha.</>}
           list={fatos({ k: "Fora do SUS", v: sco.length, u: sco.length === 1 ? "hospital" : "hospitais", s: "que comunicaram ao Ministério da Saúde" }, { k: "Sem edital da linha", v: sem.length, u: sem.length === 1 ? "hospital" : "hospitais", s: "a compra pode ser direta ou por outro CNPJ" }, { k: "No mínimo", v: tot, u: tot === 1 ? "procedimento" : "procedimentos", s: `de ${compLabel(d!.from)} a ${compLabel(d!.to)}; só o que foi informado` }, { k: "Só fora do SUS", v: semSus.length, u: semSus.length === 1 ? "hospital" : "hospitais", s: "sem produção da linha pelo SUS" })} />
         <div className="lx-bar" style={{ marginTop: 16 }}><div className="lx-filters"><div className="seg">{([["tudo", "Particular e planos"], ["part", "Particular"], ["plano", "Planos"]] as const).map(([k, l]) => <button key={k} className={quem === k ? "on" : ""} onClick={() => setQuem(k)}>{l}</button>)}</div><div className="seg"><button className={!fora ? "on" : ""} onClick={() => setFora(false)}>Todos</button><button className={fora ? "on" : ""} onClick={() => setFora(true)}>Sem edital público</button></div><UfSelect s={sc} ufs={[...new Set(full.map((r) => r.uf).filter(Boolean))].sort()} /></div></div>
@@ -64,7 +64,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             </div>); })}
           <MoreBtn total={list.length} m={mo} />
           {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Nestes estados, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}
-          <p className="ix-note">Quem compra sem edital costuma decidir por avaliação técnica, padronização e contrato direto. A falta de edital não prova compra privada: pode ser outro CNPJ da mesma rede. Volumes abaixo de 5 aparecem como “menos de 5” e, nesses casos, particular e planos não são separados, para proteger pacientes.</p>
+          <p className="ix-note">O dado aberto não mostra como cada hospital compra: a falta de edital localizado pode ser outro CNPJ da mesma rede. Volumes abaixo de 5 aparecem como “menos de 5” e, nesses casos, particular e planos não são separados, para proteger pacientes.</p>
         </div></>}
       <Src>Fonte: comunicação de internação e atendimento por fonte pagadora (CIHA/DATASUS), cadastro CNES e PNCP. Piso observado: nunca somado à ANS nem ao SUS.</Src>
     </div>

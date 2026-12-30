@@ -7,6 +7,8 @@ import type { useLS, ProgramFile, Investigation } from "../store";
 import type { Nav } from "../App";
 import { AREA_META } from "./Home";
 import { useMe } from "../me";
+import { estadoBusca, ROTULO_BUSCA, FRASE_BUSCA } from "@/lib/intel/estadoProg";
+import { Check } from "../Selo";
 import { useListFilter, FilterBar, dateLabel, placeLabel, KIND, sizeLabel, downloadUrl, hostOf } from "./lists";
 
 type LS = ReturnType<typeof useLS>;
@@ -15,7 +17,7 @@ const COMP: Record<string, string> = { completa: "Completa", parcial: "Parcial",
 
 function InvestigationBox({ inv }: { inv?: Investigation }) {
   const [open, setOpen] = useState(false);
-  if (!inv) return <div className="lx-inv">Ainda não investigado pelo motor novo. Entra na próxima busca de programações.</div>;
+  if (!inv) return <div className="lx-inv">Na fila da próxima busca de programações.</div>;
   const st = inv.strategies || [];
   const nav = (inv.stats?.navegador || []) as { url: string; why: string }[];
   const motivos = new Map<string, number>();
@@ -24,7 +26,7 @@ function InvestigationBox({ inv }: { inv?: Investigation }) {
     <div className="lx-inv">
       <div>
         <b>Investigado em {new Date(inv.started_at).toLocaleDateString("pt-BR")}</b> · {inv.stats?.paginas ?? 0} páginas e {inv.stats?.documentos ?? 0} documentos analisados
-        {inv.result === "revisar" ? " · achou candidatos com nota baixa" : " · não localizada nas fontes investigadas"}
+        {inv.result === "revisar" ? " · há candidato em verificação" : " · ainda sem documento que prove ser desta edição; volta à fila na próxima busca"}
       </div>
       <div>Caminhos tentados: {st.map((s) => `${s.nome} (${s.status})`).join(" · ") || "busca agendada para o próximo ciclo"}</div>
       {nav.length ? <div>Enviado ao robô de navegador: {nav.map((n) => n.why).join(", ")}</div> : null}
@@ -55,7 +57,11 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
   const withFiles = all.filter((c) => has(c.id));
   const without = all.filter((c) => !has(c.id));
   const conferir = client ? [] : all.filter((c) => (ls.filesAllBy.get(c.id) || []).length > 0);
-  const f = useListFilter(tab === "com" ? withFiles : tab === "ver" ? conferir : without);
+  // os anos vêm de todos os congressos: 2027 aparece mesmo antes de ter programação confirmada (Thiago, 29/12/2026)
+  const f = useListFilter(tab === "com" ? withFiles : tab === "ver" ? conferir : without, "todos", all);
+  const rodando = ls.runs.some((r) => r.status === "running" && Date.now() - Date.parse(r.started_at) < 8 * 60 * 1000);
+  const busca = (id: string) => estadoBusca(rodando, (ls.filesAllBy.get(id) || []).length > 0 || ls.invBy.get(id)?.result === "revisar");
+  const noAno = f.year === "todos" ? null : { cad: all.filter((c) => (c.start_date || "").startsWith(f.year)).length, prog: withFiles.filter((c) => (c.start_date || "").startsWith(f.year)).length };
   const fileCount = withFiles.reduce((n, c) => n + (ls.filesBy.get(c.id) || []).length, 0);
 
   return (
@@ -67,16 +73,21 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
           <p>{fileCount} {client ? "programações localizadas" : "arquivos"} de {withFiles.length} congressos{client ? ", com o endereço de quem publicou" : ", no formato original"} · <span {...carimbo("lidos")}>{lidos(ls).size}</span> já lidas aula por aula{(() => { const fut = without.filter((c) => (c.end_date || c.start_date || "") >= todayBR()).length, pas = without.length - fut; return `${fut ? ` · ${fut} aguardando programação` : ""}${pas ? ` · ${pas} já realizados, com programação em pesquisa` : ""}`; })()}</p>
         </div>
         {client ? null : <div className="seg">
-          <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}>Encontradas<span className="lx-n">{withFiles.length}</span></button>
-          <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Não encontradas<span className="lx-n">{without.length}</span></button>
-          {conferir.length ? <button className={tab === "ver" ? "on" : ""} onClick={() => setTab("ver")}>A conferir<span className="lx-n">{conferir.length}</span></button> : null}
+          <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}><Check size={12} />Programação disponível<span className="lx-n">{withFiles.length}</span></button>
+          <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Aguardando programação<span className="lx-n">{without.length}</span></button>
+          {conferir.length ? <button className={tab === "ver" ? "on" : ""} onClick={() => setTab("ver")}>Em verificação<span className="lx-n">{conferir.length}</span></button> : null}
         </div>}
+        {client ? <div className="seg">
+          <button className={tab === "com" ? "on" : ""} onClick={() => setTab("com")}><Check size={12} />Programação disponível<span className="lx-n">{withFiles.length}</span></button>
+          <button className={tab === "sem" ? "on" : ""} onClick={() => setTab("sem")}>Aguardando programação<span className="lx-n">{without.length}</span></button>
+        </div> : null}
       </div>
 
       <FilterBar f={f} placeholder="Buscar congresso, cidade ou estado" />
 
       <div className="lx-folder">
-        {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? "Esse filtro não encontra programação. Limpe a busca ou troque o ano." : "Todos os congressos destes filtros têm programação."}</div> : null}
+        {noAno && tab === "com" ? <div className="lx-ano"><b>{f.year}</b> · {noAno.cad} {noAno.cad === 1 ? "congresso cadastrado" : "congressos cadastrados"}{noAno.prog ? <>, <span className="ok"><Check size={12} />{noAno.prog} com programação disponível</span></> : <>; a programação de {f.year} entra aqui assim que for confirmada.</>}{noAno.cad > noAno.prog ? <> <button onClick={() => setTab("sem")}>Ver os {noAno.cad - noAno.prog} aguardando programação</button></> : null}</div> : null}
+        {f.list.length === 0 ? <div className="lx-empty">{tab === "com" ? (noAno && noAno.cad ? `Os congressos de ${f.year} estão em “Aguardando programação”.` : "Limpe a busca ou troque o ano para ver as programações.") : "Todos os congressos destes filtros já têm programação disponível."}</div> : null}
         {f.list.map((c) => {
           const files = fb.get(c.id) || [];
           return (
@@ -86,11 +97,11 @@ export default function ProgramFolder({ ls, nav }: { ls: LS; nav: Nav }) {
                 <div>
                   <b>{c.name}</b>
                   <small>{dateLabel(c.start_date, c.end_date)} · {placeLabel(c)}</small>
-                  {tab === "ver" ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Não provou ser desta edição · fora das telas</span> : !ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Arquivo localizado · aulas ainda não lidas</span> : null}
+                  {tab === "ver" ? <span className="lx-tag at" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Em verificação · só aparece nas telas depois de provar que é desta edição</span> : tab === "sem" ? <span className={`lx-tag ${busca(c.id) === "verificacao" ? "at" : ""}`} style={{ marginTop: 6, display: "block", width: "fit-content" }}>{ROTULO_BUSCA[busca(c.id)]}</span> : !ls.gradeIds.has(c.id) ? <span className="lx-tag" style={{ marginTop: 6, display: "block", width: "fit-content" }}>Arquivo localizado · aulas ainda não lidas</span> : null}
                   {nTalks.get(c.id) && tab !== "ver" ? <button className="lx-grid-btn" onClick={() => nav.go("programacoes", c.id)}>Ver programação em planilha · {nTalks.get(c.id)} atividades</button> : null}
                 </div>
               </div>
-              {tab === "sem" ? <InvestigationBox inv={ls.invBy.get(c.id)} /> : (
+              {tab === "sem" ? (client ? <div className="lx-inv">{FRASE_BUSCA[busca(c.id)]}{c.official_url && safeHref(c.official_url) ? <> <a href={safeHref(c.official_url)} target="_blank" rel="noreferrer">Abrir o site do congresso ↗</a></> : null}</div> : <InvestigationBox inv={ls.invBy.get(c.id)} />) : (
                 <div className="lx-files">
                   {!files.length ? <div className="lx-inv">Programação disponível no link original. {c.program_url ? <a href={safeHref(c.program_url)} target="_blank" rel="noreferrer">Abrir link original ↗</a> : null}</div> : null}
                   {files.map((x: ProgramFile) => (

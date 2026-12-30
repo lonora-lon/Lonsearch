@@ -173,3 +173,22 @@
 @container (max-width: 1010px) { .qd-h { display: none; } .qd > button { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; padding: 16px 0; } .qd .nm { grid-column: 1 / -1; } .qd em { display: block; font-style: normal; font-size: 13px; color: var(--muted); } .qd .v { color: var(--muted); } }
 .ps-uso { grid-column: 1 / -1; } .ps-uso summary { font-size: 14px; color: rgba(244, 245, 247, .74); cursor: pointer; min-height: 32px; } .ps-uso[open] summary { margin-bottom: 14px; }
 .ps-uso { margin-top: -8px; } .ps-nums + *, .ps-two .ps-sec + .ps-db { margin-top: 26px; }
+
+/* O que pede atenção: cada item diz por que está ali e tem a ação à vista (29/12/2026) */
+.ps-att article > button { grid-template-columns: 88px minmax(0, 1fr); cursor: pointer; border-radius: 14px; transition: background .2s; }
+.ps-att article > button:hover { background: rgba(10, 23, 51, .035); }
+.ps-att article > button:focus-visible { outline: 2px solid var(--t); outline-offset: 2px; }
+.ps-att .b .por { display: block; margin-top: 6px; font-size: 13.5px; line-height: 1.45; color: var(--ink, #0A1733); opacity: .78; }
+.ps-att .b .acao { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, var(--t) 12%, transparent); color: var(--t); font-size: 13px; font-weight: 500; }
+.ps-att .b .acao svg { width: 12px; height: 12px; }
+.ps-att article > button:hover .acao { background: color-mix(in srgb, var(--t) 20%, transparent); }
+@container (max-width: 620px) { .ps-att article > button { grid-template-columns: 70px minmax(0, 1fr); } }
+
+/* bloco escuro na ordem do trabalho (29/12/2026): o primeiro assunto abre grande; o mercado, quando desce, vira linha da lista */
+.ps-lead p.ps-l1 small.ps-l1s { display: block; margin-top: 10px; font-size: 14.5px; line-height: 1.5; font-weight: 400; color: rgba(244, 245, 247, .66); }
+.ps-pts li.k-m > span > b, .ps-pts li.k-n > span > b { font-weight: 300; color: rgba(244, 245, 247, .86); } .ps-pts li.k-m b b, .ps-pts li.k-n b b { color: #7CD3FB; font-weight: 500; }
+.ps-pts .k-m svg, .ps-pts .k-n svg { stroke: #7CD3FB; } .ps-pts .k-e svg { stroke: #FDC68C; }
+
+/* Quem puxou a mudança: a legenda diz o que é o + e o −, e cada linha diz de quanto para quanto (29/12/2026) */
+.ps-div-k { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: -4px 0 10px; font-size: 13px; color: var(--muted); } .ps-div-k b { font-weight: 600; } .ps-div-k b.a { color: var(--confirma); } .ps-div-k b.l { color: var(--atencao); }
+.ps-div b small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); line-height: 1.1; }

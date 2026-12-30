@@ -9,6 +9,7 @@ globalThis.fetch = (async (u: any, i: any) => {
   if (!memo.has(k)) memo.set(k, (async () => { if (run >= 2) await new Promise<void>((r) => wait.push(r)); run++; try { for (let n = 0; ; n++) { const r = await real(u, i); if (r.ok) return await r.text(); if (n >= 3) throw new Error(`banco ${r.status}`); await new Promise((x) => setTimeout(x, 3000 * (n + 1))); } } finally { run--; await new Promise((x) => setTimeout(x, 60)); wait.shift()?.(); } })());
   return new Response(await memo.get(k)!, { status: 200, headers: { "content-type": "application/json" } });
 }) as any;
+import { ligada } from "../lib/intel/ativas";
 import { readAll } from "../lib/supa";
 import { FAMILIES, loadLonoraRaw, deriveLonora, isOpen, talkOf, combineFams, itemsValue } from "../components/lonora";
 import { naoAula } from "../lib/intel/naoAula";
@@ -33,7 +34,7 @@ async function main() {
   const allC = await readAll<any>("ls_congresses", "id,name,start_date,end_date,city,state,status,first_seen_at,official_url,venue,area");
   const files = await readAll<any>("ls_program_files", "congress_id,captured_at,status");
   for (const [area, fams] of Object.entries(FAMILIES) as [any, any[]][]) {
-    if (!fams?.length) continue;
+    if (!fams?.length || !ligada(area)) continue;
     const cong = allC.filter((c) => c.status !== "descartado" && (c.area || "vascular") === area), byId = new Map(cong.map((c) => [c.id, c]));
     const talks = falas(allApps.filter((a) => byId.has(a.congress_id) && pn.has(a.person_id))).map((a: any) => ({ ...a, c: byId.get(a.congress_id), medico: pn.get(a.person_id) }));
     const cnt = new Map<string, number>(); for (const a of talks) cnt.set(a.congress_id, (cnt.get(a.congress_id) || 0) + 1);

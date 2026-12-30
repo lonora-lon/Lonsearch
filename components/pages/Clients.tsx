@@ -1,4 +1,5 @@
 "use client";
+import { ligada } from "@/lib/intel/ativas";
 import { useEffect, useState } from "react";
 import { Sheet } from "../Pop";
 import { AREA_META } from "./Home";
@@ -35,7 +36,7 @@ const LEAD_ST: [string, string][] = [["novo", "Novo"], ["em_contato", "Em contat
 /** prazo prometido na página pública: até 2 dias úteis */
 const due = (iso: string) => { const d = new Date(iso); let n = 2; while (n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; } return d; };
 const PLANS = [["piloto", "Piloto · R$ 2.990"], ["professional", "Professional · R$ 4.990"], ["advanced", "Advanced · R$ 7.490"], ["enterprise", "Enterprise"], ["demo", "Demonstração"]];
-const AREAS = Object.keys(AREA_META) as Area[];
+const AREAS = (Object.keys(AREA_META) as Area[]).filter(ligada);
 
 /** Clientes e acessos — só o dono. Cada empresa só enxerga a si mesma; aqui é o único lugar com a lista completa. */
 export default function Clients() {

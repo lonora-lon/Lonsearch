@@ -5,6 +5,7 @@
  *   npx tsx scripts/sinais.ts            (todas as famílias)
  *   DRY=1 npx tsx scripts/sinais.ts      (só mostra)
  */
+import { ligada } from "../lib/intel/ativas";
 import { FAMILIES, loadLonoraRaw, deriveLonora, talkOf } from "../components/lonora";
 import { buildInsights, diversify, type Insight } from "../components/insights";
 import { congressIntel, lessons } from "../components/congressIntel";
@@ -39,7 +40,7 @@ async function main() {
   if (!DRY) await gw([{ action: "refresh_aggregates" } as any]).catch(() => {}); // agregados em dia antes de calcular
   const today = todayBR(), now = new Date().toISOString(), week = weekStart(today);
   for (const [area, fams] of Object.entries(FAMILIES)) {
-    if (!fams?.length) continue;
+    if (!fams?.length || !ligada(area)) continue;
     // base de congressos da área (o que o painel mostra)
     const congresses = await readAll<any>("ls_congresses", "id,name,start_date,end_date,city,state,status,first_seen_at,official_url,venue,area", (q: any) => (area === "vascular" ? q.or("area.eq.vascular,area.is.null") : q.eq("area", area)).neq("status", "descartado"));
     const people = await readAll<any>("ls_people", "id,name", (q: any) => q.is("merged_into", null).eq("opt_out", false));

@@ -43,6 +43,10 @@ export function LineChecklist({ fams, draft, setDraft }: { fams: Family[]; draft
 const VIU = "lonora.escolha.viu";
 const Ajuste = () => <svg className="aj" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="2.6" /><circle cx="8" cy="17" r="2.6" /></svg>;
 const enumera = (l: string[], max: number) => (l.length <= max ? l.join(", ").replace(/, ([^,]*)$/, " e $1") : `${l.slice(0, max).join(", ")} e mais ${l.length - max}`);
+/** o ícone vivo do botão: um ponto com anel que pulsa; parado, continua legível (seta e texto) */
+function Vivo() { return <svg className="fp-vivo" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle className="a" cx="9" cy="9" r="8" /><circle className="b" cx="9" cy="9" r="3.4" /></svg>; }
+/** o que abre primeiro na Personal para cada trabalho (components/prefs.ts, ORDEM) */
+const PRIMEIRO: Record<Perfil, string> = { vendas: "Abre pelos hospitais e por quem deles fala nos congressos", marketing: "Abre pelos congressos e pelos temas da sua linha", inteligencia: "Abre pelo mercado e pelo território", direcao: "Abre pelo crescimento e pela cobertura do território" };
 /** grande = a faixa que abre a Personal: a escolha em duas perguntas, sempre à vista. Nas outras telas, o mesmo painel em um botão. */
 export function FamPicker({ grande }: { grande?: boolean }) {
   const { fams, fam, sel, setSel } = useFam();
@@ -76,12 +80,26 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   return (
     <div className="fp">
       {grande ? (
-        <section className={`fp-g ${tudo ? "tudo" : ""} ${tudo || !viu ? "chama" : ""}`} aria-label="Suas linhas e seus estados">
-          <div className="fp-g-t"><b>{tudo ? "Comece por aqui" : "O seu mercado"}</b><span>{tudo ? "Você está vendo tudo. Escolha e a Lonora fala só do que é seu." : "Todas as telas seguem esta escolha."}</span></div>
-          <button type="button" className="fp-g-c" onClick={() => abre()} aria-haspopup="dialog"><small>Suas linhas</small><b>{all && fams.length > 1 ? `Todas as ${fams.length} linhas` : enumera(fams.filter((f) => sel.includes(f.id)).map((f) => f.short), 3)}</b></button>
-          <button type="button" className="fp-g-c" onClick={() => abre("ufs")} aria-haspopup="dialog"><small>{pu.length === 1 ? "Seu estado" : "Seus estados"}</small><b>{pu.length ? enumera(pu.map(ufName), 3) : "Brasil inteiro"}</b></button>
-          <button type="button" className="fp-g-go" onClick={() => abre()} aria-haspopup="dialog"><Ajuste />{tudo ? "Escolher agora" : "Alterar"}</button>
-        </section>
+        tudo ? (
+          /* Primeiro acesso: três escolhas numeradas, o que falta à vista e um botão que se mexe (Thiago, 29/12/2026) */
+          <section className={`fp-g fp-ini tudo ${!viu ? "chama" : ""}`} aria-label="Comece por aqui">
+            <div className="fp-ini-t"><b>Comece por aqui</b><span>Três escolhas, menos de um minuto. A partir daí, cada tela fala só do seu mercado.</span></div>
+            <ol className="fp-ini-s">
+              <li><button type="button" onClick={() => abre()}><i>1</i><span><small>Suas linhas</small><b>{fams.length > 1 ? "Quais produtos você acompanha" : fam?.short}</b></span></button></li>
+              <li><button type="button" onClick={() => abre("ufs")}><i>2</i><span><small>Seus estados</small><b>Onde você atua</b></span></button></li>
+              <li><button type="button" onClick={() => abre()}><i>3</i><span><small>O seu trabalho</small><b>{prefs?.perfil ? PERFIS[prefs.perfil].l : "O que vem primeiro para você"}</b></span></button></li>
+            </ol>
+            <button type="button" className="fp-g-go fp-ini-go" onClick={() => abre()} aria-haspopup="dialog"><Vivo />Escolha agora<span aria-hidden="true">→</span></button>
+          </section>
+        ) : (
+          <section className={`fp-g ${!viu ? "chama" : ""}`} aria-label="Suas linhas, seus estados e o seu trabalho">
+            <div className="fp-g-t"><b>O seu mercado</b><span>Todas as telas seguem esta escolha.</span></div>
+            <button type="button" className="fp-g-c" onClick={() => abre()} aria-haspopup="dialog"><small>Suas linhas</small><b>{all && fams.length > 1 ? `Todas as ${fams.length} linhas` : enumera(fams.filter((f) => sel.includes(f.id)).map((f) => f.short), 3)}</b></button>
+            <button type="button" className="fp-g-c" onClick={() => abre("ufs")} aria-haspopup="dialog"><small>{pu.length === 1 ? "Seu estado" : "Seus estados"}</small><b>{pu.length ? enumera(pu.map(ufName), 3) : "Brasil inteiro"}</b></button>
+            <button type="button" className="fp-g-c" onClick={() => abre()} aria-haspopup="dialog"><small>O seu trabalho</small><b>{PERFIS[prefs?.perfil || "marketing"].l}</b></button>
+            <button type="button" className="fp-g-go" onClick={() => abre()} aria-haspopup="dialog"><Ajuste />Alterar</button>
+          </section>
+        )
       ) : <button type="button" className={`fp-btn ${tudo ? "chama" : ""}`} onClick={() => abre()} aria-expanded={open} aria-haspopup="dialog" title="Escolher linhas e estados">
         <Ajuste /><span className="fp-k">Vendo</span>
         <b>{fams.length > 1 ? lineLabel : fam?.short}<em> · {ufLabel}</em></b>
@@ -89,7 +107,7 @@ export function FamPicker({ grande }: { grande?: boolean }) {
       </button>}
       {open ? (
         <Sheet label="O que você quer ver" onClose={() => setOpen(false)}>
-          <div className="fp-h"><b>O que você quer ver</b><span>Marque as linhas, os estados e como a sua empresa vende. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
+          <div className="fp-h"><b>O que você quer ver</b><span>Marque as linhas, os estados e o seu trabalho: a Personal passa a abrir pelo que importa para você. Vale para todas as telas; a Lonora junta as linhas sem contar duas vezes o mesmo hospital, edital ou palestra.</span></div>
           {saved.length ? (
             <div className="fp-saved">
               <span className="fp-k">Combinações salvas</span>
@@ -108,8 +126,8 @@ export function FamPicker({ grande }: { grande?: boolean }) {
             {allUFs.map((u) => <button type="button" key={u} className={ufs.includes(u) ? "on" : ""} title={ufName(u)} onClick={() => setUfs(ufs.includes(u) ? ufs.filter((x) => x !== u) : [...ufs, u])}>{u}</button>)}
           </div>
           <div className="fp-sec">{fams.length > 1 ? "3 · " : ""}O seu trabalho</div>
-          <div className="fp-row">
-            <label><span>Perfil</span><select value={perfil} onChange={(e) => setPerfil(e.target.value as Perfil)}>{(Object.keys(PERFIS) as Perfil[]).map((k) => <option key={k} value={k}>{PERFIS[k].l}</option>)}</select></label>
+          <div className="fp-perf" role="radiogroup" aria-label="O seu trabalho">
+            {(Object.keys(PERFIS) as Perfil[]).map((k) => <button type="button" role="radio" aria-checked={perfil === k} key={k} className={perfil === k ? "on" : ""} onClick={() => setPerfil(k)}><b>{PERFIS[k].l}</b><small>{PERFIS[k].d}</small><em>{PRIMEIRO[k]}</em></button>)}
           </div>
           <div className="fp-notes">
             {draft.length > 1 ? <p>Com mais de uma linha, planos de saúde (ANS) ficam fora da soma: uma internação pode ter procedimentos de duas linhas e contaria duas vezes.</p> : null}

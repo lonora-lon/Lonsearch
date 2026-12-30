@@ -1,7 +1,7 @@
 {
- "assinatura": "d71f0848bd46f23b86bfe34e01578a913892979baae4160069c90f2b52ed3798",
- "em": "2026-12-28T13:10:02.180Z",
- "que": "Lonora - acompanhamento contínuo do mercado no banner comercial",
+ "assinatura": "b63e7e3a4806066941c89ee6876f5270b45d6cf50f906314f006de98795121d3",
+ "em": "2026-12-30T03:14:59.654Z",
+ "que": "Só vascular, guardião de identidade da programação, Personal por trabalho, cores com ícone, Território novo, Programações com 2027 e ambulatório fechando com a planilha",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 97608
+   "ok": 99398
   },
   {
    "n": "Código e segurança",
@@ -17,11 +17,11 @@
   },
   {
    "n": "Dados do banco",
-   "ok": 32
+   "ok": 33
   },
   {
    "n": "Contas refeitas por outro caminho",
-   "ok": 82882
+   "ok": 38568
   },
   {
    "n": "Cópia de teste montada",
@@ -29,11 +29,11 @@
   },
   {
    "n": "Números escritos nas telas",
-   "ok": 2780
+   "ok": 2110
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 855
+   "ok": 928
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-28T13:10:02.180Z",
+   "que": "Lonora - acompanhamento contínuo do mercado no banner comercial",
+   "provas": 9,
+   "certas": 184439
+  },
   {
    "em": "2026-12-27T21:05:09.839Z",
    "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",

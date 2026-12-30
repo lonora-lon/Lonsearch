@@ -1,0 +1,4 @@
+{
+  "leia": "Interruptor único das áreas. Só as áreas desta lista têm robô, motor, tela e número no site. Para ligar outra: ver 'Áreas ligadas' no CLAUDE.md.",
+  "areas": ["vascular"]
+}

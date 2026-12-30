@@ -6,7 +6,7 @@
   const T0 = Date.now();
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const AREAS = [["vascular", "Vascular"], ["cardiologia", "Cardiologia"], ["urologia", "Urologia"], ["ortopedia", "Ortopedia"], ["oncologia", "Oncologia"], ["endocrinologia", "Endocrinologia"], ["hematologia", "Hematologia"]];
+  const AREAS = [["vascular", "Vascular"]]; // outras especialidades voltam quando forem religadas (lib/intel/ativas.json)
   const UFN = { AC: "Acre", AL: "Alagoas", AM: "Amazonas", AP: "Amapá", BA: "Bahia", CE: "Ceará", DF: "Distrito Federal", ES: "Espírito Santo", GO: "Goiás", MA: "Maranhão", MG: "Minas Gerais", MS: "Mato Grosso do Sul", MT: "Mato Grosso", PA: "Pará", PB: "Paraíba", PE: "Pernambuco", PI: "Piauí", PR: "Paraná", RJ: "Rio de Janeiro", RN: "Rio Grande do Norte", RO: "Rondônia", RR: "Roraima", RS: "Rio Grande do Sul", SC: "Santa Catarina", SE: "Sergipe", SP: "São Paulo", TO: "Tocantins" };
   // mapa em grade (coluna, linha)
   const GRID = { RR: [1, 0], AP: [2, 0], AC: [0, 1], AM: [1, 1], PA: [2, 1], MA: [3, 1], CE: [4, 1], RN: [5, 1], RO: [1, 2], MT: [2, 2], TO: [3, 2], PI: [4, 2], PB: [5, 2], MS: [2, 3], GO: [3, 3], BA: [4, 3], PE: [5, 3], DF: [3, 4], AL: [5, 4], SP: [2, 5], MG: [3, 5], ES: [4, 5], SE: [5, 5], PR: [2, 6], RJ: [3, 6], SC: [2, 7], RS: [2, 8] };
@@ -121,10 +121,10 @@
   // ---------- números ----------
   const tq = FAMS.reduce((s, f) => s + f.ufs.BR[1], 0), tv = M.fams.reduce((s, f) => s + (f.ufs.BR ? f.ufs.BR[3] : 0), 0);
   const NUMS = [
-    [C.total.congressos, (n) => nf(n), "congressos mapeados", "desde 2021, em 7 especialidades"],
+    [C.total.congressos, (n) => nf(n), "congressos mapeados", "desde 2021, em cirurgia vascular"],
     [C.total.palestrantes, (n) => nf(n), "palestrantes", "com participação lida nas programações"],
     [C.total.participacoes / 1000, (n) => n.toFixed(1).replace(".", ",") + " mil", "participações", "palestra, mesa e debate, com fonte"],
-    [M.hosp || 4241, (n) => nf(n), "hospitais", "com produção no SUS, ligados ao CNES"],
+    [M.hosp, (n) => nf(n), "hospitais", "com produção no SUS, ligados ao CNES"],
     [M.fams.reduce((s, f) => s + (f.ufs.BR ? f.ufs.BR[1] : 0), 0) / 1e6, (n) => n.toFixed(2).replace(".", ","), "milhão de procedimentos", `no SUS em 12 meses (${per})`],
     [tv / 1e9, (n) => "R$ " + n.toFixed(1).replace(".", ",") + " bi", "pagos pelo SUS", "nas linhas acompanhadas, mesmo período"],
   ];

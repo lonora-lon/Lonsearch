@@ -102,7 +102,8 @@ export async function investigate(c: Cong, area: string, o: { dryRun?: boolean; 
   };
   const sameSiteOrDoc = (u: string, site: string) => siteOf(u) === site || DOC_HOST.test(u) || FILE_EXT.test(u);
   // site cujo endereço tem o ano ou a sigla da edição = site exclusivo dela
-  const dedicated = (u: string) => { const h = norm(hostOf(u)).replace(/[^a-z0-9]/g, ""); return h.includes(String(id.year)) || id.tokens.some((t) => t.length >= 4 && h.includes(t)) || (!!id.acronym && h.includes(id.acronym)); };
+  // site só DESTE evento: o endereço traz a sigla ou uma palavra própria do nome (lugar e instituição não contam: "santacasasp" não é de um congresso só)
+  const dedicated = (u: string) => { const h = norm(hostOf(u)).replace(/[^a-z0-9]/g, ""); return (id.proprios || []).some((t) => h.includes(t)) || (!!id.acronym && id.acronym.length >= 4 && h.includes(id.acronym)); };
 
   // ---------- avaliação de um documento candidato ----------
   async function evaluate(it: Item, d: Doc | { ok: boolean; buf?: Uint8Array; mime?: string; url?: string; status?: number }, pageTitle = "") {
@@ -124,7 +125,8 @@ export async function investigate(c: Cong, area: string, o: { dryRun?: boolean; 
     const strict = past && !dedicated(it.url) && it.method !== "Internet Archive" && it.method !== "Common Crawl";
     let motivo = v.reject;
     if (!motivo && strict && !v.yearOk) motivo = "não prova ser desta edição (ano ausente)";
-    if (!motivo && !v.identity && !official && !v.yearOk) motivo = "não cita o congresso nem o ano";
+    // nem o site oficial dispensa a prova: o site cadastrado pode estar errado (caso cofen.gov.br × Simpósio Vascular Entre Nós, 29/12/2026)
+    if (!motivo && !v.identity && !dedicated(it.url) && !dedicated(it.foundOn)) motivo = "não prova ser deste congresso (cidade, tema ou ano não bastam)";
     const doc: DocOut = { url: it.url, foundOn: it.foundOn, method: it.method, kind, ext, mime: d.mime || "", bytes: d.buf.byteLength, hash, score: v.score, type: v.type, completeness: v.completeness, evidence: v.evidence, title: (it.text || pageTitle || "").slice(0, 200), archiveUrl: it.cap?.raw || undefined, etag: (d as Doc).etag, lastModified: (d as Doc).lastModified, buf: d.buf };
     if (motivo) { R.rejected.push({ url: it.url, motivo }); return; }
     if (v.score >= 70) { R.accepted.push(doc); o.log?.(`✓ ${kind} nota ${v.score} · ${it.url}`); }

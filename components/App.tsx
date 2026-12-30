@@ -1,4 +1,5 @@
 "use client";
+import { ligada } from "@/lib/intel/ativas";
 import { LivePill } from "./Conferido";
 import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
@@ -90,12 +91,13 @@ export async function triggerRun(area: Area = "vascular") {
   return r.json();
 }
 
-const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
+const AREA_IDS: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"].filter(ligada) as Area[];
 const dec = (x?: string) => { if (!x) return undefined; try { return decodeURIComponent(x); } catch { return x; } }; // link quebrado não derruba a tela
 function parseHash(): { area?: Area; page: Page; sel?: string } {
   const parts = window.location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (!parts.length) return { page: "congressos" };
   if (AREA_IDS.includes(parts[0] as Area)) return { area: parts[0] as Area, page: asPage(parts[1]), sel: dec(parts[2]) };
+  if (["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"].includes(parts[0])) return { area: AREA_IDS[0], page: "personal" }; // endereço antigo de área desligada
   return { area: "vascular", page: asPage(parts[0]), sel: dec(parts[1]) };
 }
 
@@ -123,8 +125,8 @@ function Gate({ route }: { route: { area?: Area; page: Page; sel?: string } }) {
   const { me, areas } = useMe();
   if (!me) return <div className="stage"><Abrindo /></div>;
   const gate = me.role === "cliente" ? <TermsGate /> : null;
-  // empresa de uma especialidade só: entra direto nela e nem fica sabendo que existem outras (ordem do Thiago)
-  const so = me.role === "cliente" && areas?.length === 1 ? areas[0] : null;
+  // uma especialidade só (no contrato ou no sistema): entra direto nela, sem tela de escolha (ordem do Thiago)
+  const minhas = (areas || AREA_IDS).filter((a) => AREA_IDS.includes(a)), so = minhas.length === 1 ? minhas[0] : null;
   if (so && route.area !== so) return <>{gate}<Direto area={so} /></>;
   // empresa cliente só entra nas áreas contratadas
   if (!route.area || (areas && !areas.includes(route.area))) return <>{gate}<Home allowed={areas} /></>;

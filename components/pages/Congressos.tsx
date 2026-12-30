@@ -18,6 +18,7 @@ import { variaUF, carimbo } from "../livro";
 import { SRC_COLOR, SRC_HINT, SRC_LABEL, type Src as SrcK } from "../insights";
 import { THEMES, emUF, oUF, OUF } from "@/lib/intel/themes";
 import { useMe } from "../me";
+import { usePrefs } from "../prefs";
 import { Acompanhar } from "../acompanho";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { safeHref, today, fmtRange } from "../ui";
@@ -89,6 +90,7 @@ function Compara({ ls, lo, comp, close, nav }: { ls: LS; lo: LO; comp: CI[]; clo
 
 /** Tudo o que se sabe de UM congresso: capa, pessoas, hospitais, edições. */
 function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: Nav; inCmp: boolean; toggle: () => void }) {
+  const { prefs } = usePrefs();
   const I = useIntel(ls), { me } = useMe(), t = today(), fam = lo.fam, multi = !!fam?.members;
   const tema = multi ? "das suas linhas" : `sobre ${fam?.short.toLowerCase()}`, proc = fam?.proc || "procedimentos", ano = yr(x);
   const [ord, setOrd] = useState<"pessoa" | "hora">("pessoa"), [all, setAll] = useState(false), [all2, setAll2] = useState(false);
@@ -169,7 +171,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       <Capa pg="eventos" nome k={<span className={`cg-when s-${x.status}`}><i />{falta(x)}</span>} t={x.c.name} list={passos}
         p={<p>{quando(x)}<br />{[x.c.venue, x.c.city, x.c.state && ufName(x.c.state) !== x.c.city ? ufName(x.c.state) : null].filter(Boolean).join(", ") || "Local a confirmar"}{x.predicted ? " (local da última edição)" : ""}</p>}
         nota={passos.length ? (x.status === "realizada" ? <>Programação lida, edição de {ano}.</> : <><b>A programação desta edição já saiu</b> e foi lida.</>)
-          : <>{x.status === "realizada" ? <><b>A programação desta edição está em pesquisa.</b> Quando for localizada e conferida, aparece aqui quem falou, o quê e onde atende.</> : <><b>{edWait(x).replace(/^a/, "A")}.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.</>}{x.c.state && x.ufShare ? <> Enquanto isso: {oUF(x.c.state)} faz {pc(x.ufShare)} {dosP(proc)} {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
+          : <>{x.status === "realizada" ? <><b>A programação desta edição está em pesquisa.</b> Quando for localizada e conferida, aparece aqui quem falou, o quê e onde atende.</> : <><b>{edWait(x).replace(/^a/, "A")}.</b> Assim que sair, a Lonora lê e mostra aqui quem fala, o quê e onde atende.</>}{x.c.state && x.ufShare ? <> Enquanto isso: {oUF(x.c.state)}, onde acontece o congresso, faz {pc(x.ufShare)} {dosP(proc)} {proc} do Brasil.</> : null}{x.editions.length > 1 ? ` Edições já na base: ${[...new Set(x.editions.map((e) => (e.start_date || "").slice(0, 4)).filter((y) => y && y <= t.slice(0, 4)))].join(", ")}.` : ""}</>}
         acts={<>
           {site ? <a href={safeHref(site)} target="_blank" rel="noreferrer">Site oficial ↗</a> : null}
           {x.ant ? <button type="button" onClick={() => nav.go("eventos", x.ant!.c.id)}>Abrir a edição de {(x.ant.c.start_date || "").slice(0, 4)}</button> : null}
@@ -212,12 +214,15 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
         {outros.length ? <button className="ps-mais" onClick={() => setAll2(!all2)}>{all2 ? "Mostrar menos" : `Ver os ${outros.length} nomes`}</button> : null}
       </Sec> : null}
 
-      {x.overlap.length || x.c.state ? <div className="ps-two">
+      {<div className="ps-two">
         {x.overlap.length ? <Sec t="Na mesma data" s="Outros congressos da área nos mesmos dias, ou até três dias antes e depois.">
           <div className="cg-mesma">{x.overlap.slice(0, 5).map((o) => <button key={o.id} onClick={() => nav.go("eventos", o.id)}><span><b>{o.name}</b><small>{fmtRange(o.start_date, o.end_date)} · {place(o.city, o.state)}</small></span><Go /></button>)}</div>
         </Sec> : null}
-        {x.c.state ? <Sec sl="c" t={`O mercado ${emUF(x.c.state)}`} s="O estado que recebe o congresso, mês a mês no SUS."><Pulse lo={lo} uf={x.c.state} compact /></Sec> : null}
-      </div> : null}
+        {/* o mercado segue o que a pessoa escolheu ver (Thiago, 29/12: com o Brasil escolhido, a ficha mostrava só o estado da sede) */}
+        {(() => { const pu = prefs?.ufs || [], sede = x.c.state, uf = pu.length === 0 ? undefined : sede && pu.includes(sede) ? sede : pu.length === 1 ? pu[0] : undefined;
+          const t = uf ? `O mercado ${emUF(uf)}` : "O mercado no Brasil", s = uf && uf === sede ? "Mês a mês no SUS. É a sede do congresso e um dos estados que você acompanha." : uf ? `Mês a mês no SUS, no estado que você acompanha. O congresso acontece ${sede ? emUF(sede) : "fora dele"}.` : pu.length > 1 ? `Mês a mês no SUS, no país inteiro: os seus estados aparecem juntos em Território. O congresso acontece ${sede ? emUF(sede) : "no Brasil"}.` : `Mês a mês no SUS, no país inteiro, como você escolheu ver.${sede ? ` O congresso acontece ${emUF(sede)}.` : ""}`;
+          return <Sec sl="c" t={t} s={s}><Pulse lo={lo} uf={uf} compact /></Sec>; })()}
+      </div>}
     </div>
   );
 }

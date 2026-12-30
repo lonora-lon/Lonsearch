@@ -6,6 +6,7 @@
  *  3. como leio o número e de onde ele vem (fato, projeção, estimativa e bases com a data da leitura).
  * Congressos aparecem por data, nunca como indicação.
  */
+import { ligada } from "@/lib/intel/ativas";
 import { logout } from "../logout";
 import { todayBR } from "@/lib/crawler/dates";
 import React, { useEffect, useRef, useState } from "react";
@@ -29,7 +30,7 @@ export const AREA_META: Record<Area, { label: string; color: string; sub: string
   ortopedia: { label: "Ortopedia", color: "#EC4899", sub: "Trauma, joelho, quadril, coluna, mão e ombro", c1: "#ff9fcd", c2: "#c0256e" },
   hematologia: { label: "Hematologia", color: "#4D9F0C", sub: "Hemoterapia, TMO, terapia celular e hemostasia", c1: "#a6e36b", c2: "#3b7d07" },
 };
-const ORDER: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
+const ORDER: Area[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"].filter(ligada) as Area[];
 type Cg = { id: string; area: Area | null; name: string; start_date: string | null; end_date: string | null };
 type Stat = { next: number; running: boolean; first?: Cg };
 type Deep = { people?: number; talks?: number; hosp?: number; spec?: number; q12?: number };

@@ -57,7 +57,7 @@ export function NamesReview({ ls }: { ls: LS }) {
     <div className="page fade-in">
       <div className="page-head">
         <div>
-          <div className="lx-eyebrow">Robô · todas as áreas</div>
+          <div className="lx-eyebrow">Robô de nomes</div>
           <h1>Nomes a revisar</h1>
           <p>O robô já unifica sozinho quando tem certeza (ex.: "Julio Peclat" = "Julio Cesar Peclat de Oliveira"). Aqui ficam só os casos em dúvida. Ao confirmar, a ficha fica com o nome mais completo e guarda as outras grafias.</p>
         </div>

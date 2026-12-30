@@ -1,4 +1,5 @@
 // Contexto de área por execução do robô (cada motor roda isolado, mesmo com execuções simultâneas).
+import { ligada } from "../intel/ativas";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { setAreaProvider, type AreaId } from "./text";
 import type { Source } from "./types";
@@ -7,7 +8,7 @@ const als = new AsyncLocalStorage<AreaId>();
 setAreaProvider(() => als.getStore() || "vascular");
 export function withArea<T>(area: AreaId, fn: () => Promise<T>): Promise<T> { return als.run(area, fn); }
 export const AREAS: AreaId[] = ["vascular", "urologia", "cardiologia", "oncologia", "endocrinologia", "ortopedia", "hematologia"];
-export const isArea = (a: any): a is AreaId => AREAS.includes(a);
+export const isArea = (a: any): a is AreaId => AREAS.includes(a) && ligada(a); // área desligada (lib/intel/ativas.json) não tem busca nem gravação
 export const AREA_LABEL: Record<AreaId, string> = { vascular: "Vascular", urologia: "Urologia", cardiologia: "Cardiologia", oncologia: "Oncologia", endocrinologia: "Endocrinologia", ortopedia: "Ortopedia", hematologia: "Hematologia" };
 
 export const AREA_SOURCES: Record<AreaId, Partial<Source>[]> = {
