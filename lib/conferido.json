@@ -1,7 +1,7 @@
 {
- "assinatura": "42de828b701d1369e27b253a82b427f62c79e002f65de23864ee68a054cdf996",
- "em": "2026-12-30T14:15:35.194Z",
- "que": "Território em WebGL com traços finos: mapa maior, roda do mouse aproxima, 3D, hospitais, concentração em hexágonos e conexões do palco ao hospital",
+ "assinatura": "78141088d94cba0369fa5c7c2bdb5101d86dfeca00ec5e5069d6963916f296a8",
+ "em": "2026-12-30T15:17:51.966Z",
+ "que": "Território etapa 1: tela inteira, linha do tempo com play, Mostre-me, pulso de luz nos fios, editais e congressos no mapa e volume × crescimento",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 102273
+   "ok": 104154
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 887
+   "ok": 933
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T14:15:35.194Z",
+   "que": "Território em WebGL com traços finos: mapa maior, roda do mouse aproxima, 3D, hospitais, concentração em hexágonos e conexões do palco ao hospital",
+   "provas": 9,
+   "certas": 144151
+  },
   {
    "em": "2026-12-30T12:21:07.926Z",
    "que": "Personal nova: bloco claro com cartões, andares na ordem do trabalho, entregas à vista, abertura 5 vezes mais rápida e linha de progresso",
