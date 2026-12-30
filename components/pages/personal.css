@@ -268,3 +268,6 @@
 @container (max-width: 700px) { .ps-agora .ps-lg ol li { grid-template-columns: 104px minmax(0, 1fr); } }
 .ps-agora .ps-lg ol { grid-auto-flow: row !important; grid-auto-columns: auto !important; } .ps-agora .ps-lg .ps-fio { display: none; } .ps-agora .ps-lg ol::before, .ps-agora .ps-lg ol li::before, .ps-agora .ps-lg ol li::after { display: none !important; }
 .ps-agora .ps-lg ol li > small { display: block; }
+/* 30/12/2026: no celular o bloco Hoje é sempre uma coluna (a regra .r2, que vinha depois, dividia em duas e quebrava "4 de 6" palavra por palavra) */
+@container (max-width: 700px) { .hj-grid.r1, .hj-grid.r2, .hj-grid { grid-template-columns: minmax(0, 1fr) !important; } .hj-c:not(.um) + .hj-c:not(.um) { border-left: 0 !important; } .hj-c:nth-child(2) { padding-left: 2px !important; } }
+@container (max-width: 700px) { .hj-c.um { grid-template-columns: minmax(0, 1fr) !important; } .hj-c.um .hj-viz { grid-column: 1 !important; grid-row: auto !important; justify-self: start !important; } }

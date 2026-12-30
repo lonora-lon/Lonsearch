@@ -1,7 +1,7 @@
 {
- "assinatura": "c921190aa62d3a2a76511538a18d67fb1d07070732893cea0c9776b672a49024",
- "em": "2026-12-30T22:25:10.162Z",
- "que": "Território de volta à versão da manhã; planilhas do cliente sem nome de médico; abas de Novidades curtas; O seu mercado no escuro das capas; planilha de preços sem número no grupo sem referência; Pergunte à base diz o que não cruzou; escolha do tema em destaque em Palestrantes; risquinho da ficha do congresso removido",
+ "assinatura": "d60178f1310905c95d28b80e789b14b8c31d7240d3e01b84aa089eabe19bbbd3",
+ "em": "2026-12-30T23:10:09.573Z",
+ "que": "botões e escolhas no padrão Lonora (sem fio verde, sem traço preto, sem moldura azul); celular: Personal em uma coluna, palestras empilhadas, Alterar à direita; aviso que saiu diz o motivo real; edital lançado já encerrado não vira novidade",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109433
+   "ok": 109487
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 907
+   "ok": 910
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T22:25:10.162Z",
+   "que": "Território de volta à versão da manhã; planilhas do cliente sem nome de médico; abas de Novidades curtas; O seu mercado no escuro das capas; planilha de preços sem número no grupo sem referência; Pergunte à base diz o que não cruzou; escolha do tema em destaque em Palestrantes; risquinho da ficha do congresso removido",
+   "provas": 9,
+   "certas": 151331
+  },
   {
    "em": "2026-12-30T20:46:59.812Z",
    "que": "Pente fino: letra mínima de 12 px, cores só da paleta, título igual ao nome da aba, pesos na escala e critérios do Pergunte à base em pílulas",

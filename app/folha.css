@@ -406,3 +406,62 @@ button.live-pill { font: inherit; cursor: pointer; } button.live-pill:focus-visi
 .lx-tema select { appearance: none; -webkit-appearance: none; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 560; color: #3E2A9A; cursor: pointer; padding: 8px 0; max-width: 260px; text-overflow: ellipsis; }
 .lx-tema select:focus { outline: none; }
 .lx-tema-v { position: absolute; right: 14px; top: 50%; width: 12px; height: 12px; margin-top: -6px; fill: none; stroke: #6E4FE0; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+/* ── Camada Lonora (30/12/2026): botões de ação no mesmo tom da escolha de tema, e nada com cara de anos 2000 ── */
+/* botões de ação (Copiar, Exportar, Leitura do mercado, Salvar em PDF…): pílula roxinho → piscina, linha fina, texto roxo */
+.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px !important; border: 0 !important; border-radius: 99px !important;
+  background: linear-gradient(100deg, rgba(139, 108, 240, .13), rgba(30, 168, 224, .11)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .34) !important;
+  color: #4E33B8 !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap; cursor: pointer; transition: background .2s, box-shadow .2s, transform .2s;
+}
+.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button):hover { background: linear-gradient(100deg, rgba(139, 108, 240, .2), rgba(30, 168, 224, .17)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .56), 0 8px 20px -14px rgba(110, 79, 224, .7) !important; }
+.page :is(.hj-acts button, .ps-acts button, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button):disabled { opacity: .45; cursor: default; box-shadow: inset 0 0 0 1px rgba(10, 23, 51, .12) !important; background: none !important; color: var(--muted) !important; }
+.page :is(.hj-acts, .ps-acts) { gap: 8px !important; }
+/* menus de escolha: sem a seta e o fundo padrão do navegador; pílula clara de linha fina */
+.page select.lx-select { -webkit-appearance: none; appearance: none; }
+/* links de texto: sublinhado fino e afastado, nunca o sublinhado colado do navegador */
+.page a:not([class]) { text-underline-offset: 3px; text-decoration-thickness: 1px; }
+/* sem moldura azul do navegador ao tocar; foco visível só pelo teclado, no tom da marca */
+.page :is(button, a, select, input):focus { outline: none; } .page :is(button, a, select, input):focus-visible { outline: 2px solid rgba(139, 108, 240, .7); outline-offset: 2px; }
+.page button { -webkit-tap-highlight-color: transparent; }
+
+/* ── Celular (≤ 640 px): nada centralizado à toa, botões alinhados à esquerda em fila, toques de 44 px ── */
+@media (max-width: 640px) {
+  .page :is(.hj-acts, .ps-acts, .fo-ac, .fo-tr) { justify-content: flex-start !important; flex-wrap: wrap; }
+  .page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button) { min-height: 42px; padding: 0 14px !important; font-size: 13.5px !important; }
+  .page .lx-tema { width: 100%; } .page .lx-tema select { max-width: none; flex: 1; }
+}
+/* escolhas em pílula (atalhos da página, filtros "Todos / Maior volume", anos, regiões): a escolhida no mesmo tom roxinho → piscina */
+:is(.gu, .seg, .br2-reg) button.on { background: linear-gradient(100deg, rgba(139, 108, 240, .16), rgba(30, 168, 224, .13)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .42), 0 8px 20px -16px rgba(110, 79, 224, .7) !important; color: #3E2A9A !important; font-weight: 560 !important; }
+:is(.gu, .seg, .br2-reg) button:not(.on):hover { background: rgba(139, 108, 240, .07) !important; color: #4E33B8 !important; }
+/* menus de escolha (estado, ordem, congresso, papel): pílula clara de linha finíssima, seta fina; foco no tom da marca, nunca a moldura azul grossa do navegador */
+.page select.lx-select, .page .lx-filters select, .page .fo-tr select, .page .cg-tr select {
+  height: 40px; padding: 0 36px 0 16px !important; border: 0 !important; border-radius: 99px !important; font: inherit; font-size: 14px !important; font-weight: 500; color: var(--tinta, #0a1733) !important; cursor: pointer;
+  background: rgba(255, 255, 255, .78) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%236E4FE0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center !important;
+  box-shadow: inset 0 0 0 1px rgba(10, 23, 51, .1) !important; transition: box-shadow .2s, background-color .2s;
+}
+.page select.lx-select:hover, .page .lx-filters select:hover, .page .fo-tr select:hover { box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .45) !important; }
+.page select.lx-select:focus, .page .lx-filters select:focus, .page .fo-tr select:focus, .page .cg-tr select:focus { outline: none !important; box-shadow: inset 0 0 0 1.5px rgba(139, 108, 240, .7) !important; }
+/* o "Alterar" do Vendo: o mesmo tom dos botões de ação */
+.fp-btn .fp-al { background: linear-gradient(100deg, rgba(139, 108, 240, .16), rgba(30, 168, 224, .13)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .38) !important; color: #3E2A9A !important; font-weight: 560; }
+/* o fio verde embaixo da opção escolhida saiu de vez */
+.seg button.on { border-bottom: 0 !important; }
+.page .lx-tema select { height: auto !important; padding: 8px 0 !important; background: none !important; box-shadow: none !important; color: #3E2A9A !important; font-weight: 560; }
+/* abas do topo da página (O ano dos congressos · Programações · Todas as edições): sem o traço escuro grosso; a escolhida vira pílula clara no tom da marca */
+nav.cg-tabs { gap: 4px !important; border-bottom: 0 !important; }
+nav.cg-tabs button { border: 0 !important; border-radius: 99px !important; padding: 0 16px !important; min-height: 38px; box-shadow: none !important; background: none !important; color: var(--muted) !important; font-weight: 500 !important; }
+nav.cg-tabs button::after, nav.cg-tabs button::before { display: none !important; }
+nav.cg-tabs button.on { background: linear-gradient(100deg, rgba(139, 108, 240, .16), rgba(30, 168, 224, .13)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .42) !important; color: #3E2A9A !important; font-weight: 560 !important; }
+nav.cg-tabs button:not(.on):hover { background: rgba(139, 108, 240, .07) !important; color: #4E33B8 !important; }
+/* 30/12/2026: no celular cada palestra empilha (título, médico, papel e dia), nunca três colunas espremidas */
+@container (max-width: 760px) { .page .tk-g > div { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 2px !important; padding: 12px 0 !important; } .page .tk-g > div > span { font-size: 15px; } .page .tk-g > div > small { text-align: left !important; } }
+/* 30/12/2026: regiões do Território, "Mais perguntas" e as portas da página (Editais · Preços · Atas · Ritmo) no mesmo padrão: pílula de linha fina, sem borda dura, sem sublinhado nem traço embaixo */
+.br2-reg button { border: 0 !important; box-shadow: inset 0 0 0 1px rgba(10, 23, 51, .08); background: rgba(255, 255, 255, .6) !important; color: var(--ink-2) !important; font-weight: 500; }
+.br2-reg button:hover { box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .45); color: #4E33B8 !important; }
+.lo-lens .lo-lens-more { text-decoration: none !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .3) !important; color: #4E33B8 !important; }
+.lo-lens .lo-lens-more:hover { background: rgba(139, 108, 240, .08) !important; }
+.pt { border-bottom: 0 !important; gap: 6px; } .pt button::after { display: none !important; }
+.pt button { padding: 12px 14px 14px !important; border-radius: 18px; transition: background .25s, box-shadow .25s, color .25s; }
+.pt button:hover { background: rgba(139, 108, 240, .06); }
+.pt [aria-selected="true"] { background: linear-gradient(100deg, rgba(139, 108, 240, .14), rgba(30, 168, 224, .11)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .38); color: #3E2A9A !important; }
+@container (max-width: 760px) { .pt button { border-bottom: 0 !important; } }

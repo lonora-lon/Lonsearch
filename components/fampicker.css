@@ -52,3 +52,14 @@
 .fp-g .fp-g-c small { color: rgba(244, 245, 247, .62); } .fp-g .fp-g-c b { color: #fff; }
 .fp-g .fp-g-go { background: #fff; color: var(--tinta, #0a1733); box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .5); }
 .fp-g .fp-g-go:hover { background: #EAF6FF; }
+
+/* 30/12/2026: no celular a faixa "O seu mercado" fica com título e botão na mesma linha (botão à direita, nunca centralizado em cima) e cada escolha numa linha: rótulo à esquerda, valor à direita */
+@container (max-width: 620px) {
+  .fp-g, .fp-g:not(.tudo) { grid-template-columns: minmax(0, 1fr) auto !important; gap: 0 12px !important; padding: 18px 18px 12px !important; border-radius: 24px; }
+  .fp-g .fp-g-t, .fp-g:not(.tudo) .fp-g-t { grid-column: 1 !important; grid-row: 1 !important; padding: 0 !important; align-self: center; }
+  .fp-g .fp-g-t span { display: none !important; }
+  .fp-g .fp-g-go, .fp-g:not(.tudo) .fp-g-go { order: 0 !important; grid-column: 2 !important; grid-row: 1 !important; justify-self: end !important; align-self: center; margin: 0 !important; min-height: 40px !important; padding: 0 16px 0 12px !important; font-size: 14px; }
+  .fp-g .fp-g-c, .fp-g:not(.tudo) .fp-g-c { grid-column: 1 / -1 !important; display: flex !important; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0 !important; padding: 11px 0 !important; border-left: 0 !important; border-top: 1px solid rgba(255, 255, 255, .1) !important; border-radius: 0 !important; }
+  .fp-g .fp-g-c:first-of-type { margin-top: 12px !important; }
+  .fp-g .fp-g-c small { flex: none; } .fp-g .fp-g-c b { margin: 0 !important; text-align: right; font-size: 15px !important; }
+}

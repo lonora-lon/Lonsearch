@@ -259,6 +259,12 @@ export function regras(): Res {
     is("planilha de preços: grupo sem referência vai sem número de preço", /g\.wide\s*\n?\s*\/\/[^\n]*\n\s*\? \[g\.label, "Sem preço de referência[^\]]*"", "", "", "", ""/.test(lm));
     const qq = entende("Quais hospitais da Bahia e de Pernambuco cresceram em aorta e têm edital aberto?", { temas: temasDaArea("vascular"), pessoas: [], hospitais: [], congressos: [] } as any);
     is("pergunta composta: diz o que não foi cruzado", qq.oque === "editais" && (qq.fora || []).includes("crescimento") && /P\?\.fora\?\.length/.test(readFileSync("components/pages/Pergunte.tsx", "utf8"))); }
+  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8"), fl = readFileSync("app/folha.css", "utf8");
+    // 30/12/2026: o motivo de saída lia o 1º pedaço do id (a linha) e dizia sempre "deixou de valer com os dados novos"
+    is("aviso que saiu diz o motivo real", !/deixou de valer com os dados novos/.test(lm) && /const tipoDe = \(id: string\) => id\.split\(":"\)\.find/.test(lm) && /fimDe\(x\.id\)\)\.map/.test(lm));
+    // 30/12/2026: pílula com fio verde embaixo, aba com traço preto grosso e menu com moldura azul do navegador ("anos 2000")
+    is("botões e escolhas no padrão Lonora", /\.seg button\.on \{ border-bottom: 0/.test(fl) && /nav\.cg-tabs button::after[^}]*display: none/.test(fl) && /:is\(\.gu, \.seg, \.br2-reg\) button\.on/.test(fl) && /\.hj-acts button/.test(fl) && /select\.lx-select:focus[^}]*outline: none/.test(fl) && /\.pt button::after \{ display: none/.test(fl) && /\.lo-lens-more \{ text-decoration: none/.test(fl)); }
+  is("edital lançado já encerrado não vira novidade", /dentro\(b\.uf\) && !\(b\.closes_at && b\.closes_at < \(b\.published_at/.test(readFileSync("components/pages/Lonora.tsx", "utf8")));
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas
