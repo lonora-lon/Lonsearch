@@ -196,7 +196,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
           <h1>Palestrantes</h1>
           <p>{NF.format(stats.length)} médicos em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos · {NF.format(all.length)} participações</p>
         </div>
-        <ExportBtn n={list.length} onClick={() => client ? exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Palestrante", "Último congresso"], list.map((x) => [x.name, x.last]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora" }) : exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora" })} />
+        {client ? null : <ExportBtn n={list.length} onClick={() => exportCsv(`Médicos · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Moderações/mesas", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, x.last]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora" })} />}
       </div>
       <div className="lx-md">
         <div className="lx-md-list">
@@ -217,7 +217,7 @@ export function Doctors({ ls, nav }: { ls: LS; nav: Nav }) {
         <div className="lx-md-detail">
           {!me ? <div className="lx-empty">{!ls.peopleReady ? "Carregando médicos…" : "Ainda não há programações lidas nesta área."}</div> : (
             <>
-              <Capa nome k="Participações públicas em congressos" t={me.name} acts={<ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora" })} />}
+              <Capa nome k="Participações públicas em congressos" t={me.name} acts={client ? null : <ExportBtn n={mine.length} onClick={() => exportCsv(`Médico · ${me.name}`, ["Médico", "Congresso", "Data", "Local", "Tema", "Sessão", "Papel", "Dia", "Hora", "Origem", "Link da programação"], mine.map((t) => [me.name, t.c.name, t.c.start_date, placeLabel(t.c), t.talk, t.session, roleLabel(t.role), t.day, t.start_time, t.origin === "ia" ? "Programação importada" : "Programação lida no site", t.source_url || t.c.program_url]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora" })} />}
                 p={(() => { const al = ls.people.find((p) => p.id === me.id)?.aliases; return al?.length ? <p>Também citado como {al.join(", ")}</p> : null; })()}
                 list={fatos({ k: "Esteve em", v: me.congs.size, u: me.congs.size === 1 ? "congresso" : "congressos" }, { k: "Deu", v: me.talks, u: me.talks === 1 ? "aula" : "aulas" }, { k: "Conduziu", v: me.lead, u: me.lead === 1 ? "mesa" : "mesas", s: "como moderador, debatedor ou presidente" }, byCong[0] ? { k: "Última participação", v: (byCong[0].start_date || "").slice(0, 4), s: byCong[0].name.split(/\s[–—-]\s/)[0] } : null)} />
               <div className="lx-md-scroll">

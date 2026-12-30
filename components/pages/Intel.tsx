@@ -173,6 +173,7 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
 
 /* ───────────── 2. Perfis de palestrantes (factual, sem nota/posição) ───────────── */
 export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
+  const cliente = useMe().me?.role === "cliente"; // planilha com nome de médico: só o dono (no cliente o nome fica só na tela)
   const I = useIntel(ls);
   const mo = useMore(ls.area), fam = useFam().fam;
   // abre em quem falou da linha da pessoa; "Todos os temas" fica a um toque
@@ -198,13 +199,13 @@ export function IntelKols({ ls, nav }: { ls: LS; nav: Nav }) {
   return (
     <div className="page fade-in lx-page-fill">
       <Head ls={ls} title="Palestrantes" sub={<><b {...(th && !q && !uf && !rec && th === temaDaLinha(ls.area, fam) ? carimbo("falou") : {})}>{fmtN(list.length)} {list.length === 1 ? "palestrante" : "palestrantes"}</b> {th ? <>já {list.length === 1 ? "falou" : "falaram"} de {themeById(ls.area).get(th)?.label.toLowerCase()} em congresso</> : <>em {new Set(ls.apps.map((a) => a.congress_id)).size} congressos</>}: onde, quando e em qual aula. De A a Z, sem avaliação.</>}
-        right={<Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora", nota: "Contagem de participações públicas. Não é nota nem classificação de médico." })} />} />
+        right={cliente ? undefined : <Xls n={list.length} onClick={() => exportCsv(`Palestrantes · ${AREA_META[ls.area].label}`, ["Médico", "Congressos", "Palestras", "Mesas/moderações", "Temas em que palestrou", "Último congresso"], list.map((x) => [x.name, x.congs.size, x.talks, x.lead, [...x.themes.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => themeById(ls.area).get(id)?.label).join(", "), x.last]), { linha: AREA_META[ls.area].label, fonte: "Programações oficiais dos congressos lidas pela Lonora", nota: "Contagem de participações públicas. Não é nota nem classificação de médico." })} />} />
       <div className="lx-bar">
         <label className="lx-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar médico" /></label>
         <div className="lx-filters">
           {owner ? <div className="seg"><button className={ord === "az" ? "on" : ""} onClick={() => setOrd("az")}>A–Z</button><button className={ord === "congs" ? "on" : ""} onClick={() => setOrd("congs")}>Nº de congressos</button><button className={ord === "talks" ? "on" : ""} onClick={() => setOrd("talks")}>Nº de aulas</button></div> : null}
           <div className="seg"><button className={!rec ? "on" : ""} onClick={() => setRec(false)}>Todos</button><button className={rec ? "on" : ""} onClick={() => setRec(true)}>Em {RECURRENT} ou mais congressos</button></div>
-          <select className="lx-select" value={th} onChange={(e) => setTh(e.target.value)}><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>Falaram de {minus(t.label)}</option>)}</select>
+          <label className="lx-tema" title="Escolha o tema: a lista mostra quem falou dele, ou todos os temas"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h9M3 14.5h6" /><circle cx="15.5" cy="13.5" r="2.6" /><path d="m17.4 15.4 1.6 1.6" /></svg><span className="lx-tema-k">Tema</span><select value={th} onChange={(e) => setTh(e.target.value)} aria-label="Escolher o tema"><option value="">Todos os temas</option>{themesList.map((t) => <option key={t.id} value={t.id}>Falaram de {minus(t.label)}</option>)}</select><svg className="lx-tema-v" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" /></svg></label>
           <select className="lx-select" value={uf} onChange={(e) => setUf(e.target.value)}><option value="">Congressos em todo o Brasil</option>{ufsCom.map((u) => <option key={u} value={u}>Congressos {emUF(u)}</option>)}</select>
         </div>
       </div>

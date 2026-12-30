@@ -1,7 +1,7 @@
 {
- "assinatura": "0c70e6a338be0431ba73ecfa3549d0d8c8e330c860c2b4b667126b313696ec5f",
- "em": "2026-12-30T20:46:59.812Z",
- "que": "Pente fino: letra mínima de 12 px, cores só da paleta, título igual ao nome da aba, pesos na escala e critérios do Pergunte à base em pílulas",
+ "assinatura": "c921190aa62d3a2a76511538a18d67fb1d07070732893cea0c9776b672a49024",
+ "em": "2026-12-30T22:25:10.162Z",
+ "que": "Território de volta à versão da manhã; planilhas do cliente sem nome de médico; abas de Novidades curtas; O seu mercado no escuro das capas; planilha de preços sem número no grupo sem referência; Pergunte à base diz o que não cruzou; escolha do tema em destaque em Palestrantes; risquinho da ficha do congresso removido",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109828
+   "ok": 109433
   },
   {
    "n": "Código e segurança",
@@ -29,11 +29,11 @@
   },
   {
    "n": "Números escritos nas telas",
-   "ok": 2068
+   "ok": 2110
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 926
+   "ok": 907
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T20:46:59.812Z",
+   "que": "Pente fino: letra mínima de 12 px, cores só da paleta, título igual ao nome da aba, pesos na escala e critérios do Pergunte à base em pílulas",
+   "provas": 9,
+   "certas": 151703
+  },
   {
    "em": "2026-12-30T20:00:20.234Z",
    "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",

@@ -70,6 +70,7 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
           <small className="pa-q">{!nav.sel && !q ? "Um exemplo já respondido" : P?.seguiu ? "Continuando a pergunta anterior" : "Sua pergunta"}: {ask}</small>
           {P && P.oque !== "nada" ? <p className="pa-ent" aria-label="Como a pergunta foi entendida"><small>Entendi assim</small>{entendeu(P, temas, fams).map((c) => <span key={c}>{c}</span>)}</p> : null}
           <h2><Tm>{R.frase}</Tm></h2>
+          {P?.fora?.length ? <p className="pa-fora">{maiu(juntaE(P.fora.map((k) => FORA[k] || k)))} {P.fora.length === 1 ? "não foi cruzado" : "não foram cruzados"} nesta resposta. Pergunte em separado para ver {P.fora.length === 1 ? "essa parte" : "essas partes"}.</p> : null}
           {R.nota ? <p className="ps-note">{R.nota}</p> : null}
           {R.linhas?.length ? <More key={ask} list={R.linhas} /> : null}
           {R.ir ? <button className="ps-mais" onClick={R.ir.go}>{R.ir.l}</button> : null}
@@ -186,3 +187,7 @@ export function entendeu(P: Pergunta, temas: { id: string; label: string }[], fa
   if (P.mesa) c.push("mesa e moderação");
   return c;
 }
+
+/** nome por extenso do que ficou fora da resposta */
+const FORA: Record<string, string> = { crescimento: "o crescimento dos hospitais", edital: "os editais", preco: "o preço", ata: "as atas de preços", congresso: "os congressos" };
+const juntaE = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);

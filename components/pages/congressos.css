@@ -90,3 +90,5 @@
 @media (max-width: 860px) { .cg-topo { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ln-regua .corre, .ln-regua .luz, .ln-it::after, .ln-it > * { transition: none; } }
 @media print { .cg-topo { display: none; } }
+/* 30/12/2026 (Thiago): o risquinho que ligava o item escolhido à ficha saiu */
+.ln-it::after { display: none !important; }

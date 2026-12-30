@@ -26,7 +26,7 @@ export function lugares({ dono, fam, temas }: { dono: boolean; fam: boolean; tem
   const L: (Lugar | false)[] = [
     (fam || temas) && { id: "personal", l: "Personal", i: IC.personal, g: "Início", tabs: [["personal", "Personal"]] },
     // Novidades responde "o que mudou e por que conferir agora": abre em O que mudou; o Resumo executivo (que repetia a Personal) fica por último (29/12/2026)
-    fam && { id: "alertas", l: "Novidades", i: IC.novo, g: "Início", tabs: [["alertas", "O que mudou desde a sua visita"], ["boletim", "Boletim para a reunião da semana"], ["descobertas", "Sinais de mercado"], ["briefing", "Resumo para a diretoria"], ...(dono ? [["visao", "Radar"] as [Page, string]] : [])] },
+    fam && { id: "alertas", l: "Novidades", i: IC.novo, g: "Início", tabs: [["alertas", "O que mudou"], ["boletim", "Boletim da semana"], ["descobertas", "Sinais de mercado"], ["briefing", "Resumo para a diretoria"], ...(dono ? [["visao", "Radar"] as [Page, string]] : [])] },
     { id: fam ? "eventos" : "congressos", l: "Congressos", i: IC.congresso, g: "Congressos", tabs: [...(fam ? [["eventos", "O ano dos congressos"]] as [Page, string][] : []), ["programacoes", "Programações"], ["congressos", "Todas as edições"], ...(temas && !fam ? [["calendario", "Calendário"] as [Page, string]] : [])] },
     { id: temas ? "perfis" : "medicos", l: "Palestrantes", i: IC.pessoas, g: "Congressos", tabs: [[temas ? "perfis" : "medicos", "Palestrantes"], ["palestras", "Todas as palestras"]] },
     temas && { id: "temas", l: "Temas", i: IC.temas, g: "Congressos", tabs: [["temas", "Temas"]] },

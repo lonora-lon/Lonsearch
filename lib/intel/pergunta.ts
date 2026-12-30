@@ -13,7 +13,7 @@ export type Oque = "volume" | "hospitais" | "editais" | "precos" | "atas" | "cru
 export type Tema = { id: string; label: string; re: RegExp; fam?: { id: string; short: string; label: string; trade?: string } };
 type Pes = { id: string; name: string; aliases?: string[] | null }; type Hos = { cnes: string; name: string; city?: string | null; uf?: string | null; q12: number }; type Cg = { id: string; name: string; start_date?: string | null; status?: string | null };
 export type Base = { temas: Tema[]; pessoas: Pes[]; hospitais: Hos[]; congressos: Cg[] };
-export type Pergunta = { oque: Oque; temas: string[]; linha?: string; ufs: string[]; anos: string[]; mesa: boolean; proximo: boolean; cidade?: string; achados: string[]; /** pediu posição de médico ou indicação de congresso: a Lonora não faz, e diz */ limite?: "medico" | "congresso"; sobra: string; seguiu?: boolean };
+export type Pergunta = { oque: Oque; temas: string[]; linha?: string; ufs: string[]; anos: string[]; mesa: boolean; proximo: boolean; cidade?: string; achados: string[]; /** pediu posição de médico ou indicação de congresso: a Lonora não faz, e diz */ limite?: "medico" | "congresso"; sobra: string; seguiu?: boolean; /** condições escritas na pergunta que a resposta NÃO cruzou (30/12/2026): a tela diz isso em vez de responder metade calada */ fora?: string[] };
 
 /** palavras da pergunta que não são nome de nada */
 export const GEN = new Set(("vem vindo vindos quem qual quais quando quanto quantos quantas onde como que o a os as um uma de da do das dos em no na nos nas e ou por para pra pro com sem sobre entre ate mais menos muito maior maiores menor menores tem teve ter ha existe existem foi ser sao esta estao estou la ai aqui me mostre mostra mostrar liste lista listar ver veja quero queria preciso saber diga fala falam falar falou falaram palestra palestras palestrou palestraram palestrante palestrantes aula aulas deu dao dar apresentou apresentam " +
@@ -71,5 +71,10 @@ export function entende(texto: string, base: Base, antes?: Pergunta | null): Per
     q = { ...q, oque: so ? (["medico", "hospital", "congresso"].includes(antes.oque) ? (th.length ? "medicos" : "congressos") : antes.oque) : oque, temas: q.temas.length ? q.temas : antes.temas, linha: q.temas.length ? q.linha : antes.linha, ufs: q.ufs.length ? q.ufs : cidade ? [] : antes.ufs, anos: q.anos.length ? q.anos : antes.anos, mesa: q.mesa || antes.mesa, seguiu: true };
   } else if (so && (q.temas.length || q.ufs.length || q.anos.length) && !L.length) q.oque = q.temas.length ? "medicos" : "congressos"; // só "aorta" ou "Paraná": mostra quem fala, ou a agenda do lugar
   if (sobra && !achados.length && !cidade && !q.temas.length && !["volume", "hospitais", "editais", "precos", "atas"].includes(q.oque)) q.oque = "nada"; // sobrou nome que a base não conhece: não responde outra coisa
+  // o que a pessoa pediu e a resposta escolhida não cruza: "cresceram" + "edital aberto" vira lista de editais, e a tela avisa que o crescimento ficou de fora
+  const pede: [string, boolean][] = [["crescimento", tem(/cresc|aument|subi|ganh(ou|aram|ando)|queda|cai(u|ram)|perder/)], ["edital", tem(/edita|licita|pregao/)], ["preco", tem(/preco|custa|quanto sai/)], ["ata", tem(/atas?/)], ["congresso", tem(/congress|simposio|evento/) && !["congressos", "congresso"].includes(q.oque) && !fala]];
+  const cobre: Record<string, string[]> = { volume: ["crescimento"], editais: ["edital"], precos: ["preco"], atas: ["ata"], congressos: ["congresso"], congresso: ["congresso"] };
+  const fora = q.oque === "nada" ? [] : pede.filter(([k, v]) => v && !(cobre[q.oque] || []).includes(k)).map(([k]) => k);
+  if (fora.length) q.fora = fora;
   return q;
 }

@@ -246,14 +246,19 @@ export function regras(): Res {
   { const ac = readFileSync("components/acompanho.tsx", "utf8"), cg = readFileSync("components/pages/Congressos.tsx", "utf8"), mn = readFileSync("components/menu.tsx", "utf8");
     is("acompanhar: diz o que acontece e não tira nada calado no limite", /if \(!ja && a\.length >= MAX\) return "cheio"/.test(ac) && !/\.slice\(0, MAX\)/.test(ac) && /Vai aparecer na sua Personal/.test(ac));
     is("botão diz o que vai acontecer", /"Adicionar à comparação"/.test(cg) && /Ver comparação lado a lado/.test(cg) && /"Pesquisadores fora dos palcos"/.test(mn) && /"Anvisa e importações"/.test(mn) && /"Resumo para a diretoria"/.test(mn)); }
-  { const tp = readFileSync("components/pages/TerrPainel.tsx", "utf8"), lm = readFileSync("components/pages/Lonora.tsx", "utf8");
-    is("território: o mapa vem com o que dá para decidir em volta", /Acontecendo agora/.test(tp) && /Editais abertos/.test(tp) && /Próximos congressos/.test(tp) && /carimbo\("vol", escopo\)/.test(tp) && /<TerrPainel /.test(lm) && /import\("\.\/BrazilMap"\)/.test(lm));
-    is("território: congresso por data e nomes de A a Z", /localeCompare\(b\.nome, "pt-BR"\)/.test(tp) && /\(a\.start_date \|\| ""\)\.localeCompare\(b\.start_date/.test(tp)); }
+  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8");
+    is("território: a página da manhã de 30/12 (mapa claro e lista ao lado), sem cena 3D nem painel", /import\("\.\/BrazilMap"\)/.test(lm) && !/TerrPainel|BrazilMap3|BrazilMapGL/.test(lm) && /<div className="lo-map">/.test(lm)); }
   { const css = (d: string): string[] => readdirSync(d).flatMap((x) => { const q = join(d, x); return statSync(q).isDirectory() ? css(q) : /\.css$/.test(x) && !/mapa[34]\.css$/.test(x) ? [q] : []; });
     const miudo = [...css("app"), ...css("components")].flatMap((f) => [...readFileSync(f, "utf8").replace(/@media print[\s\S]*?\n\}/g, "").matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => +m[1] < 12).map((m) => `${f} ${m[1]}px`));
     is("pente fino: letra mínima de 12 px", !miudo.length, miudo.slice(0, 5).join(", "));
     const fl = readFileSync("app/folha.css", "utf8");
     is("pente fino: alta em água e queda em laranja, sem verde e vermelho soltos", /\.lo-up, em\.up[^}]*#0E9E8A/.test(fl) && /\.lo-down, em\.down[^}]*#D9772B/.test(fl)); }
+  { const pa = readFileSync("components/pages/Palco.tsx", "utf8"), pe = readFileSync("components/pages/Pesquisa.tsx", "utf8"), it = readFileSync("components/pages/Intel.tsx", "utf8"), tk = readFileSync("components/pages/Talks.tsx", "utf8");
+    is("planilha do cliente sem nome de médico ou pesquisador", !/"Médico", "Aula"/.test(pa) && !/"Nome na publicação"/.test(pe) && /cliente \? undefined : <Xls n=\{list\.length\} onClick=\{\(\) => exportCsv\(`Palestrantes/.test(it) && /\{client \? null : <ExportBtn n=\{list\.length\} onClick=\{\(\) => exportCsv\(`Médicos/.test(tk) && /acts=\{client \? null : <ExportBtn/.test(tk)); }
+  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8");
+    is("planilha de preços: grupo sem referência vai sem número de preço", /g\.wide\s*\n?\s*\/\/[^\n]*\n\s*\? \[g\.label, "Sem preço de referência[^\]]*"", "", "", "", ""/.test(lm));
+    const qq = entende("Quais hospitais da Bahia e de Pernambuco cresceram em aorta e têm edital aberto?", { temas: temasDaArea("vascular"), pessoas: [], hospitais: [], congressos: [] } as any);
+    is("pergunta composta: diz o que não foi cruzado", qq.oque === "editais" && (qq.fora || []).includes("crescimento") && /P\?\.fora\?\.length/.test(readFileSync("components/pages/Pergunte.tsx", "utf8"))); }
   for (const l of LICOES) is(`lição sem trava viva: ${l.erro}`, existsSync(l.trava[0]) && readFileSync(l.trava[0], "utf8").toLowerCase().includes(l.trava[1].toLowerCase()));
   is("show não é aula", ["Pocket Show - Guri de Uruguaiana", "COQUETEL CIVAT"].every((t) => naoAula(t)) && !["The inner branch fuss: what does experience and data show?", "Efeitos da música na distância de claudicação"].some((t) => naoAula(t)));
   // um congresso não é um estado: comparação entre estados exige 3 programações lidas

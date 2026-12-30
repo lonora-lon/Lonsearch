@@ -42,3 +42,13 @@
 .fp-perf b { font-size: 15px; font-weight: 560; letter-spacing: -.015em; color: var(--ink); } .fp-perf small { font-size: 13px; color: var(--muted); } .fp-perf em { font-style: normal; font-size: 12.5px; color: #5B3FC4; }
 @media (max-width: 560px) { .fp-perf { grid-template-columns: minmax(0, 1fr); } }
 @container (max-width: 1240px) { .fp-g:not(.tudo) { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; } .fp-g:not(.tudo) .fp-g-t { grid-column: 1 / -1; padding-bottom: 6px; } .fp-g:not(.tudo) .fp-g-c:first-of-type { padding-left: 0; border-left: 0; } }
+
+/* 30/12/2026 (Thiago): a faixa "O seu mercado" no mesmo escuro das capas, com as luzes de cor atrás; letras claras e botão claro */
+.fp-g { background: radial-gradient(55% 140% at 8% 0%, rgba(139, 108, 240, .34), transparent 62%), radial-gradient(45% 140% at 92% 100%, rgba(30, 168, 224, .30), transparent 62%), radial-gradient(35% 110% at 58% 0%, rgba(31, 200, 176, .16), transparent 60%), var(--noite); color: #f4f5f7; box-shadow: 0 40px 80px -52px rgba(10, 23, 51, .75); }
+.fp-g .fp-g-t b { color: #fff; } .fp-g .fp-g-t span { color: rgba(244, 245, 247, .66); }
+.fp-g.tudo .fp-g-t b { background: linear-gradient(92deg, #fff, #C3B1FC 55%, #7CD3FB); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fp-g .fp-g-c { border-left-color: rgba(255, 255, 255, .12); border-top-color: rgba(255, 255, 255, .12); color: #fff; border-radius: 14px; transition: background .2s; }
+.fp-g .fp-g-c:hover { background: rgba(255, 255, 255, .05); }
+.fp-g .fp-g-c small { color: rgba(244, 245, 247, .62); } .fp-g .fp-g-c b { color: #fff; }
+.fp-g .fp-g-go { background: #fff; color: var(--tinta, #0a1733); box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .5); }
+.fp-g .fp-g-go:hover { background: #EAF6FF; }
