@@ -1,7 +1,7 @@
 {
- "assinatura": "f8574e70ef02471ab639ed8ae5964325d88f8c6b1363828edcbea0f84e8f9978",
- "em": "2026-12-30T12:21:07.926Z",
- "que": "Personal nova: bloco claro com cartões, andares na ordem do trabalho, entregas à vista, abertura 5 vezes mais rápida e linha de progresso",
+ "assinatura": "42de828b701d1369e27b253a82b427f62c79e002f65de23864ee68a054cdf996",
+ "em": "2026-12-30T14:15:35.194Z",
+ "que": "Território em WebGL com traços finos: mapa maior, roda do mouse aproxima, 3D, hospitais, concentração em hexágonos e conexões do palco ao hospital",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,11 +9,11 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 100128
+   "ok": 102273
   },
   {
    "n": "Código e segurança",
-   "ok": 19
+   "ok": 18
   },
   {
    "n": "Dados do banco",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 904
+   "ok": 887
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T12:21:07.926Z",
+   "que": "Personal nova: bloco claro com cartões, andares na ordem do trabalho, entregas à vista, abertura 5 vezes mais rápida e linha de progresso",
+   "provas": 9,
+   "certas": 142024
+  },
   {
    "em": "2026-12-30T03:14:59.654Z",
    "que": "Só vascular, guardião de identidade da programação, Personal por trabalho, cores com ícone, Território novo, Programações com 2027 e ambulatório fechando com a planilha",

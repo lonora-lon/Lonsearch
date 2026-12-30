@@ -5,6 +5,7 @@
  "components/insights.ts": 16,
  "components/leituraArquivo.ts": 12,
  "components/pages/BrazilMap.tsx": 1,
+ "components/pages/BrazilMapGL.tsx": 4,
  "components/pages/Congressos.tsx": 10,
  "components/pages/Empresa.tsx": 2,
  "components/pages/Intel.tsx": 55,
@@ -14,7 +15,7 @@
  "components/pages/Lonora2.tsx": 18,
  "components/pages/Palco.tsx": 1,
  "components/pages/Pergunte.tsx": 7,
- "components/pages/Personal.tsx": 55,
+ "components/pages/Personal.tsx": 47,
  "components/pages/PersonalArea.tsx": 2,
  "components/pages/Pesquisa.tsx": 7,
  "components/pages/Privados.tsx": 6

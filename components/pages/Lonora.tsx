@@ -48,7 +48,7 @@ import { openRecorte } from "../FamPicker";
 import { FamPicker, LineChecklist } from "../FamPicker";
 
 /** o contorno dos estados é pesado: só chega ao abrir o Território */
-const BrazilMap = dynamic(() => import("./BrazilMap"), { ssr: false, loading: () => <div className="lo-br" style={{ minHeight: 420 }} /> });
+const BrazilMap = dynamic(() => import("./BrazilMapGL"), { ssr: false, loading: () => <div className="m3" /> });
 
 /* ───────────── peças ───────────── */
 const fmtN = (n: number) => NF.format(Math.round(n));
@@ -1344,7 +1344,7 @@ const LENSES = [
 type LayerK = (typeof LENSES)[number]["k"];
 export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ins = useInsights(ls, lo);
-  const S = useSignals(ls, lo);
+  const S = useSignals(ls, lo), I = useIntel(ls), ci = useCI(ls, lo);
   const [layer, setLayer] = useState<LayerK>("vol");
   const [moreL, setMoreL] = useState(false);
   // região: o mapa, a lista e a resposta escrita mostram sempre o mesmo pedaço do país (29/12/2026)
@@ -1425,7 +1425,7 @@ export function LoMap({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div className="br2-reg" role="tablist" aria-label="Região">{Object.entries(REG).map(([k, [l]]) => <button key={k} role="tab" aria-selected={reg === k} className={reg === k ? "on" : ""} onClick={() => { setReg(k); if (sel) nav.go("mapa"); }}>{l}</button>)}</div>
       <Capa pg="mapa" t={answer} p={<p>Quanto mais {layer === "cresc" ? "intensa a cor (água é alta, laranja é queda), maior a variação de 12 meses contra os 12 anteriores" : `escuro o estado, maior o número de ${unit[layer]}`}.</p>} />
       <div className="lo-map">
-        <BrazilMap lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
+        <BrazilMap ls={ls} talks={I.talks as any} ci={ci} onCong={(id) => nav.go("eventos", id)} lo={lo} val={val} color={color} show={show} sel={sel} foco={foco} periodo={periodo} ficha={ficha} layer={curta[layer].charAt(0).toUpperCase() + curta[layer].slice(1)} max={max} diverging={layer === "cresc"} onPick={pick} onHosp={(c) => nav.go("hospitais", c)} />
         <div className="lo-map-side">
           {!sel || !d ? (
             <>
