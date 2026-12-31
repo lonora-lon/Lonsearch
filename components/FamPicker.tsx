@@ -4,7 +4,7 @@ import { Sheet } from "./Pop";
 import { useFam, LoCtx, type Family } from "./lonora";
 import { usePrefs, PERFIS, type Perfil } from "./prefs";
 import { UF_NAMES } from "@/lib/intel/themes";
-import "./fampicker.css";
+// estilo em app/layout.tsx (vem com a casa, nunca depois da tela)
 const ufName = (u: string) => UF_NAMES[u] || u;
 
 /**
@@ -51,7 +51,7 @@ const PRIMEIRO: Record<Perfil, string> = { vendas: "Abre pelos hospitais e por q
 export function FamPicker({ grande }: { grande?: boolean }) {
   const { fams, fam, sel, setSel } = useFam();
   const lo = useContext(LoCtx);
-  const { prefs, save } = usePrefs();
+  const { prefs, save, loaded } = usePrefs();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(sel);
   const [ufs, setUfs] = useState<string[]>([]);
@@ -80,7 +80,10 @@ export function FamPicker({ grande }: { grande?: boolean }) {
   return (
     <div className="fp">
       {grande ? (
-        tudo ? (
+        !loaded ? (
+          /* enquanto não se sabe quem é, a faixa fica no formato, sem texto: nunca um "Comece por aqui" que some em seguida */
+          <section className="fp-g fp-espera" aria-hidden="true" />
+        ) : tudo ? (
           /* Primeiro acesso: três escolhas numeradas, o que falta à vista e um botão que se mexe (Thiago, 29/12/2026) */
           <section className={`fp-g fp-ini tudo ${!viu ? "chama" : ""}`} aria-label="Comece por aqui">
             <div className="fp-ini-t"><b>Comece por aqui</b><span>Três escolhas, menos de um minuto. A partir daí, cada tela fala só do seu mercado.</span></div>

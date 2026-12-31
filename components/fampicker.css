@@ -87,3 +87,6 @@
   .fp-g.fp-ini .fp-ini-s b { font-size: 15.5px; }
   .fp-g.fp-ini .fp-ini-go { grid-column: 1 !important; grid-row: auto !important; justify-self: stretch !important; justify-content: center; width: 100%; min-height: 48px !important; margin: 14px 0 0 !important; }
 }
+/* 31/12/2026: a faixa em espera tem o tamanho da faixa pronta e nenhum texto; quando a escolha chega, o conteúdo entra no mesmo lugar */
+.fp-g.fp-espera { min-height: 112px; }
+@container (max-width: 620px) { .fp-g.fp-espera { min-height: 264px; } }

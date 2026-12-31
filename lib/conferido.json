@@ -1,7 +1,7 @@
 {
- "assinatura": "6117c76b2b5ed5d510e2da9cf856adb009d7a53d71178bd595463b8dc8a1e25d",
- "em": "2026-12-31T08:22:26.392Z",
- "que": "Temas: escolher um cartão leva até a resposta, com a faixa Você está vendo; Comece por aqui legível e em uma coluna no celular",
+ "assinatura": "e4a86e424d125e4f85cb9c7073ad741fd0c09c2215cb90d3d83df1f82cac1b49",
+ "em": "2026-12-31T16:00:56.691Z",
+ "que": "Personal: a faixa da escolha não pisca mais o Comece por aqui ao abrir (estilo junto com a casa, escolha lida no primeiro quadro)",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109634
+   "ok": 109756
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 917
+   "ok": 914
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T08:22:26.392Z",
+   "que": "Temas: escolher um cartão leva até a resposta, com a faixa Você está vendo; Comece por aqui legível e em uma coluna no celular",
+   "provas": 9,
+   "certas": 151541
+  },
   {
    "em": "2026-12-31T02:27:16.684Z",
    "que": "Congressos: quem falou da linha em linhas, com o diamante no título e no hospital; congresso sem programação mostra, em laranja, quem falou na edição anterior; Já realizados desde 2021 (Foz Vascular 2024 de volta ao Paraná)",

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMe } from "./me";
 
 /** Recorte do usuário (perfil, estados, canal): um só lugar, compartilhado por todas as telas (evento lonora:prefs). */
@@ -23,14 +23,23 @@ export type Canal = "licitacao" | "distribuidor" | "privado" | "misto";
 const CANAIS: Record<Canal, true> = { licitacao: true, misto: true, distribuidor: true, privado: true };
 export type Prefs = { perfil: Perfil; ufs: string[]; tour?: boolean; canal?: Canal };
 const prefsKey = (email?: string | null) => `lonora.prefs.${email || "dono"}`;
+/** a última chave usada neste navegador: a escolha aparece já no primeiro quadro, sem esperar o servidor dizer quem é (31/12/2026: antes a Personal mostrava "Comece por aqui" por 1 ou 2 segundos e só depois a escolha da pessoa) */
+const ULT = "lonora.prefs.ultimo";
+const lerPrefs = (key: string): Prefs | null => {
+  try { const r = localStorage.getItem(key); const v = r ? JSON.parse(r) : null; return v ? { ...v, perfil: v.perfil in PERFIS ? v.perfil : "marketing", canal: v.canal && !(v.canal in CANAIS) ? undefined : v.canal, ufs: Array.isArray(v.ufs) ? v.ufs : [] } : null /* recorte antigo ou estragado não derruba a tela */; } catch { return null; }
+};
+const ultima = () => { try { return localStorage.getItem(ULT); } catch { return null; } };
 export function usePrefs() {
   const { me } = useMe();
-  const key = prefsKey(me?.user.email);
-  const [p, setP] = useState<Prefs | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { try { const r = localStorage.getItem(key); const v = r ? JSON.parse(r) : null; setP(v ? { ...v, perfil: v.perfil in PERFIS ? v.perfil : "marketing", canal: v.canal && !(v.canal in CANAIS) ? undefined : v.canal, ufs: Array.isArray(v.ufs) ? v.ufs : [] } : null) /* recorte antigo ou estragado não derruba a tela */; } catch { setP(null); } setLoaded(true); }, [key]);
-  useEffect(() => { const on = (e: Event) => { const d = (e as CustomEvent).detail; if (d?.key === key) setP(d.p); }; window.addEventListener("lonora:prefs", on); return () => window.removeEventListener("lonora:prefs", on); }, [key]);
-  const save = (x: Prefs) => { setP(x); try { localStorage.setItem(key, JSON.stringify(x)); } catch {} window.dispatchEvent(new CustomEvent("lonora:prefs", { detail: { key, p: x } })); };
+  // enquanto o servidor não respondeu, vale a última chave deste navegador; sem ela, a tela espera (loaded = false) e não mostra escolha nenhuma
+  const guess = me ? null : ultima();
+  const key = me ? prefsKey(me.user.email) : guess || prefsKey(null);
+  const loaded = !!me || guess != null;
+  const [tick, setTick] = useState(0);
+  const p = useMemo(() => (typeof window === "undefined" ? null : lerPrefs(key)), [key, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (me) try { localStorage.setItem(ULT, key); } catch {} }, [me, key]);
+  useEffect(() => { const on = (e: Event) => { if ((e as CustomEvent).detail?.key === key) setTick((t) => t + 1); }; window.addEventListener("lonora:prefs", on); return () => window.removeEventListener("lonora:prefs", on); }, [key]);
+  const save = (x: Prefs) => { try { localStorage.setItem(key, JSON.stringify(x)); } catch {} setTick((t) => t + 1); window.dispatchEvent(new CustomEvent("lonora:prefs", { detail: { key, p: x } })); };
   return { prefs: p, loaded, save };
 }
 
