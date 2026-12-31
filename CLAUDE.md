@@ -165,7 +165,7 @@ Personal · Novidades · Congressos · Palestrantes · Temas · Hospitais · Ter
 
 ## 9. Guardião (quatro portas)
 
-1. `scripts/guardiao/regras.ts` (roda no build; casos reais, relações, leitura do código) · 2. agregados no banco (`supabase/guardiao/*.sql`) · 3. `scripts/prova.ts` (refaz as contas sem o Livro) · 4. `scripts/guardiao/telas.ts`, botões e `desenho.ts` (21+ telas, 10 larguras). Mais: `scripts/auditoria.ts --dados` (D11–D33, S0 para edição errada, nome errado, ferramenta de IA), `scripts/links.ts`, `scripts/guardiao/ligacao.ts` (acerto médico × hospital). Resultados em `lo_motor_runs` ("Guardião · …") e na Sala de controle; lições em `lib/licoes.ts`.
+1. `scripts/guardiao/regras.ts` (roda no build; casos reais, relações, leitura do código) · 2. agregados no banco (`supabase/guardiao/*.sql`) · 3. `scripts/prova.ts` (refaz as contas sem o Livro) · 4. `scripts/guardiao/telas.ts`, botões e `desenho.ts` (21+ telas, 10 larguras). Mais: `scripts/auditoria.ts --dados` (D11–D34, S0 para edição errada, nome errado, ferramenta de IA; D34 confere que a regra de nome do banco e a do código dão a mesma resposta em cada aula), `scripts/links.ts`, `scripts/guardiao/ligacao.ts` (acerto médico × hospital). Resultados em `lo_motor_runs` ("Guardião · …") e na Sala de controle; lições em `lib/licoes.ts`.
 
 ---
 
