@@ -27,6 +27,8 @@ import { obraDaLinha } from "../../lib/intel/obraDaLinha";
 import { estadoBusca, ROTULO_BUSCA, NEGATIVA } from "../../lib/intel/estadoProg";
 import { lugar, soDe, aulasCom, proxAnunciado, proxTema, variaUF, porVolume, aulas, aulasDaLinha, temaPorAno, quemFalou, temasDe, temasDaArea, CARIMBOS } from "../../components/livro";
 import { TEMA_LINHA, temaDaLinha, THEMES, nomeLugar, ufsDe } from "../../lib/intel/themes";
+/** as telas da Lonora moram em Lonora.tsx e nos arquivos Lo*.tsx separados dela (31/12/2026): as travas leem tudo junto */
+const lonoraTodo = () => ["Lonora", "LoHospitais", "LoCompras", "LoTerritorio", "LoResumo", "LoNovidades", "LoCiencia"].map((f) => readFileSync(`components/pages/${f}.tsx`, "utf8")).join("\n");
 import { precoDoLugar } from "../../components/precoLugar";
 
 export type Res = { ok: number; bad: string[] };
@@ -234,7 +236,7 @@ export function regras(): Res {
     is("preço: lugar sem 3 editais cai para o Brasil e AVISA (recuo)", pe.recuo && pe.lugar === "Brasil inteiro" && pe.groups[0]?.n === 7);
     is("preço: pedir o Brasil mostra o Brasil e diz Brasil", br.lugar === "Brasil inteiro" && !br.recuo && br.groups[0]?.n === 7);
     is("lugar por extenso", nomeLugar([]) === "Brasil inteiro" && nomeLugar(["BA", "PE"]) === "Bahia e Pernambuco" && ufsDe({ uf: "__br", mine: ["SP"] }).length === 0);
-    const csv = readFileSync("components/csv.ts", "utf8"), lon = readFileSync("components/pages/Lonora.tsx", "utf8");
+    const csv = readFileSync("components/csv.ts", "utf8"), lon = lonoraTodo();
     is("planilha sem contexto não compila (ctx obrigatório)", /rows: \(string \| number \| null \| undefined\)\[\]\[\], ctx: Ctx \| "crm"\)/.test(csv) && /"Período dos dados"/.test(csv) && /"Gerado em"/.test(csv) && /"Fonte", ctx\.fonte/.test(csv));
     is("compras: a exportação segue a aba aberta", /const baixa = pt === "precos"/.test(lon) && /Exportar preços/.test(lon) && /Exportar atas/.test(lon) && /Exportar editais/.test(lon) && /<Xls n=\{baixa\.n\} label=\{baixa\.l\}/.test(lon));
     is("compras: o painel de preços usa o preço do lugar", /function PricePanel\([^)]*pr: ReturnType<typeof precoDoLugar>/.test(lon) && !/function PricePanel[\s\S]{0,400}priceGroups\(lo\)/.test(lon) && /cp-recuo/.test(lon));
@@ -246,7 +248,7 @@ export function regras(): Res {
   { const ac = readFileSync("components/acompanho.tsx", "utf8"), cg = readFileSync("components/pages/Congressos.tsx", "utf8"), mn = readFileSync("components/menu.tsx", "utf8");
     is("acompanhar: diz o que acontece e não tira nada calado no limite", /if \(!ja && a\.length >= MAX\) return "cheio"/.test(ac) && !/\.slice\(0, MAX\)/.test(ac) && /Vai aparecer na sua Personal/.test(ac));
     is("botão diz o que vai acontecer", /"Adicionar à comparação"/.test(cg) && /Ver comparação lado a lado/.test(cg) && /"Pesquisadores fora dos palcos"/.test(mn) && /"Anvisa e importações"/.test(mn) && /"Resumo para a diretoria"/.test(mn)); }
-  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8");
+  { const lm = lonoraTodo();
     is("território: a página da manhã de 30/12 (mapa claro e lista ao lado), sem cena 3D nem painel", /import\("\.\/BrazilMap"\)/.test(lm) && !/TerrPainel|BrazilMap3|BrazilMapGL/.test(lm) && /<div className="lo-map">/.test(lm)); }
   { const css = (d: string): string[] => readdirSync(d).flatMap((x) => { const q = join(d, x); return statSync(q).isDirectory() ? css(q) : /\.css$/.test(x) && !/mapa[34]\.css$/.test(x) ? [q] : []; });
     const miudo = [...css("app"), ...css("components")].flatMap((f) => [...readFileSync(f, "utf8").replace(/@media print[\s\S]*?\n\}/g, "").matchAll(/font-size:\s*([0-9.]+)px/g)].filter((m) => +m[1] < 12).map((m) => `${f} ${m[1]}px`));
@@ -255,21 +257,21 @@ export function regras(): Res {
     is("pente fino: alta em água e queda em laranja, sem verde e vermelho soltos", /\.lo-up, em\.up[^}]*#0E9E8A/.test(fl) && /\.lo-down, em\.down[^}]*#D9772B/.test(fl)); }
   { const pa = readFileSync("components/pages/Palco.tsx", "utf8"), pe = readFileSync("components/pages/Pesquisa.tsx", "utf8"), it = readFileSync("components/pages/Intel.tsx", "utf8"), tk = readFileSync("components/pages/Talks.tsx", "utf8");
     is("planilha do cliente sem nome de médico ou pesquisador", !/"Médico", "Aula"/.test(pa) && !/"Nome na publicação"/.test(pe) && /cliente \? undefined : <Xls n=\{list\.length\} onClick=\{\(\) => exportCsv\(`Palestrantes/.test(it) && /\{client \? null : <ExportBtn n=\{list\.length\} onClick=\{\(\) => exportCsv\(`Médicos/.test(tk) && /acts=\{client \? null : <ExportBtn/.test(tk)); }
-  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8");
+  { const lm = lonoraTodo();
     is("planilha de preços: grupo sem referência vai sem número de preço", /g\.wide\s*\n?\s*\/\/[^\n]*\n\s*\? \[g\.label, "Sem preço de referência[^\]]*"", "", "", "", ""/.test(lm));
     const qq = entende("Quais hospitais da Bahia e de Pernambuco cresceram em aorta e têm edital aberto?", { temas: temasDaArea("vascular"), pessoas: [], hospitais: [], congressos: [] } as any);
     is("pergunta composta: diz o que não foi cruzado", qq.oque === "editais" && (qq.fora || []).includes("crescimento") && /P\?\.fora\?\.length/.test(readFileSync("components/pages/Pergunte.tsx", "utf8"))); }
-  { const lm = readFileSync("components/pages/Lonora.tsx", "utf8"), fl = readFileSync("app/folha.css", "utf8");
+  { const lm = lonoraTodo(), fl = readFileSync("app/folha.css", "utf8");
     // 30/12/2026: o motivo de saída lia o 1º pedaço do id (a linha) e dizia sempre "deixou de valer com os dados novos"
     is("aviso que saiu diz o motivo real", !/deixou de valer com os dados novos/.test(lm) && /const tipoDe = \(id: string\) => id\.split\(":"\)\.find/.test(lm) && /fimDe\(x\.id\)\)\.map/.test(lm));
     // 30/12/2026: pílula com fio verde embaixo, aba com traço preto grosso e menu com moldura azul do navegador ("anos 2000")
     is("botões e escolhas no padrão Lonora", /\.seg button\.on \{ border-bottom: 0/.test(fl) && /nav\.cg-tabs button::after[^}]*display: none/.test(fl) && /:is\(\.gu, \.seg, \.br2-reg\) button\.on/.test(fl) && /\.hj-acts button/.test(fl) && /select\.lx-select:focus[^}]*outline: none/.test(fl) && /\.pt button::after \{ display: none/.test(fl) && /\.lo-lens-more \{ text-decoration: none/.test(fl)); }
-  is("edital lançado já encerrado não vira novidade", /dentro\(b\.uf\) && !\(b\.closes_at && b\.closes_at < \(b\.published_at/.test(readFileSync("components/pages/Lonora.tsx", "utf8")));
+  is("edital lançado já encerrado não vira novidade", /dentro\(b\.uf\) && !\(b\.closes_at && b\.closes_at < \(b\.published_at/.test(lonoraTodo()));
   is("contorno do Vendo inteiro, com a luz por cima", /\.fp-btn\.chama, \.fp-g\.chama \{ box-shadow:[^}]*inset 0 0 0 1\.5px/.test(readFileSync("components/fampicker.css", "utf8")));
   is("saldo dos hospitais explica o total estável", /D\.g === 0 && D\.net !== 0 \? ", dentro da oscilação normal/.test(readFileSync("components/pages/Personal.tsx", "utf8")));
-  is("homologado longe do estimado fica fora do preço e avisado na tela", /p\.unit < est \/ 10 \|\| p\.unit > est \* 10\)\) continue/.test(readFileSync("components/insights.ts", "utf8")) && /foraDoEstimado\(Number\(hp\.unit\)/.test(readFileSync("components/pages/Lonora.tsx", "utf8")));
+  is("homologado longe do estimado fica fora do preço e avisado na tela", /p\.unit < est \/ 10 \|\| p\.unit > est \* 10\)\) continue/.test(readFileSync("components/insights.ts", "utf8")) && /foraDoEstimado\(Number\(hp\.unit\)/.test(lonoraTodo()));
   { const it = readFileSync("components/pages/Intel.tsx", "utf8"); is("fatia do tema por ano sempre com os dois percentuais, nunca só a diferença", !/\{pts\(sY - sP\)\}/.test(it) && !/\{pontos\(d\)\}/.test(it) && !/Temas que mais cresceram/.test(it)); }
-  is("parte dos maiores hospitais conta os mesmos 6 na Personal e no Resumo", /sort\(\(a, b\) => b\.q12 - a\.q12\)\.slice\(0, 6\)[^;]*;[^;]*maiores hospitais/.test(readFileSync("components/pages/Lonora.tsx", "utf8")) && /if \(out\.size < 6\)/.test(readFileSync("components/pages/Personal.tsx", "utf8")));
+  is("parte dos maiores hospitais conta os mesmos 6 na Personal e no Resumo", /sort\(\(a, b\) => b\.q12 - a\.q12\)\.slice\(0, 6\)[^;]*;[^;]*maiores hospitais/.test(lonoraTodo()) && /if \(out\.size < 6\)/.test(readFileSync("components/pages/Personal.tsx", "utf8")));
   { const cg = readFileSync("components/pages/Congressos.tsx", "utf8"); is("já realizados mostra todo o histórico desde 2021", /!x\.future && x\.c\.start_date! >= DESDE/.test(cg) && /const DESDE = "2021-01-01"/.test(cg) && !/nos últimos 2 anos\. <\/>/.test(cg)); }
   { const cg = readFileSync("components/pages/Congressos.tsx", "utf8");
     is("quem falou da linha em linhas, com o diamante no título e no hospital, nunca ao lado do nome", /<div className="cg-lns">\{vis\.map\(pessoa\)\}/.test(cg) && /<Sec sl="d" className="ps-gr cg-p" t=/.test(cg) && /<Diamante size=\{13\} \/>\{h\?\.name/.test(cg) && !/className="nm"[^>]*>[^<]*<Diamante/.test(cg));
@@ -287,7 +289,7 @@ export function regras(): Res {
     is("editais por prazo em faixas fixas, sem rótulo solto que se sobreponha", /const FAIXAS/.test(pt3) && !/ct-pt/.test(pt3));
     is("trocar de página abre no topo", /useEffect\(\(\) => \{ window\.scrollTo\(0, 0\); \}, \[area, page\]\)/.test(ap2));
     is("desenho confere a Personal com todas as linhas e o Brasil inteiro", /\["vascular", "", \[\], \["personal"/.test(de)); }
-  { const ap = readFileSync("components/App.tsx", "utf8"), lt = readFileSync("components/lonora.ts", "utf8"), lx = readFileSync("components/pages/Lonora.tsx", "utf8");
+  { const ap = readFileSync("components/App.tsx", "utf8"), lt = readFileSync("components/lonora.ts", "utf8"), lx = lonoraTodo();
     is("troca de página sem tela de espera: tela já baixada abre direto (PRONTAS)", /const PRONTAS/.test(ap) && /for \(const pega of PRONTAS\)/.test(ap));
     is("autores e instituições das publicações chegam só na tela que usa (useObras)", /export function useObras/.test(lt) && /"lo_works", "id,doi,pmid,title,year,venue,type,cited_by,url"/.test(lt) && /useObras\(lo\)/.test(lx));
     is("segunda leva das bases só depois do núcleo, e leituras dos motores em dois pedidos", /const faseB = \(\) => Promise\.all/.test(lt) && /await faseB\(\)/.test(lt) && (lt.match(/from\("lo_motor_runs"\)/g) || []).length === 1);
@@ -303,7 +305,7 @@ export function regras(): Res {
       is("comparação de congressos: evento de referência sem guardar nada", /Usar como referência/.test(cg) && !/localStorage[^\n]*refer/.test(cg));
       is("Particular e planos não afirma como o hospital compra", !/"Compra por edital"/.test(pv)); }
     is("crescimento das fichas de hospital sempre diz o período", ["components/pages/Congressos.tsx", "components/pages/Palco.tsx", "components/pages/Lonora2.tsx"].every((f) => !/\{pct\([a-z.]+growth\)\}<\/span>\s*<\/?[a-z]/.test(readFileSync(f, "utf8")))); }
-  { const lo2 = readFileSync("components/pages/Lonora.tsx", "utf8"); is("Resumo e Personal: o mesmo N de 6 maiores hospitais com médico que deu aula", /label="Com médico que deu aula em congresso"/.test(lo2) && !/label="Com especialistas que palestram"/.test(lo2)); }
+  { const lo2 = lonoraTodo(); is("Resumo e Personal: o mesmo N de 6 maiores hospitais com médico que deu aula", /label="Com médico que deu aula em congresso"/.test(lo2) && !/label="Com especialistas que palestram"/.test(lo2)); }
   { const ly = readFileSync("app/layout.tsx", "utf8"), fp = readFileSync("components/FamPicker.tsx", "utf8"), pr = readFileSync("components/prefs.ts", "utf8"); is("a faixa da escolha nunca pisca outra antes", /import "@\/components\/fampicker\.css"/.test(ly) && !/import "\.\/fampicker\.css"/.test(fp) && /!loaded \? \(/.test(fp) && /fp-espera/.test(fp) && /lonora\.prefs\.ultimo/.test(pr)); }
   { const fc = readFileSync("components/fampicker.css", "utf8"); is("Comece por aqui legível e em uma coluna no celular", /\.fp-g\.fp-ini \.fp-ini-s b \{ color: #fff; \}/.test(fc) && /\.fp-g\.fp-ini \{ grid-template-columns: minmax\(0, 1fr\) !important/.test(fc) && /\.fp-g\.fp-ini \.fp-ini-go \{ grid-column: 1 !important/.test(fc)); }
   { const it = readFileSync("components/pages/Intel.tsx", "utf8"); is("escolher um tema leva à resposta dele", /getElementById\("ix-det"\)\?\.scrollIntoView/.test(it) && /id="ix-det"/.test(it) && /Trocar de tema/.test(it)); }
