@@ -1,631 +1,187 @@
-# Lonora (ex-LonSearch/Patmos) — contexto do projeto
-
-> **Desde 09/12/2026 o produto se chama Lonora** (inteligência para a indústria de dispositivos médicos), construído sobre o LonSearch.
-> Endereço: **https://lonora-dun.vercel.app** (projeto Vercel `lonora`, `prj_wra3dBBtI5lsbsDhXZsmDpl3hUzR`; lonora.vercel.app é de terceiros).
-> LonSearch congelado: ramo `lonsearch-final` + projeto `lonsea` (o `ignoreCommand` do vercel.json pula builds quando a URL de produção é lonsea.vercel.app).
-
-## Lonora (dez/2026)
-- **Regras (Thiago):** sem nota/ranking de médico (só fatos, A–Z; nota só de instituição e evento); **nenhum concorrente sabe do outro** — empresa cliente só vê os próprios salvos, nunca a lista de clientes; compras públicas **sem nome de fornecedor na tela** (o CNPJ do fornecedor fica só em `lo_purchase_results`, sem leitura pública, para a participação da própria empresa); nada de patrocinadores/concorrentes na tela.
-- **Famílias de produto** (mesmos ids no worker e em `components/lonora.ts`): vascular = aorta, dap, varizes · cardiologia = coronaria, valvas, ritmo · urologia = litiase, prostata · ortopedia = quadril, joelho, coluna. Oncologia/endocrino/hemato sem família (produto é remédio). Seletor "Família de produto" no menu (localStorage).
-- **Motores de dados** (`worker/motores.py`, Python, GitHub Actions `motores.yml`: segunda 03:00 BRT tudo; diário 08:30 BRT só PNCP; commit com `[motores]` roda na hora): M01 SIGTAP (FTP ftp2.datasus) → `lo_procedures` (um código = uma família; `rule` começando com "revisado" não é sobrescrita); M02 SIH/RD (FTP DATASUS, `pyreaddbc`) → `lo_sus_production` (hospital × mês de processamento × procedimento; relê tudo se a taxonomia mudar — hash em `notes.codigos`); M03 CNES (apidadosabertos.saude.gov.br + IBGE) → `lo_establishments`; M05 PNCP (api/search + itens) → `lo_purchases` (id `familia:controle`); M09 OpenAlex → `lo_works` (id `familia:W…`). Execuções em `lo_motor_runs`, barrados em `lo_quarantine`. Daqui (Claude) só OpenAlex/PubMed/SIGTAP web respondem; DATASUS/PNCP/CNES só do GitHub/Vercel.
-- **M04 Capacidade e especialistas** (`m04_capacidade`): arquivos mensais do CNES por UF (HB habilitações, EQ equipamentos, LT leitos, PF profissionais) do FTP do DATASUS; se falhar, do espelho público `datasus-ftp-mirror.nyc3.cdn.digitaloceanspaces.com` (mesmos arquivos; `DATASUS_MIRROR=1` usa o espelho primeiro — é o que funciona daqui). → `lo_capacity` (cnes, habs, equip, beds) e `lo_staff` (cnes, pkey = hash do CNS, nome, CBO, sus, person_id, match, opt_out). Do PF só nome + CBO + estabelecimento (o que o CNES mostra em público); nunca CPF/CNS/CRM. CBOs por área em `CBO_AREA` (worker) = `AREA_CBO` (lonora.ts). **Palestrante ↔ CNES** (`match_people`, sem IA): nome idêntico, ou nome contido na ordem com mesmo 1º nome e sobrenome final, mesma área (CBO × áreas dos congressos, view `lo_v_person_areas`), candidato único no país, sobrenome comum só se for o último do cadastro e nunca em nome de 2 palavras; opt_out → `lo_staff.opt_out=true` e sem ligação. View `lo_v_staff_count`.
-- **M05** agora guarda preço homologado por item (`/itens/{n}/resultados`: só valor unitário, quantidade e data; fornecedor descartado) em `lo_purchases.prices`, `result_at` e `valid_until` (ata de registro de preços = +1 ano, Lei 14.133 art. 84 → "recompra prevista").
-- **M10 Estudos clínicos** (ClinicalTrials.gov v2, `query.locn=Brazil`, desde 2015) → `lo_trials` (sem patrocinador: o campo nem é pedido). Centro ↔ hospital no navegador (mesma cidade + palavra distintiva).
-- **Lonora detectou** (`components/insights.ts`, regras fixas, sem IA): janela (edital aberto em hospital com volume), recompra (ata vencendo), movimento (hospital em alta × compra), lacuna (habilitado e equipado mas produz pouco; estado com volume e sem palco científico), conexão (especialistas do hospital que palestram sobre a família; estudo ativo; alcance de congresso = volume SUS dos hospitais onde os palestrantes atuam — nota de EVENTO), preço (mediana homologada) e tema × SUS. Telas: hero de cruzamento no Radar, **Descobertas** (`descobertas`), **Mapa do Brasil** (`mapa`, 7 camadas), "O que a Lonora cruzou aqui" + capacidade + especialistas (A–Z) + estudos no hospital, painel de preços e recompras em Compras, estudos em Ciência, "Onde atua (CNES)" nos perfis (`PersonHospitals`).
-- **Identidade e linguagem (Thiago, 09/12/2026):** volta ao visual LonSearch (cinza-gelo, vidro, preto, traço fino); marca = cérebro em linha (`components/Brand.tsx`, `Brain`; `Prism` é apelido); gráficos em linha finíssima (`LineChart`, `Pulse` em Lonora.tsx); tela inicial e login em painel duplo claro + grafite (`Showcase` em Home.tsx). Sinal = número-chave + uma frase + fontes; texto longo só em "Evidência" (sob demanda). Vocabulário premium: inteligência, ativo, patrimônio, território, sinais, contas-chave. **O marketing é inteligência e dados, nunca compra**: nada de "janela de compra", "recompra", "está comprando"; rodapé "conteúdo informativo, não é recomendação comercial". Módulos para médicos: só depois (Thiago).
-- **Inteligência de congressos** (`components/congressIntel.ts`): índice do EVENTO por família (porte 25, aderência ao tema 30, alcance no mercado 30 = volume SUS dos hospitais onde atuam os palestrantes, território 15), base = esta grade ou a última da mesma marca (`sameSeries`). Tela **Congressos estratégicos** (`eventos`): ranking, ficha com "Por que estar neste congresso" (cruzamentos SUS/CNES/PNCP/estudos), simulação de investimento (só aritmética sobre o valor digitado, não gravado), rede da grade (palestrante → hospital → mercado → outros palcos, A–Z) e comparador de até 3. Hospital mostra "Palcos dos especialistas desta conta"; perfil do palestrante mostra o hospital com fatos (`LoCtx`). Menu em dois pilares iguais: Inteligência de mercado | Inteligência de congressos (Thiago: congresso mais forte SEM rebaixar o resto).
-- **Sistema vivo:** `scripts/sinais.ts` (Actions, depois dos motores; local com LS_SECRET; `PURGE=1` quando a regra muda) recalcula os sinais com as MESMAS funções das telas (`loadLonoraRaw` + `deriveLonora` puros em lonora.ts) e grava memória em `lo_signals` (ativo/encerrado, first_seen, k_prev), `lo_pulse` (foto diária → "+N na semana") e `lo_digests` (Boletim semanal numerado, congela na 1ª execução da semana). Telas leem a memória (sem memória, calculam na hora). Radar abre com "Desde a sua última visita" (localStorage por área/família) e batimento "Atualizada há X". Teto de sinais por tipo (`CAP` em insights.ts).
-- **Projeções:** só com método exposto (`projectOLS`: mínimos quadrados, faixa de 95% = ±1,96 × erro padrão), sempre rotuladas "projeção". Maioria do conteúdo = fatos com fonte e data. Termos e limites de responsabilidade em `/privacidade`; rodapé legal em todo `Src`. Mapa do Território = contornos IBGE em `lib/intel/brMap.ts` (gerado, não editar).
-- **Views** `lo_v_hospital` (q12, qprev, endo12, open12 por família) e `lo_v_month` — `security_invoker`. Comparação de 12 meses só quando há 24 meses carregados (`lo.full`).
-- **Telas** (`components/pages/Lonora.tsx`): Radar (5 perguntas do MVP), Oportunidades (nota 0–100 da instituição: volume 40, crescimento 20, compra pública 25, agenda científica no estado 15, com o fato de cada ponto), Hospitais (mestre-detalhe, série mensal, compras pelo CNPJ/mantenedora), Compras públicas, Ciência, Motores (mapa vivo com dados reais + taxonomia), Salvos (cliente), Clientes e acessos (dono, `components/pages/Clients.tsx`).
-- **Acesso:** `lo_orgs`, `lo_users` (senha PBKDF2 150k), `lo_saved`, `lo_login_attempts` — só service role. Gateway v15+: login com e-mail (token `client` com u/o ou `staff`) ou senha mestra (token `user` = dono); `verify` devolve papel; cliente só faz `read_key`, `me`, `change_password`, `saved_*`; `admin_*` só dono; freio de senha no gateway (8/15 min por IP e por e-mail; senha mestra 30/15 min global). `/api/me`, `/api/saved`, `/api/clients`; `/api/run` e `/api/admin` exigem papel dono. `components/me.tsx` (MeProvider, SaveBtn).
-- **Leitura do banco:** RLS só com cabeçalho `x-ls-read` = HMAC-SHA256(ls_private.read_key, AAAAMMDD UTC) — vale hoje e ontem (`ls_can_read()`); `/api/readkey` (com login) e gateway `read_key`. Anônimo lê só `ls_runs`/`ls_logs` (tempo real); demais telas recarregam ao fim de cada busca.
-- **Busca automática:** pg_cron `lonora_<área>_completa|programas` → `ls_fire_cron()` assina token `crawl` (15 min) com `ls_private.secret` e faz POST em `<ls_private.app_url>/api/cron`. `cron_ticket` não existe mais; `vercel.json` sem crons.
-
-## Auditoria e correções (09/12/2026)
-- **Taxonomia** (regras em `FAMILIES`, worker): aorta sem pescoço/pseudoaneurisma/viscerais; coluna só artrodese com termo de coluna (fora membros, púbis, coxofemoral); ritmo com CDI (`DESFIBRIL|CARDIOVERSOR`); litíase sem cistolitotomia/corpo estranho; próstata sem abscesso. Reclassificação = rodar `classify_proc` sobre `lo_procedures` (não precisa de "revisado"; `rule` alimenta endo12/open12 da view).
-- **SIH pelo espelho**: `sih_list`/`sih_get` (FTP ou espelho DigitalOcean; `DATASUS_MIRROR=1`). Daqui roda: `DATASUS_MIRROR=1 SIH_PARALELO=2 MIN_SIH=170 python3 worker/motores.py sih`.
-- **Especialistas = pessoas distintas**: views `lo_v_staff_people` (área × UF, linha `BR` = Brasil) e `lo_v_staff_hosp` (área × CNES); função `lo_cbo_area(cbo)`. `lo.peopleBR/peopleUF/peopleOf`.
-- **PNCP**: tempo justo por família, edital já conhecido e encerrado não é relido, `xitem` por família e `NOT_DEVICE` (serviço/contratação/credenciamento). Preço: sem serviço/lote/kit, outlier por quartis em escala log, mostra mediana e faixa 25–75%.
-- **Sinais honestos**: "Novo" só depois da carga inicial (1ª semana de cada base / 1º dia da memória); "programação disponível" só de congresso futuro; 1 cartão por congresso e no máximo 2 por hospital; palco/estudo só em hospital acima da mediana.
-- **Palestra × família** = `talkOf()` (título manda; sessão só decide título genérico). Projeção com sazonalidade (24+ meses). Oportunidades: volume por percentil; sem PNCP na família, nota reescalada e avisada.
-- **Limpeza** (sem IA): `junkEventName` no robô + `scripts/limpar-congressos.ts` (frases, promoção, estrangeiro, espanhol, liga, UF por fonte estadual); `lib/crawler/cleanTalk.ts` (letras quebradas por vocabulário, ruído de diagramação, empresa de simpósio satélite) no robô, no importar-ia e em `scripts/limpar-grades.ts`.
-- Menu do cliente sem Calendário, O que mudou, Pergunte, Palestras, Médicos e Motores (telas seguem por link). Fontes com nome de negócio (`SRC_LABEL`, sigla no `SRC_HINT`). "Exportar PDF" na ficha estratégica do congresso.
-- Commit `[motores: pncp estudos]` roda só os motores listados; `[investigar]` caça programações (cardiologia primeiro, futuros antes).
-
-## Regras de lógica (10/12/2026) — não quebrar
-- **Mesma marca** = `sameBrand` (ui.tsx), não `sameSeries`: base do índice, edições e previsões. Sigla de sociedade sozinha não liga eventos.
-- **Base do índice**: programação com 20+ palestras; futura/prevista usa a última da mesma marca de até 4 anos antes (`ANOS_BASE`) (`baseGap` diz os anos sem programação); edição realizada só pela própria.
-- **Previsão**: última + intervalo; se a data já passou, não prevê. Não prevê se a marca já tem edição futura. Futura com o mesmo nº de edição de uma passada fica fora (ano errado na fonte).
-- **Status**: realizada · acontecendo · futura · prevista (`future` = fim ≥ hoje).
-- **Edital aberto** (`isOpen` e M05): prazo de hoje em diante e sem resultado homologado. Compra da mantenedora só conta se ela mantém 1 hospital da base.
-- **Crescimento**: só com base anterior ≥ `MIN_PREV` (30); "acima do mercado" = acima do crescimento nacional da família.
-- **Preço**: um voto por edital; item fora dos grupos da família não entra. Equipamento-chave por família (`equipOf`).
-- **Leitura em páginas** (`readAll`): sempre com ordem fixa por chave (`ORDER` em lib/supa.ts) — sem isso linhas repetem/somem. Nunca `.limit(N)`/`.range(0, 9999)` para ler tudo (o servidor corta em 1.000).
-- **Palestrante ≠ título** (`notPersonName`/`stripPersonPrefix` em text.ts + prenomes do CNES em `lib/crawler/firstNames.ts`, gerado por `scripts/gerar-prenomes.ts`): rótulos saem sozinhos no `dedupePeople`; prefixos (Dr.X, Psic., Acad. Med.) viram nome limpo.
-- **Editais de serviço** (credenciamento de hospital, prestação de serviço) ficam fora (`isService` na tela, `SERVICE_BID` no M05); valor mostrado = itens da família (`itemsValue`), não o edital inteiro.
-- **Índice da conta** pondera pelo canal do cliente (`CANAIS`: licitação, público e privado, distribuidores, privados), escolhido no recorte.
-- **"Maior alcance"** exige aderência (5+ palestras e 3%+ da programação); cartão de congresso exige 3+ palestras do tema. Congresso sem programação mostra "—" (não é baixa relevância).
-
-## Regras novas (11/12/2026) — não quebrar
-- **Congressos neutros**: sem nota, índice, ranking, "estratégico", "onde estar" ou simulação. Ordem por data (ou por um fato escolhido pelo usuário). Aviso fixo `NeutralNote`. Selo do sinal de agenda = "Agenda científica". Índice 0–100 só de INSTITUIÇÃO.
-- **Participação de mercado** (`my_share` no gateway, `MyShare` em Compras): só a própria empresa × "o resto do mercado". Proteções no gateway: família do plano, meses fechados (24), 3+ outras empresas e nenhuma com mais de 50% do resto (senão `small`), valores arredondados (0,5 p.p., R$ mil), cache 1 h. CNPJs da empresa em `lo_orgs.cnpjs`, gravados pelo dono em Clientes com conferência da razão social (`cnpj_lookup`, BrasilAPI).
-- **ANS · D-TISS** (M06, `worker/tuss_familias.py`, mensal dia 6): `lo_ans_production` por município do prestador (sem município = `UF0000`), `rule='*'` = internação contada uma vez na família (totais); demais regras só detalhe. Tela só mostra 12 meses FECHADOS terminando 3 meses antes do último publicado (`ANS_LAG`) e com os 27 estados de cada mês lidos (`ansSummary`); senão a lente "planos de saúde" fica escondida. `lo_v_ans_uf`.
-- **M05b fornecedores**: completa `lo_purchase_results` dos editais antigos (`[motores: fornecedores]`).
-- **Sala de controle** (`#/<área>/sistema`, só dono, botão no topo): `components/pages/System.tsx` + `/api/admin/system` → gateway `admin_system` → `lo_system_status()` (security definer, só service role). Nós com estado vivo, linhas animadas, agenda (`nextCron`), quarentena, logs ao vivo.
-- **O que mudou** (`alertas`): mesma "última visita" do Radar (`lonora.visto.*`); "Vence em breve" não conta como mudança. E-mail (Resend) depois.
-- **Ficha de visita** (`visita/<cnes>`): imprimível e celular, sem nomes de pessoas no papel. **Exportar** em Contas-chave: planilha, Salesforce (Account) e Veeva (External_ID_vod__c = CNES-xxx); só dados da instituição.
-- **Publicações no perfil** (`PersonWorks`): nome idêntico (3+ palavras), autoria brasileira, só famílias da área, sem contagem de citações.
-- **UX (11/12, restauração: ramo `restauracao-v3-antes-ajustes-ux`)**: menu com um só "Congressos" (abas Fatos por congresso · Agenda · Programações, `CG_TABS` em App.tsx); família de produto no canto do cabeçalho; termo da indústria em `Family.trade` (EVAR/TEVAR…); busca rápida ⌘K (`components/QuickSearch.tsx`); órgãos do PNCP em grafia de nome próprio (`niceName` em lonora.ts); manchete do Briefing segue o perfil + valores pagos SUS e planos (rótulo: reembolso, não faturamento); Território com 3–4 perguntas e "Mais perguntas"; última conta aberta lembrada; CNPJ já na criação da empresa (Clientes).
-- **Passado × futuro (11/12)**: lista para DECIDIR mostra só o que ainda vai acontecer (selo `When`: Em X dias · Edição prevista · Acontecendo · Realizado); o passado vira uma linha de EVIDÊNCIA (`lo-evid`), nunca item de lista. Radar P3 = próximos congressos com o tema; conta = próxima edição de cada marca onde a equipe palestrou. Radar "desde a última visita" cai para 7/30 dias se estiver zerado; O que mudou abre em 30 dias. Sinais de mercado em linhas (`InsightRow`). Fora do menu: Boletim semanal (vira o e-mail), Novidades da agenda (está em O que mudou), Motores (→ Sala de controle). Entrar numa área abre o Briefing. Camada visual "calma" no fim do globals.css (tokens `--c-aqua/steel/lav/slate`).
-- **Cor com estratégia (11/12, tarde)**: tempo da informação = verde (`tx-cur`, programação desta edição) · âmbar (`tx-prev`, edição anterior) · cinza (`tx-none`, não publicada) — componente `Base`; data do congresso no tom do status (futura água, acontecendo verde, prevista lavanda, realizada cinza). Ícones do menu no tom do grupo (`nav-group g-N`). Briefing: título curto (família · recorte) + faixa de números `lo-bf-kpis` (Brasil, recorte, R$ SUS, R$ planos, índice/dias); cada conclusão com a sua cor (`s-cong` lavanda, `s-acc` água, `s-ter` aço). Radar nunca mostra zeros: sem mudança vira "Panorama de hoje"; destaques em cartões claros com faixa de cor. Congressos: sem caixa de marcar; "+ Comparar" na ficha e bandeja flutuante (`lo-tray`, até 3). Topo: `LivePill` verde piscando (ao vivo · atualizado há X / buscando agora).
-- **Área só na tela inicial (11/12)**: dentro do sistema o menu mostra só a área em uso (`area-cur`) com "Trocar" (volta a `#/`) quando o usuário tem mais de uma; o cliente só vê as áreas do plano.
-- **Sala de controle · Ao vivo**: mostra as atualizações do dia (desde 00:00 BRT): marcos dos robôs em `ls_logs` (sucesso/alerta/erro e início/gravação/radar/sentinela) + motores de dados que rodaram hoje (`lo_motor_runs`) + linhas novas em tempo real no topo.
-- **Radar · Mercado no SUS** (`Pulse`, 11/12): cartão claro, título em frase + 3 números (12 meses, variação, projeção 6 meses com faixa) e linha água/aço com projeção lavanda pontilhada; sinais do Radar em linhas (`InsightRow`). **Território**: estado escolhido substitui o Brasil (contorno do estado ampliado, hospitais dele, "← Brasil inteiro"). **Briefing**: ícone em linha (`KI`) antes de cada título da faixa de números.
-- **Paleta única (11/12)** — `PAL` em insights.ts + tokens `--p-*` no fim do globals.css: **água** #1FC8B0 (alta, atual, positivo) · **azul piscina** #1EA8E0 (dado, SUS, futuro) · **roxinho** #8B6CF0 (destaque, projeção, previsto, congressos) · **laranjinha** #F59A4A (edição anterior, queda, atenção, preço). Nada de vermelho/verde/cinza-escuro soltos. Anéis em degradê roxinho → piscina → água. Mapa: volume em piscina, crescimento água × laranjinha, hospitais em roxinho. Exceção: o "Ao vivo" do topo mantém o verde.
-- (substituída em 22/12, ver "Página pública nova") **Página pública `/conheca` (12/12)**: apresentação comercial antes do login (`components/pages/Landing.tsx`, estilos `lp-*` no fim do globals.css, imagens em `public/conheca/`). Quem abre `/` sem sessão vai para `/conheca`; outras rotas sem sessão vão para `/login` (middleware). Contato por WhatsApp/e-mail (nada é gravado). Números = foto da base em dez/2026 (atualizar à mão ou ligar a um endpoint de agregados). Login tem link "Conheça a Lonora".
-- (substituída em 22/12) **Página pública v2 (18/12/2026)**: `/conheca` reescrita em `components/pages/Landing.tsx` + `components/pages/landing.css` (classes `lx-*`; o bloco antigo `.lp-*` saiu do globals.css). Título (pedido do Thiago, resgatado da v1): "Saiba onde o seu mercado acontece. Antes de todo mundo." Público = toda a indústria da saúde que investe em congressos (dispositivos, farmacêuticas, distribuidores), não só dispositivos; o texto de abertura explica congresso → palestrante → hospital → SUS, planos, licitações e estudos. Clareza em 5 s: herói com frase do que é + foto real de congresso com dados por cima, seção "O que você recebe" (3 respostas com foto) logo depois. Fotos em `public/conheca/fotos/` (Pexels, licença livre; rodapé "Fotos ilustrativas"). Linguagem direta, sem "ponto cego"/"ponte" abstratos. Jornada: herói com aurora e cartões flutuando (parallax por `data-depth`), números da base (PROOF, foto com data — atualizar à mão), ponto cego, "A ponte" fixada na rolagem (7 passos, `--p`), como funciona (janelas com inclinação `data-tilt`), para quem, antes × depois, confiança, objeções (FAQ), quem faz, Raio-X por WhatsApp (nada gravado), CTA final. Respeita `prefers-reduced-motion`. Nada de nota de médico nem indicação de congresso na página.
-- **Landing de captura (20/12/2026)**: `landing-captura/` (estática, ver README), projeto Vercel `lonora-landing-page` (raiz `landing-captura/dist`). Demonstração ao vivo com dados reais agregados (linha × estado, mapa em grade, peso dos 5 maiores hospitais SEM nome, próximos congressos como fato), formulário em 2 passos → função `lonora-leads` → `lo_leads` (só service role). Promessa: Raio-X/calendário em até 2 dias úteis. Hero da /conheca corrigido para os números reais (aorta SP +6%, R$ 18,7 mi, 41 hospitais).
-- **Sair (18/12/2026)**: `components/logout.ts` (POST `/api/logout` → `/conheca`). Botão "Sair" no fim do topo do sistema (`.sys-out`), no menu lateral, no menu do celular e no rodapé da tela inicial.
-- **Prévia**: `LONORA_PREVIEW=1` só vale em host localhost (middleware); `LONORA_PREVIEW_ROLE=dono` mostra telas do dono.
-
-## Sala de controle v03 — motores novos (16/12/2026) — não quebrar
-- **Fato · Projeção · Estimativa** (`components/Nature.tsx`): todo número com selo. Fato = dado oficial com fonte e data; Projeção = faixa provável de 95% + "como calculamos"; Estimativa = piso observado (CIHA) ou categoria aproximada (NCM compartilhada). Legenda fixa no `Src` (rodapé) e seção nos termos (/privacidade), no Método e na /conheca. Fontes diferentes nunca somadas.
-- **Motores** em `worker/motores_ext.py` (importado por motores.py, mesmo DEADLINE; `put`/`close` derrubam o status se a gravação falhar): M16 `ambulatorio` (SIA/PA, códigos da família exceto 0702, qty/valor APROVADOS, mês do arquivo → `lo_amb_production`; leitor DBF por memmap `dbf_filter`, conferido = dbfread), M22 `particular` (CNES ST: AP01 internação/AP02 ambulatorial × CV01 SUS, CV02 particular, CV03–06 planos → `lo_payer_flags`), M22b `ciha` (só FTP, rótulo da fonte lido do TAB oficial; sem rótulo = sem categoria → `lo_ciha_production`, PISO, nunca somar com ANS), M15 `regulacao` (Anvisa TA_PRODUTO_SAUDE_SITE por nome técnico `DEVICE_RE` — nome ambíguo fica fora, próstata sem termo inequívoco; `lo_devices` SEM leitura pública, `lo_device_counts` agregado; tecnovigilância → `lo_techvig` por categoria; Conitec planilha oficial → `lo_conitec`), M17 `comex` (NCM→família em `NCM`, US$ FOB → `lo_comex`), M05c `compras2` (PNCP contrato/ata/pca, sem fornecedor → `lo_purchase_docs`; não testado daqui), M09b `pubmed` (dedupe DOI/PMID em `lo_works`), M06b `beneficiarios` (`lo_ans_benef` por UF), M03b `mantenedoras` (BrasilAPI, sócios DESCARTADOS → `lo_mantenedoras`). Agenda: terça 03:00 (ambulatorio particular regulacao comex) e quarta 03:00 (ciha compras2 pubmed beneficiarios mantenedoras). ReBEC dá 403: não contornar.
-- **Fase B (privado)**: `lo_portfolio`, `lo_accounts` (carteira), `lo_acervo` + bucket privado `lo-acervo` — só service role. Gateway v21: `my_devices` (registros Anvisa só da raiz do CNPJ da empresa; CNPJ nunca volta), `portfolio_*`, `accounts_*` (empresa = token; dono passa org_id), `acervo_*` (só dono; SHA-256 barra duplicado; publicar exige `published_ref`). Rota `/api/priv` (lista branca de ações e campos).
-- **Telas**: `components/pages/Lonora2.tsx` — `HospitalPayers` (quem atende + ambulatório SUS + CIHA) e `AccountTag` (carteira) na ficha do hospital; `regulacao` (Regulação e comércio), `portfolio` (cliente: portfólio, carteira, estados com mercado sem conta = fato), `acervo` (Central de acervo, dono). M19 IA aguardando chave (nada de IA no robô diário).
-- **Sala de controle**: numeração v03 (M07 congressos, M08 programações, M11 navegador, M12 fornecedores, M13 sinais, M14–M22) + nó lilás "planejado" (estado `plan`) para a Fase C (M23 médicos fora do SUS, M24 redes e sites, CFM, agendamento, diretórios, SIH-SP, OPME do cliente, RNI, VISA, CMD, bench) — sem coleta até parecer jurídico/contrato.
-
-## Sala de controle nova, "nunca zero" e correções (22/12/2026) — não quebrar
-- **Resultado zero não aparece** (pedido do Thiago). Kit em `components/Live.tsx`: `Facts` (faixa de números vivos; some o que é zero e entra o próximo fato), `Arc`, `Wave`, `Thread`, `Num`, `cnt()`, `facts()`, `dayLabel()`, `Instead` (o que dizer no lugar do vazio + próximo caminho). Nunca "0", "—", "Nenhum…" seco, "Invalid Date". `ShareRing` com 0 não desenha. `pct()`: perto de zero = "estável"; acima de 300% = "18×". `p1()` = uma casa com vírgula.
-- **Carga**: telas da Lonora esperam `lo.done` com `LiveLoading` (cada base aparece quando chega). Base que não respondeu vai em `lo.miss` e a tela diz isso; nunca vira zero. Telas de operação (sistema, clientes, buscas, fontes, nomes, radar) não carregam as bases (`useLonora(..., on)`).
-- **Sala de controle** (`components/pages/System.tsx` + `system.css` `sx-*`, peças em `components/system/nodes.ts`, mapa antigo em `components/system/WireMap.tsx`): jornada em 9 estações (Fontes → Motores → Robôs → Conferência → Banco → Cruzamentos → Telas → Porta de acesso → Clientes), 21 bases oficiais + todos os sites de `ls_sources`, frase "Agora", contagem regressiva, 24 h à frente, "Precisa de você", registros reais como cometa. **Sem código interno (M01…) em tela**: "Motor que lê…", "Robô que…" (audit A16). Os nomes gravados em `lo_motor_runs.motor` continuam com o código (chave).
-- **Status de motor `parcial`** = leu uma parte e continua de onde parou. Leitura incompleta nunca é "ok". `lo_system_status()` traz histórico, fontes, pulso de 24 h, contatos, tamanho do banco. Cron `lonora_vigia` (15 min) fecha execução travada; `lonora_agregados` só recalcula se houve dado novo (`lo_refresh_if_needed`).
-- **Peneira de editais** (`lib/intel/itens-fora.json`): uma regra para motor (`item_ok`), telas (`itemOk`/`cleanBuy`) e gateway (`my_share`). Mudou o arquivo → copiar para `supabase/functions/ls-gateway/` e publicar o gateway (audit A15). Preço: item da própria linha, mínimo R$ 5, e grupo com metade central acima de 6× vira "sem preço de referência" (`wide`).
-- **Pedidos de Raio-X** aparecem em Clientes (gateway `admin_leads` / `admin_lead_status`; situações novo, em_contato, enviado, descartado; prazo 2 dias úteis).
-- **Dia da palestra** gravado sempre em ISO (`readDay` em `lib/crawler/progDay.ts`); grade com dias fora da janela do congresso = outra edição. Uma grade pertence a um congresso só (`programTakenBy`).
-- **Agenda**: data quebrada em linhas ("18" / "março") é remontada (`joinSplitDates`). SBACV Nacional mudou para `/profissionais-da-saude/agenda-vascular/`.
-- **Briefing**: "o mais próximo" = o próximo congresso da área no calendário, não o próximo que já tem o tema na grade. Boletim com várias linhas abre como banca (uma edição por linha).
-- Registros do robô passam por `tidyLog` (singular certo, sem "0 novos").
-
-# LonSearch — contexto do projeto (base)
-
-Radar automático de **congressos médicos no Brasil em 4 áreas — Vascular, Urologia, Cardiologia e Oncologia** — da Lonora (dono: Thiago).
-São **4 motores independentes** (fontes, regras, buscas, logs e dados separados por `area`), com tela inicial de 4 círculos.
-Robô diário **sem IA** (só regras), painel web estilo Apple, histórico **desde 2021**.
-
-## Regras de produto (não quebrar)
-- **Sem IA** em nenhuma etapa do robô: só coleta, regras, regex, pontuação.
-- **Só Brasil** por enquanto. Evento fora do país é descartado.
-- **Só a área do motor**. Vascular: cirurgia vascular, angiologia, endovascular, flebologia, linfologia, ecografia vascular, aorta etc. "Cardiovascular" sozinho não conta. Feridas/lesões (ex.: SIITTRAL) **não** são vasculares. Urologia: urologia, uro-oncologia, endourologia, andrologia, uroginecologia. Cardiologia: cardiologia clínica, hemodinâmica, arritmia, eco, IC, cirurgia cardíaca (angiologia/cirurgia vascular pesa contra). Oncologia: oncologia clínica, radioterapia, cirurgia oncológica, mastologia, onco-hematologia, oncologia pediátrica, uro-oncologia (veterinária, campanhas e corridas pesam contra).
-- **Só congressos**: congresso, simpósio, encontro, jornada, fórum, summit, meeting. Fora: cursos, workshops, aulas, lives, webinars, ligas acadêmicas, mutirões, campanhas, reuniões.
-- **Sem viés comercial**: não cadastrar congresso porque é cliente. Tudo entra por fonte aberta. Não semear sites oficiais à mão.
-- **Histórico desde 01/01/2021** (`HISTORY_FROM` em `lib/crawler/dates.ts`).
-- Programação de **edição anterior** nunca pode ser associada à edição atual (`staleProgram` em `run.ts`).
-
-## Regras de interface
-- Identidade da referência do Thiago: cinza-gelo (#ECF0F4), vidro fosco, rótulos pequenos em caixa alta, campos claros, botão preto em pílula, formas 3D suaves (`components/Orb.tsx`). Percepção premium padrão Apple.
-- **Tela cheia** e responsiva (desktop, tablet, celular).
-- **Mestre-detalhe com rolagem própria** (pedido do Thiago): em Congressos e Palestrantes, lista à esquerda e detalhe à direita, cada um rola sozinho e ocupa a tela; cabeçalho e filtros rolam para cima. No celular, a página rola normal.
-- **Selos padronizados**: um selo de QUANDO (Acontecendo / Em X dias / Realizado — `WhenPill`) e um de CONFIANÇA (✓ Verificado / A verificar / Descartado — `TrustPill`). Não criar outros vocabulários de status.
-- **Todo número precisa mostrar os congressos que o formam** (Indicadores: nomes sob as barras e lista ao clicar).
-- Detalhe do congresso em abas: Resumo · Programação · Palestrantes · Verificação.
-- Visão geral: "Novidades do robô" só mostra congressos FUTUROS recém-descobertos, programações lidas e pistas do radar (nunca o histórico importado).
-- Textos em português do Brasil, diretos.
-
-## Arquitetura
-- **Next.js 15** (App Router) na Vercel: time **Lonora** (`team_doS3Uv51BNGy78mNyuykZzkt`), projeto **lonsea** (`prj_mgeVYycbctaj5eM710SSyC6V8CeL`), região gru1. Deploy automático a cada push em `main` do repo `lonora-lon/Lonsearch`.
-- **Supabase** projeto **LonBrain** (`xaadhhcqkgwnbizclmqx`). Tabelas do LonSearch têm prefixo `ls_` e não tocam nas tabelas do LonBrain.
-- **Leitura**: o navegador lê direto do Supabase com a chave pública (RLS só permite SELECT nas `ls_*`) e recebe tudo em tempo real (Supabase Realtime).
-- **Escrita**: só via Edge Function **`ls-gateway`** (service role). Ela aceita:
-  - `secret` (chave em `ls_private.k='secret'`, usada localmente via `LS_SECRET`), ou
-  - `token` assinado pelo próprio gateway (login do painel) ou pelo banco (busca automática via pg_cron).
-  - Ações públicas: `login` (senha em `ls_private.k='app_password'`), `verify`, `oidc_ticket`. (`cron_ticket` não existe mais.)
-- **Não há variáveis de ambiente obrigatórias na Vercel** (o conector não tem permissão de criá-las). Chave pública do Supabase está como padrão em `lib/supa.ts`.
-- Trocar a senha do painel: `update ls_private set v='NOVA' where k='app_password';` (cache de 60s no gateway).
-
-## Três áreas (dez/2026)
-- Coluna `area` (`vascular` | `urologia` | `cardiologia`) em `ls_congresses`, `ls_sources`, `ls_runs`, `ls_signals`. Chaves de congresso/sinal de urologia e cardiologia têm prefixo `area:` (vascular sem prefixo).
-- `lib/crawler/areas.ts`: `withArea()` (AsyncLocalStorage) define a área do motor; `vascularScore()` em `text.ts` despacha para o pontuador da área (URO/CARDIO). `AREA_SOURCES` = fontes padrão de urologia e cardiologia (vascular usa `DEFAULT_SOURCES` em `run.ts`). `expandName()` expande siglas (CBU, Uro-Onco…) e completa "de Urologia/de Cardiologia" em fontes de sociedade.
-- Leitores novos em `sources/agenda.ts`: `readCards` (portal SBU) e `readHeadingCards` (agenda Webflow da SBC, paginação por `config.pageParam`).
-- Gateway `ls-gateway`: `start_run` por área. `/api/run` recebe `{area}`; `/api/cron?area=`. Crons: vascular 06:00, urologia 06:20, cardiologia 06:40 (Brasília).
-- Painel: `#/` = tela inicial (`components/pages/Home.tsx`, 3 círculos girando com contagem); `#/<area>/<página>/<sel>`; `#/<página>` antigo = vascular. `useLS(area)` filtra tudo pela área; troca de área no menu lateral.
-- Rodar local: `npx tsx scripts/run-local.ts urologia|cardiologia`.
-- Fontes: Urologia → Sympla, SBU Nacional (congressos), SBU-RJ (tribe), AMB, Google Notícias + "Notícias · regionais" (≈20 congressos/jornadas estaduais), calendário bip, DIREVE, Sentinela. Cardiologia → Sympla, SBC (agenda nacional + regionais), SOCERJ (tribe), AMB, Google Notícias + regionais (≈25 estaduais/departamentos), calendário bip, DIREVE, Sentinela. Vascular ganhou bip, DIREVE e Notícias · regionais.
-- **Agregadores (camada `agregador`)**: `direve` (BVS/OPAS, `sources/direve.ts`, diretório de eventos com datas e histórico, paginado, 403 se muitas buscas seguidas → espera e tenta de novo) e calendário editorial **usebip** (`readSpecialtyCalendar`, `config.calendar` com `{y}`; filtra pela ESPECIALIDADE declarada, não pelo nome).
-- Fontes novas do catálogo (`DEFAULT_SOURCES`/`AREA_SOURCES`) são instaladas sozinhas na próxima busca (por nome); as desligadas no painel não voltam.
-- Testadas e descartadas: Even3 e Doity (resultados só no navegador), SOCESP/SBHCI (403), sites estaduais da SBC e seccionais da SBU (fora do ar ou sem agenda legível daqui). SOCERGS/SOBRAC/SBU-DF têm agenda fraca (datas erradas).
-- Ideia futura: anais em PDF das revistas da SBC (ijcscardiol.org / abccardiol.org, WP media API) para histórico de congressos estaduais de cardiologia.
-
-## Painel simplificado + pasta de programações (dez/2026)
-- Menu por área: **Congressos · Programações · Radar · Buscas e logs · Fontes** (as telas antigas continuam no código, fora do menu; restauração: branch `restauracao-v1-painel-completo`).
-- Congressos: uma linha por edição (data, nome, local, fonte com link via `raw.origins`, botão azul de download). Filtros passados/acontecendo/futuros, ano e busca.
-- Programações: arquivo ORIGINAL (PDF, imagem, planilha, documento, página, JSON) no bucket público `ls-programas`, ficha em `ls_program_files` (nota, tipo, completude, método, status aprovado/revisar, gerado). Aba "Não encontradas" mostra a última investigação (`ls_investigations`).
-- Visual "soft" (ref. do Thiago): fundo com luz difusa, vidro fosco, sem linhas/bordas, cartões soltos, pílulas, fonte Outfit.
-
-## Motor de investigação v2 (`lib/crawler/hunt/`) — sem IA
-- `net.ts`: só endereços públicos (anti-SSRF), robots.txt, ritmo por site, teto de tamanho, ETag/Last-Modified, tipo real pelo conteúdo, Drive/Docs/Dropbox → download direto.
-- `classify.ts`: identidade da edição (siglas, nº da edição, ano), **nota 0–100** (+nome 25, +ano 20, +horários 15, +termo de programação 15, +sessões 10, +salas 5, +papéis 5, +oficial 5; −comercial 40, −regulamento 40, −certificado 50; outra edição = eliminado), tipo e completude, prioridade de links.
-- `investigate.ts`: fila central com prioridade por evidência → fontes diretas e mapa do site → **Internet Archive CDX** → **Common Crawl** (trecho do WARC) → **busca web Brave + RRF** (só com chave em `ls_private.k='brave_key'`) → pistas descobertas. ≥70 aprovado, 45–69 "a conferir", <45 descartado com motivo. Páginas que montam a programação no navegador e revistas digitais vão para o robô de navegador (`stats.navegador`). Outros congressos achados no caminho → cadastro pelos filtros normais.
-- `run.ts`: estágio de investigação na busca diária + cron `modo=programas` (13:00/13:20/13:40 UTC) só de programações. Sentinela agora testa edições +1/+2 (vivas) e −1…−4 (Internet Archive). Agendas (`config.agenda`/`cards`) relidas em versões antigas do Internet Archive (`config.history_done`).
-- **GitHub Actions** (`.github/workflows/robos.yml`): credencial por **OIDC do GitHub** trocada no gateway (`oidc_ticket`, só repo lonora-lon/lonsearch na main) — nenhum segredo no repositório. Commit com `[bench v1]`, `[bench v2]`, `[investigar]` ou `[navegador]` dispara; navegador roda todo dia 07:30 BRT.
-- `worker/browser-robot.ts` (Playwright/Chromium, independente da infraestrutura): clica em dias/abas, captura JSON e PDFs da rede, monta flipbook em PDF, imprime página de programação em PDF (`generated=true`). Não contorna CAPTCHA/Cloudflare.
-- **Base de teste**: `bench/congressos.json` (40 edições, 5 níveis) · `scripts/bench.ts v1|v2` grava em `ls_bench`.
-- Gateway: código versionado em `supabase/functions/ls-gateway/index.ts` (publicar com o conector do Supabase).
-
-## Tabelas
-`ls_sources` (fontes) · `ls_runs` (buscas) · `ls_logs` (logs ao vivo) · `ls_congresses` · `ls_programs` (itens da programação em jsonb) · `ls_people` (palestrantes) · `ls_appearances` (participações) · `ls_signals` (radar) · `ls_private` (segredos, sem acesso público).
-`ls_congresses.raw` guarda `verify` (checklist da verificação), `name_rank`, `program_hash`.
-
-## Robô (`lib/crawler/`)
-Fluxo de `run.ts → crawl()`:
-1. **Coleta** (4 em paralelo) pelas fontes de `ls_sources` (instaladas a partir de `DEFAULT_SOURCES` se a tabela estiver vazia):
-   - `sympla`: API de busca da Sympla (`/api/discovery-bff/search?q=`), 15 termos.
-   - `tribe`: agendas WordPress The Events Calendar (`/wp-json/tribe/events/v1/events`) — SBACV Nacional, SP, RJ, PE.
-   - `site` + `config.agenda`: leitor genérico de páginas de agenda (`sources/agenda.ts`) — regionais SBACV (PR, RS, MG, GO, SC, SP, RJ), SOBRICE.
-   - `site` + `config.wpEvents`: posts de eventos WordPress (AMB `/wp-json/wp/v2/evento`, todas as especialidades → filtro vascular).
-   - `rss`: Google Notícias → Radar; vira candidato se tiver nome + data.
-   - `brave`: busca web opcional (precisa `BRAVE_API_KEY`; desligada).
-   - `domain`: sentinela — testa o domínio do ano seguinte (ex.: cbev2027 → cbev2028).
-   - Eventbrite bloqueia robô (desligado). Bing/DuckDuckGo/Mojeek bloqueiam servidor.
-2. **Filtro** (área vascular, tipo de evento, Brasil, ≥2021, nome genérico, liga/ação de saúde).
-3. **Deduplicação** (`dedupe.ts`): tokens do nome sem edição/ano, sigla em comum, data, domínio oficial.
-4. **Site oficial** a partir da página da Sympla.
-5. **Verificação profunda** (`verify.ts`): abre site oficial + página do evento e pontua 13 evidências (programação, inscrições, comissão, temas livres, patrocínio, palestrantes, local, sociedade, datas batem, ano, conteúdo vascular, multi-dia) e sinais negativos (live/aula, liga acadêmica, campanha, curso, URL de curso). Define confirmado / a confirmar / descartado e **corrige local** (estado pelo nome do congresso: "Mineiro" → MG, "Foz Vascular" → Foz do Iguaçu/PR…).
-6. **Vizinhança**: segue links de outros congressos citados nos sites oficiais.
-7. **Programação** (`program.ts`): acha link/PDF de programação (site oficial, depois página do evento), lê HTML ou PDF (`unpdf`), extrai dia/horário/título/palestrantes/papéis. Rejeita programação de edição anterior.
-8. **Palestrantes**: chave = primeiro + último nome normalizados; recontagem e limpeza de órfãos.
-Logs vão em lote para `ls_logs` (aparecem ao vivo no painel).
-
-Busca automática: Vercel Cron `0 9 * * *` (06:00 Brasília) → `/api/cron`. Manual: botão "Buscar agora" → `/api/run` (roda em `after()`, maxDuration 300s).
-
-## Painel (`components/`)
-Páginas: Visão geral · Calendário (mês/ano, cor por região) · Congressos (Próximos/Realizados/Todos, agrupado por mês, edições, checklist de verificação, programação ao lado) · Palestrantes (busca, A–Z, filtros, perfil com acontecendo/próximos/realizados, temas, "divide mesa com") · Indicadores (8 filtros, gráficos clicáveis) · Radar · Buscas e logs · Fontes.
-
-## Rodar local
-```bash
-npm install
-# .env.local (não versionado): LS_SECRET=... (valor em ls_private.k='secret')
-npm run dev          # painel
-npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
-```
-`scripts/reset.ts` (fora do git) apaga todos os dados `ls_*` — só usar com aviso ao Thiago.
-
-## Já feito (dez/2026)
-- Histórico desde 2021 · filtro de ano · verificação profunda · vizinhança · locais corrigidos.
-- **Internet Archive**: edição passada sem programação válida → `waybackSnapshot()` (archive.org/wayback/available, snapshot até 240 dias da data) → `fetchProgram` no snapshot. Até 10 tentativas por busca. Não testado do ambiente do Claude (429); funciona via Vercel.
-- **Marca × edição com previsão** (`buildSeries` em `components/ui.tsx`): agrupa edições (`sameSeries`), intervalo anual/bienal, prevê a próxima se ainda não cadastrada → aba "Previstos" em Congressos e marcação tracejada no Calendário.
-
-- **Patrocinadores** (`lib/crawler/sponsors.ts`): dicionário de ~70 empresas do mercado vascular; lê título/alt/arquivo das imagens e domínios de links do site oficial (+ página "patrocinadores"); cota (Diamante/Ouro/Prata/Bronze/Apoio/Expositor) pelo texto acima do logo. Congresso passado: site atual só vale se o domínio tem o ano da edição; senão Internet Archive. Tabelas `ls_sponsors`, `ls_sponsorships`. Página "Patrocinadores" + aba no congresso. Para ampliar cobertura: acrescentar empresas ao dicionário `COMPANIES`.
-
-## Roteiro (próximas prioridades, nesta ordem)
-2. **Busca única ⌘K** (congresso, médico, tema, cidade) + **fila "Precisa de você"** (a verificar, radar, leitura < 60%) com ações de 1 clique.
-3. **Mapa de temas** por dicionário (aorta, venoso, DAOP, pé diabético, acesso, ecografia, carótida, linfático…) aplicado aos títulos das palestras → tendências por ano.
-4. **Ranking de influência de palestrantes** (frequência, nº de congressos distintos, papéis de destaque, tendência recente) + comparação entre edições.
-5. **Linha do tempo anual (Gantt por marca)** e **mapa do Brasil** (coroplético por UF) nos Indicadores.
-6. **Leitores específicos** de plataformas de programação (Even3, e-Congress, apps de evento) e de sites de secretarias executivas; ler o texto escondido da Sympla (`__NEXT_DATA__ → detail`).
-7. **Alertas** semanais (e-mail/WhatsApp) e **exportação** PDF/Excel.
-8. Busca web (Brave) quando houver chave — guardar em `ls_private`.
-
-## Pendências conhecidas
-- Cobertura limitada por falta de busca web aberta: com chave Brave (plano gratuito), ligar a fonte "Busca web (Brave)" — guardar a chave no Supabase, não na Vercel.
-- Poucas programações legíveis ainda (muitos congressos não publicaram ou o site mostra outra edição) → página Palestrantes ainda vazia.
-- Página do evento da SBACV às vezes responde 503; o robô tenta de novo na próxima busca.
-
-## Áreas 5–7: Endocrinologia (#F59E0B), Ortopedia (#EC4899), Hematologia (#4D9F0C) — mesmo pacote da oncologia (pontuadores ENDO/ORTO/HEMA, AREA_SOURCES, crons 10:20/10:40/11:00 UTC + programas 14:20/14:40/15:00, gateway v11). Tela inicial: círculos (menores, `zoom .74`) + barra de totais (congressos, próximos, palestras, médicos) — o Thiago preferiu os círculos ao layout de cartões.
-
-## Oncologia + Pesquisa neural + Palestras/Médicos (dez/2026)
-- **4ª área `oncologia`** (cor #12A594): pontuador `ONCO` em `text.ts`, `AREA_SOURCES.oncologia` (Sympla, SBOC, SBCO, AMB, Google Notícias + regionais, bip, ABM, Levita, DIREVE, Sentinela). Crons 10:00 e 14:00 UTC. Gateway v10 aceita `oncologia`.
-- **Pesquisa neural** (listas de programações que o Thiago traz): `scripts/ia-ler-programacoes.ts lista.json <area> saida.json` baixa e lê cada programação → revisar a saída (zerar palestras de leitura ruim, `link_bloqueado` para 403/JS) → `scripts/importar-ia.ts saida.json [índices]` (`DRY=1` mostra o casamento antes). Casamento **estrito**: mesma área, datas a até 3 dias e metade dos termos distintivos (ou mesma edição; mesmo site só com termo em comum); mesma edição + mesmo ano com data diferente → liga e marca `raw.data_divergente`. Completa cidade/UF/local vazios. Palestras entram com `origin='ia'` e `source_url`.
-- Já importado: listas/PDFs de vascular, urologia, cardiologia e oncologia (≈5,7 mil participações). Sites iweventos/top10mamahaoc/SOCESP etc. dão 403 → congresso entra com o link, sem grade.
-- **Painel**: Programações → "Ver programação em planilha" (`ProgramGrid`, `#/<area>/programacoes/<id>`); abas **Palestras** (base geral, filtros ano/congresso/papel, exportar) e **Médicos** (ranking congressos/palestras/mesas, perfil com todas as participações) em `components/pages/Talks.tsx`. Exportação = CSV com BOM e `;` (abre no Excel).
-- Fontes novas: ABM Educação Permanente (agenda com data no endereço → `readDatedLinks`), Levita (vascular, endovascular, urologia, cardiologia, oncologia; título na linha acima da data), SBACV-BA, SOCERGS (paginado `pagePath`), SBHCI, SPC-PR, SBU notícias de congressos (paginado), SBU-SC realizados. `readAgenda` usa o ano do título quando a data não tem ano. Testadas e descartadas: SMC (datas de publicação), SBU-DF e histórico da SBACV-PR (datas erradas), SBRT/SOBOPE (sem agenda legível).
-
-## Inteligência (vascular, dez/2026) — restauração: branch `restauracao-v2-antes-inteligencia`
-- Grupo de menu "Inteligência" só aparece em áreas com dicionário em `lib/intel/themes.ts` (hoje **vascular** e **cardiologia** — 18 temas: IC, coronária, hemodinâmica, arritmias, valvopatias/TAVI, hipertensão, dislipidemia, cardiometabólico, imagem, cardiomiopatias/Chagas, congênitas, cirurgia cardíaca, emergência, anticoagulação, mulher/idoso, esporte, cardio-onco, inovação; exemplos do "Pergunte" por área em `EXAMPLES`): **O que mudou** (`novidades`), **Líderes de opinião** (`kols`), **Radar de temas** (`temas`), **Calendário estratégico** (`calendario`, Gantt + mosaico de UFs + sobreposições + edições previstas), **Pergunte à base** (`pergunte`, parser por regras, sem IA) e **Ficha do congresso** (`#/vascular/ficha/<id>`, imprimível).
-- Tudo calculado no navegador em `components/pages/Intel.tsx` (`useIntel`). Temas em % do ano (volume de programações varia muito por ano). Radar de temas tem filtro de ano (Todos, 2022–2028; anos sem grade ficam esmaecidos): cartões, palestrantes, congressos e palestras seguem o ano; variação compara com o ano anterior; clicar no ponto do gráfico também filtra. Abaixo dos cartões, **Perguntas estratégicas** (`ThemeQA`): resumo em frase, presença nos congressos, força por estado, nacional × regional, assuntos surgindo (termos/bigramas dos títulos, cada palestra 1×, termo em 2+ congressos, lista `STOP`), formato (palestra/caso/debate/mesa), temas juntos na mesma sessão, vozes (só agregados), onde estará no próximo ano (`buildSeries`), espaço vazio. Cada cartão mostra a base. Comparações em "Todos os anos" usam só anos com base sólida (`solidYears`: ≥50 palestras e ≥15% do maior ano); ano escolhido com base pequena mostra aviso. Regra de texto (pedido do Thiago): toda pergunta e toda resposta citam o NOME do tema e respondem em frase direta ("Tema X é mais falado em Y: Z%"), antes do gráfico.
-- **Conformidade LGPD + CFM 2.336/2023 (dez/2026) — não quebrar:**
-  - Nada de nota, índice, posição (#1…), "top N", "líder de opinião/KOL", "em ascensão", "melhor" ou qualquer inferência sobre a pessoa (perfil automatizado, art. 20 LGPD; art. 11, XIII da Res. CFM 2.336 veda médico em listas de "melhor médico"). Só fatos públicos com link da fonte; listas em A–Z por padrão, ordenar por contagem só como coluna de planilha. Pontuação só para EVENTOS ("Porte do evento").
-  - Página "Perfis de palestrantes" (`perfis`), critério factual "palestrou em 3+ congressos" (`RECURRENT`).
-  - Exclusão/oposição: `update ls_people set opt_out=true, opt_out_at=now() where id='…';` → some de todas as telas/exportações; robô e importar-ia não regravam (linha fica como lista de supressão; recountPeople não apaga).
-  - `NOT_PERSON` (text.ts) barra instituições/títulos lidos como nome.
-  - Aviso público em `/privacidade` (fora do login). Rodapé `LegalNote` nas telas de Inteligência.
-  - Pendente antes de vender: leitura via chave pública expõe `ls_people/ls_appearances` a quem tiver a chave → mover leitura para trás do login; teste de balanceamento documentado; contrato com cláusula de finalidade; revisão por advogado.
-- **Decisão do Thiago: não mostrar concorrentes nem patrocinadores** na camada de inteligência (empresa que vê concorrente sabe que é vista).
-- Para levar às outras áreas: criar o dicionário de temas da área em `THEMES`.
-
-## Identidade de palestrantes (dez/2026) — mesmo médico, grafias diferentes
-- `lib/crawler/people.ts`: `normalizePersonName` (tira Dr./Prof., sufixo de estado -RJ/(SP), CRM, inverte "Sobrenome, Nome"; só muda caixa se veio tudo maiúsculo/minúsculo) e `findDuplicates` (sem IA):
-  - **une sozinho** (auto): mesmo nome limpo; ou nome curto contido, na ordem e palavra por palavra, no nome completo ("Julio Peclat" ⊂ "Julio Cesar Peclat de Oliveira"), com um único candidato (ou cadeia), mesmo Filho/Júnior/Neto, sem inicial, e com sobrenome raro (fora da lista `COMMON` e que não seja primeiro nome de outra pessoa da base).
-  - **manda para revisão**: vários candidatos, inicial ("Carlos S."), só sobrenome comum, Filho/Júnior diferente, primeiro nome composto ("Paula Peclat" × "Ana Paula Peclat"), diferença de grafia (Levenshtein 1–2).
-- Banco: `ls_people.aliases` (outras grafias), `ls_people.merged_into` (ficha antiga vira ponte → robô e importar-ia gravam na principal), `ls_people_pairs` (a,b,reason,status sugerido|mesma|diferente; decididos nunca voltam). Função `ls_merge_people(src,dst)` move participações, junta apelidos, fica o nome mais completo, propaga opt_out. Gateway v12: ação `merge_people`.
-- Roda sozinho no fim de cada busca (`dedupePeople` em `peopleSync.ts`, chamado por `recountPeople`). Manual: `npx tsx scripts/unificar-nomes.ts` (`DRY=1` mostra antes).
-- Painel: Robô → **Nomes a revisar** (`#/<area>/nomes`, vale para todas as áreas, ordenado por quem mais aparece) com "Mesma pessoa" / "Pessoas diferentes". Perfis e Médicos mostram "também citado como".
-- 1ª execução (05/12/2026): 112 fichas unificadas, 273 pares para revisar; 25 "nomes" que eram rótulos (Temas Livres, Presidente da SBACV, Plenária…) apagados e barrados em `NOT_PERSON`.
-
-## Protocolo de erros (dez/2026) — rodar SEMPRE antes e depois de publicar
-- `docs/PROTOCOLO-QA.md` (severidade S0–S3, portões, revisão manual de código/segurança/infra, invariantes de dados, processo).
-- `npx tsx scripts/auditoria.ts` (tudo) · `--local` (código) · `--prod` (site + banco, só leitura) · `--so-regras` (rápido). Sai com erro se houver S0/S1. Pendentes conhecidos aparecem com ◌.
-- 3ª rodada: cabeçalhos de segurança (CSP com frame-ancestors, X-Frame-Options, nosniff, Referrer/Permissions-Policy, COOP) em `next.config.mjs`; bloqueio de CSRF no `middleware.ts` (POST em /api só do próprio site); Actions do GitHub fixadas por SHA; "hoje" do robô de navegador em horário de Brasília; sobras removidas.
-
-## Auditoria (05/12/2026) — feito e pendente
-- Feito: SSRF (`safeFetch` em `hunt/net.ts`: endereço público e redirecionamento conferido salto a salto; IPv4 dentro de IPv6; teto de 40 MB e charset correto em `http.ts`), links só http(s) (`safeHref` em `ui.tsx`, contra `javascript:` vindo de sites), CSV sem fórmula do Excel (`exportCsv` prefixa '), freio de senha no `/api/login` (8 erros/15 min por IP, por instância), data de hoje em horário de Brasília (`todayBR` em `dates.ts`), robô não apaga mais a grade importada (`origin='ia'`) — `removeRobotApps`, consultas `.in()` em lotes de 80, "Pergunte" sem falso estado ("pé"→PE, "para"→PA, "Rio Grande do Sul"→região Sul), carga do painel com nova tentativa, telas de Inteligência bloqueadas em área sem temas, contagem de médicos da Home sem fichas-ponte, cursos/capacitação/aperfeiçoamento/ciclo de palestras barrados em `eventKind`. 2ª rodada: regex com /g usada em `.test` (`MD_RE` em program.ts perdia palestrante em linhas alternadas → `MD_ONE`), "Em X dias" por dia de calendário de Brasília (`daysUntil`), congresso sem data não aparece mais como "Começa amanhã", intervalo que cruza o ano mostra os dois anos, fonte nova entra na área aberta (antes caía em vascular) e endereço precisa ser http(s), `/api/admin` recusa área inválida e update/remove sem id, tela de login mostra o motivo (bloqueio/sem conexão).
-- Pendências antigas do Supabase (leitura fechada por chave do dia, freio de senha no gateway, fim do `cron_ticket`) **feitas**.
-
-## Linhas por área e visão consolidada (16/12/2026, arquivo mãe pp. 48–52) — não quebrar
-- **34 linhas** (ids iguais no worker, `components/lonora.ts` e gateway `FAM_AREA`, v23). Vascular 15: aorta, dap, varizes, acesso, trombose, venoso, carotidas, embolizacao, malformacoes, visceral, trauma_vasc, feridas, linfedema, lipedema (sem código SUS: só congressos/ciência), diag_vasc. Cardiologia: coronaria, valvas, ritmo, ic, congenitas, diag_cardio. Urologia: litiase, prostata, uroonco, incontinencia, andrologia, reconstrucao. Ortopedia: quadril, joelho, coluna, trauma_orto, ombro, esporte, pe.
-- **Linhas novas = lista explícita de códigos SIGTAP** em `worker/familias_codigos.py` (conferidos um a um, `codes` em FAMILIES; `classify_proc` olha `codes` em ordem). As 11 antigas (regex) vêm antes: nenhum código antigo mudou de dono. Conitec por termo ignora linhas com `codes`. ANS (TUSS) só nas antigas.
-- **Seleção múltipla** (`components/FamPicker.tsx`, `combineFams`/`famIds` em lonora.ts): várias linhas ou "Todas da área"; padrão sem escolha = todas. `localStorage lonora.linhas.<área>` (JSON), recortes salvos em `lonora.recortes.<área>`. Contagem distinta: hospital somado por CNES (código é de uma linha só), edital por número de controle, obra por W, estudo por NCT. Com 2+ linhas: sem memória de sinais (calcula na hora), **ANS fora da soma** (uma internação pode ter procedimentos de duas linhas), participação (my_share) e portfólio só com uma linha. Linguagem na tela: "linha", não "família".
-- **Aula distinta** (`lessons` em congressIntel.ts): congresso + título + dia + hora; papel de mesa/moderação não é aula. CI novo: famDirect/famRelated (título × sessão), famPeople, clash (`roomClash`: pico simultâneo e máximo assistível por 1 pessoa, só aulas com início e fim), prevShare/yearShare (ritmo do tema), cooc (outras linhas na mesma sessão). Tela: `GridFacts` na ficha do congresso; comparador com "palestrantes novos" e "choque de sala".
-- **Palestrante** (`components/PersonFocus.tsx`): foco no tema (aulas da linha / aulas), últimos 3 anos (edições, marcas, última e próxima), papel (palestrante · debatedor · mesa; simpósio satélite à parte). Sem nota.
-- **Selo de cobertura** (`Coverage` no Head): SUS, ANS, programações lidas dos próximos 12 meses, quarentena. Lacuna nunca vira zero.
-- Fora até decisão do Thiago: expositores/simpósios da concorrência, custo por instituição incremental (simulação em congresso), médico "só particular" (Fase C, jurídico).
-- PersonWorks: filtro jsonb com `JSON.stringify` (antes ia "[object Object]" e não achava nada).
-- **Programação publicada = palestras lidas (17/12/2026, erro do CISP 2027 — não quebrar):** "programação publicada/lida" em qualquer tela exige 20+ participações na base (`ls.gradeIds` em store.ts). Arquivo achado sem palestras lidas aparece só na pasta de Programações como "Arquivo localizado · palestras ainda não lidas". `filesBy` = só arquivos aprovados (sem repetidos); `filesAllBy` = também os "a conferir" (dono). Classificador (`judge` em hunt/classify.ts): sem grade (6+ horários E 3+ sessões ou papéis) a nota para em 60; pré-congresso para em 60; `NOT_PROG` barra comercial/patrocínio/curso/workshop/visão geral/Sympla. 83 arquivos aprovados sem palestras lidas voltaram para "revisar".
-- **Recorte único (17/12/2026)**: "Recorte" no topo (`components/FamPicker.tsx`) = linhas + estados + perfil + canal; "Ajustar recorte" do Briefing abre o MESMO painel (`openRecorte`, evento `lonora:recorte`). Prefs em `components/prefs.ts` (compartilhadas entre telas pelo evento `lonora:prefs`). Recortes salvos guardam linhas, estados, perfil e canal. Telas com filtro de estado usam `useUfScope`/`UfSelect` (padrão = estados do recorte; "Brasil inteiro" a um clique); a lista de Congressos abre no Brasil inteiro (congresso atrai o país todo). O onboarding só aparece no primeiro acesso.
-- **Congressos e relações em destaque (alma da Lonora)**: menu Início → Congressos e relações → Base de congressos → Inteligência de mercado; Briefing sempre começa por congressos (largura total) com o anel "do volume SUS está nos hospitais dos palestrantes". Nada foi removido.
-- `lo.done`: false enquanto só o núcleo SUS chegou (vazio mostra "Carregando…", nunca "Ainda sem…").
-
-## Robustez dos motores e do robô (22/12/2026, 2ª rodada) — não quebrar
-- **Status decidido em um lugar só** (`Motor.finish`): `http_get` e `upsert` anotam falha no motor em execução (`CUR`). "ok" com fonte sem resposta (acima de 1% em leitura grande), gravação recusada ou prazo vencido vira "parcial"; sem nada gravado, "erro".
-- **PNCP**: "não respondeu" (None) ≠ "sem item" ([]). Sem resposta nunca grava nem barra. `result_at` só fecha o edital quando todos os itens foram lidos. Barrado por "sem item" não é relido por 45 dias; novos primeiro, depois os lidos há mais tempo.
-- **CNES**: arquivo de UF que falhou nunca apaga coluna conhecida; sem PF de todas as UFs, especialistas ficam como estavam. Exclusão (opt_out) sobrevive à carga e esconde homônimos.
-- **Robô**: grade boa nunca é trocada por pior (`gradeOk` + 80%); site fora do ar não vira "não publicada"; participações gravadas antes do selo "encontrada".
-- **Datas do PNCP** = horário de Brasília sem fuso: `brt()` em `cleanBuy` corrige (apareciam um dia antes).
-- **Convidado** (lista oficial sem aula, ex.: SBRT 2022–2024) não conta como palestra; `ls.listed` guarda a presença.
-- Patrocinadores não são carregados pelo navegador nem citados nos registros.
-
-## Tela inicial nova e regras de cálculo (22/12/2026, 3ª rodada) — não quebrar
-- **Tela inicial** (`components/pages/Home.tsx`, `Bridge.tsx`, `home.css` classes `hq-*`; login usa a mesma casa): metade clara = especialidades (a que está sob o cursor muda o painel); metade grafite = "do congresso ao mercado, em quatro ligações" com os números reais da especialidade; abaixo, **Comece por uma pergunta** (perguntas da indústria → tela que responde; `GROUPS`, respeita o menu do cliente), **Como ler cada número** e **De onde vem** (só leitura "ok"/"parcial" conta como lida). O antigo `hz-*`/`Showcase` saiu.
-- **Sinais** calculados sempre ao vivo na tela; a memória (`lo_signals`) só dá a data de nascimento e o valor anterior. `BASE=1 scripts/sinais.ts` refaz a base sem marcar tudo como novo.
-- **Aula** = `lessons()` (nunca contar participação como aula); palestrante = quem dá aula. `famHosp` = hospitais de quem fala do tema.
-- **Meses**: calendário contínuo (`comps`); estado com mês ausente ou quase vazio (`gapUF`) não entra em comparação de crescimento. Linha sem código no SUS (`noSus`) tem tela própria, nunca zero.
-- **Preço**: grupos da aorta separados (corpo principal, ramificada, extensão); mínimo de 3 editais; cabo, console e aparelho fora (`NOT_THIS`).
-- **Nomes de empresa** saem dos títulos na exibição (`lib/intel/semMarca.ts`). **Participação repetida** é unida na leitura (`lib/intel/uniqApps.ts`), nunca apagada. **Rótulo lido como nome** fica escondido (`opt_out` + título "rótulo lido como nome"), nunca apagado.
-- **Quem atende particular/plano**: `components/payers.ts`. Listas longas em porções de 80 (`components/More.tsx`): página gigante derruba o celular.
-
-## Personal e ajuste fino (22/12/2026, 4ª rodada) — não quebrar
-- **Personal** (`components/pages/Personal.tsx`, `personal.css` `ps-*`; 1ª tela ao entrar numa área com linha): junta recorte + carteira + lista salva + o que a pessoa mais abre (`components/usage.ts`, só no navegador). Contas: carteira → lista → mais abertas → maiores volumes do recorte, sempre dizendo de onde veio. Manchete e avisos são regra, sem IA. **Nunca nome de médico nem indicação de congresso**: matriz palco × contas conta especialistas por hospital e ordena congressos por data. "Quem paga" não soma fontes. `bidVsMarket` compara edital aberto × preço homologado só em grupo com 8+ editais e diferença de até 4× (mais que isso = outro produto). Ritmo (3 meses × mesmos meses do ano anterior) só com 40+ no período anterior.
-- **Ajuste fino** (`app/fino.css`, última camada): letra mínima 12 px; rótulo em frase normal, nunca caixa alta espaçada; controles do cabeçalho em uma linha; quatro faixas de largura (≤640, 641–1080, 1081–1240, acima). O menu lateral some em 1080 px e a grade tem de acompanhar (antes sobrava uma coluna vazia de 861 a 1080). Mudou largura → conferir 320 a 1440.
-
-## Porta de leitura, menu de 10 lugares, sistema vivo e módulo legal (22/12/2026, 5ª rodada) — não quebrar
-- **Motores e robôs não se mexem** (ordem do Thiago): nada em `worker/`, `lib/crawler/`, `.github/workflows/`, nem desligar fonte, sem ele pedir. Repositório ainda público em 23/12/2026; o Thiago aprovou fechar e quem muda é ele, nas configurações do GitHub (o acesso do Claude não permite). Depois de fechado, os robôs gastam minutos do plano: conferir a publicação na Vercel.
-- **Leitura só pelo servidor**: navegador → `/api/dados/<tabela>` → Supabase. A chave do dia nunca chega ao navegador. A rota tem lista de tabelas (`T`), tempo de cache (10 min bases, 1 min congressos, 0 ao vivo) e a trava do plano: cliente só lê área/linha/CBO/procedimento/congresso do contrato (403 fora disso); tabela interna devolve vazio. Tabela nova → entra em `T` com `por`; escopo das áreas em `lib/intel/escopo.ts` (audit A17). Sem Realtime no navegador: `store.ts` pergunta a cada 20 s (5 s com robô rodando).
-- **Dono × cliente**: Sala de controle (funcionamento, clientes, buscas, fontes, nomes, acervo, radar) só existe para o dono; cliente que digita o endereço cai em Novidades.
-- **Menu** em `components/menu.tsx`: Personal · Novidades · Congressos · Palestrantes · Temas · Hospitais · Território · Compras públicas · Ciência e regulação · Minha empresa (cliente) ou Sala de controle (dono). Páginas do mesmo assunto são abas; endereço antigo sempre abre. Personal não sai. "Pergunte à base" vive na busca do topo.
-- **Sistema vivo** (`components/Vivo.tsx`): só dado real. Contagem regressiva só para relógio exato (pg_cron); motor do GitHub atrasa horas e entra pela última entrega, nunca por contagem.
-- **Popup** só com `Sheet`/`Menu` de `components/Pop.tsx` (portal no body): caixa dentro da tela ficava atrás do menu.
-- **Número com nome**: `components/Quem.tsx` (`Gente`, `Edital`): quem, em qual aula, em qual congresso e ano, com link. Ficha de visita impressa segue sem nomes. A tela junta os nomes; `lo_signals` nunca guarda.
-- **Edição passada**: enquanto a programação nova não sai, todo número diz "edição passada, de AAAA; a programação de AAAA ainda não saiu" (`edYear`, `edWait`, `edWhere`; `past` nos sinais). Passado nunca conta como novo.
-- **Mês e crescimento**: janela pela competência da base; crescimento nacional só com estados de 24 meses completos (`gapShare`).
-- **Prova**: `npx tsx --env-file=.env.local scripts/prova.ts` refaz por outro caminho os números de todas as linhas (71 mil conferências) e sai com erro se um não bater. Rodar antes de publicar mudança de cálculo. Testes pesados derrubam o banco compartilhado: no máximo 2 pedidos por vez.
-- **Legal**: função `lonora-conformidade` + `/privacidade`, `/termos`, `/api/titular` (pedido do titular, 15 dias), aceite de termos do cliente, registro de acesso. Dados da empresa em `lib/legal.ts` (razão social, CNPJ, endereço e encarregado a preencher). SQL de retenção em `supabase/pendente/` só com o sim do Thiago. Cliente abre a programação no site de origem, sem baixar cópia. Não afirmar que os robôs seguem robots.txt.
-
-## Jornada, empresa, temas nas 7 áreas e limpeza (22/12/2026, 6ª rodada) — não quebrar
-- **Motores e robôs intactos.** O que é da empresa cliente mora na função separada `lonora-empresa` (tabelas `lo_feedback`, `lo_reports`, colunas novas de `lo_accounts` e `lo_orgs`), rota `/api/empresa`. A empresa vem sempre do token.
-- **Índice da conta**: critério sem dado (`na`) sai da conta e a tela diz "com 3 de 4 critérios". `REGRAS.versao` em `lib/intel/regras.ts` sobe quando uma regra muda (vai gravada no relatório guardado).
-- **Edital aberto = `isBid`** (prazo correndo, sem credenciamento) em toda contagem; credenciamento contínuo é dito à parte. `isOpen` só para listar.
-- **Preço por unidade**: `porEmbalagem` divide pela quantidade da embalagem escrita no item.
-- **Contrato**: linhas (`families`), estados, acessos e data final em Clientes. `lib/quem.ts` (`whoIs`, `linhasDe`) é a trava do servidor; `ends_at` avisa, não bloqueia sozinho.
-- **Fora dos palcos** (`/api/pesquisadores`, `lib/intel/foraDosPalcos.ts`): 2+ publicações com instituição brasileira e nome não localizado nas programações. A a Z, sem nota; dúvida de identidade fica fora. A consulta precisa trazer `institutions`.
-- **Particular e planos**: piso da CIHA, abaixo de 5 vira "menos de 5" e particular/planos não se separam (subtração revelaria). Nunca somar à ANS.
-- **Retirada de nome** (LGPD): com ficha → `admin_ocultar`; sem ficha (só autor ou CNES) → `admin_bloquear_nome` (chave `bloqueio:`). `/api/dados/lo_works` tira os nomes bloqueados dos autores; a lista nunca vai ao navegador.
-- **Leitor do acervo** (`lib/acervo.ts`): xlsx, PDF com texto, docx, pptx, html, csv. Sem IA. Propõe, você revisa, só preenche congresso sem grade e recusa dia fora da edição.
-- **Temas** nas 7 áreas (`THEMES`). Tema sem palestra lida nunca vira cartão com zero; menos de 300 palestras mostra "Base pequena".
-- **Carga por tela** (`T()` em App.tsx, `next/dynamic`): tela nova entra ali, nunca com import direto. O mapa (`BrazilMap.tsx`) só carrega no Território. `sideEffects` no package.json: módulo com efeito ao importar precisa entrar na lista.
-- **Código morto removido** (Calendar, Congresses, Insights, People, Sponsors, Overview, Orb, gráficos antigos, 144 classes de CSS). Para rever: commit e2a3ec5.
-
-## Vou patrocinar: retirada (22/12/2026)
-- Ordem do Thiago: "isso não é um CRM". A página saiu do menu, do Personal, da tela inicial, da ficha do congresso e do site. Cópia inteira no ramo `guardado-vou-patrocinar`. A função `lonora-empresa` e a tabela `lo_patrocinios` ficaram no banco, sem uso. Só volta se ele pedir.
-
-## Padrão único e informação mastigada (22/12/2026, 9ª rodada) — não quebrar
-- **Padrão visual** em `app/padrao.css` (última camada): azul-noite `--noite`/`--tinta`, papel frio, uma letra só (Inter com tamanho óptico; Outfit apenas no logotipo), títulos 560 com espaço -.045em, sem caixa alta espaçada, raios e sombras em medida única. Cor nova, tamanho novo ou preto novo não entra: usar os tokens. Vale também para o site e para `landing-captura`. Fundo fixo é `body::before` (nunca `background-attachment: fixed`: trava no iPhone).
-- **Todo número diz o que é**: "+27 procedimentos", "14 aulas sobre aorta, com 12 médicos", "6 de 7 hospitais". Nada de "14d", "8 equip.", número solto à direita. Estado com preposição certa: `emUF`/`deUF` em `lib/intel/themes.ts`. "Maioria" só quando é mais da metade.
-- **Quem**: `Gente` mostra primeiro quem falou da linha (selo "Falou da sua linha"), depois os outros, sempre de A a Z. Título que é cargo ou abertura nunca aparece como tema de aula.
-- **Personal**: capa com uma ideia por linha (contas, palco, editais), nunca parágrafo corrido.
-- **PersonalArea** (`components/pages/PersonalArea.tsx`): oncologia, endocrinologia e hematologia (sem linha de dispositivo) também abrem na Personal, com congressos, temas e quem falou.
-- **Curadoria humana**: na capa do site (foto `img/equipe.webp`, 2º quadro, e a frase fixa), no método e nas dúvidas. Texto aprovado: pessoas pesquisam e conferem; a IA ajuda a localizar programações; números e conclusões seguem regra fixa, sem IA. Não prometer tamanho de equipe nem que cada dado foi conferido à mão.
-- **Sem dinheiro como argumento de valor** (Thiago: "colocando um preço em dinheiro desvaloriza o produto"): nada de R$ na capa do Personal nem "quanto a Lonora te trouxe". R$ só onde é dado de mercado (Compras, Resumo executivo). O bloco de dinheiro do Personal foi retirado; no lugar, **A ligação de hoje** (médico que falou da linha e atende em uma conta; rodízio diário de A a Z, nunca por mérito).
-- **O encontro** = símbolo da Lonora: fios que correm separados e acendem onde se cruzam. Ícone `Encontro` (Gem.tsx) só ao lado do que nasceu de cruzamento de verdade; no site, seção `#encontro` (canvas) logo abaixo dos números. Frase: "Os dados são públicos. O encontro é Lonora."
-- **Cliente de uma especialidade só** entra direto nela (`Direto` em App.tsx), sem tela de escolha, sem "Trocar" e sem menção às outras; o servidor recusa o resto (403). Acesso de teste: empresa "Teste · Indústria Vascular", `teste@lonora.test` (senha gerada pelo dono em Clientes).
-- **Edital republicado** (mesmo órgão, mesma quantidade, mesmo valor, até 90 dias) conta uma vez em qualquer soma: `sumItems`.
-- **Citou número de pessoas, mostra os nomes na mesma frase** (`Nomes` em Quem.tsx: os primeiros à vista e "e mais N" abre no lugar). Equipe no palco falando de outro assunto não é notícia para a linha. Próximos congressos: os do calendário e, se nenhum traz o tema, os que já trouxeram, sempre por data.
-- **Nome de hospital** passa por `nomeHosp` (sem prefixo de secretaria, sem sigla repetida, sem cidade colada), só na tela: a ligação com estudos usa o nome oficial.
-- **Site, parte das equipes** (`.pq`): resposta já aberta para cada equipe, sobre a foto do auditório no azul da capa; no celular as quatro ficam abertas.
-- **Listas no celular** em porções de 24 (`useMore`). Teste de botões: apertar todos, como cliente e como dono, no computador e no celular, antes de publicar.
-
-## Página pública nova (22/12/2026) — não quebrar
-- `/conheca` é um arquivo próprio: `public/conheca/index.html` (rewrite em `next.config.mjs`), sem React. Substitui `Landing.tsx`/`landing.css` (para rever: commit fb7455d).
-- **Capa e rodapé vieram do HTML do Thiago e não mudam** sem ele pedir. As **sete etapas** ("Do palco do congresso até os seus estados", texto da 7ª trocado a pedido dele em 23/12, `lx-bridge`) e o **fecho com as luzes** (`lx-final`, aurora) foram mantidos da página anterior a pedido dele: não mexer no desenho nem no texto. As sete fotos (`img/etapa-*.webp`) são tratadas no azul-noite da capa, também a pedido dele: foto nova nessa parte entra com o mesmo tratamento.
-- Números = foto da base em 22/12/2026 (706 edições, 11.108 participações, 4.241 hospitais com produção em 12 meses, 2.038 compras já sem repetição e sem item fora da linha, R$ 6,8 bi, 8,8 mil publicações, 537 estudos). Atualizar todos juntos e a data. O mesmo número não pode aparecer com dois valores na página.
-- Movimento respeita `prefers-reduced-motion`; a capa anda sozinha até alguém escolher.
-- **Dois degradês de título** (pedido do Thiago): fundo escuro = branco → lilás → azul; fundo claro = roxo #6E4FE0 → azul #1478B0 → verde #0E9E8A (`em.gc` em `app/fino.css`; no site, `h2 em` das seções claras). Só em parte de alguns títulos, nunca em todos.
-
-## A folha: um padrão em toda página (22/12/2026, 10ª rodada) — não quebrar
-- **`app/folha.css` é a última camada.** Toda página começa igual: `Head` (título, uma linha, ações e Recorte) e `Capa` (`components/Folha.tsx`): a resposta em uma frase no azul-noite e até quatro fatos ligados pelos fios. Embaixo, papel contínuo com linha fina: **nunca caixa dentro de caixa**. Sem cor nem letra nova.
-- `.page` é contêiner de tamanho (`container-type`): popup e tela cheia vão por portal; folha com largura própria (`.lo-visit`, `.em-rel`) e impressão ficam `normal`, senão encolhem até sumir.
-- **Congressos** mora em `components/pages/Congressos.tsx` (ano em meses, capa com quatro fatos, quem falou com aula e hospital). **Encontros** (`components/Encontros.tsx`) liga hospital e congresso. **Edição que ainda vai acontecer nunca é citada como passada**: o texto diz "edição de AAAA" (`dito`).
-- **Mapa vivo** (`components/system/WireMap.tsx`, `mapa.css`): tela inteira por portal, nada na frente, explicação só no rodapé.
-- **Linha feita só no ambulatório** (acesso, diag_cardio, diag_vasc): `components/Ambulatorio.tsx` lê o SIA/SUS. Enquanto o motor não leu os 27 estados, o texto diz "nos N estados já lidos", nunca "no Brasil".
-- **Texto de edital**: "com itens da linha", nunca o nome de um produto que pode não estar no item. **Contagem única**: palestrantes e temas contam os mesmos congressos (aula, sem mesa).
-- Nomes oficiais sem acento passam por `lib/intel/acentos.ts`. Produto com ® em simpósio patrocinado sai do título (`semMarca`).
-
-## Site: a plataforma aberta em camadas (22/12/2026) — não quebrar
-- A parte `#plataforma` do `/conheca` não é mais print com descrição (o Thiago reprovou: "parece só um print"). É a própria interface em HTML, com profundidade 3D, que se abre conforme a rolagem: Congressos → Território (mapa deitado com torres de volume) → Personal (com celular). Estilos `pl-*`, o JS move só `transform` e `opacity` e persegue a rolagem com inércia (a versão por variável CSS travava). Fios, anéis e torres animam uma vez, por transição, com a classe `go`. Nada de `backdrop-filter` nem `filter` nas cenas. **O menu da esquerda fica parado**: só o texto troca, no mesmo lugar (pedido do Thiago).
-- Estilo da lista de capítulos sempre com filho direto (`.pl-caps>li`): as cenas têm listas dentro. No celular cada cena entra no seu capítulo; quem prefere menos movimento vê tudo parado.
-- Nome de médico nunca aparece no site: barra desfocada. `tela1–3.webp` e `tela-fone.webp` = telas reais com nomes desfocados.
-
-## Filme retirado (23/12/2026)
-- O Thiago reprovou ("narração robótica, efeitos que parecem PPT, explicação ruim"). Saiu do site com a janela e os arquivos (para rever: commit 0408722). O botão da capa, "Ver a plataforma", desce até `#plataforma`. Não pôr outro filme sem ele aprovar uma amostra antes.
-- A página do site se edita direto em `public/conheca/index.html`.
-
-## Lógica fina depois da leitura dos 30 usuários (22/12/2026) — não quebrar
-- **O que não é aula** (`lib/intel/naoAula.ts`): cerimônia, intervalo, rótulo ("Debatedores"), número de pôster ou cidade não conta como aula, em nenhuma tela. Só quando o título inteiro é isso.
-- **"Do mais urgente"** = o que tem prazo vem primeiro, pela data (`due` em `Insight`); o resto, pela força do sinal.
-- **Credenciamento contínuo** nunca conta como edital com prazo (Oportunidades diz à parte quem mantém).
-- **Tendência de tema** só vira manchete com 3+ congressos lidos nos dois anos.
-- Contagem ao lado de filtro respeita o recorte. Sigla repetida no fim do nome do hospital sai em `nomeHosp`. Artigo já datado do ano que vem fica fora do gráfico por ano.
-
-## 11ª rodada: a tela julgada pelo olho (22/12/2026) — não quebrar
-- O Thiago pediu que a simulação dos 30 usuários julgasse **o que aparece, o formato, a linguagem e a estrutura**, não o volume de dados. Nota baixa por falta de dado não vale.
-- **Linguagem**: nunca "recorte" na tela. O botão do topo é **Vendo** (linha · estados); no texto, o lugar por extenso (`noLugar`, `doLugar` em `lib/intel/themes.ts`: "Em São Paulo e no Paraná"). "Preço típico", nunca "preço do meio". Sinal é frase inteira ("Hospital X: ata de preços vence em 30 dias"), com o motivo à vista e "De onde vem" para as fontes. "Decidir", não "Responder".
-- **Atalhos da página** (`components/Guia.tsx`): página longa tem fila de atalhos que acompanha a rolagem e só aponta para parte que está na tela. Mudou um título → conferir o `mapa` da página.
-- **Celular**: no Personal, as partes de análise vêm fechadas com a resposta escrita (`Sec` com `cel` e `resumo`); um toque abre. Comandos do topo em uma fila só, depois do título. Capa com fatos em 2 colunas.
-- **Abre na linha da pessoa**: Temas e Palestrantes já abrem no tema da linha (`temaDaLinha`); "Todos os temas" a um toque.
-- **Ordem**: Compras abre com os editais abertos, depois preços e atas. O que mudou só traz o que é novo; o que saiu da lista fica no fim, fechado, com o motivo. "O que vem aí" segue a data.
-- **Item de edital** passa por `itemClaro` (`lib/intel/itemClaro.ts`): "Endoprótese de aorta: abdominal, bifurcada". Texto completo só no edital oficial.
-- **Edital com hora** fecha na hora (`isOpen`), igual em todas as telas.
-
-## A cor do tempo (23/12/2026, ordem do Thiago: "sempre respeitar") — não quebrar
-- Frase que diz que a programação é da **edição passada** (com o ano) = **laranja** (`tx-past`, token `--passada`). Frase da **programação atual** = **verde piscina** (`tx-cur`, token `--atual`). "Programação ainda não saiu/não publicada" fica neutra. No fundo escuro os tokens trocam sozinhos para o tom claro.
-- Um lugar só: `components/Tempo.tsx`. Passe o texto por `<Tm>` e a frase ganha a cor; `Capa`, `Sec`, `Linha`, `ShareRing`, sinais e `Encontros` já passam. Texto novo que cite edição entra por `<Tm>` ou `<Base>`, nunca solto.
-- Vale também para as aulas na agenda de Congressos e para o congresso ao lado de cada nome (`Gente`). Laranja e verde nunca dividem a mesma conta.
-
-## Três sinais: diamante, check e brilho (23/12/2026, aprovados pelo Thiago) — não quebrar
-- Um lugar só: `components/Selo.tsx`. **Diamante** = descoberta, nasceu de duas ou mais bases cruzadas, sempre com o nome das bases ("Descoberta: cruza compras públicas e produção do SUS"). **Check** = dado de fonte oficial. **Brilho** = novo desde a última visita, some depois de visto (`useNovo`). Nas capas, quem decide é o nome do fato (`CRUZA` e `OFICIAL` em `Folha.tsx`).
-- Coroa, estrela e medalha não entram (parecem nota de médico ou indicação de congresso). Nenhum sinal ao lado do nome de uma pessoa. O antigo `Gem` solto saiu das telas.
-
-## Abre na hora, zero frustração (23/12/2026, ordem do Thiago) — não quebrar
-- **Nunca "Carregando", "está demorando" nem botão de recarregar.** A espera é `components/Abrindo.tsx`: a página já no formato, contando o que chegou. Pedaço de página: `Waiting`.
-- **`lib/cofre.ts`** guarda a última leitura no navegador (IndexedDB): por pessoa, 3 dias, apagada ao sair, ao encerrar a sessão ou ao trocar de conta (dito em /privacidade). A leitura nova chega por trás e só troca a tela se mudou (assinatura do conteúdo).
-- **Sem limite de tentativas**: caiu o sinal, espera voltar e continua (`respira`). Pedido parado no meio é refeito (`baixa` em lib/supa.ts). Base que não respondeu é pedida de novo por trás.
-- **Leitura comprimida**: a tela manda `x-gz: 1` e ela mesma abre (o Next retira o cabeçalho content-encoding).
-- **Duas fases** em `loadLonoraRaw`: núcleo (hospitais, produção, vínculos, leituras dos motores) abre Congressos; o resto vem depois. Tela que usa o resto espera `lo.done`.
-- **"Não lida" não existe na tela**: edição futura = "Aguardando programação"; passada = "Em pesquisa".
-- **Mapa vivo no celular**: mapa de pé em cima, conversa embaixo (`.mv.cel`), até 1080 px.
-- **Site, `#bastidor`**: o trabalho por trás (mostra a dificuldade sem dizer "não copie"). Sem frase de aviso embaixo (o Thiago mandou tirar em 23/12): quem avisa é o rótulo "Um exemplo do que chega", o mês no título das contagens e a linha "Imagens e telas ilustrativas" do rodapé; não tirar esses três. Nunca prometer tamanho de equipe.
-
-## Etapa 1: a Lonora não guarda dado do cliente, hospitais no palco e a voz do congresso (23/12/2026) — não quebrar
-- **Nada que pareça CRM** (ordem do Thiago): carteira, lista salva, produtos, decisões, etapas, relatórios guardados e exportação para CRM estão fora da tela. O interruptor é `GUARDA_CLIENTE` em `lib/guarda.ts` (desligado): o servidor também recusa gravar (403). Nada foi apagado do banco. A Lonora guarda só o acesso: login, contrato, aceite dos termos e registro de acesso. Linhas e estados ficam no navegador. Só religar se ele pedir.
-- **Só o congresso fala pelo congresso** (Thiago, 23/12): a Lonora nunca gera documento sobre um congresso. O dossiê em PowerPoint/Excel foi feito e retirado antes de ir ao ar; "Salvar em PDF" da ficha, a exportação da programação e da base de palestras saíram para o cliente. Continua tudo na tela: congresso, aula, quem falou, hospital e cruzamento. Toda ficha de congresso traz o aviso `cg-ind` (não é material oficial, programação e cotas só com o organizador) e o site oficial. Não escrever "sem vínculo com o organizador". Não fazer roteiro nem book. Pode existir uma leitura do MERCADO (linha e estados), com congresso só como lugar da aula: mostrar ao Thiago antes.
-- **Risco de terceiros antes de montar**: todo pedido novo passa primeiro pela pergunta "alguém citado aqui pode reclamar?" (organizador, médico, hospital, empresa).
-- **Hospitais no palco** (`components/pages/Palco.tsx`, aba em Hospitais): hospital por volume no SUS, pessoas de A a Z, aula e congresso com a cor do tempo. Abre pronto pelos estados e pela linha.
-- **Aneurisma nem sempre é aorta**: a regra da linha aorta (`talk` em lonora.ts) deixa fora safena, poplítea, visceral, hepática, carótida, FAV e pseudoaneurisma, salvo se o título citar aorta, toracoabdominal ou ilíaca.
-
-## Site: troca de cena lisa (23/12/2026) — não quebrar
-- `#plataforma` do `/conheca`: a cena troca por classe (`on`, `foi`, `go`) com transição de `transform` e `opacity`, nunca por conta a cada quadro da rolagem. Clique no menu troca na hora. Nunca `opacity` nem `will-change` em `.pl-chao` (achata as torres do mapa). Seção fora da tela pausa a animação (`.fora`).
-
-## Leitura do mercado e Prova do número (23/12/2026) — não quebrar
-- **Prova do número**: `lib/intel/prova.ts` (fonte, período, conta e limite de cada número, pela chave do nome na tela) e `components/Prova.tsx` (botão na `Capa`). Número sem entrada no registro não ganha botão. Nome de fato novo na capa → conferir se precisa de prova.
-- **Leitura do mercado** (`#/<área>/leitura`, aba do Território): `montaLeitura` (conta) e `textos` (frases) em `lib/intel/leitura.ts`; tela, PowerPoint e Excel usam os mesmos textos. Fala do MERCADO: congresso só somado, nunca pelo nome. Nome de médico só na tela; o arquivo leva quantidades. Montado no navegador, nada guardado.
-- Fatia do tema por ano nunca vira "subiu" ou "caiu": os congressos lidos mudam de um ano para o outro.
-- `pptxgenjs` precisa do `IgnorePlugin` no next.config e do `overrides` de `image-size`.
-- **Fonte e responsabilidade** (Thiago, 23/12: "tem que ter a fonte, para saber que eu não inventei"): `RESP` em `lib/intel/prova.ts` é o texto único de quem responde pelo quê (tela, PowerPoint e Excel). Toda página do PowerPoint traz a fonte no pé; o Excel traz a aba "Programações lidas" com o endereço de cada uma (citação de fonte, A a Z, sem comparação). **Endereço de fonte é sempre o de quem publicou**, nunca a cópia guardada no nosso armazenamento (`congresses` em `store.ts` troca `/ls-programas/` pela origem). Não prometer que a responsabilidade é só da fonte: leitura, cruzamento e conta são da Lonora.
-
-## 12ª rodada: escolha à vista, Radar em fios, marca nova e pente fino (23/12/2026) — não quebrar
-- **Ordem permanente do Thiago**: em todo pedido, lembrar que a informação é mastigada (o usuário não quer aprender a ler a tela), que passado, presente e futuro ficam claros, da leitura dos 30 usuários, do valor que o cliente enxerga e das leis. A base de programações ainda é inicial: nunca mostrar a cobertura da base como se fosse dado do mercado.
-- **Escolha de linhas e estados** (`FamPicker`, `fampicker.css`): na Personal é a primeira faixa da página (`grande`), com fio de luz na borda até a pessoa escolher; nas outras telas é o botão "Vendo … Alterar". Os dois abrem o mesmo painel.
-- **Radar** (`components/Nucleo.tsx`, `nucleo.css`): bases entram, passam pelo anel e saem como sinais. Plano, em fios; nada de esfera nem volume 3D. Cada arco do anel é a parte de um tipo de sinal. Base sem dado não entra no desenho. O Radar é só do dono.
-- **Marca nova** (`components/Brand.tsx`: `Brain` = símbolo, `Marca` = símbolo e nome): uma cor só (`--marca`: petróleo #294955 no claro, branco no escuro). Ícone da aba em `public/icon.svg` e `public/apple-icon.png`. O cérebro em linha saiu. A abertura animada está guardada, sem uso, até ele pedir.
-- **Índice do hospital**: o volume é medido contra o maior hospital do país na linha, em escala logarítmica ao quadrado (`peso` em Lonora.tsx; `REGRAS` 2026-12-23.1). Antes era por percentil, e hospital com 43 casos ficava entre os primeiros do Brasil.
-- **Peneira só das telas** (`daTela` em lonora.ts): carrinho de emergência, eletrodo de eletrocardiograma, desfibrilador de parede, modelo anatômico e painel elétrico não são edital da linha. O motor não mudou; quando puder mudar, levar para `itens-fora.json`.
-- **Quem volta é o congresso, não a pessoa**: nunca "quando a equipe volta ao palco". Quem vai falar só se sabe com a programação nova.
-- **Tendência no palco** só entre anos com 3 ou mais congressos lidos, e sempre com os dois percentuais ("de 10,3% das aulas em 2025 para 11,5% em 2026"), nunca "+264%". Anel de congressos divide pelos que têm programação lida; com menos de 4, mostra quantos já têm data.
-- **Aula sem título próprio** mostra a sessão (`tituloAula(título, sessão)`). Selo "Em sessão da sua linha" quando o tema está só na sessão. Patrocinador, mediador e horário saem do título (`semMarca`).
-- **Concordância**: `dosP(proc)` ("das artroplastias"), `oUF`/`OUF` ("a Bahia", "O Paraná"), `minus` (sigla continua sigla), `doBR` (parte pequena vira "menos de 0,1%", nunca 0%). Sinal de menos é "−". Data prevista é por extenso, sem "~". "Aula" no lugar de "palestra" quando a conta é de aula distinta.
-
-## O motivo no lugar da nota (23/12/2026, ordem do Thiago) — não quebrar
-- O cliente não entende "índice 82 de 100". **A conta do hospital (`score`) só ordena**; na tela vai o motivo em português (`motivo` em Lonora.tsx: "Fez 63 procedimentos em 12 meses, cresceu 57% em um ano e tem edital aberto") e o lugar pelo volume (`lugarDe`: "3º do Brasil"). Nunca mostrar índice, nota, pontos ou "/100", nem em planilha ou papel. A conta em detalhe fica só no Método.
-- **Nada de esmaecido branco na borda** (Thiago, 23/12: "cara de anos 2000"): lista que rola termina em corte limpo; nunca `mask-image` nem degradê branco por cima do conteúdo.
-
-## De onde vem, para que serve, e o que voltou (23/12/2026, ordem do Thiago) — não quebrar
-- **As três perguntas**: em toda tela a pessoa sabe em segundos o que é (a frase da capa), **de onde vem** e **para que serve** (`lib/intel/uso.ts`, `pg` em `Capa`, componente `Uso`). Tela nova → entra em `USO`. "Para que serve" descreve uso da informação, nunca recomenda compra, patrocínio ou contato.
-- **Critério dos 35 usuários**: além de entender, a pessoa tem de sentir que aquilo vale. **Diamante** em bloco que nasce de cruzamento e **check** em bloco de fonte oficial, no título (`sl` em `Sec`, ou direto no `ix-box-h`).
-- **Linha do ano** (`Linha` em Congressos.tsx): a escolha é uma faixa baixa e a ficha fica logo abaixo, sempre à vista. No celular segue a lista por mês. O filtro abre no Brasil (`useUfScope`: `pick ?? padrão`).
-- **Partes** (`Partes` em Folha.tsx): página longa vira até cinco portas com a resposta curta. Ficha do hospital = Quem fala · O que faz · O que tem · O que está aberto. Compras = Editais (por prazo, `porPrazo`) · Preços · Atas a vencer · Ritmo.
-- **O que mudou**: abre nos estados da pessoa, agrupado por hospital, órgão ou congresso. Congresso vale para o país todo.
-- **Páginas unidas**: `medicos` abre `perfis`; Agenda virou "Todas as edições"; Calendário abre pelo rodapé de Congressos. Hospitais abre em "Hospitais no palco". Nada saiu.
-- **Voltaram com o sim dele**: participação de mercado (`MyShare`, CNPJ cadastrado pelo dono, uma linha por vez, a tela do dono não mostra a de ninguém); **Acompanhar** (`components/acompanho.tsx`, só no navegador, sem etapa nem anotação); Boletim da semana (aba de Novidades); Pergunte à base (na Personal, e a página abre com um exemplo respondido).
-- **Ordem dos hospitais**: crescimento e edital valem conforme o porte (`porte` = raiz do volume): 53 casos com edital aberto não passam à frente de 2.975 (`REGRAS` 2026-12-23.2).
-- **Site**: `#ligacoes` é "Todo número faz um caminho" (canvas em fios: fonte, conferência, cruzamento, prova), sem especialidade. Pessoas da equipe em **fio único**; os bonecos preenchidos saíram e não voltam.
-
-## Guardião, Livro dos números e Vigia (23/12/2026) — não quebrar
-- **Ordem do Thiago**: o mesmo assunto nunca pode ter dois valores em telas diferentes. Quem garante é o Guardião.
-- **Livro dos números** (`components/livro.ts`): a conta única de volume, participação, variação, aulas, fatia do tema, quem falou, congressos lidos (`lidos` = 20+ participações) e editais. Número que aparece em duas telas nasce ali e leva carimbo (`{...carimbo("vol", ufs)}`), que é o que o robô das telas lê. Arredondar só com `lib/intel/conta.ts` (parte = 1 casa; variação = inteiro). Variação só com `variacao` de `lib/intel/firme.ts`: dentro da oscilação normal da linha é 0 e a tela diz "estável"; sem base é null.
-- **Preparo único das aulas** (`lib/intel/falas.ts`): telas, sinais, prova e robô das telas limpam o título e unem repetidas do mesmo jeito.
-- **Tema que é linha usa a regra da linha** (`TEMA_LINHA`, `temasDe`). Hospital em toda lista: do maior para o menor volume (`porVolume`). Não existe mais nota, índice nem "canal de venda".
-- **Quatro portas**: (1) `scripts/guardiao/regras.ts` roda no `npm run build` e trava a publicação; (2) `supabase/guardiao/*.sql`: `lo_refresh_aggregates` recalcula, confere e desfaz sozinha se o dado vier estranho (SUS, especialistas, estrutura, planos; editais, ciência e congressos não passam por ela); mudança grande e verdadeira → `insert into ls_private values ('guardiao_liberar', now()::text) on conflict (k) do update set v = excluded.v`; voltar ao que era: `voltar.sql`; (3) `scripts/prova.ts` refaz as contas sem usar o Livro; (4) `scripts/guardiao/telas.ts` abre 12 telas em 6 combinações e compara o que está escrito (`SABOTA=leitura` prova que ele enxerga). Resultado em `lo_motor_runs` ("Guardião · …") e `lo_quarantine`. Workflow `guardiao.yml`: todo dia 13:30 e a cada publicação. Ele avisa; não esconde número da tela.
-- **Vigia de programações** (`worker/vigia.ts`, `lib/crawler/vigia.ts`): abre o link das programações conferidas pela equipe (`raw.manual_program`) até o congresso acabar, avisa o que mudou na Sala de controle e **nunca troca sozinho**. Guarda em `ls_investigations` com `engine='vigia'` (vigiando · mudou · visto). Programação nova da equipe precisa entrar com o link da página do congresso em `origins`.
-- **Programações chegam pelo Claude** (decisão do Thiago): ele manda arquivo ou link, o Claude padroniza, mostra o resumo com as dúvidas, grava só depois do ok e sempre com o link da fonte. A Central de acervo é a reserva.
-- **Acerto da ligação médico e hospital**: `scripts/guardiao/ligacao.ts` mede contra a instituição declarada em artigos e grava `lib/intel/ligacao.json` (548 médicos: estado igual em 94,5%; pelo menos 9 em cada 10 ligações por nome idêntico certas). Mudou a regra de ligação → rodar de novo.
-- **Governança**: o nome do Thiago NÃO aparece no site, nas páginas legais nem no sistema (pedido dele, 23/12/2026); as páginas dizem "A governança de dados da Lonora" (`GOV` em `lib/legal.ts`): "define os critérios e supervisiona a curadoria". Não escrever que ele valida ou responde por cada dado. Ele não é o encarregado (Resolução CD/ANPD 18/2024, arts. 18 a 21): `LEGAL.dpo` só com ato formal assinado.
-- **Topo**: "Conferido hoje, HH:MM" (`components/Conferido.tsx`) no lugar de "Ao vivo"; abre quando cada base foi lida. `/seguranca` é pública. Prazo de edital e congresso vão para o calendário (`lib/ics.ts`).
-- **Personal**: quadro hospital × bases (`Quadro`); as partes de análise vêm fechadas com a resposta escrita, em toda largura.
-- **Marca** na cor dos botões (`--marca: var(--tinta)`), branca no escuro. O cérebro é só um pouco maior que o L (1,18 vez).
-- **Lista de lançamento** (antes do primeiro cliente): entrada em duas etapas (tem de morar no gateway), alertas por e-mail, cópia de segurança e plano pago do banco, dados legais, encarregado, revisão do advogado, suporte.
-
-## Site que convence, trava definitiva e nome guardado (23/12/2026) — não quebrar
-- **Quem mantém a Lonora não é citado** em nada público (ordem do Thiago): nem nome de outra empresa, nem e-mail, nem telefone dela. Contato = formulário do site (`#raiox`, função `lonora-leads`, aparece em Clientes) e o formulário de `/privacidade#pedido`. `LEGAL.mail` fica vazio até existir e-mail próprio. Razão social e CNPJ entram em `lib/legal.ts` antes da abertura comercial (a lei exige).
-- **Site** (`public/conheca/index.html`): capa do palestrante, botões, fios de luz, sete etapas e fotos da equipe não mudam sem ele pedir. Sem seletor de área. Partes novas: `#antes` (antes e depois), `#seguranca` ("Para usar com tranquilidade": quem lê é o próprio cliente; falar com ele, nunca sobre ele), `#piloto` (90 dias), `#exemplo` (Raio-X de exemplo aberto). A frase "Rica em dados…" tem ao lado os pontos que viram duas pessoas (`.of-m`, mapa `img/conferir.png` tirado da foto da equipe).
-- **Congresso não tem nome próprio no site** (organizador pode reclamar): "Encontro estadual", "Congresso internacional". Nas telas fotografadas também; médico, borrado. Números do site = os do sistema na mesma data; mudou a conta → conferir o site e as telas (`img/tela*-2.webp`).
-- **Senha provisória** abre em janela no meio da tela (`Sheet` em Clients.tsx), com copiar; se a resposta vier sem senha, avisa.
-- **Guardião, trava definitiva**: (a) número novo sem carimbo trava a publicação (`scripts/guardiao/soltos.json`; aprovar com `APROVA=1` só depois de conferir); (b) a mesma frase com número diferente em duas telas é erro, tenha ou não carimbo; (c) `scripts/guardiao/desenho.ts` mede texto por cima de texto, fora da caixa, espremido ou cortado, em 21 telas e 10 larguras. Carimbo nunca em `<i>` (em várias listas `<i>` é a barra): use `<span>` ou `<b>`.
-- **Nota de congresso** saiu também do cálculo interno (`congressIntel.ts`): não existe mais `score` nem `pillars`.
-- `REFAZ=1 BASE=1 scripts/sinais.ts` reescreve o Boletim da semana quando a regra de conta muda, sem criar notícia falsa.
-
-## A conta certa com a frase certa (24/12/2026) — não quebrar
-- **Mês vazio** (`mesesVazios` em `lib/intel/firme.ts`): só é buraco o mês muito abaixo dos DOIS lados (três meses antes e três depois) e da média. A regra antiga (30% da média de 24 meses) tirava da conta quem cresceu muito: o Paraná foi de 92 para 683 artroplastias de joelho por mês e sumia do crescimento do Brasil.
-- **Variação diz de quem é**: se só parte dos estados escolhidos tem os 24 meses, a frase traz `soDe` ("Em São Paulo, …") e `semQuem` ("sem o Paraná"). Nunca escrever a variação de um como se fosse de todos.
-- **Próximo congresso são duas perguntas**: `proxAnunciado` (data marcada) e `proxTema` (o que já teve o tema, mesmo previsto). O texto diz qual das duas está respondendo. A última edição vale até 4 anos (`ANOS_BASE`), igual em Congressos, Personal, Resumo e Temas.
-- **Temas tem uma medida só**: todos os anos somados, ou o ano escolhido.
-- **Aulas e médicos** pela `aulasCom` ("14 médicos em 2 aulas"). O carimbo fica só no número das aulas.
-- **Edital republicado** aparece uma vez (`semRepub`): mesmo órgão, itens e objeto em 90 dias. Compra por ordem judicial parecida NÃO é republicação. **Item de outra articulação** não entra na linha (`daTela`).
-- **Nunca afirmar como o hospital compra** (compra direta, por fora do portal): o dado aberto não mostra. Aviso e edital respeitam os estados escolhidos.
-- **Medidores da Personal**: um por número, e nunca com a cobertura da nossa base. Coluna vazia do quadro de hospitais some. "O assunto está crescendo?" e o roteiro do Resumo executivo saíram.
-- **Tema nunca em laranja** (`TONES` em themes.ts): laranja é só edição passada.
-- O Guardião trava "dos artroplastias", "7 aulas de 36 médicos", letra quebrada e frase sobre como o hospital compra. Tema "Prótese de joelho" passou a "Joelho" (inclui ligamento e menisco).
-
-## Programações vasculares da pasta e travas novas (26/12/2026) — não quebrar
-- **Achou um erro = cinco passos** (ordem do Thiago, 26/12, repetida): corrigir, procurar o mesmo erro nas 7 áreas, gravar uma trava no Guardião, pôr a lição em `lib/licoes.ts` (aparece na Sala de controle; lição sem trava viva não deixa publicar) e escrever aqui. O Guardião não aprende sozinho: cada erro vira regra escrita.
-- **Guardião · dados** (`scripts/auditoria.ts --dados`, todo dia): D13 mesma programação em dois congressos (aconteceu com Brasil Central 2024 × 2025 e Jornada de Niterói × UROONCO), D14 congresso sem link da fonte, D15 link com o ano de outra edição, D16 aula em dia fora do congresso, D17 duas pessoas numa ficha.
-- **Guardião · links** (`scripts/links.ts`, segunda-feira e a cada publicação): diz quais fontes saíram do ar. 401/403/429 = o site recusa robô, não é link quebrado.
-- **Programação da equipe**: origem "Programação conferida pela equipe", com o link de quem publicou em cada aula. PDFs ficam com o Thiago; no banco só entram dados. `raw.manual_program` impede o robô de trocar. `raw.program_partial` = frase que a ficha mostra quando a fonte publicou só parte. Remontagem feita por IA não entra; notícia sem aulas só cadastra o congresso e o link.
-- **Nomes** (`lib/crawler/provaNome.ts`, `provaSync.ts`, todo dia pelo Guardião): nome curto ou grafia trocada só une com segunda prova (um único médico da especialidade no CNES com aquele nome, congresso ou estado em comum, sem choque de horário). `peopleSync` só une sozinho quando há especialidade em comum. `personKey` é só primeiro e último nome: na importação, comparar o nome inteiro antes de aceitar a mesma chave.
-- **Janela do congresso** = dias do congresso; curso de pré-congresso não é aula do congresso.
-- **D18**: página lida no Internet Archive tem os endereços relativos resolvidos pelo site original (`links` em text.ts). O robô não cita nome nem e-mail de outra empresa.
-- **Pré-congresso não volta**: `savePeople` só grava aula dentro dos dias do congresso, e `readFiles` respeita `raw.manual_program`. Em 26/12, com o sim do Thiago, saíram 185 participações de curso e de disputa entre ligas (cópia fora do repositório).
-
-## Padrão de verificação: a prioridade do sistema (26/12/2026) — não quebrar
-- **Ordem do Thiago**: programação de um ano em congresso de outro é inadmissível. Erro desse tipo é S0 e para tudo. Esta seção vale acima de qualquer regra anterior que mandava usar a "edição passada" em congresso futuro.
-- **Cada edição só mostra o que é dela.** `CI.base` é só a própria edição. Congresso futuro sem programação própria não tem aula, palestrante, hospital nem número: a tela diz "A Lonora aguarda a programação de 2027" e tem o botão "Abrir a edição de 2026". A edição anterior é `CI.ant`: outro congresso, com o nome e o ano dela (`teveTema` só diz que já teve o tema, sem número). `prevBase`, `baseGap`, `basisLabel` não existem mais.
-- **A lista, em toda programação, antes de gravar** (`lib/intel/edicao.ts`): 1) ano provado na fonte (`provaEdicao`: dias, endereço, texto, dia da semana que bate ou arquivo publicado perto do congresso); 2) aulas dentro dos dias (`aulaBarrada`); 3) link daquela edição; 4) é a programação, e não curso, pré-congresso, manual ou anais (`outraEdicao`); 5) não está em outro congresso; 6) toda aula com link.
-- **A porta** (`lib/crawler/porta.ts`, chamada dentro de `gw()`): toda gravação passa por ela. Robô: o caso sai e vai para "Barradas na entrada" na Sala de controle (`ls_investigations`, `engine='barreira'`). Importação da equipe: para na hora com o motivo; precisa de `raw.prova_edicao` (frase da fonte que mostra o ano ou as datas) e do link em cada aula.
-- **Dentro do Supabase**: as funções `ls_anos`, `ls_anos_dias`, `ls_semana_bate`, `ls_prova_edicao` e os gatilhos da última porta estão ligados (26/12/2026). Mesma regra do arquivo TypeScript: mudou uma, muda a outra.
-- **Guardião**: D19 (programação sem prova), D20 (arquivo de outra edição), D21 (aula com link ou dia de outra edição), todos S0, todo dia. Em `regras.ts`, os casos reais (ScIENCE, CICE 2022 × 2011, CBAEM 2027 × 2007) travam a publicação. Em `prova.ts`, toda ficha é conferida contra a própria edição.
-- **Pasta de Programações**: só arquivo que provou ser da edição; o resto fica em "A conferir", só para o dono. Endereço achado sem programação lida não aparece em congresso futuro (`store.ts`).
-- **Nome de ferramenta não aparece**: a origem chama "Pesquisa neural".
-
-## Programação lida nunca aparece como "não publicada" (26/12/2026, ordem do Thiago: "jamais pode acontecer esse tipo de erro") — não quebrar
-- **O que houve**: 41 programações já lidas (37 da vascular) apareciam como "não publicada em aberto", porque a tela procurava o ARQUIVO guardado. O que a equipe confere entra sem arquivo.
-- **Situação num lugar só** (`lib/intel/estadoProg.ts`): quem decide é a AULA gravada. 20+ = "Ver programação" · 1 a 19 = "Ver aulas lidas" · congresso que vem = "Aguardando programação" · já realizado = "Em pesquisa". Tela nenhuma decide por arquivo, `program_status` ou link.
-- **Nunca afirmar que um congresso não publicou**: a Lonora só sabe o que já leu. Futuro: "a Lonora aguarda a programação de 2027".
-- **Cópia vencida nunca chega à tela**: o cache do Next entrega a resposta velha ao primeiro que chega; `/api/dados` manda a janela de tempo (`x-janela`) em cada pedido. Correção no banco que precisa aparecer já: subir `V` em `lib/cofre.ts`.
-- **Nome de ferramenta de IA não aparece** em tela, registro ou fonte (`FERRAMENTA`).
-- **Travas**: `regras.ts` para a publicação se a frase proibida, o nome de ferramenta ou o cache sem janela voltarem; `telas.ts` abre "Todas as edições" das áreas e confere linha por linha com o banco; auditoria D22 (situação errada) e D23 (nome de ferramenta), as duas S0.
-- **Última porta, dentro do Supabase** (gatilhos `porta_programa`, `porta_aula`, `porta_arquivo`, `porta_congresso`): recusa programação ou aula de outra edição, mudança de data que deixe aula fora do congresso, e robô que tente rebaixar congresso com aula lida. O barrado vai para "Barradas na entrada". Mudou `lib/intel/edicao.ts` → mudar também `ls_prova_edicao`.
-
-## Sem prova, não aparece (26/12/2026) — não quebrar
-- **O que houve**: a ligação da aula com o médico olhava só o primeiro e o último nome, e 150 aulas estavam na ficha do médico errado. Os testes comparavam tela com tela e nunca voltavam à fonte.
-- **Toda aula guarda `source_name`**, o nome como está escrito na fonte. `lib/crawler/quemE.ts` (`mesmoNome`): o nome inteiro precisa caber, na ordem, com o mesmo Júnior/Filho/Neto. Na dúvida, ficha separada. `personKey` sozinha nunca prova quem é.
-- **Quatro travas**: (1) `porta.ts` recusa aula sem o nome da fonte ou com nome que não bate; (2) no banco, `supabase/guardiao/prova_nome.sql`: `nome_ok` é recalculado a cada gravação e a cada mudança de ficha, e `ls_v_apps` só entrega `nome_ok`; (3) auditoria D26, D31 e D32 todo dia; (4) grafia diferente da fonte entra como apelido da ficha só depois de conferida. Mudou a regra em `quemE.ts` → mudar também `ls_mesmo_nome`.
-- **Leitura bem feita** (`lib/intel/leituraBoa.ts`, D24 e D25): nome cortado na quebra de linha, título que é nome de pessoa, texto de modelo de site e banca não entram. Programação relida entra por `scripts/importar-conferida.ts` (mostra antes com `DRY=1`, guarda cópia da anterior). D27 a D30: hospital em ficha antiga, edição repetida, notícia como congresso, link que aponta para a nossa cópia.
-- **Congresso descartado** não leva aula nem pessoa a tela nenhuma (`store.ts`, D11).
-
-## Pergunte à base, assuntos, publicação e leitura (26/12/2026) — não quebrar
-- **Pergunte à base**: `lib/intel/pergunta.ts` entende (sem IA) e `components/pages/Pergunte.tsx` responde em uma frase, com os números do Livro. O que sobra da pergunta é procurado como médico, hospital, cidade ou congresso. Não reconheceu, diz que não entendeu: nunca responde outra coisa. Médico de A a Z, congresso por data; pergunta por "melhor" médico ou por onde patrocinar recebe os fatos e o aviso de que a Lonora não classifica nem indica. Os casos ficam em `regras.ts`.
-- **Busca única** (`lib/intel/busca.ts`): tela nenhuma compara texto por conta própria.
-- **Assuntos dentro da linha** (`lib/intel/assuntos.ts`): regra nova → conferir a lista de títulos que ela pega antes de publicar.
-- **Temas**: estado só entra em comparação com 3 ou mais programações lidas; congresso em ordem de data; menos de 3 lidas = "Primeira leitura", sem "tema mais presente".
-- **Publicar só por `scripts/publicar.ts "o que muda"`** (`SO=1` só confere). A Vercel recusa versão sem o selo (`scripts/trava.ts`).
-- **Função nova entra em `lib/funcoes.ts`** e aparece na Sala de controle.
-- **Leitura do banco**: só dono, robô e o servidor do site (identidade da Vercel) recebem a chave do dia; cliente nunca. Arquivo de programação sai só para o dono, por `/api/arquivo`. O gateway publicado importa o arquivo do repositório por commit fixo: mudou o gateway → publicar de novo apontando para o commit novo. `lib/intel/daTela.ts` tem cópia na pasta do gateway (A15).
-- `personKey` mora em `lib/crawler/chave.ts`, sem dependência de rede: a porta também roda no servidor leve.
-
-## Site atualizado (26/12/2026, noite) — não quebrar
-- **Números do site** = foto da base em 26/12/2026: 744 edições, 14.238 participações visíveis, 4.241 hospitais, 2.596 compras distintas, 10,1 mil publicações e 503 estudos distintos (a conta antiga repetia o estudo que está em duas linhas). Mudou um, mudam todos e a data: o Guardião compara dentro da página e trava a publicação.
-- **Congresso de 2027 no site nunca traz aula de 2026**: a parte de congressos mostra edições já realizadas, com o ano. Telas `img/tela*-3.webp`: congresso com nome genérico e médico borrado.
-- **Parte nova `#pergunte`** (`pe-*`): três perguntas e a resposta real da base. Em Compliance, "Como sei que a aula é daquele médico?".
-- **Pergunte à base**: "vêm aí" não é IA, e palavra comum sozinha (crescimento, SUS, cirurgia) não vira tema (`casa` em `pergunta.ts`). "Minas", "no Rio" e "Brasília" são entendidos.
-
-## 46º CBACV relido na fonte (27/12/2026) — não quebrar
-- **A programação oficial mora em cbacv-2026.vercel.app**: é para lá que o botão "Programação científica" de bahiavascular2026.com.br/programacao leva. Confirmado pelo Thiago. A ficha cita o site oficial em `origins` e cada aula leva à página onde ela está escrita.
-- Relida inteira: 803 participações (eram 392), todas iguais à fonte, com presidente, moderador e debatedor. Nos simpósios sem horário por aula, cada médico tem a própria aula e a hora da sessão. "Expert" e "Special Guest" são debatedores, não aulas.
-- **Vínculo com hospital acompanha a ficha** (`lib/crawler/vinculos.ts`): roda no robô, na união de nomes e na importação.
-- **Importação**: sobrenome comum não une sozinho; quem une é a segunda prova.
-- **Falta reler** (o título da sessão repetido em vários médicos): SOCERGS 2022 a 2024, UROONCO Rio 2025, Uro Foco 2026, Jornada Alagoana 2026, Jornada Pernambucana de Urologia 2026, CBOP 2026 (autores de trabalho lidos como palestrantes).
-
-## Só vascular, guardião de identidade e Personal por trabalho (29/12/2026) — não quebrar
-- **Só a vascular está ligada** (`lib/intel/ativas.json` → `ATIVAS`, `ligada()`; o worker lê o mesmo arquivo). As seis áreas saíram do banco com o sim do Thiago; a cópia exata está no schema `copia_areas` (sem acesso público) e em `/home/claude/copia/*.jsonl.gz`. Para religar uma área: pôr o id em `ativas.json`, `insert … select` das tabelas de `copia_areas` e reativar os crons `lonora_<área>_*` (estão `active=false`). Regras das áreas continuam no código. Arquivos das outras áreas no bucket `ls-programas` não foram apagados.
-- **Programação certa no congresso certo**: documento só vale com identidade forte (sigla, 2 palavras próprias do nome, edição + palavra de evento, ou o nome curto inteiro); cidade, instituição, tema ou ano não bastam, nem no site oficial (`identidadeForte`, `hunt/classify.ts`). Arquivo que anuncia outra edição numerada ou outra sigla é barrado (`outroEvento` em `lib/intel/edicao.ts` = `ls_outro_evento` no banco, gatilho `ls_porta_arquivo`; status `barrado`, nunca aparece). Evento conjunto: todas as edições do nome valem. Mudou um, muda o outro.
-- **Personal na ordem do trabalho** (`lib/intel/ordemPerfil.ts`): marketing abre pelo palco, vendas pelos hospitais, inteligência e direção pelo mercado; nada some. Frases do bloco escuro são inteiras por si (nunca "deles", "desse volume"). "O que pede atenção": todo item com motivo e ação. Quem falou da linha: roxo sempre, diamante no selo da aula (nunca colado ao nome).
-- **Cores**: verde-piscina com check = atual/confirmado (`tx-cur` ganha o check sozinho), laranja = edição anterior (relógio) ou requer revisão (`lx-tag.at`), roxo com diamante = destaque (`--destaque`). "Para que serve" roxo com diamante; "De onde vem" verde-piscina com check (`Uso`).
-- **Palavra com saída**: nunca "não encontrada"; programação é "Buscando programação", "Em verificação" ou "Programação ainda sem confirmação" (`estadoBusca` em estadoProg.ts). Sem botão de recarregar: a tela busca de novo sozinha. O Guardião trava as duas.
-- **Programações**: os anos vêm de todos os congressos (2027 aparece) e o ano diz cadastrados × com programação.
-- **Congresso**: o mercado da ficha segue o que a pessoa escolheu ver; a sede só aparece dita como sede.
-- **Território** (`BrazilMap.tsx` novo): zoom suave, arrasto, pinça, regiões e "Seus estados"; mapa, lista e resposta mostram a mesma região e o período.
-- **Menus**: Novidades abre em O que mudou (Resumo executivo por último); Ciência e regulação abre em Fora dos palcos. Módulos em inglês (Metrics, Atlas…) não entraram: o cliente lê em português e grupos de uma página só seriam forçados; os três grupos atuais (Início, Congressos, Mercado) já são os módulos.
-- **Ambulatório**: lista e planilha pela mesma conta (`lib/intel/ambLista.ts`), unidade sem nome pelo CNES, "produção aprovada".
-- **Estado das bases**: a última leitura de cada base é buscada à parte; parcial e sem registro aparecem em laranja (`Conferido.tsx`).
-- **Publicações**: valva aórtica e estudo em animal ficam fora da tela (`lib/intel/obraDaLinha.ts`, também em `/api/pesquisadores`).
-
-## Personal: bloco claro, andares por trabalho e abertura rápida (30/12/2026) — não quebrar
-- **Bloco Hoje** (`ps-hoje`, claro): um cartão por assunto (palco, mercado, hospitais, editais) com número-âncora, frase curta, gráfico pequeno (`Spark`, `Anel`, `Barra`, `Prazos`) e detalhe; o do trabalho da pessoa abre em destaque. Os anéis antigos viraram a linha de rodapé de cada cartão.
-- **Andares** (`ANDARES`/`andar` em `lib/intel/ordemPerfil.ts`): Agora (prazos + ligação de hoje), Próximos congressos, Palco × hospitais, Contas e Para entender, na ordem do trabalho. A ordem é visual (`order`); os atalhos (`Guia`) seguem a posição na tela. Nada fecha esperando clique. Saíram da tela: mês a mês (está no bloco e no Território), "O que está por trás" e a pergunta (está na busca); "Pronto para levar" só existe no papel (Salvar em PDF) e o e-mail foi para os botões do topo.
-- **Entregas** (`Vivo.tsx`): todas à vista, sem "Ver as N". **Abertura**: contas que dependem só do texto são guardadas (`guarda` em ui.tsx, `temasDe`, `talkOf`, `sameBrand`), formatador único (`NF` em lib/intel/nf.ts) e hoje conferido a cada 20 s (`todayBR`): a Personal ficou pronta em 5 s (eram 27). Linha de progresso na espera (`Progresso` em Abrindo.tsx), que continua de uma tela de espera para a outra.
-
-## Território em WebGL (30/12/2026) — não quebrar
-- `components/pages/BrazilMapGL.tsx` + `mapa3.css` (deck.gl 9, carregado só no Território; sem mapa de fundo de terceiros, só os contornos do IBGE). Sem WebGL, volta o SVG (`BrazilMap.tsx`).
-- Roda do mouse aproxima, arrasto move, botão direito gira e inclina; no celular, dois dedos (um dedo rola a página).
-- Quatro jeitos de ver: **Estados** (a pergunta escolhida, 3D = altura do número), **Hospitais** (volume no SUS; água cresceu 15%+, laranja caiu 15%+, roxo estável), **Concentração** (hexágonos de ~90 km somando os hospitais) e **Conexões** (fio do congresso ao hospital onde atende quem deu aula da linha, últimos 24 meses, por `noPalco`; nomes só na ficha da tela, A a Z). A ficha do estado usa a mesma `ficha()` da lista ao lado.
-- Cor em 2D sem luz (`material: false`); em 3D, cores opacas (`opaca`). Congresso no fio fica na cidade dele (centro dos hospitais da cidade) ou no centro do estado.
-- **Etapa 1 do Território (30/12/2026)**: tela inteira (o mesmo mapa muda de lugar por `createPortal` num `host` que vai do `slot` para o `body`; Esc volta), linha do tempo com play (24 meses do SUS por estado, `meses` vem de `lo.month` + `lo.gapUF`; mês não publicado fica sem cor, nunca zero), "Mostre-me" (`paradas` montadas na tela com os números da lista: volume, crescimento acima do Brasil, edital aberto, volume sem congresso anunciado, pesquisa clínica; um estado por parada), pulso de luz nos fios (mesma curva do ArcLayer, `noArco`), editais abertos e congressos dos próximos 12 meses por cidade por cima do mapa. Ao lado, aba **Volume × crescimento** (`Dispersao.tsx`): frase primeiro; linha do volume = mediana dos estados, linha do crescimento = Brasil (`natG`); estado com mês ausente fica fora e a tela diz quantos.
-
-## Território 3: cena em Three.js e uma pergunta por vez (30/12/2026) — não quebrar
-- O Thiago reprovou o mapa em deck.gl ("anos 2000; o usuário fica perdido"). Agora: `components/pages/BrazilMap3.tsx` + `mapa4.css` (Three.js, carregado só no Território; `BrazilMapGL.tsx` fica sem uso, como reserva). Sem WebGL 2, o SVG.
-- **A pergunta decide tudo** (não há "modo"): as lentes da página são o controle. Visíveis: volume, crescimento, **Quais hospitais importam?** (`hosp`), **Onde o palco encontra o mercado?** (`palco`); o resto em "Mais perguntas". Abre na pergunta do trabalho (marketing → palco, vendas → hospitais, direção/inteligência → volume), até a pessoa escolher outra.
-- **Caminho único**: trilha Brasil › estado › hospital no canto. Estado em foco sobe e o resto apaga; hospital abre a ficha curta (volume, variação, edital aberto, quem deu aula da linha com nomes A a Z e o congresso com a cor do tempo) com "Abrir o hospital" e "Ver os editais".
-- **Fios do palco**: no Brasil, só os 16 com mais aulas; no estado, até 40 dele. Fio = aula real (noPalco), nunca "indicativo".
-- **Cena**: placa de argila com borda arredondada, parede clara que escurece no pé (oclusão na cor dos vértices), sombra suave (VSM), luz de estúdio gerada no navegador (RoomEnvironment), chão com grão e grade, países vizinhos (`lib/intel/vizinhos.ts`, Natural Earth, gerado) e oceanos. Halo, anel que respira e feixe fino só nos hospitais em destaque; luz correndo nos fios. Rótulos em HTML. A cena para fora da tela e com a aba escondida; celular com sombra menor; um dedo rola a página.
-- Legenda sempre diz o que é e por que ajuda (canto de baixo, sobre os vizinhos); "Ver em colunas" = concentração em hexágonos; linha do tempo só na pergunta do volume.
-
-## O número diz de onde é, e o arquivo também (30/12/2026, avaliação da compradora exigente) — não quebrar
-- **Preço do lugar**: `precoDoLugar` (`components/precoLugar.ts`) é a conta única de Compras · Preços (tela, capa e planilha). Lugar escolhido sem 3 editais comparáveis → Brasil inteiro com aviso antes dos números (`recuo`); "Ver o Brasil inteiro" a um toque. Todo cartão diz lugar, editais, estados e período dos resultados. `priceGroups(lo)` sem lugar só em tela que escreve "Brasil inteiro" (Guardião confere).
-- **Planilha com contexto**: `exportCsv(nome, cabeçalho, linhas, ctx)` — `ctx` é obrigatório (linha, lugar, período, fonte, atenção); as primeiras linhas do arquivo e o nome do arquivo levam isso, e "Gerado em" é separado do período dos dados. Exportação nova sem contexto não compila.
-- **Exportar segue a aba aberta**: Compras tem "Exportar editais", "Exportar preços" e "Exportar atas" (`baixa`). Botão diz o formato real ("CSV, abre no Excel").
-- **Avaliação da compradora exigente** antes de publicação grande: percorrer as telas como gestora da indústria que leva o número para a diretoria (lugar, período, universo, o que o arquivo leva). Achou erro → as cinco etapas.
-- **Site, convites**: `#raiox` tem duas abas (`.rx-tipo`): Raio-X por e-mail (chega em 2 dias úteis) e Demonstração ao vivo (a equipe escreve para combinar dia e horário). Botão com `data-pedido="demo"` abre na demonstração. A imagem 02 da galeria (`tela2-3.webp`) é o mapa do Território da linha; foto nova de tela confere se mostra o que a legenda promete.
-- **Nome que diz o que acontece (30/12/2026)**: "Adicionar à comparação" e "Ver comparação lado a lado"; abas "Pesquisadores fora dos palcos", "Publicações e estudos clínicos", "Anvisa e importações"; Novidades: "O que mudou desde a sua visita", "Boletim para a reunião da semana", "Sinais de mercado", "Resumo para a diretoria". **Acompanhar** avisa no toque ("vai aparecer na sua Personal e em O que mudou, neste navegador") e, com 40 itens, recusa e pede para tirar um (nunca corta calado).
-
-## Território em painel (30/12/2026, o 3D saiu) — não quebrar
-- O Thiago reprovou a cena em Three.js ("só tem efeito, não serve para nada"). Agora: `components/pages/TerrPainel.tsx` + bloco `.tp` no fim de `app/folha.css`. O mapa é o SVG leve (`BrazilMap.tsx`) no centro; à esquerda o mercado (lista de estados ou o estado, com hospitais e quem puxou a variação); à direita **Acontecendo agora** (editais com prazo, atas em 120 dias, próximos congressos por data com "a linha está/esteve na programação", estudos e, no estado, preço típico do estado, especialistas do CNES, registros fora do SUS e médicos que deram aula da linha de A a Z); embaixo quatro números do lugar (`lugar()` do Livro, carimbo "vol"). Tudo segue o mesmo lugar (Brasil, região ou estado).
-- Hospital com edital aberto pisca de leve no mapa (`brilho`, `.br2-pulso`). Sem WebGL, sem sombra pesada. `BrazilMap3.tsx`/`BrazilMapGL.tsx` ficam guardados, sem uso.
-- Abaixo de 1480 px de conteúdo: mapa + "Acontecendo agora" lado a lado, a lista embaixo; abaixo de 860 px tudo em coluna.
-- **Oportunidades**: "estrutura e pouco volume" é pista, não conclusão ("a pergunta para a visita é onde a rede faz os procedimentos"). **Ficha de visita**: "O que confirmar na visita" logo depois dos números, e "Quem centraliza a compra" quando não há edital com o CNPJ. **Pergunte à base**: linha "Entendi assim" com o que foi aplicado; preço usa o estado da pergunta (Brasil com aviso se faltar). **Temas**: cada cartão diz "N de M aulas lidas, em K programações".
-- **Pente fino (30/12/2026)**: letra mínima 12 px em todo CSS (o Guardião confere; `mapa3.css`/`mapa4.css` ficam fora porque estão sem uso); alta = água #0E9E8A e queda = laranja #D9772B por cima das cores antigas (bloco "Pente fino" no fim de `app/folha.css`); título da página igual ao nome da aba (Publicações e estudos clínicos, Anvisa e importações, Pesquisadores fora dos palcos, Resumo para a diretoria); pesos na escala 400/500/560/600.
-
-## Território de volta à versão da manhã (30/12/2026, noite) — não quebrar
-- O Thiago reprovou as três versões novas do dia (deck.gl, cena Three.js e painel): "ficou horrível, volte como estava no início do dia". O `LoMap` em `Lonora.tsx` e `BrazilMap.tsx` são os do commit 7a65e63 (mapa SVG claro, `lo-map` com lista de estados ao lado, resposta escrita na capa). `TerrPainel.tsx`, `BrazilMap3.tsx`, `BrazilMapGL.tsx`, `Dispersao.tsx`, `mapa3.css`, `mapa4.css` e o bloco `.tp` ficam guardados, sem uso.
-- **Regra nova**: mudança grande de tela (troca de layout ou de tecnologia de mapa) só vai ao ar depois de o Thiago aprovar uma prévia (imagem ou cópia de teste).
-- **Planilha do cliente sem nome de pessoa (30/12/2026)**: Hospitais no palco leva quantidades por hospital; Pesquisadores fora dos palcos leva por instituição; Palestrantes e a ficha do médico só exportam para o dono. Abas de Novidades curtas: O que mudou · Boletim da semana · Sinais de mercado · Resumo para a diretoria.
-- **Lorrayne, 2ª rodada (30/12/2026)**: planilha de preços com grupo `wide` sai sem número de preço e com "Situação" ao lado do produto; Pergunte à base guarda em `fora` as condições pedidas que a resposta não cruzou e mostra a frase "… não foi cruzado nesta resposta" (`.pa-fora`); a faixa "O seu mercado" da Personal (`.fp-g`) ficou no escuro das capas, com luzes de cor, letras claras e botão branco.
-- **Pedidos de desenho (30/12/2026, noite)**: o risquinho que ligava o item da linha do ano à ficha do congresso saiu (`.ln-it::after`); a escolha do tema em Palestrantes é a pílula `.lx-tema` (roxinho → piscina, ícone de filtro, "Tema", seta).
-
-## Botões, escolhas e motivo de saída (30/12/2026, noite) — não quebrar
-- **Um padrão só para escolher e agir** (Thiago: "nada de anos 2000"): botão de ação claro (Leitura do mercado, Copiar resumo, Enviar por e-mail, Salvar em PDF, Exportar) = pílula roxinho → piscina com linha fina e texto roxo; a opção escolhida em pílulas (`.seg`, `.gu`, `.br2-reg`), abas do topo (`nav.cg-tabs`) e portas da página (`.pt`) = o mesmo tom. Sem fio verde embaixo, sem traço preto grosso, sem sublinhado em "Mais perguntas", sem moldura azul do navegador nos menus. Bloco "Camada Lonora" no fim de `app/folha.css`. A pergunta escolhida do Território continua escura (é a principal).
-- **Celular**: o bloco Hoje da Personal é sempre uma coluna (a `.r2` dividia em duas); o "Alterar" de "O seu mercado" fica à direita do título; cada palestra empilha.
-- **Aviso que saiu da lista** diz o motivo real pelo tipo do sinal (`tipoDe`/`fimDe`); sem motivo claro, não aparece.
-- **Edital lançado no portal já encerrado** (closes_at antes de published_at, registro tardio) não entra em O que mudou.
-- **Auditoria de 30/12 (noite)**: homologado a mais de 10 vezes do estimado do mesmo item (dado trocado no portal, ex.: endoprótese a R$ 190) aparece em laranja com "confira no portal" e fica fora do preço típico (`foraDoEstimado` em Lonora.tsx e a mesma regra em `priceGroups`). A lista de editais diz desde quando ("publicados desde mmm/aa"). Fatia do tema por ano sempre com os dois percentuais (Temas e O que mudou antigo). A parte do volume nos maiores hospitais conta os mesmos 6, por volume, na Personal e no Resumo. Quando o total aparece estável e o saldo dos hospitais não é zero, a frase do saldo explica a oscilação. Contorno do "Vendo" inteiro, com a luz por cima.
-- **Já realizados (30/12/2026, noite)**: mostra todo o histórico da base, desde 2021 (`DESDE` em Congressos.tsx), de 24 em 24; a linha do ano usa só os que estão à vista. O corte antigo de 2 anos escondia o Foz Vascular 2024 do Paraná.
-- **Quem falou da linha na ficha do congresso (30/12/2026, noite, aprovado pelo Thiago)**: uma pessoa por linha (`.cg-ln`: nome · aula · hospital onde atende com o diamante do cruzamento · "também em"), diamante no título da parte (`sl="d"`), nunca ao lado do nome. **Exceção aprovada à regra de 26/12**: congresso que vem sem programação própria mostra o bloco "Na edição de AAAA, quem falou da linha" (`antRows`, `.cg-ant`), em laranja, dito como outro congresso, sem nenhum número entrar na edição nova.
-- **Escolha que muda algo longe na tela (30/12/2026)**: quem escolhe um cartão é levado até a resposta, com a faixa "Você está vendo …" e um botão de volta (Temas: `#ix-det`). Vale para toda tela nova que escolhe em cima e responde embaixo.
-- **Comece por aqui no celular (31/12/2026)**: o bloco do primeiro acesso (`.fp-ini`) tem regras próprias depois das da faixa "O seu mercado": letras claras no fundo escuro e, até 620 px, uma coluna (título, texto, passos, botão embaixo). Regra nova para `.fp-g` no celular precisa poupar `.fp-ini`.
-- **Faixa da escolha sem piscar (31/12/2026)**: `fampicker.css` é importado em `app/layout.tsx` (carregado com a tela chegava depois e a faixa aparecia sem estilo). `usePrefs` lê a última chave deste navegador (`lonora.prefs.ultimo`, apagada ao sair) e só diz `loaded` com ela ou com a resposta do servidor; sem isso a faixa grande fica em espera (`fp-espera`), sem texto. Estilo de peça que aparece logo na abertura vai para o layout.
-
-## Personal nova e design da sutileza (31/12/2026, aprovados pelo Thiago) — não quebrar
-- **Topo da Personal** (`components/pages/PersonalTopo.tsx` + `topo.css`, carregado em `app/layout.tsx`): **No palco** (bloco escuro: "N de M" maiores hospitais com médico que deu aula, nomes A a Z, próximo congresso, constelação congresso → hospital por `Q.palcos` em Quem.tsx; no celular vira lista), **O seu mercado hoje** (cartões no escuro da casa: mercado no SUS com linha de 24 meses, maiores hospitais com fatias, editais na régua de 45 dias) e **O que só a Lonora junta** (`Junta`: de onde veio a variação = saldo de cada hospital em quatro grupos, igual ao saldo da página; começou e manteve = entrou na série nos últimos 12 meses e produziu em todos os meses desde então; duas linhas no mesmo hospital = as duas linhas de maior volume nos 5 maiores, nunca somadas, "sem registro" no lugar de zero). Congressos da constelação: os que ligam mais hospitais da lista, mostrados por data.
-- **Nada passa da borda**: antes de publicar tela nova, conferir de 320 a 1920 px que nenhum texto ou número sai do cartão (`/tmp/shot/vaza.mjs` como modelo). Item de grade e de flex com texto comprido precisa de `min-width: 0`.
-- **Design da sutileza** (`app/sutil.css`, última camada): letra de título e número grande mais fina, linhas e contornos mais claros, papel e menu mais translúcidos, sombras mais largas e suaves, contorno dos botões mais leve. Não mexe em estrutura, cores, fios, luzes nem blocos escuros. Retirar = apagar o import.
-
-## Repasse geral: lógica, desenho, velocidade (31/12/2026) — não quebrar
-- **Velocidade**: troca de página sem tela de espera (`T()` em App.tsx guarda a tela baixada; `PRONTAS` baixa as outras em segundo plano 2,5 s depois da abertura). A segunda leva das bases (`faseB` em lonora.ts) só sai depois do núcleo: juntas, dobravam os pedidos e o banco parou de responder em 31/12 (abertura parada em 20%). Leituras dos motores = 2 pedidos (a tabela vem inteira, sem notas). Autores e instituições das publicações só chegam na tela que usa (`useObras`). Contas pesadas repetidas (`useCI`, `useSignals`, `useTalks`, `useIntel`) ficam guardadas por `lib/intel/lembra.ts` (4 últimas por nome, pela identidade dos dados); `lessons()` guarda por WeakMap. O cofre grava quando o navegador está ocioso e limpa pelo índice `lonora.cofre.t`.
-- **Classe nova não reaproveita nome curto já usado**: `.pt` é das portas da página; os cartões da Personal usam `.ct`. Antes de criar classe, procurar o nome em `app/*.css`.
-- **Um número, uma regra**: o Resumo para a diretoria e a Personal contam os mesmos 6 maiores hospitais com médico que deu aula.
-- **Crescimento sempre com período**: "+37% em um ano", "6× em um ano".
-- **Régua dos editais**: datas sempre acima da linha (duas alturas), "hoje" e "45 dias" sempre abaixo.
-- **Celular sem espremer (31/12, noite)**: os cartões da Personal ficam em uma coluna até 640 px, com 1, 2 ou 3 cartões (a regra `.ct-g.jt.n2` escapava e punha dois lado a lado). O teste de desenho confere também todas as linhas com o Brasil inteiro.
-- **Editais por prazo**: quatro faixas fixas (até 7, 8 a 15, 16 a 30, mais de 30 dias) que somam o total; faixa vazia fica sem número. Nada de rótulo de data solto sobre a linha (com 36 editais eles se sobrepunham).
-- **Trocar de página abre no topo** (`window.scrollTo` em App.tsx, por área e página).
-- **Janela "O seu mercado na Lonora" (31/12/2026, pedido do Thiago)**: o painel de escolha (`FamPicker`, `Sheet` com `fx-sheet`, estilos `fx-*` no fim de `components/fampicker.css`) abre com a cabeça no azul-noite e o resumo vivo (linhas, território, trabalho), linhas em cartões finos com o interruptor "Todas as linhas da área", estados por região do IBGE (tocar na região marca todos), trabalho com o que abre primeiro, avisos num só bloco e o rodapé com a frase do que muda ("A Personal vai abrir…") e o botão "Aplicar às telas" (sem mudança: "Concluído"). Sem dica do navegador por cima do nome da linha e sem moldura azul de foco.
-
-## Entrada estável e avaliação da Lorrayne, 3ª rodada (31/12/2026) — não quebrar
-- **Entrada** (`lib/auth.ts`, `middleware.ts`): a conferência do login tem prazo de 5 s e vale 10 min. Sem resposta do gateway, a PÁGINA abre se o token ainda está na validade; `/api/*` continua estrito e `/api/dados` confere de novo (`whoIs`). Token recusado é barrado na hora.
-- **Tempo real desligado no banco** (publicação `supabase_realtime` sem as `ls_*`): nenhuma tela assinava. Para voltar: `alter publication supabase_realtime add table …`.
-- **Sala de controle**: resumo guardado 60 s por sessão de dono (`app/api/admin/system`), leitura a cada minuto.
-- **Personal · O que só a Lonora junta**: "sem produção registrada no SUS no período" (nunca "pararam"). Começou e manteve e Duas linhas abrem a lista inteira (`mais` no `Tile`, `Sheet` `ct-lista`). Duas linhas = as duas de maior volume NO LUGAR, em todos os hospitais dele, por `lo_r_hospital`.
-- **Aviso de edital** abre o próprio edital: `nav.go("compras", b.id)` e bloco `cp-foco` no topo de Compras (some do portal → diz que saiu da lista).
-- **Ritmo** exporta a série mensal (`ritmoMeses`, mesma conta da tela). **Edital em até 7 dias** põe "Agora" à frente de tudo (`andar(…, urgente)`).
-- **Pergunte à base**: crescimento pedido e não cruzado vem logo abaixo (`pa-cresc`, hospitais que mais cresceram no lugar, base anterior 30+).
-- **Comparação de congressos**: "Usar como referência" põe o congresso na primeira coluna (ponto de partida); nada é guardado. Nunca "contratado".
-- **Temas**: a variação entre anos diz a base do ano anterior e que os congressos lidos mudam.
-- Fora desta rodada: participação por comprador (risco de revelar concorrente em comprador pequeno) e roteiro comercial. A folha por estado do regional já existe na Leitura do mercado e na Ficha de visita.
+# Lonora — manual do projeto (o que vale HOJE)
+
+> Reescrito na consolidação de 31/12/2026. Só o que vale agora; nada aqui foi substituído.
+> O porquê de cada regra, na ordem em que nasceu, está em `docs/HISTORICO.md`. Regra nova entra AQUI, no tópico certo, substituindo a antiga (nunca empilhar exceção sobre exceção).
+
+Lonora = inteligência para a indústria da saúde (dispositivos médicos primeiro), construída sobre o robô de congressos LonSearch. Dono: Thiago.
+- Site: **https://lonora-dun.vercel.app** (Vercel `prj_wra3dBBtI5lsbsDhXZsmDpl3hUzR`, time `team_doS3Uv51BNGy78mNyuykZzkt`, região gru1). Repositório `lonora-lon/Lonsearch`, ramo `main`.
+- Banco: Supabase `xaadhhcqkgwnbizclmqx` (LonBrain, **compartilhado** com outro sistema do Thiago; tabelas da Lonora têm prefixo `lo_` e `ls_`). Plano micro: 60 conexões. Teste pesado derruba o banco: no máximo 2 pedidos por vez.
+- LonSearch antigo congelado: ramo `lonsearch-final` + projeto Vercel `lonsea` (o `ignoreCommand` pula build nele).
+- Backup: `~/Downloads/Lonquar/Backup 2026-12-31/` (código, dados, documentação). Plano da mudança para infraestrutura paga: `Pacote pronto da Lonora - a fazer.pdf` na Lonquar.
+
+---
+
+## 1. Como trabalhar (sempre)
+
+- **Publicar só por** `npx tsx --env-file=.env.local scripts/publicar.ts "o que muda"` (~50 min: tipos, regras, código, dados, contas, cópia de teste, telas, botões, desenho). Qualquer arquivo mudado durante a corrida aborta. `SO=1` só confere. A Vercel recusa versão sem o selo (`scripts/trava.ts`).
+- **Achou um erro = cinco passos**: corrigir · procurar o mesmo erro em todas as áreas · trava no Guardião (`scripts/guardiao/regras.ts`) · lição em `lib/licoes.ts` (com o nome exato da trava; sem aspas no nome) · regra AQUI.
+- **Número novo sem carimbo** trava a publicação (`scripts/guardiao/soltos.json`); aprovar com `APROVA=1` só depois de conferir que é detalhe de uma ficha.
+- **Mudança grande de tela** (layout novo, tecnologia de mapa nova) só vai ao ar depois de o Thiago aprovar uma prévia (imagem ou cópia de teste).
+- **Antes de publicar tela**: nenhum texto ou número passa da borda, se sobrepõe ou fica torto, de 320 a 1920 px. Item de grade/flex com texto comprido precisa de `min-width: 0`. O teste de desenho (`scripts/guardiao/desenho.ts`) cobre a Personal com uma linha e com todas as linhas no Brasil inteiro.
+- **Classe CSS nova**: procurar antes o nome em `app/*.css` e `components/**/*.css` (ex.: `.pt` é das portas; cartões da Personal usam `.ct`).
+- **Não mexer** em `worker/`, `lib/crawler/`, `.github/workflows/` nem desligar fonte sem o Thiago pedir. Nunca commitar `.env.local` nem `scripts/reset.ts`.
+- **Prévia local**: `bash scripts/copia-teste.sh` (3111 cliente, 3112 dono). `LONORA_PREVIEW=1` só vale em localhost; `LONORA_PREVIEW_ROLE=dono`.
+- **Ordem permanente**: a informação é mastigada (o usuário não quer aprender a ler a tela); passado, presente e futuro claros; pensar nos 30–35 usuários exigentes e na compradora exigente que leva o número à diretoria; tudo dentro da lei. A base de programações ainda é inicial: nunca mostrar a cobertura da base como se fosse dado do mercado.
+- **Risco de terceiros antes de montar**: alguém citado (organizador, médico, hospital, empresa) pode reclamar?
+- Responder ao Thiago sempre em português do Brasil e mandar o link do site ao terminar.
+
+---
+
+## 2. Regras de produto (não quebrar)
+
+**Nada de nota de pessoa, nada de indicação**
+- Sem nota, índice, ranking, posição, "top N", "líder de opinião", "melhor" ou inferência sobre médico (LGPD art. 20; Res. CFM 2.336/2023 art. 11, XIII). Médicos de A a Z; ordenar por contagem só como coluna de planilha.
+- Congressos **neutros**: sem nota, índice, "estratégico", "onde estar", simulação de investimento nem indicação de patrocínio. Ordem por data. Aviso fixo `NeutralNote`. O cálculo interno também não tem nota (`congressIntel.ts` sem `score`/`pillars`).
+- Hospital: a conta (`S.score`, de `useSignals` em `Lonora.tsx`) só ORDENA. Na tela vai o motivo em português (`motivo`) e o lugar pelo volume (`lugarDe`). Nunca "82 de 100", pontos ou "/100", nem em planilha ou papel. Crescimento e edital pesam conforme o porte (`porte` = raiz do volume; `REGRAS` em `lib/intel/regras.ts`, versão sobe quando a regra muda).
+- Nunca "quando a equipe volta ao palco": quem volta é o congresso.
+
+**Concorrência e terceiros**
+- Nenhum concorrente sabe do outro: cliente só vê o que é dele; nunca a lista de clientes.
+- Sem nome de fornecedor, patrocinador ou expositor na tela. O CNPJ do fornecedor fica só em `lo_purchase_results` (sem leitura pública).
+- Participação de mercado (`my_share`, `MyShare`): só a própria empresa × "o resto", uma linha por vez, meses fechados (24), 3+ outras empresas e nenhuma com mais de 50% do resto, valores arredondados. CNPJs da empresa cadastrados pelo dono em Clientes. Participação por comprador: NÃO (revelaria concorrente em comprador pequeno).
+- Quem mantém a Lonora não é citado em nada público (nem empresa, e-mail ou telefone). Contato = formulário do site e `/privacidade#pedido`. `LEGAL.mail` vazio até existir e-mail próprio.
+- O nome do Thiago não aparece no site, páginas legais nem sistema: "A governança de dados da Lonora" (`GOV` em `lib/legal.ts`). Ele não é o encarregado; `LEGAL.dpo` só com ato formal.
+
+**Não é CRM**
+- Carteira, lista salva, produtos, decisões, etapas, relatórios guardados e exportação para CRM fora da tela. Interruptor `GUARDA_CLIENTE` em `lib/guarda.ts` (desligado; o servidor também recusa). A Lonora guarda só acesso: login, contrato, aceite dos termos e registro de acesso.
+- **Acompanhar** (`components/acompanho.tsx`) vive só no navegador, até 40 itens, avisa no toque o que acontece.
+- "Vou patrocinar" retirado (ramo `guardado-vou-patrocinar`; tabela `lo_patrocinios` sem uso).
+
+**Só o congresso fala pelo congresso**
+- A Lonora não gera documento sobre um congresso (sem dossiê, roteiro, book, PDF da ficha, exportação da programação). Toda ficha traz o aviso `cg-ind` e o site oficial. Cliente abre a programação no site de origem.
+- Endereço de fonte é sempre o de quem publicou, nunca a nossa cópia (`store.ts` troca `/ls-programas/` pela origem).
+
+**Nomes de pessoas**
+- Nome de médico só na tela, nunca em planilha, papel ou PowerPoint do cliente (Ficha de visita impressa, Hospitais no palco, Pesquisadores fora dos palcos e Leitura do mercado levam quantidades; Palestrantes e ficha do médico só exportam para o dono). No site público, nome borrado e congresso sem nome próprio.
+- Citou número de pessoas, mostra os nomes na mesma frase (`Nomes`, `Gente` em `components/Quem.tsx`): primeiro quem falou da linha, depois os outros, de A a Z.
+- Exclusão/oposição: `ls_people.opt_out` (some de tudo; robô não regrava). Sem ficha: `admin_bloquear_nome`. Rótulo lido como nome fica escondido, nunca apagado.
+
+**Linguagem**
+- O marketing é inteligência e dados, nunca compra: nada de "janela de compra", "recompra", "está comprando". Rodapé "conteúdo informativo, não é recomendação comercial".
+- **Nunca afirmar como o hospital compra** (compra direta, fora do portal, "compra por edital"): o dado aberto não mostra. "Com edital da linha" / "Sem edital localizado".
+- **Nunca afirmar que o hospital parou**: "sem produção registrada no SUS no período" (pode ter mudado de unidade ou de quem paga).
+- Nunca "recorte" na tela: o botão do topo é **Vendo** (linha · estados); no texto, o lugar por extenso (`noLugar`, `doLugar`, `emUF`, `deUF`, `oUF` em `lib/intel/themes.ts`). "Linha", não "família". "Preço típico", nunca "preço do meio".
+- Todo número diz o que é ("+27 procedimentos", "14 aulas sobre aorta, com 12 médicos", "6 de 7 hospitais"). Crescimento sempre com período ("em um ano"). "Maioria" só acima da metade. Sinal de menos "−". Parte pequena = "menos de 0,1%" (`doBR`). Concordância: `dosP`, `oUF`, `minus`.
+- Nunca "Carregando", "está demorando", botão de recarregar, "não encontrada", "0", "—", "Nenhum…" seco ou "Invalid Date". Vazio vira o fato seguinte (`Instead`, `Facts` em `components/Live.tsx`). Programação: "Aguardando programação" (futura), "Em pesquisa" (passada), "Buscando programação", "Em verificação" (`estadoBusca`).
+- Vocabulário premium: inteligência, ativo, patrimônio, território, sinais, contas-chave. Nome de ferramenta de IA não aparece em lugar nenhum (`FERRAMENTA`); a origem chama "Pesquisa neural".
+- Sem dinheiro como argumento de valor (nada de "quanto a Lonora te trouxe"); R$ só como dado de mercado.
+
+**Fato · Projeção · Estimativa** (`components/Nature.tsx`): todo número com selo. Projeção só com método exposto (`projectOLS`, faixa de 95%), rotulada "projeção". Estimativa = piso (CIHA) ou categoria aproximada (NCM). Fontes diferentes nunca somadas (ANS nunca com SUS nem com CIHA).
+
+**Prova do número** (`lib/intel/prova.ts`, `components/Prova.tsx`): fonte, período, conta e limite de cada número da capa. `RESP` = texto único de quem responde pelo quê. Não prometer que a responsabilidade é só da fonte.
+
+---
+
+## 3. Identidade visual
+
+- Visual da casa: papel frio, vidro, azul-noite `--noite`/`--tinta`, uma letra só (Inter com tamanho óptico; Outfit só no logotipo), traço fino, muito respiro. Marca = `components/Brand.tsx` (`Brain`, `Marca`), cor `--marca` (= `--tinta`; branca no escuro).
+- **Paleta única** (`PAL` em `components/insights.ts`, tokens `--p-*`): água #1FC8B0 (alta, atual) · azul piscina #1EA8E0 (dado, SUS, futuro) · roxinho #8B6CF0 (destaque, projeção, previsto, congressos) · laranjinha #F59A4A (edição anterior, atenção, preço). Alta = #0E9E8A, queda = #D9772B. Nada de vermelho/verde soltos (exceção: o "Conferido" do topo).
+- **Cor do tempo** (`components/Tempo.tsx`, `<Tm>`/`<Base>`): edição passada = laranja (`tx-past`), programação atual = verde piscina (`tx-cur`, ganha o check). Tema nunca em laranja. Laranja e verde nunca na mesma conta.
+- **Três sinais** (`components/Selo.tsx`): diamante = cruzamento de 2+ bases (com o nome das bases) · check = fonte oficial · brilho = novo desde a última visita. Nunca ao lado do nome de uma pessoa. Sem coroa, estrela ou medalha.
+- **Botões e escolhas**: ação = pílula roxinho → piscina com linha fina e texto roxo; opção escolhida, abas e portas no mesmo tom. Sem sublinhado, sem traço preto grosso, sem moldura azul do navegador. "Para que serve" roxo com diamante; "De onde vem" verde-piscina com check (`Uso`).
+- **Nada de anos 2000**: sem esmaecido branco na borda de lista que rola (`mask-image` proibido), sem 3D datado, sem ícone de desenho animado. Popup só com `Sheet`/`Menu` de `components/Pop.tsx` (portal no body).
+- Letra mínima 12 px; rótulo em frase normal, nunca caixa alta espaçada; pesos 400/500/560/600.
+- **Camadas de estilo** (ordem em `app/layout.tsx`): globals → fino → padrao → folha → `components/fampicker.css` → `components/pages/topo.css` → sutil (última; retirar = apagar o import). Juntar num sistema só = 2ª rodada da consolidação (ainda não feita). Estilo de peça que aparece na abertura vai no layout, não carregado com a tela.
+- **A folha**: toda página começa com `Head` (título, ações, Vendo) e `Capa` (`components/Folha.tsx`: resposta em uma frase no azul-noite + até 4 fatos). Embaixo, papel contínuo: nunca caixa dentro de caixa. `.page` é contêiner de tamanho. Página longa: `Partes` (até 5 portas) e `Guia` (atalhos que seguem a rolagem).
+- **Três perguntas** em toda tela: o que é (a capa), de onde vem e para que serve (`lib/intel/uso.ts`; tela nova entra em `USO`).
+- Escolha que muda algo longe na tela leva até a resposta, com faixa "Você está vendo …" e volta.
+- Celular: até 640 px os cartões da Personal são uma coluna, com qualquer quantidade; listas em porções de 24 (`useMore`), longas em 80 (`components/More.tsx`).
+
+---
+
+## 4. Arquitetura
+
+- **Next.js 15 / React 19**. Telas carregadas sob demanda por `T()` em `components/App.tsx` (guarda a tela baixada; `PRONTAS` baixa as outras em segundo plano 2,5 s depois). Tela nova entra ali, nunca com import direto. Trocar de página abre no topo.
+- **Telas da Lonora**: núcleo compartilhado em `components/pages/Lonora.tsx` (Head, Wait, Coverage, useUfScope/UfSelect, LineChart, ShareRing, When, Base, useSignals, useCI, useInsights, InsightRow, projectOLS, Pulse, EdBadge, hospFacts, motivo, MyShare, Onboarding, BuyLine…) e as páginas em arquivos próprios: `LoHospitais` (Hospitais, Ficha de visita, Oportunidades), `LoCompras`, `LoTerritorio`, `LoResumo` (Briefing, Visão, Método, Boletim), `LoNovidades` (O que mudou, Descobertas, Salvos), `LoCiencia`. Páginas importam do núcleo; o núcleo nunca importa das páginas. As travas do Guardião leem tudo junto (`lonoraTodo` em regras.ts).
+- **Entrada** (`middleware.ts`, `lib/auth.ts`): conferência do login com prazo de 5 s, válida 10 min. Sem resposta do gateway, a PÁGINA abre se o token está na validade; `/api/*` é sempre estrito. Contra CSRF: POST em `/api` só do próprio site. Cabeçalhos de segurança em `next.config.mjs`.
+- **Leitura só pelo servidor**: navegador → `/api/dados/<tabela>` → Supabase. A chave do dia (HMAC de `ls_private.read_key`) nunca chega ao navegador; só dono, robô e o servidor da Vercel (OIDC) a recebem. A rota tem lista de tabelas (`T`, com `por` e tempo de cache), confere o login (`whoIs`) e a trava do plano (área/linha/estado do contrato; 403 fora). Tabela nova → `T`; escopo em `lib/intel/escopo.ts`. Cada pedido leva a janela de tempo (`x-janela`); correção que precisa aparecer já: subir `V` em `lib/cofre.ts`. Leitura comprimida (`x-gz: 1`).
+- **Leitura em páginas** (`readAll`): sempre ordem fixa por chave (`ORDER` em `lib/supa.ts`); nunca `.limit(N)`/`.range(0, 9999)` para ler tudo; `.in()` em lotes de 80.
+- **Carga** (`loadLonoraRaw` em `components/lonora.ts`): núcleo primeiro (hospitais, produção, vínculos, leituras dos motores em 2 pedidos), depois a segunda leva (`faseB`), nunca as duas juntas. Tela que usa a segunda leva espera `lo.done`. Base que não respondeu vai em `lo.miss` e é pedida de novo por trás; nunca vira zero. Autores das publicações só na tela que usa (`useObras`). Contas pesadas guardadas por `lib/intel/lembra.ts`.
+- **Abre na hora** (`components/Abrindo.tsx`, `Progresso`): a página já no formato, contando o que chegou. `lib/cofre.ts` guarda a última leitura no navegador (IndexedDB, por pessoa, 3 dias, apagada ao sair). Caiu o sinal, espera e continua (`respira`).
+- **Sem tempo real**: a publicação `supabase_realtime` não tem mais as `ls_*` (nenhuma tela assinava). `store.ts` pergunta ao servidor a cada 20 s (5 s com robô rodando).
+- **Escrita só pelo gateway** `ls-gateway` (Edge Function, service role; código em `supabase/functions/ls-gateway/`, importa arquivos do repositório por commit fixo: mudou o gateway → publicar apontando para o commit novo). Aceita `secret` (`ls_private.secret`, local via `LS_SECRET`) ou token assinado (login: `client` com u/o, `staff`, `user` = dono; `crawl` do pg_cron). Freio de senha: 8/15 min por IP e por e-mail; senha mestra 30/15 min. Cópias no gateway que precisam acompanhar o repositório: `lib/intel/itens-fora.json`, `lib/intel/daTela.ts`.
+- **Empresa cliente**: função `lonora-empresa`, rota `/api/empresa`; a empresa vem sempre do token. Contrato (linhas, estados, acessos, data final) em Clientes; `lib/quem.ts` (`whoIs`, `linhasDe`) é a trava do servidor. Cliente de uma especialidade só entra direto nela (`Direto`).
+- **Dono × cliente**: Sala de controle, clientes, buscas, fontes, nomes, acervo e radar só para o dono; cliente que digita o endereço cai em Novidades.
+- **Sala de controle** (`components/pages/System.tsx`, `/api/admin/system` → `lo_system_status()`): resumo guardado 60 s por sessão de dono e lido a cada minuto. Sem código interno (M01…) na tela. Contagem regressiva só para relógio exato (pg_cron).
+- **Funções** novas entram em `lib/funcoes.ts`. Legal: `lonora-conformidade`, `/privacidade`, `/termos`, `/seguranca`, `/api/titular` (15 dias). Dados da empresa em `lib/legal.ts` (razão social e CNPJ antes da abertura comercial).
+- **Só a vascular está ligada** (`lib/intel/ativas.json` → `ATIVAS`). As outras seis estão em `copia_areas` (banco) e no backup; para religar: id em `ativas.json`, `insert … select` de `copia_areas`, reativar os crons `lonora_<área>_*`.
+
+---
+
+## 5. Dados e motores (worker, sem IA)
+
+Motores em `worker/motores.py` e `worker/motores_ext.py` (GitHub Actions `motores.yml`; commit com `[motores: x y]` roda só os listados). Execuções em `lo_motor_runs` (status ok · parcial · erro decidido em `Motor.finish`; leitura incompleta nunca é "ok"), barrados em `lo_quarantine`. Daqui (Claude) só OpenAlex/PubMed/SIGTAP web respondem; DATASUS/PNCP/CNES só do GitHub/Vercel (o espelho DigitalOcean do DATASUS, `DATASUS_MIRROR=1`, funciona daqui).
+- **SIGTAP** → `lo_procedures` (um código = uma linha; `rule` "revisado" não é sobrescrita). Linhas novas = lista explícita de códigos em `worker/familias_codigos.py`.
+- **SIH/RD** → `lo_sus_production` (hospital × mês × procedimento). **SIA/PA** → `lo_amb_production` (linhas só de ambulatório: acesso, diag_cardio, diag_vasc; tela `components/Ambulatorio.tsx` diz "nos N estados já lidos").
+- **CNES** → `lo_establishments`, `lo_capacity`, `lo_staff` (só nome + CBO + estabelecimento; nunca CPF/CNS/CRM), `lo_payer_flags`. Arquivo de UF que falhou nunca apaga coluna conhecida.
+- **PNCP** → `lo_purchases` (id `linha:controle`), preço homologado por item em `prices` (fornecedor descartado), `lo_purchase_results`, `lo_purchase_docs`. "Não respondeu" ≠ "sem item". Datas do PNCP = horário de Brasília sem fuso (`brt()`).
+- **ANS D-TISS** → `lo_ans_production` (só 12 meses fechados terminando 3 meses antes do último publicado, com os 27 estados; senão a lente fica escondida), `lo_ans_benef`. **CIHA** → `lo_ciha_production` (piso; abaixo de 5 = "menos de 5", particular e planos não se separam).
+- **OpenAlex/PubMed** → `lo_works`. **ClinicalTrials.gov** → `lo_trials` (sem patrocinador). **Anvisa** → `lo_devices` (sem leitura pública), `lo_device_counts`, `lo_techvig`, `lo_conitec`. **Comex** → `lo_comex`. **BrasilAPI** → `lo_mantenedoras` (sócios descartados). ReBEC dá 403: não contornar.
+- **Agregados** `lo_refresh_aggregates` (tabelas `lo_r_*`, entre elas `lo_r_hospital` = linha × hospital com q12/qprev) recalcula, confere e desfaz sozinha se o dado vier estranho; liberar mudança grande verdadeira: `insert into ls_private values ('guardiao_liberar', now()::text) on conflict (k) do update set v = excluded.v`. Cron `lonora_vigia` fecha execução travada.
+- **Sinais** (`scripts/sinais.ts`) calculados com as mesmas funções das telas; memória em `lo_signals`, `lo_pulse`, `lo_digests` (só data de nascimento e valor anterior; a tela calcula ao vivo). `BASE=1` refaz a base sem marcar novo; `REFAZ=1` reescreve o Boletim.
+- **Linhas**: 34 (vascular 15, cardiologia 6, urologia 6, ortopedia 7), mesmos ids no worker, `components/lonora.ts` e gateway (`FAM_AREA`). Com 2+ linhas escolhidas: contagem distinta (hospital por CNES, edital por controle, obra por W, estudo por NCT), sem memória de sinais, ANS fora da soma, participação e portfólio só com uma linha.
+
+---
+
+## 6. Robô de congressos (LonSearch, sem IA)
+
+- Congressos médicos do **Brasil**, desde 01/01/2021, só da área do motor, só congressos (congresso, simpósio, encontro, jornada, fórum, summit, meeting; fora cursos, workshops, aulas, lives, ligas, campanhas). Sem viés comercial: tudo entra por fonte aberta; não semear site à mão.
+- Fluxo `lib/crawler/run.ts → crawl()`: coleta (Sympla, agendas WordPress, agendas de sociedades, AMB, Google Notícias, bip, DIREVE, sentinela de domínio) → filtro → deduplicação → site oficial → verificação → vizinhança → programação (`program.ts`) → palestrantes. Investigação de programação sem IA em `lib/crawler/hunt/` (Internet Archive, Common Crawl, busca web só com chave Brave em `ls_private`). Navegador (`worker/browser-robot.ts`) não contorna CAPTCHA.
+- **Cada edição só mostra o que é dela** (S0): programação precisa de prova da edição (`lib/intel/edicao.ts`: ano na fonte, aulas dentro dos dias, link da edição, é programação e não curso/anais, não está em outro congresso, toda aula com link). A porta `lib/crawler/porta.ts` e os gatilhos do banco (`ls_prova_edicao`, `ls_outro_evento`, `porta_*`) aplicam a mesma regra: mudou um, muda o outro. Barrado vai para "Barradas na entrada". Congresso futuro sem programação própria não tem aula, palestrante nem número; a edição anterior aparece só como outro congresso, em laranja, com o ano (`CI.ant`, bloco "Na edição de AAAA, quem falou da linha").
+- **Situação da programação** num lugar só (`lib/intel/estadoProg.ts`): decide a AULA gravada (20+ = programação lida). Nunca afirmar que um congresso não publicou.
+- **Quem é quem** (`lib/crawler/quemE.ts`, `mesmoNome` = `ls_mesmo_nome` no banco): toda aula guarda `source_name`; o nome inteiro tem de caber, na ordem, com o mesmo Júnior/Filho/Neto. Na dúvida, ficha separada. União de grafias só com segunda prova (`provaNome.ts`). `ls_v_apps` só entrega `nome_ok`.
+- **Programações conferidas pela equipe** chegam pelo Claude: arquivo ou link → padronizar → resumo com dúvidas → gravar só depois do ok, com o link de quem publicou em cada aula (`scripts/importar-conferida.ts`, `DRY=1` antes). `raw.manual_program` impede o robô de trocar; o Vigia (`worker/vigia.ts`) avisa mudança e nunca troca sozinho. Remontagem feita por IA não entra.
+
+---
+
+## 7. Regras de cálculo (uma conta, um lugar)
+
+- **Livro dos números** (`components/livro.ts`): volume, participação, variação, aulas, fatia do tema, quem falou, congressos lidos, editais. Número que aparece em duas telas nasce ali e leva `carimbo(...)` (em `<span>`/`<b>`, nunca `<i>`). Arredondar só com `lib/intel/conta.ts`. A mesma frase com número diferente em duas telas é erro.
+- **Variação** só por `variacao` (`lib/intel/firme.ts`): dentro da oscilação normal = 0 ("estável"); sem base = null. Base anterior mínima 30 (`MIN_PREV`). Mês vazio (`mesesVazios`) só é buraco se muito abaixo dos dois lados e da média; estado com mês ausente fica fora da comparação, e a frase diz de quem é (`soDe`, `semQuem`). Comparação de 12 meses só com 24 meses carregados. Crescimento nacional só com estados de 24 meses completos.
+- **Aula** = `lessons()` / preparo único em `lib/intel/falas.ts` (título limpo, repetidas unidas). Mesa e moderação não são aula; o que não é aula (`lib/intel/naoAula.ts`) não conta. "14 médicos em 2 aulas" por `aulasCom`. Palestra × linha = `talkOf()` (título manda). Aneurisma nem sempre é aorta.
+- **Temas** (`THEMES`, `TEMA_LINHA`, `temasDe`): uma medida só (todos os anos ou o ano escolhido); fatia por ano sempre com os dois percentuais e a base de cada ano, nunca "subiu/caiu"; tendência só com 3+ congressos lidos nos dois anos; menos de 300 aulas = "Base pequena"; estado só com 3+ programações.
+- **Hospitais**: sempre do maior para o menor volume (`porVolume`); nome por `nomeHosp`; nomes sem acento por `lib/intel/acentos.ts`.
+- **Editais**: edital aberto = `isBid` (prazo correndo, sem credenciamento; com hora fecha na hora). Republicado conta uma vez (`semRepub`, `sumItems`). Valor = só itens da linha (`itemsValue`). Peneira única `lib/intel/itens-fora.json` + `daTela` (cópia no gateway). Item descrito por `itemClaro`. Lançado já encerrado não é novidade.
+- **Preço** (`precoDoLugar` em `components/precoLugar.ts`, conta única de tela, capa e planilha): um voto por edital, 3+ editais comparáveis, mínimo R$ 5, por unidade (`porEmbalagem`), grupo largo (`wide`) sem número; homologado a mais de 10× do estimado fica fora e em laranja. Lugar sem 3 editais → Brasil inteiro com aviso antes do número.
+- **Ata**: vigência ESTIMADA = resultado + 1 ano (Lei 14.133, art. 84).
+- **Planilha** (`exportCsv` em `components/csv.ts`): `ctx` obrigatório (linha, lugar, período, fonte, atenção); exportar segue a aba aberta (Compras: editais, preços, atas, série mensal do Ritmo).
+
+---
+
+## 8. Telas (menu em `components/menu.tsx`)
+
+Personal · Novidades · Congressos · Palestrantes · Temas · Hospitais · Território · Compras públicas · Ciência e regulação · Minha empresa (cliente) ou Sala de controle (dono). Endereço antigo sempre abre. "Pergunte à base" mora na busca do topo e na Personal.
+- **Personal** (`Personal.tsx`, `PersonalTopo.tsx` + `topo.css`): faixa "O seu mercado" (`FamPicker`, janela "O seu mercado na Lonora") → No palco → O seu mercado hoje (cartões) → O que só a Lonora junta (de onde veio a variação, Começou e manteve, Duas linhas no mesmo hospital — as duas de maior volume no lugar, em todos os hospitais, por `lo_r_hospital`; os dois últimos abrem a lista inteira) → andares na ordem do trabalho (`ANDARES` em `lib/intel/ordemPerfil.ts`); edital fechando em até 7 dias põe "Agora" à frente de tudo. Áreas sem linha de dispositivo usam `PersonalArea.tsx`.
+- **Congressos** (`Congressos.tsx`): linha do ano + ficha; quem falou da linha uma pessoa por linha (diamante no título, nunca no nome); já realizados desde 2021; comparação até 3 com "Usar como referência" (primeira coluna; nada guardado; nunca "contratado").
+- **Hospitais**: abre em "Hospitais no palco" (`Palco.tsx`); ficha em Partes (Quem fala · O que faz · O que tem · O que está aberto); Ficha de visita imprimível sem nomes.
+- **Território** (`LoTerritorio.tsx`, `BrazilMap.tsx`): mapa SVG claro com a lista de estados ao lado (versão da manhã de 30/12). As versões 3D e em painel foram reprovadas e apagadas.
+- **Compras públicas** (`LoCompras.tsx`): Editais por prazo · Preços · Atas a vencer · Ritmo. Aviso de edital em qualquer tela abre o próprio edital (`nav.go("compras", b.id)` → bloco `cp-foco`).
+- **Pergunte à base** (`Pergunte.tsx`, `lib/intel/pergunta.ts`, sem IA): resposta em uma frase com os números do Livro, "Entendi assim", condição pedida e não cruzada avisada (`fora`); crescimento não cruzado vem logo abaixo (`pa-cresc`). Não entendeu, diz. Médico A a Z, congresso por data; "melhor médico"/"onde patrocinar" recebe os fatos e o aviso.
+- **Novidades**: O que mudou (abre nos estados da pessoa, agrupado) · Boletim da semana · Sinais de mercado · Resumo para a diretoria (os mesmos 6 maiores hospitais da Personal).
+- **Leitura do mercado** (`#/<área>/leitura`, `lib/intel/leitura.ts`): fala do mercado, congresso só somado; tela, PowerPoint e Excel com os mesmos textos e fonte no pé.
+- Busca rápida ⌘K (`QuickSearch.tsx`, `lib/intel/busca.ts`: tela nenhuma compara texto por conta própria).
+
+---
+
+## 9. Guardião (quatro portas)
+
+1. `scripts/guardiao/regras.ts` (roda no build; casos reais, relações, leitura do código) · 2. agregados no banco (`supabase/guardiao/*.sql`) · 3. `scripts/prova.ts` (refaz as contas sem o Livro) · 4. `scripts/guardiao/telas.ts`, botões e `desenho.ts` (21+ telas, 10 larguras). Mais: `scripts/auditoria.ts --dados` (D11–D33, S0 para edição errada, nome errado, ferramenta de IA), `scripts/links.ts`, `scripts/guardiao/ligacao.ts` (acerto médico × hospital). Resultados em `lo_motor_runs` ("Guardião · …") e na Sala de controle; lições em `lib/licoes.ts`.
+
+---
+
+## 10. Site público `/conheca`
+
+- Arquivo próprio `public/conheca/index.html` (sem React). Capa, rodapé, sete etapas, fecho com as luzes, fotos da equipe e `#plataforma` (interface em HTML com profundidade, menu da esquerda parado) não mudam sem o Thiago pedir.
+- Números = foto da base com data (mudou um, mudam todos e a data; o Guardião compara). Congresso sem nome próprio, médico borrado, "Imagens e telas ilustrativas". Curadoria humana: pessoas pesquisam e conferem; a IA ajuda a localizar programações; números e conclusões por regra fixa. Nunca prometer tamanho de equipe.
+- Convites: Raio-X por e-mail (2 dias úteis) e Demonstração ao vivo (`lonora-leads` → `lo_leads`, aparecem em Clientes). Filme retirado; outro só com amostra aprovada.
+- Dois degradês de título (escuro: branco → lilás → azul; claro: roxo → azul → verde), só em parte de alguns títulos. Respeita `prefers-reduced-motion`.
+
+---
+
+## 11. Pendente
+
+- **Consolidação, 2ª rodada**: juntar as camadas de estilo num sistema só, sem mudar o visual (prévia antes).
+- **Pacote pronto** (dados prontos por linha, cálculo pesado fora do navegador, publicação de teste fora do banco real): na mudança para Supabase/Vercel/GitHub pagos ou antes do primeiro cliente pagante, o que vier primeiro.
+- **Antes do primeiro cliente**: entrada em duas etapas (no gateway), alertas por e-mail, cópia de segurança e plano pago do banco, dados legais, encarregado, revisão do advogado, suporte, SQL de retenção em `supabase/pendente/` (só com o sim do Thiago).
+- Repositório ainda público: o Thiago fecha nas configurações do GitHub (depois, conferir os minutos dos robôs).
+- Fase C (médicos fora do SUS, redes, CFM etc.) só com parecer jurídico.
