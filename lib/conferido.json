@@ -1,7 +1,7 @@
 {
- "assinatura": "6a82951ce8cbcbb03fad52bec7952ab53e1399d6f280fe063418741886d1baec",
- "em": "2026-12-31T21:49:25.396Z",
- "que": "Entrada estável com o banco ocupado, Sala de controle mais leve e ajustes da avaliação da Lorrayne",
+ "assinatura": "f4b40ad157994b3cf4b6b7481a94bc9d02adf73927553879b54d0f063749b6fa",
+ "em": "2026-12-31T22:19:17.218Z",
+ "que": "Consolidação 1: telas separadas por página, código sem uso removido e manual reescrito",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,15 +9,15 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 112396
+   "ok": 104998
   },
   {
    "n": "Código e segurança",
-   "ok": 17
+   "ok": 18
   },
   {
    "n": "Dados do banco",
-   "ok": 33
+   "ok": 34
   },
   {
    "n": "Contas refeitas por outro caminho",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 881
+   "ok": 885
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T21:49:25.396Z",
+   "que": "Entrada estável com o banco ocupado, Sala de controle mais leve e ajustes da avaliação da Lorrayne",
+   "provas": 9,
+   "certas": 154316
+  },
   {
    "em": "2026-12-31T21:00:02.017Z",
    "que": "Celular sem espremer, editais por prazo, página nova no topo, abertura mais leve para o banco e janela O seu mercado na Lonora",
@@ -154,12 +160,6 @@
    "que": "Lonora - acompanhamento contínuo do mercado no banner comercial",
    "provas": 9,
    "certas": 184439
-  },
-  {
-   "em": "2026-12-27T21:05:09.839Z",
-   "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",
-   "provas": 9,
-   "certas": 184451
   }
  ]
 }
