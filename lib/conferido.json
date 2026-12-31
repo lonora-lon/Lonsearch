@@ -1,7 +1,7 @@
 {
- "assinatura": "34cc33370888eb1876846950f0a4cdccd42ace57ba6e3dcfd479eeaf16a48311",
- "em": "2026-12-31T21:00:02.017Z",
- "que": "Celular sem espremer, editais por prazo, página nova no topo, abertura mais leve para o banco e janela O seu mercado na Lonora",
+ "assinatura": "6a82951ce8cbcbb03fad52bec7952ab53e1399d6f280fe063418741886d1baec",
+ "em": "2026-12-31T21:49:25.396Z",
+ "que": "Entrada estável com o banco ocupado, Sala de controle mais leve e ajustes da avaliação da Lorrayne",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 112049
+   "ok": 112396
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 918
+   "ok": 881
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T21:00:02.017Z",
+   "que": "Celular sem espremer, editais por prazo, página nova no topo, abertura mais leve para o banco e janela O seu mercado na Lonora",
+   "provas": 9,
+   "certas": 154006
+  },
   {
    "em": "2026-12-31T18:54:08.947Z",
    "que": "Repasse geral: troca de página sem espera, bases em paralelo, publicações leves, mesma conta no Resumo e na Personal, régua e nomes sem corte",
@@ -154,12 +160,6 @@
    "que": "46º CBACV relido na fonte, vínculo de hospital acompanha a ficha e sessão administrativa não é aula",
    "provas": 9,
    "certas": 184451
-  },
-  {
-   "em": "2026-12-26T22:51:24.390Z",
-   "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
-   "provas": 9,
-   "certas": 184381
   }
  ]
 }
