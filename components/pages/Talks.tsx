@@ -24,7 +24,7 @@ export const isLead = (r: string) => /moderador|coordenador|presidente|debatedor
 export type Talk = Appearance & { c: Congress; medico: string };
 
 export function useTalks(ls: LS, listed = false): Talk[] {
-  return useMemo(() => {
+  return useMemo(() => lembra(listed ? "aulas+lista" : "aulas", [ls.apps, ls.listed, ls.people, ls.byId], () => {
     const ppl = new Map(ls.people.map((p) => [p.id, p.name]));
     const out: Talk[] = [];
     for (const a of listed ? [...ls.apps, ...ls.listed] : ls.apps) {
@@ -33,9 +33,10 @@ export function useTalks(ls: LS, listed = false): Talk[] {
       out.push({ ...a, talk: tidy(a.talk), session: a.session ? tidy(a.session) : null, c, medico: ppl.get(a.person_id) || "—" });
     }
     return out.sort((x, y) => (y.c.start_date || "").localeCompare(x.c.start_date || "") || (x.day || "").localeCompare(y.day || "") || (x.start_time || "").localeCompare(y.start_time || ""));
-  }, [ls.apps, ls.listed, listed, ls.people, ls.byId]);
+  }), [ls.apps, ls.listed, listed, ls.people, ls.byId]);
 }
 
+import { lembra } from "@/lib/intel/lembra";
 export { exportCsv } from "../csv";
 import { exportCsv } from "../csv";
 import { NF } from "../../lib/intel/nf";

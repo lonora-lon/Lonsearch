@@ -30,7 +30,8 @@ import { Guia } from "../Guia";
 import { itemClaro, itemNome, itemMudo } from "@/lib/intel/itemClaro";
 import dynamic from "next/dynamic";
 import { emDias, buildInsights, diversify, priceGroups, SRC_COLOR, SRC_LABEL, SRC_HINT, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
-import { AREA_CBO, KEY_EQUIP, talkOf } from "../lonora";
+import { AREA_CBO, KEY_EQUIP, talkOf, useObras } from "../lonora";
+import { lembra } from "@/lib/intel/lembra";
 import { precoDoLugar, periodoPreco, mesAno, type Sc } from "../precoLugar";
 import { usePayerFlags, useBenef, useCiha } from "../payers";
 import { useMore, MoreBtn } from "../More";
@@ -256,7 +257,7 @@ const tomG = (g?: number | null) => (!g ? "" : g > 0 ? "a" : "l");
 export type Signal = { k: string; pts: number; max: number; fact: string; /** sem dado para medir: sai da conta, nunca vale zero */ na?: boolean };
 export function useSignals(ls: LS, lo: LO) {
   const I = useIntel(ls);
-  return useMemo(() => {
+  return useMemo(() => lembra("sinais", [I, ls.congresses, lo, today()], () => {
     const t = today();
     const in12 = new Date(Date.parse(t) + 365 * 864e5).toISOString().slice(0, 10);
     const ago24 = new Date(Date.parse(t) - 730 * 864e5).toISOString().slice(0, 10);
@@ -291,15 +292,16 @@ export function useSignals(ls: LS, lo: LO) {
     };
     const ranked = lo.hospitals.filter((h) => h.q12 > 0).map((h) => ({ h, ...score(h) })).sort((a, b) => b.h.q12 - a.h.q12 || a.h.name.localeCompare(b.h.name, "pt-BR")); // a ordem é uma só e qualquer um confere: quem faz mais vem primeiro
     return { I, aortaCongs, famTalks, famLessons, score, ranked, nextByUf, comEdital: pncpOn };
-  }, [I, ls.congresses, lo]);
+  }), [I, ls.congresses, lo]);
 }
 
 
 /* ───────────── cruzamento: descobertas, mapa das fontes ───────────── */
 /** Inteligência de congressos (nota do evento por família). */
+/** conta pesada que todas as telas pedem: com as mesmas bases, a segunda tela recebe pronta (31/12/2026: trocar de página refazia tudo) */
 export function useCI(ls: LS, lo: LO) {
   const I = useIntel(ls);
-  return useMemo(() => (lo.ready && lo.fam ? congressIntel(ls.congresses, I.talks as any, lo, today()) : []),
+  return useMemo(() => (lo.ready && lo.fam ? lembra("ci", [ls.congresses, I.talks, lo, today()], () => congressIntel(ls.congresses, I.talks as any, lo, today())) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lo.ready, lo.fam?.id, lo.hospitals, lo.links, I, ls.congresses]);
 }
@@ -563,6 +565,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
 
 /* ───────────── 1. Visão (as 5 perguntas) ───────────── */
 export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
+  const obras = useObras(lo);
   const S = useSignals(ls, lo);
   const ci = useCI(ls, lo);
   const ins = useInsights(ls, lo);
@@ -579,7 +582,7 @@ export function LoOverview({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const speakers = new Map<string, { name: string; congs: Set<string> }>();
   for (const t of S.famTalks) { const v = speakers.get(t.person_id) || { name: t.medico, congs: new Set() }; v.congs.add(t.congress_id); speakers.set(t.person_id, v); }
   const spk = [...speakers.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name, "pt-BR"));
-  const brAuthors = new Set<string>(); for (const w of lo.works) for (const a of w.authors || []) if (a.br && a.name) brAuthors.add(a.name);
+  const brAuthors = new Set<string>(); for (const w of obras) for (const a of w.authors || []) if (a.br && a.name) brAuthors.add(a.name);
   const Q = ({ n, q, a, children, go, goL }: { n: number; q: string; a: React.ReactNode; children?: React.ReactNode; go?: () => void; goL?: string }) => (
     <section className="lo-q">
       <div className="lo-q-n">{n}</div>
@@ -1150,14 +1153,15 @@ function PricePanel({ lo, parte, sc, pr, br, setBr }: { lo: LO; parte: "precos" 
 
 /* ───────────── 4. Ciência ───────────── */
 export function LoScience({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
+  const obras = useObras(lo);
   const mo = useMore(lo.fam?.id || "", 12);
   const [q, setQ] = useState(""), [y, setY] = useState(""), [trialsN, setTrialsN] = useState(4);
   if (!lo.ready) return <Wait lo={lo} />;
   const years = [...new Set(lo.works.map((w) => w.year).filter((x) => x && x <= new Date().getFullYear()) as number[])].sort(); // artigo adiantado, já datado do ano que vem, fica na lista e fora do gráfico
   const perY = years.map((yy) => lo.works.filter((w) => w.year === yy).length);
-  const inst = new Map<string, number>(); for (const w of lo.works) for (const i of w.institutions || []) if (i.name) inst.set(i.name, (inst.get(i.name) || 0) + 1);
+  const inst = new Map<string, number>(); for (const w of obras) for (const i of w.institutions || []) if (i.name) inst.set(i.name, (inst.get(i.name) || 0) + 1);
   const insts = [...inst.entries()].sort((a, b) => b[1] - a[1]);
-  const list = [...buscar(lo.works.filter((w) => !y || String(w.year) === y), q, (w) => [`${w.title} ${w.venue} ${(w.institutions || []).map((i) => i.name).join(" ")}`, ...(w.authors || []).map((a) => a.name || "")])].sort((a, b) => (b.year || 0) - (a.year || 0) || (a.title || "").localeCompare(b.title || ""));
+  const list = [...buscar(obras.filter((w) => !y || String(w.year) === y), q, (w) => [`${w.title} ${w.venue} ${(w.institutions || []).map((i) => i.name).join(" ")}`, ...(w.authors || []).map((a) => a.name || "")])].sort((a, b) => (b.year || 0) - (a.year || 0) || (a.title || "").localeCompare(b.title || ""));
   return (
     <div className="page fade-in">
       <Head ls={ls} lo={lo} title="Publicações e estudos clínicos" sub={<>O que a ciência brasileira publica e testa sobre {lo.fam?.sci}, com o link de cada trabalho.</>}
@@ -1802,7 +1806,7 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
         {contas[0] ? <h3>{contas[0].h.name} é o que mais faz: {decap1(motivo(lo, contas[0]))}.</h3> : <h3>Amplie os estados: nestes estados o SUS ainda não registrou {proc} no período.</h3>}
         {contas.length ? <div className="lo-bf-rings">
           {(() => { const top = lo.hospitals.filter((h) => inT(h.uf) && h.q12 > 0).sort((a, b) => b.q12 - a.q12).slice(0, 6), q = top.reduce((x, h) => x + h.q12, 0); return <ShareRing size={62} v={q / Math.max(1, recV)} label={`do volume ${doLugar(p.ufs)} está nos ${top.length} maiores hospitais`} sub={`${fmtN(q)} ${proc}`} />; })()}
-          <ShareRing size={62} v={contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length / contas.length} label="Com especialistas que palestram" sub={`${contas.filter((r) => (lo.linksBy.byCnes.get(r.h.cnes) || []).length).length} de ${contas.length} hospitais`} />
+          {(() => { const top = lo.hospitals.filter((h) => inT(h.uf) && h.q12 > 0).sort((a, b) => b.q12 - a.q12).slice(0, 6), n = top.filter((h) => Q.daConta(h.cnes).length).length; return n ? <ShareRing size={62} v={n / top.length} label="Com médico que deu aula em congresso" sub={`${n} de ${top.length} maiores hospitais`} /> : null; })() /* os mesmos 6 maiores e a mesma regra da Personal (No palco): um número só nas duas telas */}
         </div> : null}
         {contas.map((r) => { const th = thesisOf(lo, r.h, pctl(r.h.q12), Q.daConta(r.h.cnes)); return (
           <a key={r.h.cnes} className="lo-bf-row" onClick={() => nav.go("hospitais", r.h.cnes)}>

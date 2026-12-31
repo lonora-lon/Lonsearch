@@ -1,7 +1,7 @@
 {
- "assinatura": "746b2ee9b30dd275ed82d0fc793b3707d4f4dbd415922e665173cfff9f1ebaf1",
- "em": "2026-12-31T17:28:26.563Z",
- "que": "Personal nova (No palco, O seu mercado hoje, O que só a Lonora junta) e design da sutileza em todo o sistema",
+ "assinatura": "f09a7f6be704c342e146a1a1c5e3f49b8c3c14f008b6df9fae3a39d8754168de",
+ "em": "2026-12-31T18:54:08.947Z",
+ "que": "Repasse geral: troca de página sem espera, bases em paralelo, publicações leves, mesma conta no Resumo e na Personal, régua e nomes sem corte",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 111347
+   "ok": 111647
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 895
+   "ok": 913
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T17:28:26.563Z",
+   "que": "Personal nova (No palco, O seu mercado hoje, O que só a Lonora junta) e design da sutileza em todo o sistema",
+   "provas": 9,
+   "certas": 153231
+  },
   {
    "em": "2026-12-31T16:00:56.691Z",
    "que": "Personal: a faixa da escolha não pisca mais o Comece por aqui ao abrir (estilo junto com a casa, escolha lida no primeiro quadro)",

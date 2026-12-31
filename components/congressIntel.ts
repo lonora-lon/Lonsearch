@@ -16,7 +16,13 @@ export const LEAD = /moderador|coordenador|presidente|debatedor|secret/;
 const nrmT = (s?: string | null) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 export const talkId = (t: Talk) => `${t.congress_id}|${nrmT(t.talk)}|${t.day || ""}|${t.start_time || ""}`;
 export type Lesson = { key: string; talk: string; session: string | null; day: string | null; start: string | null; end: string | null; people: string[] };
+/** a mesma lista de aulas é aberta por várias telas: monta uma vez só por lista (31/12/2026) */
+const LES = new WeakMap<object, Lesson[]>();
 export function lessons(l: Talk[]): Lesson[] {
+  const c = LES.get(l); if (c) return c;
+  const r = montaAulas(l); LES.set(l, r); return r;
+}
+function montaAulas(l: Talk[]): Lesson[] {
   const m = new Map<string, Lesson>();
   for (const t of l) {
     if (!t.talk || LEAD.test(t.role || "") || naoAula(t.talk)) continue;

@@ -1,4 +1,5 @@
 "use client";
+import { lembra } from "@/lib/intel/lembra";
 import { buscar, nomesDe } from "@/lib/intel/busca";
 import { Tm } from "../Tempo";
 import { naoAula } from "@/lib/intel/naoAula";
@@ -41,7 +42,7 @@ export const RECURRENT = 3; // critério factual: palestrou em ≥3 congressos d
 export type Doc = { id: string; name: string; talks: number; lead: number; congs: Set<string>; themes: Map<string, number>; ufs: Map<string, number>; last: string };
 export function useIntel(ls: LS) {
   const talks = useTalks(ls), withListed = useTalks(ls, true);
-  return useMemo(() => {
+  return useMemo(() => lembra("intel", [talks, withListed, ls.area], () => {
     const area = ls.area;
     const tagged = talks.map((t) => ({ t, th: temasDe(area, t.talk, t.session) }));
     /** uma linha por AULA (a mesma aula com três nomes conta uma): é a base de todo percentual e de toda contagem de aula, igual ao resto do sistema */
@@ -67,7 +68,7 @@ export function useIntel(ls: LS) {
     const list = [...docs.values()].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     const byId = new Map(list.map((d) => [d.id, d]));
     return { talks, tagged, dist, docs: list, byId, area };
-  }, [talks, withListed, ls.area]);
+  }), [talks, withListed, ls.area]);
 }
 
 /* ───────────── Pedaços visuais ───────────── */

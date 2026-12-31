@@ -273,19 +273,10 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
       for (const y of [...((x.data as any[]) || []), ...por.flatMap((p) => (p.data as any[]) || [])]) if (!vis.has(y.id)) { vis.add(y.id); out.push({ ...y, notes: nt.get(y.id) ?? null }); }
       return out.sort((a, b) => b.id - a.id); })),
   ]);
-  const estT = (l: Est[]) => l.map((e: any) => ({ ...e, name: siglas(e.name) }));
-  const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
-    step("Hospitais", readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f)),
-    readAll<Est>("lo_r_est_prod", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
-    step("Produção SUS", readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f)),
-    readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
-  ])]);
-  const [links, estLinked, runs] = await redeP; // quem dá aula e onde atende: com isto a tela Congressos já abre completa
-  const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
-  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
-  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await Promise.all([
+  // a segunda leva sai junto com a primeira (31/12/2026: antes só começava depois do núcleo e a Personal esperava 1,5 s a mais)
+  const faseB = Promise.all([
     soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
-    soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,institutions,authors,url", f).then((l) => l.filter((w) => obraDaLinha(String(w.id).split(":")[0], w.title))), "Ciência"),
+    soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,url", f) /* autores e instituições (o mais pesado) só na tela que mostra: useObras */.then((l) => l.filter((w) => obraDaLinha(String(w.id).split(":")[0], w.title))), "Ciência"),
     soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
     soft(() => readAll<Capacity>("lo_r_capacity", "cnes,comp,habs,equip,beds"), "Capacidade"),
     cbos.length ? soft(() => readAll<StaffCount>("lo_r_staff_count", "cnes,cbo,n,n_sus,speakers", (q: any) => q.in("cbo", cbos))) /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffCount[]),
@@ -297,6 +288,17 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     multi ? Promise.resolve([] as AnsRow[]) : soft(() => readAll<AnsRow>("lo_r_ans_uf", "uf,comp,rule,events,value", f), "Planos de saúde"),
     soft(() => readAll<{ file: string }>("lo_ans_files", "file").then((r) => r.map((x) => x.file))),
   ]);
+  const estT = (l: Est[]) => l.map((e: any) => ({ ...e, name: siglas(e.name) }));
+  const [[signals, digests, pulse], [hosp, est, month, procs]] = await Promise.all([memP, Promise.all([
+    step("Hospitais", readAll<HospRow>("lo_r_hospital", "cnes,uf,munic,q12,qprev,v12,endo12,open12,last_comp,ref_comp", f)),
+    readAll<Est>("lo_r_est_prod", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw"),
+    step("Produção SUS", readAll<MonthRow>("lo_r_month", "comp,uf,rule,qty,value", f)),
+    readAll<Proc>("lo_procedures", "code,name,include,rule,competence", f),
+  ])]);
+  const [links, estLinked, runs] = await redeP; // quem dá aula e onde atende: com isto a tela Congressos já abre completa
+  const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
+  onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
+  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await faseB;
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
   return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
@@ -474,6 +476,19 @@ export function useLonora(area: Area, famSel?: string | string[], on = true) {
 /** bases que a carga ao vivo mostra chegando (mesmos nomes de loadLonoraRaw) */
 export const LOAD_BASES = ["Hospitais", "Produção SUS", "Compras públicas", "Ciência", "Capacidade", "Especialistas", "Vínculos", "Estudos clínicos"];
 export type LO = ReturnType<typeof deriveLonora> & { steps?: Record<string, number> };
+/** autores e instituições das publicações: só a tela de Ciência e a do Radar usam, então só elas pedem (31/12/2026: era o maior arquivo da abertura) */
+const OBRAS = new Map<string, Promise<Work[]>>();
+export function useObras(lo: LO): Work[] {
+  const ids = famIds(lo.fam), key = [...ids].sort().join("+");
+  const [full, setFull] = useState<Work[] | null>(null);
+  useEffect(() => {
+    if (!key) return; let on = true; let p = OBRAS.get(key);
+    if (!p) { p = readAll<Work>("lo_works", "id,institutions,authors", (q: any) => (ids.length > 1 ? q.in("family", ids) /* AUDIT-OK: até 15 linhas da área */ : q.eq("family", ids[0]))); OBRAS.set(key, p); p.catch(() => OBRAS.delete(key)); }
+    p.then((l) => { if (on) setFull(l); }).catch(() => {});
+    return () => { on = false; };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => { if (!full) return lo.works; const m = new Map(full.map((w) => [w.id, w])); return lo.works.map((w) => { const x = m.get(w.id); return x ? { ...w, institutions: x.institutions, authors: x.authors } : w; }); }, [lo.works, full]);
+}
 
 /** equipamento-chave do CNES por família (o que mede capacidade instalada para AQUELE procedimento) */
 export const equipOf = (fam?: Family | null): { re: RegExp; label: string } => {

@@ -180,7 +180,7 @@ export function LoRegulation({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
         list={fatos(
           valid ? { k: "Liberados pela Anvisa", v: valid, u: valid === 1 ? "registro" : "registros", s: "válidos hoje, por nome técnico" } : null,
           tvN ? { k: "Problemas notificados", v: tvN, u: tvN === 1 ? "aviso" : "avisos", s: `à Anvisa em ${anoTv}${tvA ? `, contra ${fmtN(tvA)} em ${years[years.length - 2]}` : ""}` } : null,
-          imp ? { k: "Importação", v: usd(imp.v), s: `em 12 meses${imp.g != null ? `, ${pct(imp.g)}` : ""}${shared ? "; a categoria inclui outra linha" : ""}` } : null,
+          imp ? { k: "Importação", v: usd(imp.v), s: `em 12 meses${imp.g != null ? `, ${pct(imp.g)} em um ano` : ""}${shared ? "; a categoria inclui outra linha" : ""}` } : null,
           ult?.decided_at ? { k: "Última decisão no SUS", v: ult.decided_at.slice(0, 4), s: `${acentos(ult.title.toLowerCase())}${ult.recommendation ? `: ${ult.recommendation.toLowerCase()}` : ""}` } : null)} />
         : <Capa t={<>As bases oficiais ainda não separam {um ? <b>{tema}</b> : "essas linhas"} com um nome próprio.</>}
           p={<><p>A Anvisa registra pelo nome técnico, e o comércio exterior, pelo código fiscal. Nos dois, os produtos desta linha ficam dentro de categorias que também servem para outros usos. Contar assim daria um número errado, então preferimos não mostrar nenhum.</p><p>As decisões do SUS e os avisos de segurança são conferidos toda semana: quando houver algo específico desta linha, entra aqui.</p></>}

@@ -49,15 +49,15 @@ export function PalcoHero(P: NoPalco) {
           <defs><linearGradient id="phg" x1="0" x2="1"><stop offset="0" stopColor="#8B6CF0" /><stop offset="1" stopColor="#1EA8E0" /></linearGradient></defs>
           {fios.map((x, i) => <path key={i} className={`fio ${x.tema ? "t" : ""}`} d={curva(yC(iC.get(x.c)!), yH(iH.get(x.h)!))} />)}
           {luz.map((x, i) => <path key={`l${i}`} className="luz" style={{ animationDelay: `${-i * 1.1}s` }} d={curva(yC(iC.get(x.c)!), yH(iH.get(x.h)!))} />)}
-          {P.cgs.map((c, i) => <g key={c.id} className="cg" onClick={() => P.go.cg(c.id)}><circle cx={xC} cy={yC(i)} r="4.5" /><text x={xC - 12} y={yC(i) + 4} textAnchor="end">{c.nome.length > 27 ? c.nome.slice(0, 26).trim() + "…" : c.nome} {c.ano}</text></g>)}
+          {P.cgs.map((c, i) => <g key={c.id} className="cg" onClick={() => P.go.cg(c.id)}><circle cx={xC} cy={yC(i)} r="4.5" /><text x={xC - 12} y={yC(i) + 4} textAnchor="end">{corta(c.nome, 27)} {c.ano}</text></g>)}
           {P.hs.map((h, i) => <g key={h.id} className={`h ${h.ligado ? "" : "off"}`} onClick={() => P.go.h(h.id)}>
             <circle cx={xH} cy={yH(i)} r={r(h.vol)} className="b" />
             {h.ligado && i < 2 ? <circle className="pul" cx={xH} cy={yH(i)} r={r(h.vol)} style={{ animationDelay: `${-i * 1.3}s` }} /> : null}
-            <text x={xH + 20} y={yH(i) - 1}>{h.nome.length > 30 ? h.nome.slice(0, 29).trim() + "…" : h.nome}</text>
+            <text x={xH + 20} y={yH(i) - 1}>{corta(h.nome, 30)}</text>
             <text className="vol" x={xH + 20} y={yH(i) + 13}>{f(h.vol)} procedimentos{h.ligado ? "" : " · sem aula lida"}</text>
           </g>)}
         </svg>
-        <ul className="ph-lista">{P.hs.map((h) => { const cs = fios.filter((x) => x.h === h.id).map((x) => P.cgs[iC.get(x.c)!]); return <li key={h.id} className={h.ligado ? "" : "off"}><button onClick={() => P.go.h(h.id)}><i /><span><b>{h.nome}</b><small>{f(h.vol)} procedimentos{cs.length ? ` · ${cs.map((c) => `${c.nome.length > 27 ? c.nome.slice(0, 26).trim() + "…" : c.nome} ${c.ano}`).join(", ")}` : " · sem aula lida"}</small></span></button></li>; })}</ul>
+        <ul className="ph-lista">{P.hs.map((h) => { const cs = fios.filter((x) => x.h === h.id).map((x) => P.cgs[iC.get(x.c)!]); return <li key={h.id} className={h.ligado ? "" : "off"}><button onClick={() => P.go.h(h.id)}><i /><span><b>{h.nome}</b><small>{f(h.vol)} procedimentos{cs.length ? ` · ${cs.map((c) => `${c.nome} ${c.ano}`).join(", ")}` : " · sem aula lida"}</small></span></button></li>; })}</ul>
         <p className="ph-leg"><span><i className="c" />congresso</span><span><i className="h" />hospital com médico no palco</span><span><i className="o" />sem aula lida</span><span><i className="t" />aula da sua linha</span></p>
       </div> : null}
       {P.datas && P.datas.tot ? <div className="ph-datas"><span className="dots" aria-hidden="true">{Array.from({ length: Math.min(30, P.datas.tot) }, (_, i) => <i key={i} className={i < P.datas!.on ? "on" : ""} />)}</span><span>{P.datas.t}</span></div> : null}
@@ -68,13 +68,13 @@ export function PalcoHero(P: NoPalco) {
 /* ───────── 2. cartões no escuro da casa ───────── */
 export type Tile = { k: string; rot: string; tom: "p" | "a" | "r" | "l"; selo?: "c" | "d"; big?: React.ReactNode; chip?: React.ReactNode; cap: React.ReactNode; viz?: React.ReactNode; det?: React.ReactNode };
 export function Tiles({ l, cls = "" }: { l: Tile[]; cls?: string }) {
-  return <div className={`pt-g n${Math.min(3, l.length)} ${cls}`}>{l.map((c) => (
-    <article key={c.k} className={`pt t-${c.tom}`}>
+  return <div className={`ct-g n${Math.min(3, l.length)} ${cls}`}>{l.map((c) => (
+    <article key={c.k} className={`ct t-${c.tom}`}>
       <h3>{c.rot}{c.selo === "c" ? <span className="sl c"><Check size={13} />Fonte oficial</span> : c.selo === "d" ? <span className="sl d"><Diamante size={13} />Cruzamento</span> : null}</h3>
-      {c.big != null ? <p className="pt-big"><b>{c.big}</b>{c.chip ? <em>{c.chip}</em> : null}</p> : null}
-      <div className="pt-cap">{c.cap}</div>
-      {c.viz ? <div className="pt-viz">{c.viz}</div> : null}
-      {c.det ? <p className="pt-det">{c.det}</p> : null}
+      {c.big != null ? <p className="ct-big"><b>{c.big}</b>{c.chip ? <em>{c.chip}</em> : null}</p> : null}
+      <div className="ct-cap">{c.cap}</div>
+      {c.viz ? <div className="ct-viz">{c.viz}</div> : null}
+      {c.det ? <p className="ct-det">{c.det}</p> : null}
     </article>))}</div>;
 }
 /** linha de 24 meses, luminosa, que se desenha ao abrir */
@@ -82,15 +82,17 @@ export function Linha24({ v }: { v: number[] }) {
   if (v.filter((x) => x > 0).length < 3) return null;
   const mx = Math.max(...v), mn = Math.min(...v.filter((x) => x > 0)), W = 300, Hh = 64, y = (x: number) => Hh - 6 - ((x - mn) / Math.max(1, mx - mn)) * (Hh - 14);
   const pts = v.map((x, i) => `${((i / (v.length - 1)) * W).toFixed(1)} ${y(x).toFixed(1)}`), d = `M${pts.join(" L")}`;
-  return <svg className="pt-ln" viewBox={`0 0 ${W} ${Hh}`} preserveAspectRatio="none" aria-hidden="true"><path className="ar" d={`${d} L${W} ${Hh} L0 ${Hh}Z`} /><path className="ln" d={d} pathLength={1} /><circle className="pul" cx={W} cy={y(v[v.length - 1])} r="3" /></svg>;
+  return <svg className="ct-ln" viewBox={`0 0 ${W} ${Hh}`} preserveAspectRatio="none" aria-hidden="true"><path className="ar" d={`${d} L${W} ${Hh} L0 ${Hh}Z`} /><path className="ln" d={d} pathLength={1} /><circle className="pul" cx={W} cy={y(v[v.length - 1])} r="3" /></svg>;
 }
 export function Fatias({ l }: { l: { n: string; v: number }[] }) {
   const tot = l.reduce((a, x) => a + x.v, 0) || 1;
-  return <div className="pt-fat" aria-hidden="true"><span>{l.map((x, i) => <i key={i} className={`c${i % 6}`} style={{ width: `${(x.v / tot) * 100}%`, animationDelay: `${i * 0.08}s` }} />)}</span></div>;
+  return <div className="ct-fat" aria-hidden="true"><span>{l.map((x, i) => <i key={i} className={`c${i % 6}`} style={{ width: `${(x.v / tot) * 100}%`, animationDelay: `${i * 0.08}s` }} />)}</span></div>;
 }
+/* corta na palavra, nunca no meio ("Congresso Brasileiro d…" saía assim) */
+const corta = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, "").replace(/[\s,·/–-]+(de|da|do|e)?$/i, "").trim() + "…");
 export function Regua({ d }: { d: { n: number; t: string }[] }) {
   const l = d.filter((x) => x.n >= 0 && x.n <= 45); if (!l.length) return null;
-  return <div className="pt-reg" aria-hidden="true"><span className="ax" />{l.sort((a, b) => a.n - b.n).map((x, i) => <span key={i} className={`pt-pt ${i % 2 ? "alto" : ""}`} style={{ left: `${4 + (x.n / 45) * 88}%` }}><i /><small>{x.t}</small></span>)}<small className="hj">hoje</small><small className="fim">45 dias</small></div>;
+  return <div className="ct-reg" aria-hidden="true"><span className="ax" />{l.sort((a, b) => a.n - b.n).map((x, i) => <span key={i} className={`ct-pt ${i % 2 ? "alto" : ""}`} style={{ left: `${4 + (x.n / 45) * 88}%` }}><i /><small>{x.t}</small></span>)}<small className="hj">hoje</small><small className="fim">45 dias</small></div>;
 }
 
 /* ───────── 3. o que só a Lonora junta ───────── */
@@ -141,8 +143,8 @@ export function Junta({ lo, ufs, top, proc, go }: { lo: LO; ufs: string[]; top: 
     const L = [{ n: g.sub.length, t: "que já faziam e subiram", v: d(g.sub), c: "a" }, { n: g.novo.length, t: "que entraram na série", v: d(g.novo), c: "p" }, { n: g.cai.length, t: "que fizeram menos", v: d(g.cai), c: "l" }, { n: g.par.length, t: "que pararam", v: d(g.par), c: "l2" }].filter((x) => x.n);
     const mx = Math.max(1, ...L.map((x) => Math.abs(x.v))), subiu = [...g.sub, ...g.novo].sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)), tot = d(subiu), t3 = d(subiu.slice(0, 3));
     out.push({ k: "dec", rot: "De onde veio a variação", tom: "p", selo: "d", big: sinal(net), chip: proc,
-      cap: subiu.length >= 4 && tot > 0 ? (t3 / tot >= 0.6 ? <>Mais da metade do que subiu veio de 3 hospitais: {subiu.slice(0, 3).map((h, i) => <React.Fragment key={h.cnes}>{i ? (i === 2 ? " e " : ", ") : ""}<button className="pt-a" onClick={() => go(h.cnes)}>{nomeDe(h)}</button></React.Fragment>)}.</> : <>O aumento se espalhou: os 3 hospitais que mais cresceram somam só {parte(t3 / tot)} do que subiu.</>) : <>Saldo de cada hospital, somado, em 12 meses contra os 12 anteriores.</>,
-      viz: <div className="pt-wf">{L.map((x) => <div key={x.c}><span>{f(x.n)} {x.t}</span><u className={x.c} style={{ width: `${Math.max(2, (Math.abs(x.v) / mx) * 100)}%` }} /><b className={x.v >= 0 ? "a" : "l"}>{sinal(x.v)}</b></div>)}</div>,
+      cap: subiu.length >= 4 && tot > 0 ? (t3 / tot >= 0.6 ? <>Mais da metade do que subiu veio de 3 hospitais: {subiu.slice(0, 3).map((h, i) => <React.Fragment key={h.cnes}>{i ? (i === 2 ? " e " : ", ") : ""}<button className="ct-a" onClick={() => go(h.cnes)}>{nomeDe(h)}</button></React.Fragment>)}.</> : <>O aumento se espalhou: os 3 hospitais que mais cresceram somam só {parte(t3 / tot)} do que subiu.</>) : <>Saldo de cada hospital, somado, em 12 meses contra os 12 anteriores.</>,
+      viz: <div className="ct-wf">{L.map((x) => <div key={x.c}><span>{f(x.n)} {x.t}</span><u className={x.c} style={{ width: `${Math.max(2, (Math.abs(x.v) / mx) * 100)}%` }} /><b className={x.v >= 0 ? "a" : "l"}>{sinal(x.v)}</b></div>)}</div>,
       det: "Hospital por hospital, 12 meses contra os 12 anteriores. Estado com mês ainda não publicado fica de fora." });
   }
   // b) começou e manteve: entrou na série nos últimos 12 meses e produziu em todos os meses desde então
@@ -151,9 +153,9 @@ export function Junta({ lo, ufs, top, proc, go }: { lo: LO; ufs: string[]; top: 
     const cand = J.novos.map((h) => { const v = J.serie!.get(h.cnes) || []; const i0 = v.findIndex((x) => x > 0); const k = i0 < 0 ? 0 : v.length - i0; return { h, v, i0, k, ok: i0 >= 0 && k >= 3 && v.slice(i0).every((x) => x > 0), tot: v.reduce((a, x) => a + x, 0) }; }).filter((x) => x.ok).sort((a, b) => b.k - a.k || b.tot - a.tot);
     const x = cand[0];
     if (x) { const mx = Math.max(...x.v);
-      out.push({ k: "novo", rot: "Começou e manteve", tom: "a", selo: "d", big: <button className="pt-a big" onClick={() => go(x.h.cnes)}>{nomeDe(x.h)}</button>,
+      out.push({ k: "novo", rot: "Começou e manteve", tom: "a", selo: "d", big: <button className="ct-a big" onClick={() => go(x.h.cnes)}>{nomeDe(x.h)}</button>,
         cap: <>Primeiro registro na série em {compLabel(w[x.i0])} e produção em todos os {x.k} meses desde então: {f(x.tot)} {proc}.</>,
-        viz: <div className="pt-mes"><span>{x.v.map((q, i) => <i key={i} className={q ? "" : "z"} style={{ height: q ? `${Math.max(12, (q / mx) * 100)}%` : undefined, animationDelay: `${i * 0.05}s` }} />)}</span><small><b>{compLabel(w[0])}</b><b>{compLabel(w[w.length - 1])}</b></small></div>,
+        viz: <div className="ct-mes"><span>{x.v.map((q, i) => <i key={i} className={q ? "" : "z"} style={{ height: q ? `${Math.max(12, (q / mx) * 100)}%` : undefined, animationDelay: `${i * 0.05}s` }} />)}</span><small><b>{compLabel(w[0])}</b><b>{compLabel(w[w.length - 1])}</b></small></div>,
         det: `${[x.h.city, x.h.uf].filter(Boolean).join("/")}${cand.length > 1 ? ` · mais ${cand.length - 1} ${cand.length - 1 === 1 ? "começou" : "começaram"} a produzir e ${cand.length - 1 === 1 ? "manteve" : "mantiveram"} no período` : ""}. "Novo na série observada": a data de abertura do serviço se confirma na visita.` });
     }
   }
@@ -164,9 +166,9 @@ export function Junta({ lo, ufs, top, proc, go }: { lo: LO; ufs: string[]; top: 
     const hs = top.slice(0, 5).filter((h) => J.linhas!.by.has(h.cnes));
     if (hs.length >= 2) out.push({ k: "duas", rot: "Duas linhas no mesmo hospital", tom: "r", selo: "d",
       cap: <>{nm(a)} e {nm(b).toLowerCase()}, lado a lado, nos maiores hospitais {ufs.length ? (ufs.length === 1 ? "do estado" : "dos seus estados") : "do país"}. Uma visita, dois assuntos.</>,
-      viz: <table className="pt-dl"><thead><tr><th>Hospital</th><th>{nm(a)}</th><th>{nm(b)}</th></tr></thead><tbody>{hs.map((h) => <tr key={h.cnes} onClick={() => go(h.cnes)}><td>{nomeDe(h)}</td>{cel(h, a)}{cel(h, b)}</tr>)}</tbody></table>,
+      viz: <table className="ct-dl"><thead><tr><th>Hospital</th><th>{nm(a)}</th><th>{nm(b)}</th></tr></thead><tbody>{hs.map((h) => <tr key={h.cnes} onClick={() => go(h.cnes)}><td>{nomeDe(h)}</td>{cel(h, a)}{cel(h, b)}</tr>)}</tbody></table>,
       det: "12 meses, procedimentos de cada linha. Volumes separados, nunca somados." });
   }
   if (!out.length) return null;
-  return <><div className="pt-sec" id="lonora-junta"><h2>O que só a Lonora <em className="gc">junta</em></h2><p>Leituras feitas com a produção do SUS mês a mês, hospital por hospital</p></div><Tiles l={out} cls="jt" /></>;
+  return <><div className="ct-sec" id="lonora-junta"><h2>O que só a Lonora <em className="gc">junta</em></h2><p>Leituras feitas com a produção do SUS mês a mês, hospital por hospital</p></div><Tiles l={out} cls="jt" /></>;
 }

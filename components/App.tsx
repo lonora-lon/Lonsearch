@@ -5,7 +5,7 @@ import { logout } from "./logout";
 import { TermsGate, PasswordBox } from "./Conta";
 import { todayBR } from "@/lib/crawler/dates";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, createElement } from "react";
 import { useLS, type Area } from "./store";
 import Home, { AREA_META } from "./pages/Home";
 import { THEMES } from "@/lib/intel/themes";
@@ -25,7 +25,16 @@ import { Abrindo } from "./Abrindo";
 /** cada tela chega quando é aberta: a primeira carga fica leve e as telas do dono não vão junto para o cliente */
 /** sinal que falha no meio do caminho: pede de novo sozinho, até vir */
 const insiste = <P,>(f: () => Promise<P>) => async (): Promise<P> => { for (let i = 0; ; i++) { try { return await f(); } catch (e) { if (i > 8) throw e; await respira(Math.min(8000, 1200 * (i + 1))); } } };
-const T = <P,>(f: () => Promise<React.ComponentType<P>>) => dynamic<P>(insiste(f) as any, { ssr: false, loading: () => <Abrindo /> }) as React.ComponentType<P>;
+/** tela carregada uma vez abre direto nas próximas, sem passar pela espera (31/12/2026: trocar de página mostrava a caixa "Abrindo" por um instante) */
+const PRONTAS: (() => Promise<unknown>)[] = [];
+const T = <P,>(f: () => Promise<React.ComponentType<P>>) => {
+  let C: React.ComponentType<P> | null = null;
+  const pega = insiste(async () => { const c = await f(); C = c; return c; });
+  PRONTAS.push(pega);
+  const D = dynamic<P>(pega as any, { ssr: false, loading: () => <Abrindo /> }) as React.ComponentType<P>;
+  const Tela = (p: P) => (C ? createElement(C as any, p as any) : createElement(D as any, p as any));
+  return Tela as unknown as React.ComponentType<P>;
+};
 const lonora = () => import("./pages/Lonora"), lonora2 = () => import("./pages/Lonora2"), intel = () => import("./pages/Intel"), talks = () => import("./pages/Talks"), empresa = () => import("./pages/Empresa");
 const LoOverview = T(() => lonora().then((m) => m.LoOverview));
 const LoHospitals = T(() => lonora().then((m) => m.LoHospitals));
@@ -111,7 +120,7 @@ export default function App() {
     return () => window.removeEventListener("hashchange", read);
   }, []);
   // com a primeira tela de pé, as mais usadas chegam em segundo plano: abrir uma delas é instantâneo
-  useEffect(() => { const t = setTimeout(() => { import("./pages/Personal").then(lonora).then(intel).catch(() => {}); }, 2500); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(async () => { for (const pega of PRONTAS) { try { await pega(); } catch {} await new Promise((r) => setTimeout(r, 30)); } import("./pages/BrazilMap").catch(() => {}); }, 2500); return () => clearTimeout(t); }, []); // todas as telas chegam em segundo plano, uma por vez: o clique abre na hora
   if (!booted) return null;
   return <MeProvider><Gate route={route} /></MeProvider>;
 }
