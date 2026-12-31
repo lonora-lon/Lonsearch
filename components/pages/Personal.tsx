@@ -32,7 +32,7 @@ import { EXAMPLES } from "./Intel";
 import { GUARDA_CLIENTE } from "@/lib/guarda";
 import { today } from "../ui";
 import { readAll } from "@/lib/supa";
-import { UF_NAMES, noLugar, maiu, emUF, temaDaLinha } from "@/lib/intel/themes";
+import { UF_NAMES, noLugar, doLugar, maiu, emUF, temaDaLinha } from "@/lib/intel/themes";
 import { Guia } from "../Guia";
 import { Nature } from "../Nature";
 import { Num, Thread, Wave, facts } from "../Live";
@@ -42,6 +42,7 @@ import { AREA_META } from "./Home";
 import { Encontro } from "../Gem";
 import { Vivo } from "../Vivo";
 import { useQuem, Gente, Nomes, Edital, nomes } from "../Quem";
+import { PalcoHero, Tiles, Linha24, Fatias, Regua, Junta, type NoPalco, type Tile } from "./PersonalTopo";
 import { safeHref } from "../ui";
 import { THEMES } from "@/lib/intel/themes";
 import { Fios } from "../Fios";
@@ -314,8 +315,10 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   }
   if (share && accs.length > 1) { const up = best ? best.h.q12 - best.h.qprev : 0; lead.push({ k: "c", r: <>{own ? <>Suas {accs.length} contas</> : <>Os {accWord}</>} fazem <B c="a">{p1(share)}%</B> do volume de {proc} pelo SUS</>, s: <><Nomes list={accs.filter((a) => inT(a.h.uf)).map((a) => ({ id: a.h.cnes, name: a.h.name }))} max={3} go={(id) => nav.go("hospitais", id)} />.{best ? <> {nSh(best.h.name)} foi o que mais cresceu: {s1(up, "procedimento", "procedimentos")} a mais em um ano.</> : null}</>, x: `${own ? "Suas contas" : `Os ${accWord}`} fazem ${p1(share)}% do volume de ${proc} pelo SUS${best ? `; ${best.h.name} foi o que mais cresceu, com ${s1(up, "procedimento", "procedimentos")} a mais em um ano` : ""}.` }); }
   // congresso com equipe das contas só vira manchete se estiver no semestre; senão vale o próximo do calendário
+  let proxH: NoPalco["prox"] = null;
   { const cg = nextTeam && (nextTeam.daysTo ?? 999) <= 200 ? nextTeam : null, c = cg || nextAny;
     const when = c ? (c.status === "acontecendo" ? "acontecendo agora" : `${c.predicted ? "previsto para daqui a" : "daqui a"} ${s1(c.daysTo ?? 0, "dia", "dias")}`) : "";
+    if (c) proxH = { d: c.status === "acontecendo" ? "agora" : String(c.daysTo ?? 0), u: c.status === "acontecendo" ? "" : (c.daysTo === 1 ? "dia" : "dias"), t: cg || nextTema ? (!c.base ? <>{cg ? "Próximo congresso onde já falaram da sua linha" : "Próximo congresso que já teve o tema"}: <b>{short(c.c.name)}</b>{c.predicted ? ", edição prevista" : ""}. {maiu(edWait(c))}</> : <>Próximo congresso com o tema: <b>{short(c.c.name)}</b>. <span className="tx-cur">Aulas da programação atual</span></>) : <>O próximo congresso da área: <b>{short(c.c.name)}</b>{c.predicted ? ", edição prevista" : ""}.</> };
     if (withStage) lead.push({ k: "p", r: <>{/* frase inteira por si: com o trabalho de cada um, ela pode abrir o bloco (lib/intel/ordemPerfil.ts) */}<B c="r">{withStage === accs.length ? (own ? `Todas as suas ${accs.length} contas têm` : `Todos os ${accWord} têm`) : `${withStage} ${own ? `das suas ${accs.length} contas` : `dos ${accWord}`} ${withStage === 1 ? "tem" : "têm"}`} médico que dá aula</B> em congresso</>, s: c ? <><Nomes list={[...new Map(palco.flatMap((a) => Q.daConta(a.h.cnes)).map((w) => [w.id, w])).values()].sort((a, b) => Number(b.theme) - Number(a.theme) || a.name.localeCompare(b.name, "pt-BR"))} max={3} go={perfil} />. {cg || nextTema ? (!c.base ? <>{cg ? "Próximo congresso onde já falaram da sua linha" : "Próximo congresso que já teve o tema"}: {short(c.c.name)}, {when}; {edWait(c)}</> : <>Próximo congresso com o tema: {short(c.c.name)}, {when}. <span className="tx-cur">Aulas da programação atual</span></>) : <>O próximo da área: {short(c.c.name)}, {when}</>}</> : undefined, x: `${withStage} desses hospitais ${withStage === 1 ? "tem" : "têm"} médico que dá aula em congresso (${contasPalco})${c ? `; ${cg ? "o próximo congresso em que essas equipes já falaram" : "o próximo da área"}: ${short(c.c.name)}, ${when}` : ""}.` });
     else if (c) lead.push({ k: "p", r: <>{nextTema ? "Próximo congresso que já teve o tema," : "Próximo congresso da área,"} <B c="r">{when}</B></>, s: <>{short(c.c.name)}{nextTema && !c.base ? <>; {edWait(c)}</> : null}</>, x: `O próximo congresso ${nextTema ? "que já teve o tema" : "da área"} é ${short(c.c.name)}, ${when}.` }); }
   if (open[0]) { const n = until(open[0].closes_at!, t), quem = open[0].orgao_name || "órgão público"; lead.push({ k: "e", r: <><B c="l" n={carimbo("abertos", ufs)}>{s1(open.length, "edital aberto", "editais abertos")}</B> com itens da linha</>, s: <>O primeiro fecha {inDays(n)}: {quem}</>, x: `Há ${s1(open.length, "edital aberto", "editais abertos")} com itens da linha; o primeiro fecha ${inDays(n)} (${quem}).` }); }
@@ -400,6 +403,31 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const barMax = Math.max(1, ...D.up.map((x) => x.d), ...D.down.map((x) => -x.d));
   const pLab = D.pr ? nextComps(months[months.length - 1], 7).slice(1).map(compLabel) : [];
 
+  /* ───── topo aprovado em 31/12/2026: No palco (escuro), O seu mercado hoje e O que só a Lonora junta ───── */
+  const anoDe = (id: string) => (ls.byId.get(id)?.start_date || "").slice(0, 4), dataDe = (id: string) => ls.byId.get(id)?.start_date || "";
+  const pal = new Map(accs.map((a) => [a.h.cnes, Q.palcos(a.h.cnes)]));
+  const nLig = new Map<string, number>(); for (const m of pal.values()) for (const cid of m.keys()) if (ls.byId.get(cid)) nLig.set(cid, (nLig.get(cid) || 0) + 1);
+  // cabem 6 congressos: os que ligam mais hospitais desta lista; na tela, por data (nunca por valor)
+  const cgIds = [...nLig.entries()].sort((a, b) => b[1] - a[1] || dataDe(b[0]).localeCompare(dataDe(a[0]))).slice(0, cel ? 4 : 6).map((x) => x[0]).sort((a, b) => dataDe(b).localeCompare(dataDe(a)));
+  const hero: NoPalco | null = withStage && accs.length > 1 ? {
+    big: withStage, de: accs.length,
+    frase: <>{own ? (withStage === 1 ? "das suas contas tem" : "das suas contas têm") : `dos maiores hospitais ${doLugar(ufs)} ${withStage === 1 ? "tem" : "têm"}`} médico que deu aula em congresso</>,
+    nomes: <Nomes list={[...new Map(palco.flatMap((a) => Q.daConta(a.h.cnes)).map((w) => [w.id, w])).values()].sort((a, b) => Number(b.theme) - Number(a.theme) || a.name.localeCompare(b.name, "pt-BR"))} max={3} go={perfil} />,
+    prox: proxH,
+    cgs: cgIds.map((id) => ({ id, nome: short(ls.byId.get(id)!.name).replace(/\s*\b(19|20)\d{2}\b\s*$/, ""), ano: anoDe(id) })),
+    hs: accs.map((a) => ({ id: a.h.cnes, nome: nSh(a.h.name), vol: a.h.q12, ligado: Q.daConta(a.h.cnes).length > 0 })),
+    fios: accs.flatMap((a) => cgIds.filter((id) => pal.get(a.h.cnes)?.has(id)).map((id) => ({ c: id, h: a.h.cnes, tema: !!pal.get(a.h.cnes)?.get(id)?.tema }))),
+    datas: D.fut.length ? (() => { const on = D.fut.filter((x) => !x.predicted).length, tot = D.fut.length; return { on, tot, t: on === tot ? <>Os <b>{tot}</b> próximos congressos da área já têm data anunciada.</> : <><b>{on} de {tot}</b> próximos congressos já têm data anunciada; {tot - on === 1 ? "o outro é previsto" : `os outros ${tot - on} são previstos`} pelo histórico.</> }; })() : null,
+    go: { cg: (id) => nav.go("eventos", id), h: (id) => nav.go("hospitais", id) },
+  } : null;
+  const topH = accs.filter((a) => inT(a.h.uf)).map((a) => a.h);
+  const tiles: Tile[] = hoje.filter((c) => !(hero && c.k === "p")).map((c) => {
+    if (c.k === "m" && D.vol && !lo.soAmb && !lo.noSus) return { k: "m", rot: "Mercado no SUS", tom: "p", selo: "c", big: c.big, chip: c.chip, cap: c.cap, viz: <Linha24 v={D.v} />, det: c.det };
+    if (c.k === "c" && share && accs.length > 1) { const hs = accs.filter((a) => inT(a.h.uf)); return { k: "c", rot: c.rot, tom: "a", selo: "d", big: c.big, cap: c.cap, viz: <><Fatias l={hs.map((a) => ({ n: a.h.name, v: a.h.q12 }))} /><ul className="pt-hl">{hs.slice(0, 3).map((a, i) => <li key={a.h.cnes}><button onClick={() => nav.go("hospitais", a.h.cnes)}><i className={`c${i}`} />{nSh(a.h.name)}</button><b>{f(a.h.q12)}{a.h.growth ? <small className={a.h.growth > 0 ? "a" : "l"}> {pct(a.h.growth)}</small> : null}</b></li>)}</ul></>, det: best ? <>{nSh(best.h.name)} foi o que mais cresceu: {s1(best.h.q12 - best.h.qprev, "procedimento", "procedimentos")} a mais em um ano.</> : undefined }; }
+    if (c.k === "e") { const by = new Map<number, number>(); for (const b of open.slice(0, 24)) { const n = until(b.closes_at!, t); by.set(n, (by.get(n) || 0) + 1); } const n0 = open[0] ? until(open[0].closes_at!, t) : null; return { k: "e", rot: "Editais abertos", tom: "l", selo: "c", big: c.big, chip: n0 == null ? undefined : <>o 1º fecha {n0 <= 0 ? "hoje" : n0 === 1 ? "amanhã" : `em ${n0} dias`}</>, cap: c.cap, viz: <Regua d={[...by.entries()].map(([n, k]) => ({ n, t: `${new Date(Date.parse(t) + n * DAY).toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}${k > 1 ? ` · ${k} editais` : ""}` }))} />, det: c.det }; }
+    return { k: c.k, rot: c.rot, tom: (c.tom as Tile["tom"]) || "p", big: c.big, chip: c.chip, cap: c.cap, viz: c.viz, det: c.det };
+  });
+
   return (
     <div className="page fade-in ps">
       {loaded && !prefs ? <Onboarding initial={null} hospUFs={[...new Set(lo.hospitals.map((h) => h.uf).filter(Boolean) as string[])].sort()} onDone={save} /> : null}
@@ -410,18 +438,10 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <p><b>{hour < 5 || hour >= 18 ? "Boa noite" : hour < 12 ? "Bom dia" : "Boa tarde"}{first ? `, ${first}` : ""}.</b><span>{day.charAt(0).toUpperCase() + day.slice(1)} · {scope}</span></p>
           <nav className="hj-acts"><button onClick={() => nav.go("leitura")}>Leitura do mercado</button><button onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><a href={`mailto:?subject=${encodeURIComponent(`Lonora · ${AREA_META[ls.area].label} · ${day}`)}&body=${encodeURIComponent(brief)}`}>Enviar por e-mail</a><button onClick={() => window.print()}>Salvar em PDF</button></nav>
         </header>
-        <div className={`hj-grid r${Math.max(1, Math.min(3, hoje.length - 1))}`}>
-          {hoje.map((c, i) => <article key={c.k} className={`hj-c t-${c.tom} ${i === 0 ? "um" : ""}`}>
-            <div className="hj-tx">
-              <h3><Pt k={c.k} />{c.rot}</h3>
-              {c.big != null ? <p className="hj-big"><b>{c.big}</b>{c.chip ? <em>{c.chip}</em> : null}</p> : null}
-              <p className="hj-cap">{c.cap}</p>
-              {c.det ? <p className="hj-det">{c.det}</p> : null}
-            </div>
-            {c.viz ? <div className="hj-viz">{c.viz}</div> : null}
-            {c.pe ? <p className="hj-pe">{c.pe}</p> : null}
-          </article>)}
-        </div>
+        {hero ? <PalcoHero {...hero} /> : null}
+        <div className="pt-sec"><h2>O seu mercado <em className="gc">hoje</em></h2><p>{scope} · 12 meses até {compLabel(months[months.length - 1])}</p></div>
+        <Tiles l={tiles} />
+        <Junta lo={lo} ufs={ufs} top={topH} proc={proc} go={(id) => nav.go("hospitais", id)} />
         <details className="hj-uso"><summary>De onde vem e para que serve</summary><Uso pg="personal" /></details>
       </section>
       <Sigo lo={lo} ci={ci} S={S} nav={nav} area={ls.area} theme={theme} />

@@ -1,7 +1,7 @@
 {
- "assinatura": "e4a86e424d125e4f85cb9c7073ad741fd0c09c2215cb90d3d83df1f82cac1b49",
- "em": "2026-12-31T16:00:56.691Z",
- "que": "Personal: a faixa da escolha não pisca mais o Comece por aqui ao abrir (estilo junto com a casa, escolha lida no primeiro quadro)",
+ "assinatura": "746b2ee9b30dd275ed82d0fc793b3707d4f4dbd415922e665173cfff9f1ebaf1",
+ "em": "2026-12-31T17:28:26.563Z",
+ "que": "Personal nova (No palco, O seu mercado hoje, O que só a Lonora junta) e design da sutileza em todo o sistema",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,11 +9,11 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109756
+   "ok": 111347
   },
   {
    "n": "Código e segurança",
-   "ok": 18
+   "ok": 17
   },
   {
    "n": "Dados do banco",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 914
+   "ok": 895
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T16:00:56.691Z",
+   "que": "Personal: a faixa da escolha não pisca mais o Comece por aqui ao abrir (estilo junto com a casa, escolha lida no primeiro quadro)",
+   "provas": 9,
+   "certas": 151660
+  },
   {
    "em": "2026-12-31T08:22:26.392Z",
    "que": "Temas: escolher um cartão leva até a resposta, com a faixa Você está vendo; Comece por aqui legível e em uma coluna no celular",

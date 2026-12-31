@@ -17,8 +17,9 @@
  "components/pages/Lonora2.tsx": 18,
  "components/pages/Palco.tsx": 1,
  "components/pages/Pergunte.tsx": 7,
- "components/pages/Personal.tsx": 47,
+ "components/pages/Personal.tsx": 49,
  "components/pages/PersonalArea.tsx": 2,
+ "components/pages/PersonalTopo.tsx": 9,
  "components/pages/Pesquisa.tsx": 7,
  "components/pages/Privados.tsx": 6,
  "components/pages/TerrPainel.tsx": 11

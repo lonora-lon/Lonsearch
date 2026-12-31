@@ -47,7 +47,9 @@ export function useQuem(ls: LS, lo: LO, talks: any[]) {
       return out.filter((x) => x.name).sort((a, z) => Number(z.theme) - Number(a.theme) || a.name.localeCompare(z.name, "pt-BR"));
     };
     const team = (cnes: string) => (lo.linksBy.byCnes.get(cnes) || []).map((l) => l.person_id);
-    return { pick, team, daConta: (cnes: string, cid?: string) => pick(team(cnes), cid) };
+    /** os palcos da equipe de um hospital: congresso → quem deu aula e se alguma foi da linha (a constelação da Personal) */
+    const palcos = (cnes: string) => { const m = new Map<string, { tema: boolean; p: Set<string> }>(); for (const id of new Set(team(cnes))) for (const x of by.get(id) || []) { const o = m.get(x.cid) || { tema: false, p: new Set<string>() }; o.tema ||= x.theme; o.p.add(id); m.set(x.cid, o); } return m; };
+    return { pick, team, palcos, daConta: (cnes: string, cid?: string) => pick(team(cnes), cid) };
   }, [ls.byId, lo.linksBy, lo.fam?.id, talks]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 export type Quem = ReturnType<typeof useQuem>;
