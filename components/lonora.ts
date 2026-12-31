@@ -264,17 +264,18 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
     cbos.length ? soft(() => readAll<StaffLink>("lo_staff", "cnes,person_id,name,cbo_name", (q: any) => q.in("cbo", cbos).not("person_id", "is", null).eq("opt_out", false)), "Vínculos") /* AUDIT-OK: até 4 CBOs */ : Promise.resolve([] as StaffLink[]),
     soft(() => readAll<Est>("lo_r_est_linked", "cnes,name,legal_name,cnpj,owner_cnpj,uf,city,kind,management,raw", (q: any) => q.eq("area", area))),
     // leituras dos motores; a lista de arquivos (pesada) só interessa na última leitura da produção do SUS, que diz quais meses estão completos
+    // leituras dos motores em dois pedidos: a tabela é pequena (centenas de linhas), então vem inteira sem as notas, e as notas só da produção do SUS.
+    // Das linhas, ficam as 80 mais recentes e as 4 últimas de cada base (auditoria 28/12: a produção do SUS estava na posição 155). Antes eram 9 pedidos por acesso.
     soft(() => Promise.all([
-      supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected").order("id", { ascending: false }).limit(80),
+      readAll<MotorRun>("lo_motor_runs", "id,motor,started_at,finished_at,status,accepted,rejected"),
       supa().from("lo_motor_runs").select("id,notes").like("motor", "M02 %").order("id", { ascending: false }).limit(6),
-      // a última leitura de cada base, mesmo quando ela ficou fora das 80 mais recentes (auditoria 28/12: a produção do SUS estava na posição 155)
-      ...["M02 %", "M04 %", "M05 %", "M06 %", "M09 %", "M10 %", "M16 %"].map((m) => supa().from("lo_motor_runs").select("id,motor,started_at,finished_at,status,accepted,rejected").like("motor", m).order("id", { ascending: false }).limit(4)),
-    ]).then(([x, n, ...por]) => { if (x.error || n.error) throw x.error || n.error; const nt = new Map(((n.data as any[]) || []).map((y) => [y.id, y.notes])), vis = new Set<number>(), out: MotorRun[] = [];
-      for (const y of [...((x.data as any[]) || []), ...por.flatMap((p) => (p.data as any[]) || [])]) if (!vis.has(y.id)) { vis.add(y.id); out.push({ ...y, notes: nt.get(y.id) ?? null }); }
-      return out.sort((a, b) => b.id - a.id); })),
+    ]).then(([todas, n]) => { if (n.error) throw n.error; const nt = new Map(((n.data as any[]) || []).map((y) => [y.id, y.notes]));
+      const ord = [...todas].sort((a, b) => b.id - a.id), fica = new Set(ord.slice(0, 80).map((y) => y.id));
+      for (const m of ["M02 ", "M04 ", "M05 ", "M06 ", "M09 ", "M10 ", "M16 "]) ord.filter((y) => (y.motor || "").startsWith(m)).slice(0, 4).forEach((y) => fica.add(y.id));
+      return ord.filter((y) => fica.has(y.id)).map((y) => ({ ...y, notes: nt.get(y.id) ?? null })); })),
   ]);
-  // a segunda leva sai junto com a primeira (31/12/2026: antes só começava depois do núcleo e a Personal esperava 1,5 s a mais)
-  const faseB = Promise.all([
+  // a segunda leva só sai depois do núcleo (31/12/2026: as duas juntas dobravam os pedidos por acesso e o banco parou de responder)
+  const faseB = () => Promise.all([
     soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
     soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,url", f) /* autores e instituições (o mais pesado) só na tela que mostra: useObras */.then((l) => l.filter((w) => obraDaLinha(String(w.id).split(":")[0], w.title))), "Ciência"),
     soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
@@ -298,7 +299,7 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   const [links, estLinked, runs] = await redeP; // quem dá aula e onde atende: com isto a tela Congressos já abre completa
   const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
   onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
-  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await faseB;
+  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await faseB();
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
   return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),

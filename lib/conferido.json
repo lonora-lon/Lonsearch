@@ -1,7 +1,7 @@
 {
- "assinatura": "f09a7f6be704c342e146a1a1c5e3f49b8c3c14f008b6df9fae3a39d8754168de",
- "em": "2026-12-31T18:54:08.947Z",
- "que": "Repasse geral: troca de página sem espera, bases em paralelo, publicações leves, mesma conta no Resumo e na Personal, régua e nomes sem corte",
+ "assinatura": "34cc33370888eb1876846950f0a4cdccd42ace57ba6e3dcfd479eeaf16a48311",
+ "em": "2026-12-31T21:00:02.017Z",
+ "que": "Celular sem espremer, editais por prazo, página nova no topo, abertura mais leve para o banco e janela O seu mercado na Lonora",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 111647
+   "ok": 112049
   },
   {
    "n": "Código e segurança",
@@ -33,14 +33,20 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 913
+   "ok": 918
   },
   {
    "n": "Desenho em 10 larguras",
-   "ok": 260
+   "ok": 310
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T18:54:08.947Z",
+   "que": "Repasse geral: troca de página sem espera, bases em paralelo, publicações leves, mesma conta no Resumo e na Personal, régua e nomes sem corte",
+   "provas": 9,
+   "certas": 153549
+  },
   {
    "em": "2026-12-31T17:28:26.563Z",
    "que": "Personal nova (No palco, O seu mercado hoje, O que só a Lonora junta) e design da sutileza em todo o sistema",
@@ -154,12 +160,6 @@
    "que": "Site com os números de 26/12, Pergunte à base e prova do nome; pergunta 'vêm aí' entendida",
    "provas": 9,
    "certas": 184381
-  },
-  {
-   "em": "2026-12-26T21:20:23.902Z",
-   "que": "Prova do nome em toda aula, Pergunte à base nova, assuntos em 20 linhas e o que a Lonora já aprendeu",
-   "provas": 9,
-   "certas": 184319
   }
  ]
 }

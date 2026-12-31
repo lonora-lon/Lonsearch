@@ -187,6 +187,7 @@ function AreaApp({ area, page: asked, sel }: { area: Area; page: Page; sel?: str
   useEffect(() => { setMenu(false); }, [page, sel]);
   useEffect(() => { document.body.style.overflow = menu ? "hidden" : ""; return () => { document.body.style.overflow = ""; }; }, [menu]);
 
+  useEffect(() => { window.scrollTo(0, 0); }, [area, page]); // trocar de página abre sempre no topo (sem tela de espera, a página nova herdava a rolagem da anterior)
   useEffect(() => { if (sel && (page === "hospitais" || page === "eventos") && !sel.startsWith("prev:")) trackOpen(area, page === "hospitais" ? "h" : "c", sel, todayBR()); }, [area, page, sel]);
   const live = ls.congresses.filter((c) => c.status !== "descartado");
   const { prefs: prefsMenu } = usePrefs();

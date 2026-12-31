@@ -215,7 +215,7 @@ export function regras(): Res {
     is("congresso: o mercado segue o que a pessoa escolheu", /prefs\?\.ufs/.test(cg) && /onde acontece o congresso/.test(cg));
     is("publicação: valva aórtica não é aorta", !obraDaLinha("aorta", "Surgical Bailout in Patients Undergoing Transfemoral Transcatheter Aortic Valve Replacement") && !obraDaLinha("aorta", "Abdominal aortic branches of red-rumped agouti (Dasyprocta leporina)") && obraDaLinha("aorta", "EVAR for abdominal aortic aneurysm in Brazil") && obraDaLinha("aorta", "Bicuspid aortic valve aortopathy and ascending aorta dissection"));
     is("publicação: a peneira vale na tela e na lista de pesquisadores", /obraDaLinha\(/.test(lo) && /obraDaLinha\(/.test(readFileSync("app/api/pesquisadores/route.ts", "utf8")));
-    is("estado das bases: nenhuma base some", /falta: true/.test(cf) && /"M02 %", "M04 %"/.test(lo));
+    is("estado das bases: nenhuma base some", /falta: true/.test(cf) && /"M02 ", "M04 ", "M05 ", "M06 ", "M09 ", "M10 ", "M16 "/.test(lo));
     is("nada roda sozinho escondendo o resto", !/setInterval\(\(\) => setI\(/.test(vv)); }
   // a Personal inteira segue o trabalho: andares na ordem, nenhum some, e nada fecha esperando clique (Thiago, 30/12/2026)
   { const ps = readFileSync("components/pages/Personal.tsx", "utf8");
@@ -280,10 +280,17 @@ export function regras(): Res {
     is("Junta: nunca zero na tabela de duas linhas", /sem registro/.test(tp));
     is("design da sutileza é a última camada", /import "\.\/sutil\.css";\s*import type/.test(ly2.replace(/\/\/[^\n]*\n/g, ""))); }
   { const tc2 = readFileSync("components/pages/topo.css", "utf8"), su = readFileSync("app/sutil.css", "utf8"); is("classe da Personal nova não colide com as portas da página (.pt)", !/(^|[\s,}])\.pt(?=[\s.:,{>\[])/m.test(tc2) && !/(^|[\s,}])\.pt(?=[\s.:,{>\[])/m.test(su)); }
+  { const fpx = readFileSync("components/FamPicker.tsx", "utf8"), fpc = readFileSync("components/fampicker.css", "utf8");
+    is("janela O seu mercado na Lonora: cabeça no azul-noite, resumo vivo, regiões e frase do que muda", /className="fx-sheet"/.test(fpx) && /fx-res/.test(fpx) && /REGIOES/.test(fpx) && /A Personal vai abrir/.test(fpx) && !/>Mostrar</.test(fpx) && /\.pp-sheet\.fx-sheet:focus/.test(fpc) && !/title=\{f\.label\}/.test(fpx)); }
+  { const tc3 = readFileSync("components/pages/topo.css", "utf8"), ap2 = readFileSync("components/App.tsx", "utf8"), pt3 = readFileSync("components/pages/PersonalTopo.tsx", "utf8"), de = readFileSync("scripts/guardiao/desenho.ts", "utf8");
+    is("celular: cartões da Personal sempre em uma coluna, com qualquer quantidade", /@container \(max-width: 640px\) \{ \.ct-g, \.ct-g\.jt, \.ct-g\.n2, \.ct-g\.jt\.n2/.test(tc3));
+    is("editais por prazo em faixas fixas, sem rótulo solto que se sobreponha", /const FAIXAS/.test(pt3) && !/ct-pt/.test(pt3));
+    is("trocar de página abre no topo", /useEffect\(\(\) => \{ window\.scrollTo\(0, 0\); \}, \[area, page\]\)/.test(ap2));
+    is("desenho confere a Personal com todas as linhas e o Brasil inteiro", /\["vascular", "", \[\], \["personal"/.test(de)); }
   { const ap = readFileSync("components/App.tsx", "utf8"), lt = readFileSync("components/lonora.ts", "utf8"), lx = readFileSync("components/pages/Lonora.tsx", "utf8");
     is("troca de página sem tela de espera: tela já baixada abre direto (PRONTAS)", /const PRONTAS/.test(ap) && /for \(const pega of PRONTAS\)/.test(ap));
     is("autores e instituições das publicações chegam só na tela que usa (useObras)", /export function useObras/.test(lt) && /"lo_works", "id,doi,pmid,title,year,venue,type,cited_by,url"/.test(lt) && /useObras\(lo\)/.test(lx));
-    is("segunda leva das bases sai junto com a primeira", /const faseB = Promise\.all/.test(lt));
+    is("segunda leva das bases só depois do núcleo, e leituras dos motores em dois pedidos", /const faseB = \(\) => Promise\.all/.test(lt) && /await faseB\(\)/.test(lt) && (lt.match(/from\("lo_motor_runs"\)/g) || []).length === 1);
     is("crescimento das fichas de hospital sempre diz o período", ["components/pages/Congressos.tsx", "components/pages/Palco.tsx", "components/pages/Lonora2.tsx"].every((f) => !/\{pct\([a-z.]+growth\)\}<\/span>\s*<\/?[a-z]/.test(readFileSync(f, "utf8")))); }
   { const lo2 = readFileSync("components/pages/Lonora.tsx", "utf8"); is("Resumo e Personal: o mesmo N de 6 maiores hospitais com médico que deu aula", /label="Com médico que deu aula em congresso"/.test(lo2) && !/label="Com especialistas que palestram"/.test(lo2)); }
   { const ly = readFileSync("app/layout.tsx", "utf8"), fp = readFileSync("components/FamPicker.tsx", "utf8"), pr = readFileSync("components/prefs.ts", "utf8"); is("a faixa da escolha nunca pisca outra antes", /import "@\/components\/fampicker\.css"/.test(ly) && !/import "\.\/fampicker\.css"/.test(fp) && /!loaded \? \(/.test(fp) && /fp-espera/.test(fp) && /lonora\.prefs\.ultimo/.test(pr)); }

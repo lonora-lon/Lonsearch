@@ -90,9 +90,12 @@ export function Fatias({ l }: { l: { n: string; v: number }[] }) {
 }
 /* corta na palavra, nunca no meio ("Congresso Brasileiro d…" saía assim) */
 const corta = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, "").replace(/[\s,·/–-]+(de|da|do|e)?$/i, "").trim() + "…");
-export function Regua({ d }: { d: { n: number; t: string }[] }) {
-  const l = d.filter((x) => x.n >= 0 && x.n <= 45); if (!l.length) return null;
-  return <div className="ct-reg" aria-hidden="true"><span className="ax" />{l.sort((a, b) => a.n - b.n).map((x, i) => <span key={i} className={`ct-pt ${i % 2 ? "alto" : ""}`} style={{ left: `${4 + (x.n / 45) * 88}%` }}><i /><small>{x.t}</small></span>)}<small className="hj">hoje</small><small className="fim">45 dias</small></div>;
+/* editais por prazo em quatro faixas fixas: soma = total aberto, nada se sobrepõe, faixa vazia fica sem número (nunca zero) */
+const FAIXAS: [number, number, string][] = [[-1, 7, "até 7 dias"], [8, 15, "8 a 15 dias"], [16, 30, "16 a 30 dias"], [31, Infinity, "mais de 30 dias"]];
+export function Regua({ dias }: { dias: number[] }) {
+  if (!dias.length) return null;
+  const c = FAIXAS.map(([a, b]) => dias.filter((n) => n >= a && n <= b).length), mx = Math.max(1, ...c);
+  return <div className="ct-reg2" aria-label="Editais abertos por prazo">{FAIXAS.map(([, , t], i) => <div key={t} className={c[i] ? "on" : "vz"}><b>{c[i] ? <>{c[i]}<small>{c[i] === 1 ? " edital" : " editais"}</small></> : null}</b><span className="br"><i style={{ opacity: c[i] ? 0.35 + 0.65 * (c[i] / mx) : 0 }} /></span><small>{t}</small></div>)}</div>;
 }
 
 /* ───────── 3. o que só a Lonora junta ───────── */

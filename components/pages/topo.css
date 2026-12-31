@@ -110,3 +110,15 @@
 .ct-dl td:first-child { overflow: hidden; text-overflow: ellipsis; }
 .ct-hl button > span, .ct-hl button { text-overflow: ellipsis; }
 .ct-hl .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* editais por prazo: quatro faixas de largura igual */
+.ct-reg2 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+.ct-reg2 > div { min-width: 0; display: grid; grid-template-rows: auto 10px auto; gap: 8px; text-align: center; }
+.ct-reg2 b { min-height: 22px; font-size: 19px; font-weight: 400; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ct-reg2 b small { display: block; font-size: 12px; color: rgba(255, 255, 255, .55); }
+.ct-reg2 .br { position: relative; height: 4px; align-self: center; border-radius: 4px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.ct-reg2 .br i { position: absolute; inset: 0; border-radius: 4px; background: var(--t); box-shadow: 0 0 12px var(--t); }
+.ct-reg2 > div > small { font-size: 12px; line-height: 1.25; color: rgba(255, 255, 255, .55); overflow-wrap: anywhere; }
+.ct-reg2 > .vz > small { color: rgba(255, 255, 255, .32); }
+/* celular: blocos sempre em uma coluna, qualquer quantidade de cartões (a .jt.n2 escapava e espremia dois cartões lado a lado) */
+@container (max-width: 640px) { .ct-g, .ct-g.jt, .ct-g.n2, .ct-g.jt.n2, .ct-g.jt.n1, .ct-g.n1 { grid-template-columns: minmax(0, 1fr); } }
+@container (min-width: 641px) and (max-width: 900px) { .ct-g.jt.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
