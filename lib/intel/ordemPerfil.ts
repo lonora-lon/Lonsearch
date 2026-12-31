@@ -31,4 +31,5 @@ export const ANDARES: Record<Trabalho, string[]> = {
   inteligencia: ["ent", "agora", "contas", "palco", "cong"],
   direcao: ["agora", "ent", "contas", "cong", "palco"],
 };
-export const andar = (t: Trabalho | undefined, k: string) => { const i = ANDARES[t || "marketing"].indexOf(k); return i < 0 ? 9 : i; };
+/** `urgente` = edital fechando em até 7 dias: o andar "Agora" passa na frente de tudo, em qualquer trabalho (31/12/2026) */
+export const andar = (t: Trabalho | undefined, k: string, urgente = false) => { if (urgente && k === "agora") return -1; const i = ANDARES[t || "marketing"].indexOf(k); return i < 0 ? 9 : i; };

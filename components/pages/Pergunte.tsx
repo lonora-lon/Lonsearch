@@ -25,6 +25,7 @@ import { Head, useCI } from "./Lonora";
 import { noPalco } from "./Palco";
 import { dateLabel, placeLabel } from "./lists";
 import { NF } from "../../lib/intel/nf";
+import { variacao } from "@/lib/intel/firme";
 
 const f = (n: number) => NF.format(Math.round(n));
 const s1 = (n: number, a: string, b: string) => `${f(n)} ${n === 1 ? a : b}`;
@@ -47,6 +48,11 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
   const ci = useCI(ls, lo);
   const go = (v: string) => { setQ(v); setAsk(v); campo.current?.blur(); if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" }); };
   const espera = !!P && (!ls.peopleReady || (!!fams.length && (mercado || P.oque === "hospital" || P.oque === "medico") && !lo.done));
+  // critério pedido e não cruzado = crescimento: os hospitais que mais cresceram no lugar, já na resposta (31/12/2026)
+  const cresc = useMemo(() => {
+    if (!P?.fora?.includes("crescimento") || !lo.done || !lo.full || !lo.fam) return [];
+    return lo.hospitals.filter((h) => (!P.ufs.length || P.ufs.includes(h.uf || "")) && !lo.gapUF.has(h.uf || "") && h.qprev >= 30).map((h) => ({ h, g: variacao(h.q12, h.qprev, lo.fam) })).filter((x) => x.g != null && x.g > 0).sort((a, b) => (b.h.q12 - b.h.qprev) - (a.h.q12 - a.h.qprev)).slice(0, 5);
+  }, [P, lo]);
   const R = useMemo(() => (P && !espera ? responde(P, { ls, lo, I, ci, nav, fams: fams.length, exemplos: ex.list }) : null), [P, espera, ls.people, ls.congresses, lo, I, ci]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // enquanto digita: só o que existe na base
@@ -70,7 +76,8 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
           <small className="pa-q">{!nav.sel && !q ? "Um exemplo já respondido" : P?.seguiu ? "Continuando a pergunta anterior" : "Sua pergunta"}: {ask}</small>
           {P && P.oque !== "nada" ? <p className="pa-ent" aria-label="Como a pergunta foi entendida"><small>Entendi assim</small>{entendeu(P, temas, fams).map((c) => <span key={c}>{c}</span>)}</p> : null}
           <h2><Tm>{R.frase}</Tm></h2>
-          {P?.fora?.length ? <p className="pa-fora">{maiu(juntaE(P.fora.map((k) => FORA[k] || k)))} {P.fora.length === 1 ? "não foi cruzado" : "não foram cruzados"} nesta resposta. Pergunte em separado para ver {P.fora.length === 1 ? "essa parte" : "essas partes"}.</p> : null}
+          {P?.fora?.length ? <p className="pa-fora">{maiu(juntaE(P.fora.map((k) => FORA[k] || k)))} {P.fora.length === 1 ? "não foi cruzado" : "não foram cruzados"} nesta resposta. {cresc.length && P.fora.length === 1 ? "Os hospitais que mais cresceram vêm logo abaixo." : `Pergunte em separado para ver ${P.fora.length === 1 ? "essa parte" : "essas partes"}${cresc.length ? "; o crescimento já vem aqui embaixo" : ""}.`}</p> : null}
+          {cresc.length ? <div className="pa-cresc"><small>Mais cresceram em um ano, {P!.ufs.length ? noLugar(P!.ufs) : "no Brasil"}, em {lo.fam?.proc}</small>{cresc.map(({ h, g }) => <button key={h.cnes} type="button" onClick={() => nav.go("hospitais", h.cnes)}><b>{h.name}</b><span>{[h.city, h.uf].filter(Boolean).join("/")}</span><em>{f(h.qprev)} → {f(h.q12)} · {pct(g!)}</em></button>)}</div> : null}
           {R.nota ? <p className="ps-note">{R.nota}</p> : null}
           {R.linhas?.length ? <More key={ask} list={R.linhas} /> : null}
           {R.ir ? <button className="ps-mais" onClick={R.ir.go}>{R.ir.l}</button> : null}
@@ -113,12 +120,12 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
     const l = compras(lo, P.ufs).abertos.filter((b) => !P.cidade || normTxt(b.city || "") === P.cidade).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || ""));
     if (!l.length) { const br = compras(lo).abertos.length; return { frase: <>{Onde}, nenhum edital aberto com itens {nl} hoje.</>, nota: P.ufs.length && br ? `No Brasil, ${s1(br, "edital está aberto", "editais estão abertos")}.` : "A base é lida todo dia.", ir: { l: "Abrir Compras públicas", go: () => nav.go("compras") }, seguir: segueM }; }
     return { frase: <>{Onde}, <b {...(P.cidade ? {} : carimbo("abertos", P.ufs))}>{s1(l.length, "edital aberto", "editais abertos")}</b> com itens {nl}. O primeiro a fechar, em {dia(l[0].closes_at)}: {l[0].orgao_name || "órgão público"}.</>,
-      linhas: l.map((b) => ({ id: b.id, t: b.orgao_name || b.unit_name || "Órgão público", s: [[b.city, b.uf].filter(Boolean).join("/"), itemsValue(b) ? `${brl(itemsValue(b))} em itens da linha` : ""].filter(Boolean).join(". "), v: `até ${dia(b.closes_at)}`, go: () => nav.go("compras") })), seguir: segueM };
+      linhas: l.map((b) => ({ id: b.id, t: b.orgao_name || b.unit_name || "Órgão público", s: [[b.city, b.uf].filter(Boolean).join("/"), itemsValue(b) ? `${brl(itemsValue(b))} em itens da linha` : ""].filter(Boolean).join(". "), v: `até ${dia(b.closes_at)}`, go: () => nav.go("compras", b.id) })), seguir: segueM };
   }
   if (P.oque === "atas") {
     const l = semRepub(lo.buys).filter((b) => b.valid_until && b.valid_until >= hoje && (!P.ufs.length || P.ufs.includes(b.uf || ""))).sort((a, b) => a.valid_until!.localeCompare(b.valid_until!));
     if (!l.length) return { frase: <>{Onde}, nenhuma ata de preços {nl} vigente na base.</>, seguir: segueM };
-    return { frase: <>{Onde}, a próxima ata de preços a vencer é a de <b>{l[0].orgao_name}</b>, em {dia(l[0].valid_until)}.</>, nota: "Data calculada: um ano depois do resultado, como prevê a Lei 14.133. Confirme no edital.", linhas: l.slice(0, 100).map((b) => ({ id: b.id, t: b.orgao_name || "Órgão público", s: [b.city, b.uf].filter(Boolean).join("/"), v: `vence ${dia(b.valid_until)}`, go: () => nav.go("compras") })), seguir: segueM };
+    return { frase: <>{Onde}, a próxima ata de preços a vencer é a de <b>{l[0].orgao_name}</b>, em {dia(l[0].valid_until)}.</>, nota: "Data calculada: um ano depois do resultado, como prevê a Lei 14.133. Confirme no edital.", linhas: l.slice(0, 100).map((b) => ({ id: b.id, t: b.orgao_name || "Órgão público", s: [b.city, b.uf].filter(Boolean).join("/"), v: `vence ${dia(b.valid_until)}`, go: () => nav.go("compras", b.id) })), seguir: segueM };
   }
   if (P.oque === "precos") {
     // o lugar da pergunta vale na conta; sem 3 editais nele, o Brasil, e a frase diz isso (30/12/2026)

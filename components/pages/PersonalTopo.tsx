@@ -12,6 +12,7 @@ import { type LO, type Hospital, compLabel, nomeHosp } from "../lonora";
 import { variacao } from "@/lib/intel/firme";
 import { parte, pct } from "@/lib/intel/conta";
 import { readAll } from "@/lib/supa";
+import { Sheet } from "../Pop";
 
 const NF = new Intl.NumberFormat("pt-BR"), f = (n: number) => NF.format(Math.round(n));
 const sinal = (n: number) => (n > 0 ? `+${f(n)}` : n < 0 ? `−${f(-n)}` : "0");
@@ -66,7 +67,7 @@ export function PalcoHero(P: NoPalco) {
 }
 
 /* ───────── 2. cartões no escuro da casa ───────── */
-export type Tile = { k: string; rot: string; tom: "p" | "a" | "r" | "l"; selo?: "c" | "d"; big?: React.ReactNode; chip?: React.ReactNode; cap: React.ReactNode; viz?: React.ReactNode; det?: React.ReactNode };
+export type Tile = { k: string; rot: string; tom: "p" | "a" | "r" | "l"; selo?: "c" | "d"; big?: React.ReactNode; chip?: React.ReactNode; cap: React.ReactNode; viz?: React.ReactNode; det?: React.ReactNode; /** abre a lista inteira */ mais?: { t: string; on: () => void } };
 export function Tiles({ l, cls = "" }: { l: Tile[]; cls?: string }) {
   return <div className={`ct-g n${Math.min(3, l.length)} ${cls}`}>{l.map((c) => (
     <article key={c.k} className={`ct t-${c.tom}`}>
@@ -75,6 +76,7 @@ export function Tiles({ l, cls = "" }: { l: Tile[]; cls?: string }) {
       <div className="ct-cap">{c.cap}</div>
       {c.viz ? <div className="ct-viz">{c.viz}</div> : null}
       {c.det ? <p className="ct-det">{c.det}</p> : null}
+      {c.mais ? <button type="button" className="ct-mais" onClick={c.mais.on}>{c.mais.t} →</button> : null}
     </article>))}</div>;
 }
 /** linha de 24 meses, luminosa, que se desenha ao abrir */
@@ -106,8 +108,7 @@ export function useJunta(lo: LO, ufs: string[], top: Hospital[]) {
   const mov = useMemo(() => (ok ? lo.hospitals.filter((h) => inT(h.uf) && !lo.gapUF.has(h.uf || "") && (h.q12 || h.qprev)) : []), [lo.hospitals, ok, ufs.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const novos = useMemo(() => mov.filter((h) => !h.qprev && h.q12 > 0), [mov]);
   const membros = lo.fam?.members || [];
-  const topIds = top.slice(0, 5).map((h) => h.cnes).join();
-  const [serie, setSerie] = useState<Map<string, number[]> | null>(null);
+    const [serie, setSerie] = useState<Map<string, number[]> | null>(null);
   const [linhas, setLinhas] = useState<{ fams: string[]; by: Map<string, Map<string, [number, number]>> } | null>(null);
   useEffect(() => {
     if (!ok || !novos.length) { setSerie(null); return; } let on = true;
@@ -121,34 +122,35 @@ export function useJunta(lo: LO, ufs: string[], top: Hospital[]) {
     return () => { on = false; };
   }, [ok, novos.map((h) => h.cnes).join(), months[12], lo.procs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!ok || membros.length < 2 || !topIds) { setLinhas(null); return; } let on = true;
-    readAll<{ code: string; family: string }>("lo_procedures", "code,family", (q: any) => q.in("family", membros)).then((pp) => {
-      const fam = new Map(pp.map((p) => [p.code, p.family]));
-      return readAll<Row>("lo_sus_production", "cnes,proc,comp,qty", (q: any) => q.in("cnes", topIds.split(",")) /* AUDIT-OK: até 5 hospitais */.in("proc", [...fam.keys()]).gte("comp", months[0])).then((rows) => {
-        if (!on) return; const by = new Map<string, Map<string, [number, number]>>(), soma = new Map<string, number>();
-        for (const r of rows) { const fm = fam.get(r.proc || ""), i = months.indexOf(r.comp); if (!fm || i < 0) continue; const h = by.get(r.cnes) || new Map(); const a = h.get(fm) || [0, 0]; a[i >= 12 ? 0 : 1] += Number(r.qty) || 0; h.set(fm, a); by.set(r.cnes, h); if (i >= 12) soma.set(fm, (soma.get(fm) || 0) + (Number(r.qty) || 0)); }
-        setLinhas({ fams: [...soma.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k), by });
-      });
+    // as duas linhas de maior volume no lugar, em TODOS os hospitais dele (tabela já agregada por hospital e linha)
+    if (!ok || membros.length < 2) { setLinhas(null); return; } let on = true;
+    readAll<{ family: string; cnes: string; uf: string | null; q12: number; qprev: number }>("lo_r_hospital", "family,cnes,uf,q12,qprev", (q: any) => (ufs.length ? q.in("family", membros).in("uf", ufs) : q.in("family", membros))).then((rows) => {
+      if (!on) return; const by = new Map<string, Map<string, [number, number]>>(), soma = new Map<string, number>();
+      for (const r of rows) { if (!inT(r.uf)) continue; const h = by.get(r.cnes) || new Map(); h.set(r.family, [Number(r.q12) || 0, Number(r.qprev) || 0]); by.set(r.cnes, h); soma.set(r.family, (soma.get(r.family) || 0) + (Number(r.q12) || 0)); }
+      setLinhas({ fams: [...soma.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => k), by });
     }).catch(() => {});
     return () => { on = false; };
-  }, [ok, membros.join(), topIds, months[0]]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ok, membros.join(), ufs.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   return { ok, mov, novos, serie, linhas, months };
 }
 
 export function Junta({ lo, ufs, top, proc, go }: { lo: LO; ufs: string[]; top: Hospital[]; proc: string; go: (cnes: string) => void }) {
   const J = useJunta(lo, ufs, top);
+  const [lista, setLista] = useState<{ t: string; sub: string; l: { h: Hospital; d: React.ReactNode }[] } | null>(null);
+  const hmap = useMemo(() => new Map(lo.hospitals.map((h) => [h.cnes, h])), [lo.hospitals]);
+  const lugar = ufs.length ? (ufs.length === 1 ? "no estado" : "nos seus estados") : "no país";
   const out: Tile[] = [];
   // a) de onde veio o crescimento: o mesmo saldo da página (soma de cada hospital), aberto em quatro grupos
   if (J.mov.length) {
     const g = { sub: [] as Hospital[], novo: [] as Hospital[], cai: [] as Hospital[], par: [] as Hospital[] };
     for (const h of J.mov) { if (!h.qprev && h.q12) g.novo.push(h); else if (!h.q12 && h.qprev) g.par.push(h); else if (h.q12 > h.qprev) g.sub.push(h); else if (h.q12 < h.qprev) g.cai.push(h); }
     const d = (l: Hospital[]) => l.reduce((a, h) => a + h.q12 - h.qprev, 0), net = d(J.mov);
-    const L = [{ n: g.sub.length, t: "que já faziam e subiram", v: d(g.sub), c: "a" }, { n: g.novo.length, t: "que entraram na série", v: d(g.novo), c: "p" }, { n: g.cai.length, t: "que fizeram menos", v: d(g.cai), c: "l" }, { n: g.par.length, t: "que pararam", v: d(g.par), c: "l2" }].filter((x) => x.n);
+    const L = [{ n: g.sub.length, t: "que já faziam e subiram", v: d(g.sub), c: "a" }, { n: g.novo.length, t: "que entraram na série", v: d(g.novo), c: "p" }, { n: g.cai.length, t: "que fizeram menos", v: d(g.cai), c: "l" }, { n: g.par.length, t: "sem produção registrada no SUS no período", v: d(g.par), c: "l2" }].filter((x) => x.n);
     const mx = Math.max(1, ...L.map((x) => Math.abs(x.v))), subiu = [...g.sub, ...g.novo].sort((a, b) => (b.q12 - b.qprev) - (a.q12 - a.qprev)), tot = d(subiu), t3 = d(subiu.slice(0, 3));
     out.push({ k: "dec", rot: "De onde veio a variação", tom: "p", selo: "d", big: sinal(net), chip: proc,
       cap: subiu.length >= 4 && tot > 0 ? (t3 / tot >= 0.6 ? <>Mais da metade do que subiu veio de 3 hospitais: {subiu.slice(0, 3).map((h, i) => <React.Fragment key={h.cnes}>{i ? (i === 2 ? " e " : ", ") : ""}<button className="ct-a" onClick={() => go(h.cnes)}>{nomeDe(h)}</button></React.Fragment>)}.</> : <>O aumento se espalhou: os 3 hospitais que mais cresceram somam só {parte(t3 / tot)} do que subiu.</>) : <>Saldo de cada hospital, somado, em 12 meses contra os 12 anteriores.</>,
       viz: <div className="ct-wf">{L.map((x) => <div key={x.c}><span>{f(x.n)} {x.t}</span><u className={x.c} style={{ width: `${Math.max(2, (Math.abs(x.v) / mx) * 100)}%` }} /><b className={x.v >= 0 ? "a" : "l"}>{sinal(x.v)}</b></div>)}</div>,
-      det: "Hospital por hospital, 12 meses contra os 12 anteriores. Estado com mês ainda não publicado fica de fora." });
+      det: "Hospital por hospital, 12 meses contra os 12 anteriores. Sem produção registrada não quer dizer que o hospital parou: pode ter mudado de unidade ou de quem paga. Estado com mês ainda não publicado fica de fora." });
   }
   // b) começou e manteve: entrou na série nos últimos 12 meses e produziu em todos os meses desde então
   if (J.serie) {
@@ -159,19 +161,23 @@ export function Junta({ lo, ufs, top, proc, go }: { lo: LO; ufs: string[]; top: 
       out.push({ k: "novo", rot: "Começou e manteve", tom: "a", selo: "d", big: <button className="ct-a big" onClick={() => go(x.h.cnes)}>{nomeDe(x.h)}</button>,
         cap: <>Primeiro registro na série em {compLabel(w[x.i0])} e produção em todos os {x.k} meses desde então: {f(x.tot)} {proc}.</>,
         viz: <div className="ct-mes"><span>{x.v.map((q, i) => <i key={i} className={q ? "" : "z"} style={{ height: q ? `${Math.max(12, (q / mx) * 100)}%` : undefined, animationDelay: `${i * 0.05}s` }} />)}</span><small><b>{compLabel(w[0])}</b><b>{compLabel(w[w.length - 1])}</b></small></div>,
-        det: `${[x.h.city, x.h.uf].filter(Boolean).join("/")}${cand.length > 1 ? ` · mais ${cand.length - 1} ${cand.length - 1 === 1 ? "começou" : "começaram"} a produzir e ${cand.length - 1 === 1 ? "manteve" : "mantiveram"} no período` : ""}. "Novo na série observada": a data de abertura do serviço se confirma na visita.` });
+        det: `${[x.h.city, x.h.uf].filter(Boolean).join("/")}${cand.length > 1 ? ` · mais ${cand.length - 1} ${cand.length - 1 === 1 ? "começou" : "começaram"} a produzir e ${cand.length - 1 === 1 ? "manteve" : "mantiveram"} no período` : ""}. "Novo na série observada": a data de abertura do serviço se confirma na visita.`,
+        mais: cand.length > 1 ? { t: `Ver os ${f(cand.length)} hospitais`, on: () => setLista({ t: "Começou e manteve", sub: `Hospitais ${lugar} com o primeiro registro de ${proc} nos últimos 12 meses e produção em todos os meses desde então. Do maior para o menor volume.`, l: [...cand].sort((a, b) => b.tot - a.tot).map((c) => ({ h: c.h, d: <>Desde {compLabel(w[c.i0])} · {f(c.tot)} {proc}</> })) }) } : undefined });
     }
   }
   // c) duas linhas no mesmo hospital, lado a lado e nunca somadas
   if (J.linhas && J.linhas.fams.length === 2) {
     const [a, b] = J.linhas.fams, nm = (id: string) => lo.fams.find((x) => x.id === id)?.short || id, F = (id: string) => lo.fams.find((x) => x.id === id);
     const cel = (h: Hospital, fm: string) => { const [q, p] = J.linhas!.by.get(h.cnes)?.get(fm) || [0, 0]; const g = !lo.gapUF.has(h.uf || "") && p >= 30 ? variacao(q, p, F(fm)) : null; if (!q) return <td><small className="z">sem registro</small></td>; return <td>{f(q)}<small className={g == null ? "" : g > 0 ? "a" : g < 0 ? "l" : ""}>{p < 30 ? (p ? `eram ${f(p)}` : q ? "novo" : "") : g == null ? "" : g === 0 ? "estável" : pct(g)}</small></td>; };
-    const hs = top.slice(0, 5).filter((h) => J.linhas!.by.has(h.cnes));
-    if (hs.length >= 2) out.push({ k: "duas", rot: "Duas linhas no mesmo hospital", tom: "r", selo: "d",
-      cap: <>{nm(a)} e {nm(b).toLowerCase()}, lado a lado, nos maiores hospitais {ufs.length ? (ufs.length === 1 ? "do estado" : "dos seus estados") : "do país"}. Uma visita, dois assuntos.</>,
+    const q = (c: string, fm: string) => J.linhas!.by.get(c)?.get(fm)?.[0] || 0;
+    const todos = [...J.linhas.by.keys()].filter((c) => q(c, a) > 0 && q(c, b) > 0 && hmap.has(c)).sort((x, y) => q(y, a) + q(y, b) - q(x, a) - q(x, b)).map((c) => hmap.get(c)!);
+    const hs = todos.slice(0, 5);
+    if (hs.length >= 2) out.push({ k: "duas", rot: "Duas linhas no mesmo hospital", tom: "r", selo: "d", big: f(todos.length), chip: todos.length === 1 ? "hospital" : "hospitais",
+      cap: <>fazem {nm(a).toLowerCase()} e {nm(b).toLowerCase()} {lugar}. Uma visita, dois assuntos. Os de maior volume:</>,
       viz: <table className="ct-dl"><thead><tr><th>Hospital</th><th>{nm(a)}</th><th>{nm(b)}</th></tr></thead><tbody>{hs.map((h) => <tr key={h.cnes} onClick={() => go(h.cnes)}><td>{nomeDe(h)}</td>{cel(h, a)}{cel(h, b)}</tr>)}</tbody></table>,
-      det: "12 meses, procedimentos de cada linha. Volumes separados, nunca somados." });
+      det: "12 meses, procedimentos de cada linha, nas duas linhas de maior volume do lugar. Volumes separados, nunca somados.",
+      mais: todos.length > hs.length ? { t: `Ver os ${f(todos.length)} hospitais com as duas linhas`, on: () => setLista({ t: "Duas linhas no mesmo hospital", sub: `Hospitais ${lugar} com produção no SUS em ${nm(a).toLowerCase()} e em ${nm(b).toLowerCase()} nos últimos 12 meses. Do maior para o menor volume. Volumes separados, nunca somados.`, l: todos.map((h) => ({ h, d: <>{nm(a)}: {f(q(h.cnes, a))} · {nm(b)}: {f(q(h.cnes, b))}</> })) }) } : undefined });
   }
   if (!out.length) return null;
-  return <><div className="ct-sec" id="lonora-junta"><h2>O que só a Lonora <em className="gc">junta</em></h2><p>Leituras feitas com a produção do SUS mês a mês, hospital por hospital</p></div><Tiles l={out} cls="jt" /></>;
+  return <>{lista ? <Sheet label={lista.t} onClose={() => setLista(null)} width={720} className="ct-lista"><h2>{lista.t}</h2><p className="ct-lista-sub">{lista.sub}</p><ol>{lista.l.map(({ h, d }) => <li key={h.cnes}><button type="button" onClick={() => { setLista(null); go(h.cnes); }}><b>{nomeDe(h)}</b><small>{[h.city, h.uf].filter(Boolean).join("/")}</small><span>{d}</span></button></li>)}</ol></Sheet> : null}<div className="ct-sec" id="lonora-junta"><h2>O que só a Lonora <em className="gc">junta</em></h2><p>Leituras feitas com a produção do SUS mês a mês, hospital por hospital</p></div><Tiles l={out} cls="jt" /></>;
 }

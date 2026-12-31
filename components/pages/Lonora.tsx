@@ -552,7 +552,7 @@ function TodayBrief({ ls, lo, ins, nav }: { ls: LS; lo: LO; ins: Insight[]; nav:
   if (soon) focus.push({ tag: cap1(emDias(soon.daysTo, soon.status === "acontecendo")), t: soon.c.name, s: `${[soon.c.city, soon.c.state].filter(Boolean).join("/")}${soon.base ? ` · ${soon.famTalks ? `${soon.famTalks} aula${soon.famTalks === 1 ? "" : "s"} sobre ${lo.fam?.short.toLowerCase()} ${edWhere(soon)}` : ""}` : " · aguardando programação"}`, go: () => nav.go("eventos", soon.c.id) });
   else if (next) focus.push({ tag: !next.base ? "Próximo congresso que já teve o tema" : "Próximo congresso com o tema", t: next.c.name, s: `${next.predicted ? "edição prevista" : emDias(next.daysTo, next.status === "acontecendo")} · ${diz(next)}`, go: () => nav.go("eventos", next.c.id) });
   if (top) focus.push({ tag: TONE[top.tone].l, t: top.title, s: frase1(top.body), go: () => nav.go(top.go[0], top.go[1]) });
-  if (closing) focus.push({ tag: meus.length && !meu(closing.uf) ? "Edital encerrando, fora dos seus estados" : "Edital encerrando", t: closing.orgao_name || "Órgão público", s: `encerra em ${new Date(closing.closes_at!).toLocaleDateString("pt-BR")}${closing.uf ? ` · ${closing.uf}` : ""}`, go: () => nav.go("compras") });
+  if (closing) focus.push({ tag: meus.length && !meu(closing.uf) ? "Edital encerrando, fora dos seus estados" : "Edital encerrando", t: closing.orgao_name || "Órgão público", s: `encerra em ${new Date(closing.closes_at!).toLocaleDateString("pt-BR")}${closing.uf ? ` · ${closing.uf}` : ""}`, go: () => nav.go("compras", closing.id) });
   else if (next && soon && next.c.id !== soon.c.id) focus.push({ tag: !next.base ? "Próximo congresso que já teve o tema" : "Próximo congresso com o tema", t: next.c.name, s: `${next.predicted ? "edição prevista" : emDias(next.daysTo, next.status === "acontecendo")} · ${diz(next)}`, go: () => nav.go("eventos", next.c.id) });
   return (
     <section className="rd-hj">
@@ -980,9 +980,12 @@ export function PersonWorks({ name }: { name: string }) {
 }
 
 /* ───────────── 3. Compras públicas ───────────── */
-export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
+export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [st0, setSt] = useState<"abertas" | "todas" | null>(null), [q, setQ] = useState("");
   const sc = useUfScope(), mb = useMore(`${st0}|${q}|${sc.uf}|${lo.fam?.id}`, 8), [pt, setPt] = useState("editais"), [br, setBr] = useState(false);
+  // aviso que leva a um edital abre ESTE edital no topo, com a volta para a lista (31/12/2026)
+  const foco = nav.sel ? lo.buys.find((b) => b.id === nav.sel) : undefined;
+  useEffect(() => { if (foco) { setPt("editais"); requestAnimationFrame(() => document.getElementById("cp-foco")?.scrollIntoView({ block: "start", behavior: "smooth" })); } }, [foco?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!lo.ready) return <Wait lo={lo} />;
   // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
   const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
@@ -999,6 +1002,8 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
       // grupo que reúne produtos muito diferentes: sem número de preço no arquivo, só o motivo (30/12/2026: copiar "Produto" e "Preço típico" apagava a ressalva)
       ? [g.label, "Sem preço de referência: o mesmo nome reúne produtos muito diferentes", pr.lugar, "unidade", g.n, g.ufs, "", "", "", "", "", mesAno(g.de), mesAno(g.ate)]
       : [g.label, "Preço de referência", pr.lugar, "unidade", g.n, g.ufs, arred(g.min, 2), arred(g.p25, 2), arred(g.med, 2), arred(g.p75, 2), arred(g.max, 2), mesAno(g.de), mesAno(g.ate)]), { linha: lo.fam?.short, lugar: pr.lugar, periodo: periodoPreco(pr.groups), fonte: "PNCP (Portal Nacional de Contratações Públicas), preços homologados", nota: pr.recuo ? `${maiu(noLugar(pr.quer))} não há 3 editais com resultado para o mesmo produto; os preços são do Brasil inteiro.` : "Mediana por unidade, um voto por edital. Sem nome de fornecedor e sem marca." }) }
+    : pt === "ritmo"
+    ? (() => { const r = ritmoMeses(lo, sc.inScope); return { l: "Exportar série mensal", n: r.months.length, run: () => exportCsv(`Ritmo dos editais · ${lo.fam?.short}`, ["Mês", "Editais publicados", "Valor estimado dos itens da linha (R$)"], r.months.map((m, i) => [mesAno(m), r.n[i], arred(r.v[i], 2) || ""]), { linha: lo.fam?.short, lugar: lugarSc, periodo: `${mesAno(r.months[0])} a ${mesAno(r.months[r.months.length - 1])}, pelo mês de publicação`, fonte: "PNCP (Portal Nacional de Contratações Públicas)", nota: "Edital republicado conta uma vez. Valor estimado pelos órgãos, só nos itens da linha; não é preço contratado." }) }; })()
     : pt === "atas"
     ? { l: "Exportar atas", n: atasL.l.length, run: () => exportCsv(`Atas de preços a vencer · ${lo.fam?.short}`, ["Órgão", "Cidade", "UF", "Vigência estimada até", "Link"], atasL.l.map((b) => [b.orgao_name, b.city, b.uf, b.valid_until?.slice(0, 10), b.url]), { linha: lo.fam?.short, lugar: atasL.lugar, fonte: "PNCP (Portal Nacional de Contratações Públicas)", nota: "Vigência ESTIMADA: um ano depois do resultado homologado (Lei 14.133, art. 84). Não é prazo oficial de edital. Confirme na ata." }) }
     : { l: "Exportar editais", n: list.length, run: () => exportCsv(`Editais · ${lo.fam?.short}`, ["Situação", "Órgão", "Cidade", "UF", "Objeto", "Modalidade", "Publicação", "Encerramento", "Valor dos itens da linha (R$)", "Itens", "Link"], list.map((b) => [isOpen(b) ? "Aberta" : b.status, b.orgao_name, b.city, b.uf, b.title, b.modality, b.published_at?.slice(0, 10), b.closes_at?.slice(0, 16).replace("T", " "), itemsValue(b) || "", (b.items || []).map((i) => `${i.qtd || ""} ${i.descricao}`).join(" | "), b.url]), { linha: lo.fam?.short, lugar: lugarSc, periodo: st === "abertas" ? "editais abertos hoje" : "todos os editais lidos", fonte: "PNCP (Portal Nacional de Contratações Públicas)", nota: "Valor estimado pelos órgãos, só nos itens da linha; não é preço contratado." }) };
@@ -1018,6 +1023,8 @@ export function LoPurchases({ ls, lo }: { ls: LS; lo: LO; nav: Nav }) {
             ano.length ? { k: "Publicados em um ano", v: ano.length, u: ano.length === 1 ? "edital" : "editais", s: `${sc.uf && sc.uf !== "__br" ? emUF(sc.uf) : sc.uf === "__br" || !sc.mine.length ? "em todo o Brasil" : (sc.mine.length === 1 ? "no seu estado" : "nos seus estados")}, com item da linha` } : null,
             v > 0 ? { k: "Valor estimado", v: brlShort(v).replace("R$ ", "R$ "), s: "pelos órgãos, só nos itens da linha; não é preço contratado" } : null)} />;
       })() : null}
+      {foco ? <section id="cp-foco" className="cp-foco"><header><b>{foco.valid_until && !isOpen(foco) ? "A ata do aviso" : "O edital do aviso"}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><div className="lo-buys"><BuyLine b={foco} /></div></section>
+        : nav.sel && lo.done ? <section id="cp-foco" className="cp-foco"><header><b>Este edital saiu da lista da linha</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><p className="lo-a">O portal pode ter cancelado ou corrigido o edital, ou os itens deixaram de ser da linha escolhida.</p></section> : null}
       <MyShare lo={lo} />
       {lo.buys.length ? <Partes nome="Partes de Compras públicas" on={pt} set={setPt} list={[
         { id: "editais", i: "prazo", l: "Editais", s: hasOpen ? "do prazo mais curto ao mais longo" : "o que já saiu" }, { id: "precos", i: "preco", l: "Preços", s: "por quanto saiu cada produto" },
@@ -1055,11 +1062,17 @@ function porPrazo(l: Purchase[]): { l: string; x: Purchase[] }[] {
   return [{ l: "Fecha em até 7 dias", x: s.filter((b) => d(b) <= 7) }, { l: "Fecha em até 30 dias", x: s.filter((b) => d(b) > 7 && d(b) <= 30) }, { l: "Tem mais de 30 dias", x: s.filter((b) => d(b) > 30 && d(b) < 1e6) }, { l: "Sem data de fechamento", x: s.filter((b) => d(b) >= 1e6) }].filter((g) => g.x.length);
 }
 /** Ritmo das compras públicas: editais publicados por mês (24 meses) e onde estão — fato do PNCP. */
-function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => boolean }) {
+/** série mensal dos editais (24 meses): a mesma conta para a tela Ritmo e para a planilha dela */
+function ritmoMeses(lo: LO, inScope: (u?: string | null) => boolean) {
   const buys = semRepub(lo.buys).filter((b) => b.published_at && inScope(b.uf));
   const end = new Date(); const months: string[] = [];
   for (let i = 23; i >= 0; i--) { const d = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - i, 1)); months.push(d.toISOString().slice(0, 7)); }
   const n = months.map((m) => buys.filter((b) => b.published_at!.slice(0, 7) === m).length);
+  const v = months.map((m) => sumItems(buys.filter((b) => b.published_at!.slice(0, 7) === m)));
+  return { buys, months, n, v };
+}
+function BuyRhythm({ lo, inScope }: { lo: LO; inScope: (u?: string | null) => boolean }) {
+  const { buys, months, n } = ritmoMeses(lo, inScope);
   const byUf = [...buys.filter((b) => b.published_at! >= months[12]).reduce((m, b) => m.set(b.uf || "?", (m.get(b.uf || "?") || 0) + 1), new Map<string, number>())].filter(([u]) => u !== "?").sort((a, b) => b[1] - a[1]).slice(0, 6);
   const mx = Math.max(1, ...byUf.map((x) => x[1]));
   if (buys.length < 3) return null;
@@ -2080,7 +2093,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const mineH = new Set(sigo.filter((s) => s.k === "hospital").map((s) => s.id)), mineC = new Set(sigo.filter((s) => s.k === "congresso").map((s) => s.id));
   const onList = [
     ...born.filter((x) => (x.cnes && mineH.has(x.cnes)) || (x.go[0] === "eventos" && x.go[1] && mineC.has(x.go[1]))).map((x) => ({ id: "s" + x.id, tag: "Novo", t: x.title, s: `${x.k} ${x.kl}`, go: () => nav.go(x.go[0], x.go[1]) })),
-    ...newB.filter((b) => lo.hospitals.some((h) => mineH.has(h.cnes) && lo.buysOf(h).some((y) => y.id === b.id))).map((b) => ({ id: "b" + b.id, tag: "Edital novo", t: b.orgao_name || "Órgão público", s: `publicado em ${new Date(b.published_at!).toLocaleDateString("pt-BR")}${b.closes_at ? ` · prazo ${new Date(b.closes_at).toLocaleDateString("pt-BR")}` : ""}`, go: () => nav.go("compras") })),
+    ...newB.filter((b) => lo.hospitals.some((h) => mineH.has(h.cnes) && lo.buysOf(h).some((y) => y.id === b.id))).map((b) => ({ id: "b" + b.id, tag: "Edital novo", t: b.orgao_name || "Órgão público", s: `publicado em ${new Date(b.published_at!).toLocaleDateString("pt-BR")}${b.closes_at ? ` · prazo ${new Date(b.closes_at).toLocaleDateString("pt-BR")}` : ""}`, go: () => nav.go("compras", b.id) })),
     ...progIds.filter((c) => mineC.has(c.id)).map((c) => ({ id: "p" + c.id, tag: "Programação nova publicada", t: c.name, s: `programação desta edição · ${fmtRange(c.start_date, c.end_date)}`, go: () => nav.go("eventos", c.id) })),
   ];
   // linha do tempo: tudo o que aconteceu na janela, por data (cada fato com a sua fonte)
@@ -2090,7 +2103,7 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     ...born.map((x) => ({ id: "s" + x.id, at: x.first_seen || "", c: "aqua", tag: `Novo · ${TONE[x.tone]?.l}`, t: x.title, s: frase1(x.body) || `${diasK(x.k)} ${x.kl}`, go: () => nav.go(x.go[0], x.go[1]) })), // a segunda linha explica (quem, onde, quando), nunca repete o título
     ...newC.map((c) => ({ id: "c" + c.id, at: c.first_seen_at || "", c: "lav", tag: "Congresso anunciado", t: c.name, s: `${fmtRange(c.start_date, c.end_date)}${c.city ? ` · ${c.city}` : ""}`, go: () => nav.go("eventos", c.id) })),
     ...progIds.map((c) => ({ id: "p" + c.id, at: progAt.get(c.id) || "", c: "lav", tag: "Programação nova publicada", t: c.name, s: `programação desta edição · ${fmtRange(c.start_date, c.end_date)}`, go: () => nav.go("eventos", c.id) })),
-    ...newB.map((b) => ({ id: "n" + b.id, at: b.published_at || "", c: "steel", tag: "Edital publicado", t: b.orgao_name || "Órgão público", s: `${b.city ? `${b.city}/${b.uf}` : b.uf || ""}${itemsValue(b) ? ` · ${brl(itemsValue(b))} em itens da linha` : ""}${oQue(b) ? ` · ${oQue(b)}` : ""}`, go: () => nav.go("compras") })),
+    ...newB.map((b) => ({ id: "n" + b.id, at: b.published_at || "", c: "steel", tag: "Edital publicado", t: b.orgao_name || "Órgão público", s: `${b.city ? `${b.city}/${b.uf}` : b.uf || ""}${itemsValue(b) ? ` · ${brl(itemsValue(b))} em itens da linha` : ""}${oQue(b) ? ` · ${oQue(b)}` : ""}`, go: () => nav.go("compras", b.id) })),
   ].filter((e) => e.at).sort((x, y) => y.at.localeCompare(x.at));
   // o que deixou de valer não é notícia: vai para o fim, fechado, com o motivo
   // só o que deixou de valer por um motivo que importa: "recém-anunciado" que envelheceu não é notícia, e aviso sem motivo claro não aparece
@@ -2104,8 +2117,8 @@ export function LoAlerts({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   // o que vem aí: prazos, atas e congressos dos próximos dias (não é mudança; é agenda)
   const in30 = new Date(Date.parse(t + "T12:00:00Z") + 30 * 864e5).toISOString().slice(0, 10);
   const soon = [
-    ...lo.buys.filter((b) => isBid(b) && dentro(b.uf) && b.closes_at && b.closes_at.slice(0, 10) <= in30).map((b) => ({ id: "x" + b.id, d: b.closes_at!.slice(0, 10), c: "steel", tag: "Prazo de edital", t: b.orgao_name || "Órgão público", s: oQue(b), go: () => nav.go("compras") })),
-    ...atas.map((b) => ({ id: "a" + b.id, d: b.valid_until!.slice(0, 10), c: "steel", tag: "Ata de preços vence", t: b.orgao_name || "Órgão público", s: oQue(b), go: () => nav.go("compras") })),
+    ...lo.buys.filter((b) => isBid(b) && dentro(b.uf) && b.closes_at && b.closes_at.slice(0, 10) <= in30).map((b) => ({ id: "x" + b.id, d: b.closes_at!.slice(0, 10), c: "steel", tag: "Prazo de edital", t: b.orgao_name || "Órgão público", s: oQue(b), go: () => nav.go("compras", b.id) })),
+    ...atas.map((b) => ({ id: "a" + b.id, d: b.valid_until!.slice(0, 10), c: "steel", tag: "Ata de preços vence", t: b.orgao_name || "Órgão público", s: oQue(b), go: () => nav.go("compras", b.id) })),
   ].sort((x, y) => x.d.localeCompare(y.d)).slice(0, 6);
   soon.push(...ls.congresses.filter((c) => c.status !== "descartado" && (c.start_date || "") >= t).sort((a, b) => a.start_date!.localeCompare(b.start_date!)).slice(0, 3).map((c) => ({ id: "g" + c.id, d: c.start_date!, c: "lav", tag: "Congresso", t: c.name, s: [c.city, c.state].filter(Boolean).join("/"), go: () => nav.go("eventos", c.id) })));
   soon.sort((x, y) => x.d.localeCompare(y.d)); // o prazo mais curto primeiro, seja edital, ata ou congresso

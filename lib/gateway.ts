@@ -1,6 +1,6 @@
 // Escrita no banco via gateway protegido (Edge Function no Supabase com service role).
 // Autenticação: chave LS_SECRET (uso local) ou token assinado pelo próprio gateway (login / busca automática).
-const GATEWAY = process.env.LS_GATEWAY_URL || "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway";
+export const GATEWAY = process.env.LS_GATEWAY_URL || "https://xaadhhcqkgwnbizclmqx.supabase.co/functions/v1/ls-gateway";
 
 export type Op = { action: "insert" | "upsert" | "update" | "remove" | "start_run" | "upload_url" | "remove_file" | "file_url" | "merge_people"; table?: string; payload?: any; match?: string; onConflict?: string };
 

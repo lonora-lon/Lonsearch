@@ -62,7 +62,7 @@ export function LoPrivate({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {list.slice(0, mo.n).map((r) => { const f = flags?.get(r.cnes); return (
             <div key={r.cnes} className={`ix-row em-pv ${sus.has(r.cnes) ? "lo-click" : ""}`} onClick={() => sus.has(r.cnes) && nav.go("hospitais", r.cnes)}>
               <span><b>{r.name}</b><small className="lo-dim">{[r.city && `${r.city}/${r.uf}`, quem === "tudo" && !junto(r) ? [r.part ? `${fmtN(r.part)} particular` : "", r.plano ? `${fmtN(r.plano)} por planos` : ""].filter(Boolean).join(" e ") : "", f?.part && f?.plano ? "cadastro: particular e planos" : f?.part ? "cadastro: particular" : f?.plano ? "cadastro: planos" : "", r.sus ? `${fmtN(r.sus)} no SUS` : "sem produção da linha no SUS"].filter(Boolean).join(" · ")}</small></span>
-              <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Compra por edital" : "Sem edital localizado"}</span><b>{vis(r)}<small className="lo-un"> procedimentos</small></b>
+              <span className={`lo-pill ${r.edital ? "" : "ok"}`}>{r.edital ? "Com edital da linha" : "Sem edital localizado"}</span><b>{vis(r)}<small className="lo-un"> procedimentos</small></b>
             </div>); })}
           <MoreBtn total={list.length} m={mo} />
           {!list.length ? <Instead act={{ l: "Ver o Brasil inteiro", go: () => { sc.setUf(sc.mine.length ? "__br" : ""); setFora(false); } }}>Nestes estados, todos os hospitais ficaram fora do filtro. Amplie para ver os outros estados.</Instead> : null}

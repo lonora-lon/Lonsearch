@@ -113,12 +113,12 @@ export default function SystemRoom() {
   const cid = useRef(0), detail = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let alive = true;
-    let again: any; const retry = () => { clearTimeout(again); again = setTimeout(load, 4000); };
-    const load = () => { if (document.hidden) return; fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!alive) return; if (j.error) { if (j.error !== "sem permissão") retry(); } if (j.error) setErr(/timeout|statement/i.test(j.error) ? "o banco está ocupado; lendo de novo" : j.error === "sem permissão" ? "entre como dono para ver esta sala" : "nova tentativa em 20 s"); else { setS(j); setErr(""); } }).catch(() => alive && setErr("sem conexão; nova tentativa em 20 s")); };
+    let again: any; const retry = () => { clearTimeout(again); again = setTimeout(load, 20000); };
+    const load = () => { if (document.hidden) return; fetch("/api/admin/system", { cache: "no-store" }).then((r) => r.json()).then((j) => { if (!alive) return; if (j.error) { if (j.error !== "sem permissão") retry(); } if (j.error) setErr(/timeout|statement/i.test(j.error) ? "o banco está ocupado; lendo de novo" : j.error === "sem permissão" ? "entre como dono para ver esta sala" : "nova tentativa em 1 min"); else { setS(j); setErr(""); } }).catch(() => alive && setErr("sem conexão; nova tentativa em 1 min")); };
     // o que já aconteceu hoje (horário de Brasília): marcos dos robôs, não cada linha
     const loadDay = () => { if (document.hidden) return; const d0 = new Date(Date.now() - 3 * H).toISOString().slice(0, 10) + "T03:00:00Z"; supa().from("ls_logs").select("at,level,stage,message").gte("at", d0).or("level.in.(success,warn,error),stage.in.(início,gravação,radar,sentinela)").order("at", { ascending: false }).limit(60).then(({ data }) => { if (alive && data) setDayLogs((data as Log[]).map((x) => ({ ...x, message: tidyLog(x.message) }))); }); };
     loadDay(); load();
-    const tl = setInterval(loadDay, 60000), t = setInterval(load, 20000), c = setInterval(() => setNow(Date.now()), 1000);
+    const tl = setInterval(loadDay, 60000), t = setInterval(load, 60000), c = setInterval(() => setNow(Date.now()), 1000);
     const back = () => { if (!document.hidden) { load(); loadDay(); } }; document.addEventListener("visibilitychange", back);
     // ao vivo: cada registro novo dos robôs vira um cometa no mapa e uma linha na narração
     let last = 0;
@@ -374,7 +374,7 @@ export default function SystemRoom() {
       </section>
 
       {showWire ? <WireMap pronto={!!s} live={live} stateOf={stateOf} chegou={logs.length} onClose={() => setShowWire(false)} agora={running.length ? `${running[0].l} está lendo as fontes agora` : s && nx ? `Leituras em dia. A próxima: ${nx.l}, às ${hhmm(nx.at)}` : undefined} /> : null}
-      <p className="sys-foot">Leitura direta do banco a cada 20 segundos, com os registros dos robôs em tempo real. O total de registros é a estimativa do próprio banco. Horários de Brasília.</p>
+      <p className="sys-foot">Leitura do banco a cada minuto, com os registros dos robôs em tempo real. O total de registros é a estimativa do próprio banco. Horários de Brasília.</p>
     </div>
   );
 }

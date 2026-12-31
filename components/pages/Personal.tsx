@@ -259,12 +259,13 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const accWord = own ? "suas contas" : `${accs.length} maiores hospitais ${ufs.length ? (ufs.length === 1 ? "do estado" : "dos seus estados") : "do país"}`;
 
   /* ───── o que tem prazo ou mudou ───── */
+  const urgente = open.some((b) => until(b.closes_at!, t) <= 7); // prazo curto passa na frente da ordem do trabalho
   const att: Att[] = [], PERTO = 75; // congresso a mais de dois meses e meio é agenda, não é urgência: está em Próximos congressos
   open.slice(0, 12).forEach((b) => {
     const n = until(b.closes_at!, t); if (n > 45) return;
     const h = accBuys.get(b.id), vs = bidVsMarket(lo, b, D.groups), val = itemsValue(b);
     const w = facts(h ? `comprador ligado a ${h.name}` : [b.city, b.uf].filter(Boolean).join("/"), val ? `${brl(val)} em itens da linha` : null, vs ? `${vs.label.toLowerCase()}: estimado em ${brl(vs.est)}, preço típico ${brl(vs.med)} em ${vs.n} editais` : null);
-    att.push({ id: b.id, k: "Edital", tone: "lar", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : `até ${new Date(b.closes_at!).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "2-digit" }).replace(":00", "h").replace(":", "h")}`, t: b.orgao_name || b.unit_name || "Órgão público", w, go: () => nav.go("compras"), d: <Edital b={b} />, p: (h ? 0 : 20) + n - (vs ? 6 : 0) - (val ? 3 : 0), txt: `Edital de ${b.orgao_name || "órgão público"} fecha ${inDays(n)}${val ? `, com ${brl(val)} em itens da linha` : ""}.` });
+    att.push({ id: b.id, k: "Edital", tone: "lar", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : `até ${new Date(b.closes_at!).toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "2-digit" }).replace(":00", "h").replace(":", "h")}`, t: b.orgao_name || b.unit_name || "Órgão público", w, go: () => nav.go("compras", b.id), d: <Edital b={b} />, p: (h ? 0 : 20) + n - (vs ? 6 : 0) - (val ? 3 : 0), txt: `Edital de ${b.orgao_name || "órgão público"} fecha ${inDays(n)}${val ? `, com ${brl(val)} em itens da linha` : ""}.` });
   });
   accs.forEach((a) => {
     const q = pace(a.h.cnes); if (!q || Math.abs(q.g) < 0.25 || !passou(q.a, q.b, lo.fam)) return;
@@ -279,7 +280,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   if (nextAny && (nextAny.daysTo ?? 999) <= PERTO && !att.some((x) => x.id === `g${nextAny.c.id}`)) { const n = nextAny.daysTo ?? 0, now = nextAny.status === "acontecendo"; att.push({ id: `g${nextAny.c.id}`, k: "Congresso", tone: "roxo", n: now ? "agora" : n, u: now ? "" : "dias", t: short(nextAny.c.name), w: facts([nextAny.c.city, nextAny.c.state].filter(Boolean).join("/"), nextAny.base ? (nextAny.famTalks ? `${s1(nextAny.famTalks, "aula", "aulas")} ${theme} ${edWhere(nextAny)}` : null) : "aguardando programação"), go: () => nav.go("eventos", nextAny.c.id), p: 12 + n / 12, txt: `${short(nextAny.c.name)} ${now ? "está acontecendo" : `acontece ${inDays(n)}`}.` }); }
   lo.buys.filter((b) => b.valid_until && inT(b.uf) && until(b.valid_until, t) >= 0 && until(b.valid_until, t) <= 60).sort((a, b) => a.valid_until!.localeCompare(b.valid_until!)).slice(0, 2).forEach((b) => {
     const n = until(b.valid_until!, t), h = accBuys.get(b.id);
-    att.push({ id: `v${b.id}`, k: "Ata vence", tone: "pisc", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: b.orgao_name || "Órgão público", w: facts(h ? `ligado a ${h.name}` : [b.city, b.uf].filter(Boolean).join("/"), `vigência estimada até ${new Date(b.valid_until!.slice(0, 10) + "T12:00").toLocaleDateString("pt-BR")}`), go: () => nav.go("compras"), p: (h ? 6 : 30) + n / 3, txt: `Ata de ${b.orgao_name || "órgão público"} vence ${inDays(n)}.` });
+    att.push({ id: `v${b.id}`, k: "Ata vence", tone: "pisc", n: n <= 0 ? "hoje" : n === 1 ? "amanhã" : n, u: n > 1 ? "dias" : "", t: b.orgao_name || "Órgão público", w: facts(h ? `ligado a ${h.name}` : [b.city, b.uf].filter(Boolean).join("/"), `vigência estimada até ${new Date(b.valid_until!.slice(0, 10) + "T12:00").toLocaleDateString("pt-BR")}`), go: () => nav.go("compras", b.id), p: (h ? 6 : 30) + n / 3, txt: `Ata de ${b.orgao_name || "órgão público"} vence ${inDays(n)}.` });
   });
   // cada item diz por que está aqui e o que a pessoa pode abrir (ordem do Thiago, 29/12: item sem clique e sem explicação não serve)
   const ACAO: Record<string, [string, string]> = {
@@ -447,7 +448,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <Sigo lo={lo} ci={ci} S={S} nav={nav} area={ls.area} theme={theme} />
       <Guia mapa={[["Você acompanha", "Você acompanha"], ["Agora", "Agora"], ["Próximos congressos", "Congressos"], ["Para entender", "Para entender"], ["As suas contas", "Suas contas"], ["Os maiores hospitais", "Hospitais"], ["Onde o palco", "Palco e hospitais"]]} />
       <div className="ps-andares">
-      <div className="ps-fl" style={{ order: andar(p.perfil, "agora") }}>
+      <div className="ps-fl" style={{ order: andar(p.perfil, "agora", urgente) }}>
       {/* Agora: o que fazer hoje, numa faixa só (30/12/2026) */}
       <div className="ps-agora"><h2 className="ps-and">Agora</h2>
         <Sec t="O que pede atenção" s={top.length ? "Prazos e mudanças, do mais urgente para o menos." : undefined} more={{ l: "Tudo o que mudou", go: () => nav.go("alertas") }}>

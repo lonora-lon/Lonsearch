@@ -471,3 +471,24 @@ nav.cg-tabs button:not(.on):hover { background: rgba(139, 108, 240, .07) !import
 .ix-det-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); }
 .ix-det button { margin-left: auto; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .3); color: #4E33B8; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 @container (max-width: 620px) { .ix-det { flex-wrap: wrap; } .ix-det button { margin-left: 0; } }
+
+/* 31/12/2026: edital aberto a partir de um aviso, no topo de Compras públicas */
+.cp-foco { margin: 26px 0 8px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(135deg, rgba(139, 108, 240, .07), rgba(30, 168, 224, .06)); box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .18); scroll-margin-top: 90px; }
+.cp-foco header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.cp-foco header b { font-size: 15px; font-weight: 560; color: var(--tinta, #14213D); }
+.cp-foco .lo-buys { margin: 0; }
+
+/* 31/12/2026: o crescimento que a resposta não cruzou, logo abaixo do aviso */
+.pa-cresc { display: grid; gap: 2px; margin: 6px 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(14, 158, 138, .06); box-shadow: inset 0 0 0 1px rgba(14, 158, 138, .16); }
+.pa-cresc > small { margin-bottom: 4px; font-size: 12px; color: var(--ink-3, #6B7686); }
+.pa-cresc button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 0; border: 0; border-top: 1px solid rgba(20, 30, 50, .06); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.pa-cresc button:first-of-type { border-top: 0; }
+.pa-cresc b { min-width: 0; font-weight: 500; font-size: 14px; overflow-wrap: anywhere; } .pa-cresc button:hover b { color: #6E4FE0; }
+.pa-cresc span { grid-column: 1; font-size: 12px; color: var(--ink-3, #6B7686); }
+.pa-cresc em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 12.5px; color: #0E9E8A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 560px) { .pa-cresc button { grid-template-columns: minmax(0, 1fr); } .pa-cresc em { grid-column: 1; grid-row: auto; } }
+
+/* 31/12/2026: comparação com evento de referência (primeira coluna). Nada é guardado. */
+.lo-cmp-ref { display: inline-flex; margin-top: 8px; padding: 4px 10px; border: 1px solid rgba(139, 108, 240, .3); border-radius: 999px; background: linear-gradient(135deg, rgba(139, 108, 240, .08), rgba(30, 168, 224, .06)); color: #6E4FE0; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.lo-cmp-ref:hover { background: rgba(139, 108, 240, .14); }
+.lo-cmp-ref.on { cursor: default; border-color: transparent; background: rgba(139, 108, 240, .12); }

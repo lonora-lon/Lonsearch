@@ -53,13 +53,14 @@ const quando = (x: CI) => { const d = x.c.start_date!, m = MESL[Number(d.slice(5
 
 const sem = (x: CI) => (x.future ? "aguardando programação" : "programação em pesquisa");
 /** Lado a lado, só fatos. */
-function Compara({ ls, lo, comp, close, nav }: { ls: LS; lo: LO; comp: CI[]; close: () => void; nav: Nav }) {
+/** `refere`: põe um congresso como evento de referência (primeira coluna, ponto de partida das contas "novos"). Nada é guardado. */
+function Compara({ ls, lo, comp, close, nav, refere }: { ls: LS; lo: LO; comp: CI[]; close: () => void; nav: Nav; refere: (id: string) => void }) {
   const hBy = new Map(lo.hospitals.map((h) => [h.cnes, h]));
   return (
         <div className="ix-box lo-cmp">
           <div className="ix-box-h">Lado a lado · só fatos<button className="lo-cmp-x" onClick={close}>Fechar</button></div>
           <div className="lo-cmp-grid" style={{ ["--n" as any]: comp.length }}>
-            <span />{comp.map((x) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {place(x.c.city, x.c.state)}</small><EdBadge x={x} /></b>)}
+            <span />{comp.map((x, i) => <b key={x.c.id} className="lo-cmp-h">{x.c.name}<small>{x.predicted ? "data prevista" : fmtD(x.c.start_date)} · {place(x.c.city, x.c.state)}</small><EdBadge x={x} />{i ? <button type="button" className="lo-cmp-ref" onClick={() => refere(x.c.id)}>Usar como referência</button> : <span className="lo-cmp-ref on">Evento de referência</span>}</b>)}
             <span className="lo-cmp-k">Programação</span>{comp.map((x) => <span key={x.c.id + "p"} className="lo-cmp-v">{x.base ? <><b>{x.talks}<small> aulas</small></b>{x.speakers} palestrantes · {x.days} dia{x.days === 1 ? "" : "s"}<Base x={x} /></> : <b className="na">{sem(x)}</b>}</span>)}
             <span className="lo-cmp-k">Tema</span>{comp.map((x) => <span key={x.c.id + "t"} className="lo-cmp-v">{x.base ? (x.famTalks ? <><b>{x.famTalks}<small> aulas</small></b>{p1(x.famShare)}% da programação</> : <b className="na">fora da grade lida</b>) : <b className="na">{sem(x)}</b>}</span>)}
             <SoAqui ls={ls} lo={lo} comp={comp} nav={nav} />
@@ -345,7 +346,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <div ref={topo} className="cg-topo">{list.length && sel ? <Linha list={vis.some((x) => x.c.id === sel.c.id) ? vis : [...vis, sel]} sel={sel.c.id} cmp={cmp} tema={tema} porData={ord === "data"} abre={(id) => nav.go("eventos", id)} /> : null}</div>
       {list.length ? <nav className={`cg-ano ${ord === "data" ? (list.length > 16 ? "cheio" : "") : "uma"}`} aria-label="Agenda de congressos">{grupos.map((g, i) => <section key={g.k}><h3>{g.l}{g.y && g.y !== (grupos[i - 1]?.y || "") ? <small>{g.y}</small> : null}</h3><div>{g.x.map(item)}</div></section>)}</nav> : null}
       {vis.length < list.length ? <button className="ps-mais cg-mais" onClick={() => setMais(true)}>Ver os {list.length} realizados</button> : null}
-      {comp.length >= 2 && showCmp ? <Compara ls={ls} lo={lo} comp={comp} nav={nav} close={() => setShowCmp(false)} /> : null}
+      {comp.length >= 2 && showCmp ? <Compara ls={ls} lo={lo} comp={comp} nav={nav} close={() => setShowCmp(false)} refere={(id) => setCmp((l) => [id, ...l.filter((y) => y !== id)])} /> : null}
       <div ref={capa} className="cg-anc" data-dir={sel && antes.current && (ci.find((x) => x.c.id === antes.current)?.c.start_date || "") > (sel.c.start_date || "") ? "volta" : "vai"}>{sel ? <Ficha key={sel.c.id} ls={ls} lo={lo} x={sel} nav={nav} inCmp={cmp.includes(sel.c.id)} toggle={() => toggle(sel.c.id)} /> : null}</div>
       <Assuntos ls={ls} lo={lo} nav={nav} />
       <div className="cg-pe"><span>Só fatos públicos, por data. A Lonora não avalia, não recomenda e não fala em nome dos congressos.</span>{THEMES[ls.area] ? <button onClick={() => nav.go("calendario")}>Ver o ano em barras e por estado</button> : null}<button disabled={!list.length} onClick={() => exportCsv(`Congressos · ${lo.fam?.short}`, ["Congresso", "Início", "Cidade", "UF", "Situação", "Programação usada", "Palestras", "Palestrantes", "Dias", "Palestras do tema", "% do tema na programação", "Hospitais na rede", "% do volume SUS da rede", "% do volume SUS do estado"], list.map((x) => [x.c.name, x.c.start_date, x.c.city, x.c.state, x.status, x.base ? "esta edição" : "sem aula lida", x.base ? x.talks : "", x.base ? x.speakers : "", x.base ? x.days : "", x.base ? x.famTalks : "", x.base ? arred(x.famShare * 100, 1) : "", x.base ? x.reachHosp.length : "", x.base ? arred(x.reachShare * 100, 1) : "", arred(x.ufShare * 100, 1)]), { linha: lo.fam?.short, fonte: "Sites e programações oficiais dos congressos; SIH/SUS e CNES (DATASUS) para os hospitais", nota: "Fatos públicos por data. A Lonora não avalia nem recomenda congressos e não fala em nome deles." })}>Exportar planilha</button></div>

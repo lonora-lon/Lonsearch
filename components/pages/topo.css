@@ -122,3 +122,17 @@
 /* celular: blocos sempre em uma coluna, qualquer quantidade de cartões (a .jt.n2 escapava e espremia dois cartões lado a lado) */
 @container (max-width: 640px) { .ct-g, .ct-g.jt, .ct-g.n2, .ct-g.jt.n2, .ct-g.jt.n1, .ct-g.n1 { grid-template-columns: minmax(0, 1fr); } }
 @container (min-width: 641px) and (max-width: 900px) { .ct-g.jt.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 31/12/2026: lista inteira dos cartões (Começou e manteve, Duas linhas no mesmo hospital) */
+.ct-mais { align-self: flex-start; margin-top: 12px; padding: 6px 12px; border: 1px solid rgba(210, 196, 255, .28); border-radius: 999px; background: rgba(139, 108, 240, .12); color: #D2C4FF; font: inherit; font-size: 12.5px; cursor: pointer; transition: background .2s; }
+.ct-mais:hover { background: rgba(139, 108, 240, .22); }
+.ct-lista h2 { margin: 0 32px 6px 0; font-size: 22px; font-weight: 560; letter-spacing: -.02em; }
+.ct-lista-sub { margin: 0 0 16px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2, #4A5565); }
+.ct-lista ol { list-style: none; margin: 0; padding: 0; max-height: min(62vh, 620px); overflow: auto; }
+.ct-lista li + li { border-top: 1px solid rgba(20, 30, 50, .07); }
+.ct-lista li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; padding: 11px 2px; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ct-lista li button:hover b { color: #6E4FE0; }
+.ct-lista li b { min-width: 0; font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
+.ct-lista li small { grid-column: 1; font-size: 12px; color: var(--ink-3, #6B7686); }
+.ct-lista li span { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 12.5px; color: var(--ink-2, #4A5565); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .ct-lista li button { grid-template-columns: minmax(0, 1fr); } .ct-lista li span { grid-column: 1; grid-row: auto; text-align: left; } }

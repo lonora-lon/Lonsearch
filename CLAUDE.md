@@ -617,3 +617,15 @@ npm run crawl        # roda o robô localmente (LS_VERBOSE=1 para ver logs)
 - **Editais por prazo**: quatro faixas fixas (até 7, 8 a 15, 16 a 30, mais de 30 dias) que somam o total; faixa vazia fica sem número. Nada de rótulo de data solto sobre a linha (com 36 editais eles se sobrepunham).
 - **Trocar de página abre no topo** (`window.scrollTo` em App.tsx, por área e página).
 - **Janela "O seu mercado na Lonora" (31/12/2026, pedido do Thiago)**: o painel de escolha (`FamPicker`, `Sheet` com `fx-sheet`, estilos `fx-*` no fim de `components/fampicker.css`) abre com a cabeça no azul-noite e o resumo vivo (linhas, território, trabalho), linhas em cartões finos com o interruptor "Todas as linhas da área", estados por região do IBGE (tocar na região marca todos), trabalho com o que abre primeiro, avisos num só bloco e o rodapé com a frase do que muda ("A Personal vai abrir…") e o botão "Aplicar às telas" (sem mudança: "Concluído"). Sem dica do navegador por cima do nome da linha e sem moldura azul de foco.
+
+## Entrada estável e avaliação da Lorrayne, 3ª rodada (31/12/2026) — não quebrar
+- **Entrada** (`lib/auth.ts`, `middleware.ts`): a conferência do login tem prazo de 5 s e vale 10 min. Sem resposta do gateway, a PÁGINA abre se o token ainda está na validade; `/api/*` continua estrito e `/api/dados` confere de novo (`whoIs`). Token recusado é barrado na hora.
+- **Tempo real desligado no banco** (publicação `supabase_realtime` sem as `ls_*`): nenhuma tela assinava. Para voltar: `alter publication supabase_realtime add table …`.
+- **Sala de controle**: resumo guardado 60 s por sessão de dono (`app/api/admin/system`), leitura a cada minuto.
+- **Personal · O que só a Lonora junta**: "sem produção registrada no SUS no período" (nunca "pararam"). Começou e manteve e Duas linhas abrem a lista inteira (`mais` no `Tile`, `Sheet` `ct-lista`). Duas linhas = as duas de maior volume NO LUGAR, em todos os hospitais dele, por `lo_r_hospital`.
+- **Aviso de edital** abre o próprio edital: `nav.go("compras", b.id)` e bloco `cp-foco` no topo de Compras (some do portal → diz que saiu da lista).
+- **Ritmo** exporta a série mensal (`ritmoMeses`, mesma conta da tela). **Edital em até 7 dias** põe "Agora" à frente de tudo (`andar(…, urgente)`).
+- **Pergunte à base**: crescimento pedido e não cruzado vem logo abaixo (`pa-cresc`, hospitais que mais cresceram no lugar, base anterior 30+).
+- **Comparação de congressos**: "Usar como referência" põe o congresso na primeira coluna (ponto de partida); nada é guardado. Nunca "contratado".
+- **Temas**: a variação entre anos diz a base do ano anterior e que os congressos lidos mudam.
+- Fora desta rodada: participação por comprador (risco de revelar concorrente em comprador pequeno) e roteiro comercial. A folha por estado do regional já existe na Leitura do mercado e na Ficha de visita.
