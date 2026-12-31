@@ -1,7 +1,7 @@
 {
- "assinatura": "3dda13b9a4508227749436d8b452ede384e528f23568286c7b3c972a08a5d44e",
- "em": "2026-12-31T00:06:21.322Z",
- "que": "auditoria: preço homologado trocado no portal fica fora e é avisado; lista de editais diz desde quando; fatia do tema com os dois percentuais; maiores hospitais iguais na Personal e no Resumo; saldo explica o total estável; contorno do Vendo inteiro",
+ "assinatura": "4d6400df76a43e92a379e456dd7cf22c6d49c9fbb185ce41e1068a352f5ec790",
+ "em": "2026-12-31T02:27:16.684Z",
+ "que": "Congressos: quem falou da linha em linhas, com o diamante no título e no hospital; congresso sem programação mostra, em laranja, quem falou na edição anterior; Já realizados desde 2021 (Foz Vascular 2024 de volta ao Paraná)",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109521
+   "ok": 109614
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 912
+   "ok": 813
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T00:06:21.322Z",
+   "que": "auditoria: preço homologado trocado no portal fica fora e é avisado; lista de editais diz desde quando; fatia do tema com os dois percentuais; maiores hospitais iguais na Personal e no Resumo; saldo explica o total estável; contorno do Vendo inteiro",
+   "provas": 9,
+   "certas": 151423
+  },
   {
    "em": "2026-12-30T23:10:09.573Z",
    "que": "botões e escolhas no padrão Lonora (sem fio verde, sem traço preto, sem moldura azul); celular: Personal em uma coluna, palestras empilhadas, Alterar à direita; aviso que saiu diz o motivo real; edital lançado já encerrado não vira novidade",

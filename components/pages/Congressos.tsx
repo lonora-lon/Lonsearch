@@ -6,7 +6,7 @@
  */
 import { baixaIcs } from "@/lib/ics";
 import { arred } from "@/lib/intel/conta";
-import { Descoberta, BASE_N } from "../Selo";
+import { Descoberta, BASE_N, Diamante } from "../Selo";
 import { Tm } from "../Tempo";
 import { Guia } from "../Guia";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -116,9 +116,12 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
     const aulasT = gl.filter(isF).sort((a, b) => ((a.day || "9") + (a.start || "")).localeCompare((b.day || "9") + (b.start || "")) || a.talk.localeCompare(b.talk, "pt-BR"));
     const reach = x.reachHosp.map((c) => hospFacts(lo, c));
     const hist = [...x.editions].filter((e) => e.start_date).sort((a, b) => a.start_date!.localeCompare(b.start_date!)).map((e) => { const g = lessons(talks.filter((a) => a.congress_id === e.id) as any), n = g.filter(isF).length; return { y: e.start_date!.slice(0, 4), n: g.length, fam: n, share: g.length ? n / g.length : 0 }; }).filter((h) => h.n >= 20);
-    return { rows, aulasT, reach, hist, hBy, nm };
+    // congresso que vem sem programação própria: quem falou da linha na edição anterior (outro congresso, dito com o ano dele; nenhum número entra nesta edição)
+    const ab = !base && x.ant?.base ? x.ant.base : null, glA = ab ? lessons(talks.filter((a) => a.congress_id === ab.id) as any).filter(isF) : [];
+    const antRows = ab ? [...new Set(glA.flatMap((l) => l.people))].filter((p) => nm.get(p)).map((pid) => ({ pid, name: nm.get(pid)!, cn: [...(lo.linksBy.byPerson.get(pid) || [])].sort((a, b) => (hBy.get(b)?.q12 || 0) - (hBy.get(a)?.q12 || 0)), nx: undefined as any, others: 0, tema: true, aulas: glA.filter((l) => l.people.includes(pid)) })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR")) : [];
+    return { rows, aulasT, reach, hist, hBy, nm, antRows };
   }, [I.talks, x, lo, ls.people]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { rows, aulasT, reach, hist, nm } = D;
+  const { rows, aulasT, reach, hist, nm, antRows } = D;
   const deu = x.status === "realizada", perfil = (id: string) => nav.go(THEMES[ls.area] ? "perfis" : "medicos", id);
   const do_ = rows.filter((r) => r.tema), resto = rows.filter((r) => !r.tema && r.cn.length), lista = do_.length ? do_ : resto;
   const lim = 9, vis = all ? lista : lista.slice(0, lim), outros = do_.length ? resto : [];
@@ -155,16 +158,16 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
   { const as = x.base ? assuntosDoCongresso(lo, I.talks as any, x.c.id) : []; if (as.length) grade.unshift({ k: "Do que mais se falou", v: as[0].n, s: `${s1(as[0].q, "aula", "aulas")}${as.length > 1 ? `; também ${as.slice(1, 4).map((a) => `${a.n.toLowerCase()} (${a.q})`).join(", ").replace(/, ([^,]*)$/, " e $1")}` : ""}` }); }
   if (mine.length && inGrid.length) grade.push({ k: "Da sua carteira", v: `${inGrid.length} de ${mine.length} contas`, s: `com especialista que ${deu ? "deu" : "dá"} aula ${edWhere(x)}` });
   const site = safeHref(x.c.official_url);
+  /* uma pessoa por linha: nome · aula(s) · onde atende (o cruzamento, com o diamante) · próximo palco. Nenhum sinal ao lado do nome. */
   const pessoa = (r: (typeof rows)[number]) => {
     const F = r.cn[0] ? hospFacts(lo, r.cn[0]) : null, h = F?.h;
     return (
-      <article key={r.pid}>
+      <div key={r.pid} className="cg-ln">
         <button className="nm" onClick={() => perfil(r.pid)}>{r.name}</button>
-        {r.aulas.slice(0, 2).map((a) => <p key={a.key}>{tituloAula(a.talk, (a as any).session)}{a.day || a.start ? <small> {facts(dayLabel(a.day), a.start ? a.start.slice(0, 5) : null)}</small> : null}</p>)}
-        {r.aulas.length > 2 ? <p className="mm">e mais {s1(r.aulas.length - 2, "aula", "aulas")}</p> : null}
-        {r.cn.length ? <div className="at"><button onClick={() => nav.go("hospitais", r.cn[0])} disabled={!h}>{h?.name || estName(lo, r.cn)}</button><span>{facts(h ? place(h.city, h.uf) : estCity(lo, r.cn), h?.q12 ? `${s1(h.q12, "procedimento", "procedimentos")} em 12 meses${h.growth != null ? `, ${pct(h.growth)}` : ""}` : null, F?.open.length ? "edital aberto" : null, r.cn.length > 1 ? `mais ${s1(r.cn.length - 1, "local", "locais")}` : null)}</span></div> : null}
-        {r.nx ? <div className="nx"><span>Também em</span><button onClick={() => nav.go("eventos", r.nx!.congress_id)}>{marca(r.nx.c.name)}</button><span>{fmtD(r.nx.c.start_date)}</span></div> : null}
-      </article>
+        <div className="au">{r.aulas.slice(0, 2).map((a) => <p key={a.key}>{tituloAula(a.talk, (a as any).session)}{a.day || a.start ? <small> {facts(dayLabel(a.day), a.start ? a.start.slice(0, 5) : null)}</small> : null}</p>)}{r.aulas.length > 2 ? <p className="mm">e mais {s1(r.aulas.length - 2, "aula", "aulas")}</p> : null}</div>
+        <div className="at">{r.cn.length ? <><button onClick={() => nav.go("hospitais", r.cn[0])} disabled={!h}><Diamante size={13} />{h?.name || estName(lo, r.cn)}</button><span>{facts(h ? place(h.city, h.uf) : estCity(lo, r.cn), h?.q12 ? `${s1(h.q12, "procedimento", "procedimentos")} em 12 meses${h.growth != null ? `, ${pct(h.growth)}` : ""}` : null, F?.open.length ? "edital aberto" : null, r.cn.length > 1 ? `mais ${s1(r.cn.length - 1, "local", "locais")}` : null)}</span></> : <span className="sem">Hospital ainda não localizado no cadastro</span>}</div>
+        {r.nx ? <div className="nx"><span>Também em</span><button onClick={() => nav.go("eventos", r.nx!.congress_id)}>{marca(r.nx.c.name)}</button><span>{fmtD(r.nx.c.start_date)}</span></div> : <div className="nx" />}
+      </div>
     );
   };
   return (
@@ -184,12 +187,18 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       <p className="cg-ind">Leitura da Lonora com informação pública. Não é material oficial do congresso nem fala em nome dele. Programação oficial, cotas e inscrição: só com o organizador{site ? <>, no <a href={safeHref(site)} target="_blank" rel="noreferrer">site oficial ↗</a></> : null}.</p>
       <Guia chave={x.c.id} mapa={[["Quem ", "Quem fala"], ["Os hospitais por trás", "Hospitais"], ["O que esse encontro", "Cruzamentos"], ["O tema, edição", "Edições"], ["O tema dentro", "O tema na grade"], ["Os outros nomes", "Outros nomes"], ["O mercado", "Mercado"], ["Na mesma data", "Mesma data"]]} />
 
-      {x.base && lista.length ? <Sec className="ps-gr cg-p" t={do_.length ? <>{deu ? "Quem falou" : "Quem vai falar"} <em className="gc">{tema}</em></> : <>{deu ? "Quem deu aula" : "Quem vai dar aula"} e <em className="gc">onde atende</em></>} s={do_.length ? `${edWhere(x).replace(/^n/, "N")}, com a aula e o hospital de cada um. De A a Z, sem avaliação de pessoas.` : `Nenhuma aula foi ${tema} ${edWhere(x)}. Estes são os palestrantes localizados em hospital, de A a Z.`}>
+      {x.base && lista.length ? <Sec sl="d" className="ps-gr cg-p" t={do_.length ? <>{deu ? "Quem falou" : "Quem vai falar"} <em className="gc">{tema}</em></> : <>{deu ? "Quem deu aula" : "Quem vai dar aula"} e <em className="gc">onde atende</em></>} s={do_.length ? `${edWhere(x).replace(/^n/, "N")}, com a aula e o hospital de cada um. De A a Z, sem avaliação de pessoas.` : `Nenhuma aula foi ${tema} ${edWhere(x)}. Estes são os palestrantes localizados em hospital, de A a Z.`}>
         {do_.length && aulasT.length > 1 ? <div className="seg cg-seg"><button className={ord === "pessoa" ? "on" : ""} onClick={() => setOrd("pessoa")}>Por pessoa</button><button className={ord === "hora" ? "on" : ""} onClick={() => setOrd("hora")}>Na ordem da programação</button></div> : null}
         {ord === "hora" && do_.length ? <div className="cg-hr">{(all ? aulasT : aulasT.slice(0, 12)).map((l) => <div key={l.key}><span>{facts(dayLabel(l.day), l.start ? l.start.slice(0, 5) : null) || "sem horário"}</span><b>{tituloAula(l.talk)}</b><small><Nomes list={l.people.filter((p) => nm.has(p)).map((p) => ({ id: p, name: nm.get(p)! })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))} go={perfil} /></small></div>)}</div>
-          : <div className="cg-gente">{vis.map(pessoa)}</div>}
+          : <div className="cg-lns">{vis.map(pessoa)}</div>}
         {(ord === "hora" ? aulasT.length > 12 : lista.length > lim) ? <button className="ps-mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : ord === "hora" ? `Ver as ${aulasT.length} aulas` : `Ver os ${lista.length} nomes`}</button> : null}
       </Sec> : x.base ? <Sec t="Onde os palestrantes atendem">{lo.miss?.includes("Vínculos") || lo.miss?.includes("Especialistas") ? <Instead>O cadastro de hospitais não respondeu agora. Recarregue em instantes.</Instead> : <Instead>Os palestrantes desta programação ainda não têm vínculo único no cadastro de hospitais. A ligação só é feita quando não há dúvida de quem é a pessoa.</Instead>}</Sec> : null}
+
+      {!x.base && x.ant && antRows.length ? <Sec sl="d" className="ps-gr cg-p cg-ant" t={<><span className="tx-past">Na edição de {(x.ant.c.start_date || "").slice(0, 4)}</span>, quem falou <em className="gc">{tema}</em></>} s={<>Outro congresso: a edição de {(x.ant.c.start_date || "").slice(0, 4)}, com as aulas daquela programação. {edWait(x).replace(/^a/, "A")}; quem vai falar nesta edição só se sabe quando ela sair. De A a Z, sem avaliação de pessoas.</>}>
+        <div className="cg-lns">{(all ? antRows : antRows.slice(0, lim)).map(pessoa)}</div>
+        {antRows.length > lim ? <button className="ps-mais" onClick={() => setAll(!all)}>{all ? "Mostrar menos" : `Ver os ${antRows.length} nomes`}</button> : null}
+        <button className="ps-mais" onClick={() => nav.go("eventos", x.ant!.c.id)}>Abrir a edição de {(x.ant.c.start_date || "").slice(0, 4)}</button>
+      </Sec> : null}
 
       {x.base && (reach.length || why.length) ? <div className="ps-two">
         {reach.length ? <Sec sl="d" t="Os hospitais por trás do palco" s={`Onde atende quem ${deu ? "deu" : "dá"} aula, pelo volume de ${proc} no SUS em 12 meses.`}>
@@ -211,7 +220,7 @@ function Ficha({ ls, lo, x, nav, inCmp, toggle }: { ls: LS; lo: LO; x: CI; nav: 
       </div> : null}
 
       {outros.length ? <Sec t="Os outros nomes da programação" s={`Falaram de outros assuntos e atendem em hospital localizado no cadastro. De A a Z.`}>
-        {all2 ? <div className="cg-gente mini">{outros.map(pessoa)}</div> : null}
+        {all2 ? <div className="cg-lns">{outros.map(pessoa)}</div> : null}
         {outros.length ? <button className="ps-mais" onClick={() => setAll2(!all2)}>{all2 ? "Mostrar menos" : `Ver os ${outros.length} nomes`}</button> : null}
       </Sec> : null}
 
@@ -277,6 +286,8 @@ function Linha({ list, sel, cmp, tema, porData, abre }: { list: CI[]; sel: strin
   );
 }
 
+/** Já realizados = todo o histórico da base (desde 2021); o corte de 2 anos escondia, por exemplo, o Foz Vascular 2024 no Paraná (30/12/2026) */
+const DESDE = "2021-01-01";
 export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const ci = useCI(ls, lo), capa = useRef<HTMLDivElement>(null), topo = useRef<HTMLDivElement>(null), antes = useRef("");
   // congressos atraem o país todo: a agenda abre no Brasil inteiro; "Meu recorte" fica a um clique
@@ -284,7 +295,7 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [when, setWhen] = useState<"prox" | "real">("prox"), [cmp, setCmp] = useState<string[]>([]), [ord, setOrd] = useState<CgSort>("data"), [showCmp, setShowCmp] = useState(false), [mais, setMais] = useState(false);
   const t = today();
   const list = useMemo(() => {
-    const l = ci.filter((x) => (when === "prox" ? x.future && (x.daysTo ?? 999) <= 400 : !x.future && x.c.start_date! >= new Date(Date.parse(t) - 730 * 864e5).toISOString().slice(0, 10)) && sc.inScope(x.c.state));
+    const l = ci.filter((x) => (when === "prox" ? x.future && (x.daysTo ?? 999) <= 400 : !x.future && x.c.start_date! >= DESDE) && sc.inScope(x.c.state));
     const byDate = (a: CI, b: CI) => (when === "prox" ? 1 : -1) * (a.c.start_date || "").localeCompare(b.c.start_date || "");
     // ordem por um FATO que o próprio usuário escolheu; sem programação vai para o fim nessas ordens
     const key = (x: CI) => (ord === "tema" ? x.famTalks : ord === "rede" ? x.reachShare : ord === "porte" ? x.talks : 0);
@@ -329,9 +340,9 @@ export function LoEvents({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <select className="lx-select" value={ord} onChange={(e) => setOrd(e.target.value as CgSort)} aria-label="Ordenar por">{(Object.keys(CG_SORT) as CgSort[]).map((k) => <option key={k} value={k}>{CG_SORT[k]}</option>)}</select>
           <FamPicker />
         </div>
-        <p>{list.length ? <>{when === "prox" ? (() => { const p = list.filter((x) => x.predicted).length, d = list.length - p; return <>{d ? <><b {...(sc.uf === "__br" || (!sc.uf && !sc.mine.length) ? carimbo("congressos") : {})}>{s1(d, "congresso", "congressos")}</b> com data marcada</> : null}{d && p ? " e " : ""}{p ? <><b {...(sc.uf === "__br" || (!sc.uf && !sc.mine.length) ? carimbo("previstos") : {})}>{p}</b> {p === 1 ? "previsto" : "previstos"} pelo histórico</> : null}. </>; })() : <><b>{s1(list.length, "congresso realizado", "congressos realizados")}</b> nos últimos 2 anos. </>}{when === "prox" ? (() => { const pub = list.filter((x) => x.base).length; return pub ? <><b className="r">{pub}</b> com a programação nova já lida.</> : <>A Lonora aguarda as programações novas.</>; })() : comT ? <>Em <b className="r">{comT}</b> deles houve aula {tema}.</> : <>Nenhuma programação lida trouxe aula {tema} até agora.</>}</> : <>Nenhum congresso {uf && uf !== "__br" ? emUF(uf) : "nos seus estados"} neste período. Troque para Brasil inteiro para ver a agenda toda.</>}</p>
+        <p>{list.length ? <>{when === "prox" ? (() => { const p = list.filter((x) => x.predicted).length, d = list.length - p; return <>{d ? <><b {...(sc.uf === "__br" || (!sc.uf && !sc.mine.length) ? carimbo("congressos") : {})}>{s1(d, "congresso", "congressos")}</b> com data marcada</> : null}{d && p ? " e " : ""}{p ? <><b {...(sc.uf === "__br" || (!sc.uf && !sc.mine.length) ? carimbo("previstos") : {})}>{p}</b> {p === 1 ? "previsto" : "previstos"} pelo histórico</> : null}. </>; })() : <><b>{s1(list.length, "congresso realizado", "congressos realizados")}</b> desde 2021. </>}{when === "prox" ? (() => { const pub = list.filter((x) => x.base).length; return pub ? <><b className="r">{pub}</b> com a programação nova já lida.</> : <>A Lonora aguarda as programações novas.</>; })() : comT ? <>Em <b className="r">{comT}</b> deles houve aula {tema}.</> : <>Nenhuma programação lida trouxe aula {tema} até agora.</>}</> : <>Nenhum congresso {uf && uf !== "__br" ? emUF(uf) : "nos seus estados"} neste período. Troque para Brasil inteiro para ver a agenda toda.</>}</p>
       </header>
-      <div ref={topo} className="cg-topo">{list.length && sel ? <Linha list={list.some((x) => x.c.id === sel.c.id) ? list : [...list, sel]} sel={sel.c.id} cmp={cmp} tema={tema} porData={ord === "data"} abre={(id) => nav.go("eventos", id)} /> : null}</div>
+      <div ref={topo} className="cg-topo">{list.length && sel ? <Linha list={vis.some((x) => x.c.id === sel.c.id) ? vis : [...vis, sel]} sel={sel.c.id} cmp={cmp} tema={tema} porData={ord === "data"} abre={(id) => nav.go("eventos", id)} /> : null}</div>
       {list.length ? <nav className={`cg-ano ${ord === "data" ? (list.length > 16 ? "cheio" : "") : "uma"}`} aria-label="Agenda de congressos">{grupos.map((g, i) => <section key={g.k}><h3>{g.l}{g.y && g.y !== (grupos[i - 1]?.y || "") ? <small>{g.y}</small> : null}</h3><div>{g.x.map(item)}</div></section>)}</nav> : null}
       {vis.length < list.length ? <button className="ps-mais cg-mais" onClick={() => setMais(true)}>Ver os {list.length} realizados</button> : null}
       {comp.length >= 2 && showCmp ? <Compara ls={ls} lo={lo} comp={comp} nav={nav} close={() => setShowCmp(false)} /> : null}

@@ -92,3 +92,23 @@
 @media print { .cg-topo { display: none; } }
 /* 30/12/2026 (Thiago): o risquinho que ligava o item escolhido à ficha saiu */
 .ln-it::after { display: none !important; }
+
+/* 30/12/2026: quem falou da linha em linhas, não em blocos. Nome · aula · onde atende (com o diamante do cruzamento) · próximo palco. Linha finíssima entre as pessoas. */
+.cg-lns { display: flex; flex-direction: column; margin-top: 6px; }
+.cg-ln { display: grid; grid-template-columns: minmax(150px, .9fr) minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, .8fr); gap: 4px 28px; align-items: baseline; padding: 16px 2px; border-top: 1px solid rgba(10, 23, 51, .07); }
+.cg-ln:last-child { border-bottom: 1px solid rgba(10, 23, 51, .07); }
+.cg-ln .nm { all: unset; cursor: pointer; font-size: 16px; font-weight: 560; color: var(--destaque, #6E4FE0); letter-spacing: -.01em; }
+.cg-ln .nm:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.cg-ln .au p { margin: 0 0 3px; font-size: 14.5px; line-height: 1.45; color: var(--tinta, #0a1733); }
+.cg-ln .au small { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.cg-ln .au .mm { color: var(--muted); font-size: 13px; }
+.cg-ln .at button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 500; color: var(--tinta, #0a1733); }
+.cg-ln .at button:disabled { cursor: default; }
+.cg-ln .at button svg { flex: none; }
+.cg-ln .at span { display: block; margin: 3px 0 0 20px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.cg-ln .at .sem { margin-left: 0; }
+.cg-ln .nx { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 6px; align-items: baseline; }
+.cg-ln .nx button { all: unset; cursor: pointer; color: var(--destaque, #6E4FE0); font-weight: 500; }
+.cg-ant { --destaque: #6E4FE0; }
+@container (max-width: 900px) { .cg-ln { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } .cg-ln .nx { grid-column: 2; } .cg-ln .at { grid-column: 2; } .cg-ln .au { grid-column: 2; grid-row: 1; } .cg-ln .nm { grid-row: 1 / span 3; } }
+@container (max-width: 620px) { .cg-ln { grid-template-columns: minmax(0, 1fr); gap: 6px; } .cg-ln .nm, .cg-ln .au, .cg-ln .at, .cg-ln .nx { grid-column: 1; grid-row: auto; } }
