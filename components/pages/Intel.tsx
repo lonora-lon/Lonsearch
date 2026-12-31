@@ -161,8 +161,8 @@ export function IntelFeed({ ls, nav }: { ls: LS; nav: Nav }) {
           {progs.slice(0, 7).map(({ f, c }) => <a key={f.id} className="ix-li" onClick={() => nav.go("programacoes", c!.id)}><b>{c!.name}</b><small>{dateLabel(c!.start_date, c!.end_date)}</small></a>)}
           {!progs.length ? <p className="ix-empty">Os sites oficiais são relidos todo dia; a próxima programação aparece aqui.</p> : null}
         </Card>
-        <Card k={prevY ? `${prevY} → ${lastY}` : "Temas"} title="Temas que mais cresceram nas programações" n={hot.filter((x) => x.d > 0).length}>
-          {hot.map(({ th, d, now }) => <a key={th.id} className="ix-li" onClick={() => nav.go("temas")}><b>{th.label}</b><small>{n1(now)}% das aulas de {lastY} · {pontos(d)}</small></a>)}
+        <Card k={prevY ? `${prevY} → ${lastY}` : "Temas"} title="Fatia de cada tema nas programações lidas" n={hot.filter((x) => x.d > 0).length}>
+          {hot.map(({ th, d, now }) => <a key={th.id} className="ix-li" onClick={() => nav.go("temas")}><b>{th.label}</b><small>{n1(now - d)}% das aulas lidas de {prevY} · {n1(now)}% em {lastY}</small></a>)}
           {!hot.length ? <p className="ix-empty">Ainda sem dois anos de programação para comparar.</p> : null}
         </Card>
       </div>
@@ -661,7 +661,7 @@ export function ThemeQA({ ls, nav, I, cur, yf, years }: { ls: LS; nav: Nav; I: R
       <div className="ix-qgrid">
         <Q q={`Resumo: ${tn}${when}`} base={baseN(scoped.length)} wide>
           <p className="ix-sum">
-            O tema <N>{tn}</N>{when || (years.length > 1 ? ` , de ${years[0]} a ${years[years.length - 1]},`.replace(" ,", ",") : "")} ocupou <b>{n1(national)}%</b> das aulas{P && Y && nCong(Y) >= 3 && nCong(P) >= 3 ? <> (<b className={sY - sP >= 0 ? "up" : "down"}>{pts(sY - sP)}</b> de {P} para {Y})</> : null}{congWith.size ? <>, esteve em <b>{congWith.size} de <span {...(yf ? {} : carimbo("lidos"))} style={{ fontStyle: "normal" }}>{congAll.size}</span></b> congressos com programação lida</> : null}
+            O tema <N>{tn}</N>{when || (years.length > 1 ? ` , de ${years[0]} a ${years[years.length - 1]},`.replace(" ,", ",") : "")} ocupou <b>{n1(national)}%</b> das aulas{P && Y && nCong(Y) >= 3 && nCong(P) >= 3 ? <> (de <b>{n1(sP)}%</b> das aulas lidas de {P} para <b>{n1(sY)}%</b> em {Y}; os congressos lidos mudam de um ano para o outro)</> : null}{congWith.size ? <>, esteve em <b>{congWith.size} de <span {...(yf ? {} : carimbo("lidos"))} style={{ fontStyle: "normal" }}>{congAll.size}</span></b> congressos com programação lida</> : null}
             {topReg ? <>, é mais falado no <b>{topReg[0]}</b> ({n1(topReg[1])}% das aulas da região)</> : null}, teve <b>{voices}</b> palestrante{voices === 1 ? "" : "s"} diferente{voices === 1 ? "" : "s"}
             {emerging.rows[0] ? <> e o assunto que mais cresceu dentro dele foi <b>{emerging.rows[0].term}</b></> : null}.
           </p>

@@ -83,6 +83,7 @@ export function priceGroups(lo: LO, since?: string, noLugar?: (uf?: string | nul
   for (const b of lo.buys) for (const p of b.prices || []) {
     if (noLugar && !noLugar(b.uf)) continue;
     if (!p.unit || p.unit <= 0) continue;
+    { const est = Number((b.items || []).find((i) => i.n === p.n)?.valor_unit_est); if (est > 0 && (p.unit < est / 10 || p.unit > est * 10)) continue; } // homologado a mais de 10× do estimado do mesmo item = dado trocado no portal (30/12/2026)
     if (since && (p.at || "") < since) continue;
     if (NOT_THIS.test(p.descricao || "") || NOT_UNIT.test(p.descricao || "") || NOT_UNIT.test(p.unidade || "")) continue;
     const k = porEmbalagem(p.unidade); if (!k) continue; // caixa sem quantidade não se compara com peça

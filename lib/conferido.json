@@ -1,7 +1,7 @@
 {
- "assinatura": "d60178f1310905c95d28b80e789b14b8c31d7240d3e01b84aa089eabe19bbbd3",
- "em": "2026-12-30T23:10:09.573Z",
- "que": "botões e escolhas no padrão Lonora (sem fio verde, sem traço preto, sem moldura azul); celular: Personal em uma coluna, palestras empilhadas, Alterar à direita; aviso que saiu diz o motivo real; edital lançado já encerrado não vira novidade",
+ "assinatura": "3dda13b9a4508227749436d8b452ede384e528f23568286c7b3c972a08a5d44e",
+ "em": "2026-12-31T00:06:21.322Z",
+ "que": "auditoria: preço homologado trocado no portal fica fora e é avisado; lista de editais diz desde quando; fatia do tema com os dois percentuais; maiores hospitais iguais na Personal e no Resumo; saldo explica o total estável; contorno do Vendo inteiro",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109487
+   "ok": 109521
   },
   {
    "n": "Código e segurança",
@@ -21,7 +21,7 @@
   },
   {
    "n": "Contas refeitas por outro caminho",
-   "ok": 38568
+   "ok": 38567
   },
   {
    "n": "Cópia de teste montada",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 910
+   "ok": 912
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-30T23:10:09.573Z",
+   "que": "botões e escolhas no padrão Lonora (sem fio verde, sem traço preto, sem moldura azul); celular: Personal em uma coluna, palestras empilhadas, Alterar à direita; aviso que saiu diz o motivo real; edital lançado já encerrado não vira novidade",
+   "provas": 9,
+   "certas": 151388
+  },
   {
    "em": "2026-12-30T22:25:10.162Z",
    "que": "Território de volta à versão da manhã; planilhas do cliente sem nome de médico; abas de Novidades curtas; O seu mercado no escuro das capas; planilha de preços sem número no grupo sem referência; Pergunte à base diz o que não cruzou; escolha do tema em destaque em Palestrantes; risquinho da ficha do congresso removido",

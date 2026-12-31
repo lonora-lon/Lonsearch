@@ -171,7 +171,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
     for (const b of book) if (ST[b.status]) add(b.cnes, ST[b.status], true);
     for (const s of saved) if (s.kind === "hospital") add(s.ref, "na sua lista", true);
     if (GUARDA_CLIENTE) for (const id of mostOpened(opened.h).slice(0, 4)) if (out.size < 8) add(id, "você abre com frequência", true);
-    if (out.size < 5) for (const h of lo.hospitals.filter((h) => inT(h.uf) && h.q12 > 0).slice(0, 12)) if (out.size < 6) add(h.cnes, ufs.length ? (ufs.length === 1 ? "entre os maiores volumes do estado" : "entre os maiores volumes dos seus estados") : "entre os maiores volumes do país", false);
+    if (out.size < 5) for (const h of lo.hospitals.filter((h) => inT(h.uf) && h.q12 > 0).sort((a, b) => b.q12 - a.q12).slice(0, 12)) if (out.size < 6) add(h.cnes, ufs.length ? (ufs.length === 1 ? "entre os maiores volumes do estado" : "entre os maiores volumes dos seus estados") : "entre os maiores volumes do país", false);
     return [...out.values()];
   }, [lo.hospitals, book, saved, opened, ufs.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const ids = accs.map((a) => a.h.cnes).join();
@@ -457,7 +457,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       <h2 className="ps-and">Para entender</h2>
       <div className="ps-two ps-ent">
         <div>
-        {D.up.length || D.down.length ? <Sec sl="c" t="Quem puxou a mudança" resumo={facts(D.up[0] ? `${D.up[0].h.name} +${f(D.up[0].d)}` : null, D.down[0] ? `${D.down[0].h.name} −${f(-D.down[0].d)}` : null)} s={`Quanto cada hospital fez a mais ou a menos de ${proc} pelo SUS: ${janela12} contra os 12 meses anteriores. ${D.net === 0 ? "Altas e quedas se compensaram" : `Somando ${f(D.movers)} hospitais, o saldo é de ${D.net > 0 ? "+" : "−"}${f(Math.abs(D.net))} ${proc}`}${ufs.length ? ` ${noLugar(ufs).replace(/^n/, "n")}` : " no Brasil"}.`}>
+        {D.up.length || D.down.length ? <Sec sl="c" t="Quem puxou a mudança" resumo={facts(D.up[0] ? `${D.up[0].h.name} +${f(D.up[0].d)}` : null, D.down[0] ? `${D.down[0].h.name} −${f(-D.down[0].d)}` : null)} s={`Quanto cada hospital fez a mais ou a menos de ${proc} pelo SUS: ${janela12} contra os 12 meses anteriores. ${D.net === 0 ? "Altas e quedas se compensaram" : `Somando ${f(D.movers)} hospitais, o saldo é de ${D.net > 0 ? "+" : "−"}${f(Math.abs(D.net))} ${proc}`}${ufs.length ? ` ${noLugar(ufs).replace(/^n/, "n")}` : " no Brasil"}${D.g === 0 && D.net !== 0 ? ", dentro da oscilação normal de um ano para este volume; por isso o total aparece como estável" : ""}.`}>
           <p className="ps-div-k"><span><b className="a">+</b> procedimentos a mais que no ano anterior</span><span><b className="l">−</b> procedimentos a menos</span><span>Toque em um hospital para ver o mês a mês</span></p>
           <div className="ps-div">
             {D.up.map((x) => <button key={x.h.cnes} onClick={() => nav.go("hospitais", x.h.cnes)}><span>{x.h.name}<small>{x.h.uf} · {x.h.qprev ? `${f(x.h.q12)} em 12 meses, contra ${f(x.h.qprev)} antes` : `${f(x.h.q12)} em 12 meses; não tinha produção antes`}</small></span><i className="up"><u style={{ width: `${(x.d / barMax) * 100}%` }} /></i><b className="a">+{f(x.d)}<small>a mais</small></b></button>)}
