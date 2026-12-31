@@ -1,7 +1,7 @@
 {
- "assinatura": "4d6400df76a43e92a379e456dd7cf22c6d49c9fbb185ce41e1068a352f5ec790",
- "em": "2026-12-31T02:27:16.684Z",
- "que": "Congressos: quem falou da linha em linhas, com o diamante no título e no hospital; congresso sem programação mostra, em laranja, quem falou na edição anterior; Já realizados desde 2021 (Foz Vascular 2024 de volta ao Paraná)",
+ "assinatura": "6117c76b2b5ed5d510e2da9cf856adb009d7a53d71178bd595463b8dc8a1e25d",
+ "em": "2026-12-31T08:22:26.392Z",
+ "que": "Temas: escolher um cartão leva até a resposta, com a faixa Você está vendo; Comece por aqui legível e em uma coluna no celular",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 109614
+   "ok": 109634
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 813
+   "ok": 917
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2026-12-31T02:27:16.684Z",
+   "que": "Congressos: quem falou da linha em linhas, com o diamante no título e no hospital; congresso sem programação mostra, em laranja, quem falou na edição anterior; Já realizados desde 2021 (Foz Vascular 2024 de volta ao Paraná)",
+   "provas": 9,
+   "certas": 151417
+  },
   {
    "em": "2026-12-31T00:06:21.322Z",
    "que": "auditoria: preço homologado trocado no portal fica fora e é avisado; lista de editais diz desde quando; fatia do tema com os dois percentuais; maiores hospitais iguais na Personal e no Resumo; saldo explica o total estável; contorno do Vendo inteiro",

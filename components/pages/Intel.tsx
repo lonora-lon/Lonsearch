@@ -326,7 +326,7 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
         list={fatos({ k: yf ? `Lidas em ${yf}` : "Aulas lidas", v: yTalks, u: "aulas", s: "cada uma separada por assunto" }, { k: "Em quantos congressos", n: yf ? undefined : carimbo("lidos"), v: yCongs, u: yCongs === 1 ? "programação" : "programações", s: yf ? `de ${yf}` : years.length > 1 ? `de ${years[0]} a ${years[years.length - 1]}` : undefined }, { k: "Assuntos com aula", v: vis.length, u: vis.length === 1 ? "tema" : "temas", s: `de ${themes.length} acompanhados` })} /> : null; })()}
       <div className="ix-themes">
         {ranked.filter((x) => x.n > 0).map(({ t, n, now, delta }) => (
-          <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => setSel(t.id)}>
+          <button key={t.id} className={`ix-th ${cur === t.id ? "on" : ""}`} style={{ ["--c" as any]: t.color }} onClick={() => { setSel(t.id); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("ix-det")?.scrollIntoView({ behavior: "smooth", block: "start" }))); }}>
             <span className="ix-th-dot" /><span className="ix-th-l">{t.label}{t.id === minha ? <u>sua linha</u> : null}</span>
             <span className="ix-th-v"><b {...(t.id === minha && now > 0 && yf ? carimbo("fatia", yf) : {})}>{now >= 0.05 ? `${n1(now)}%` : now > 0 ? "<1%" : fmtN(n)}</b>{yf && prevY && nCg(yf) >= 3 && nCg(prevY) >= 3 && now > 0 && Math.abs(delta) >= 0.1 ? <em className={delta > 0.5 ? "up" : delta < -0.5 ? "down" : ""}>{delta > 0.5 ? "▲" : delta < -0.5 ? "▼" : "•"} {n1(Math.abs(delta))}</em> : null}</span>
             <small>{now > 0 ? `${fmtN(n)} de ${fmtN(yTalks)} aulas lidas${yf ? ` em ${yf}` : ""}, em ${yCongs} ${yCongs === 1 ? "programação" : "programações"}` : `aula${n === 1 ? "" : "s"} em outros anos`}</small>
@@ -335,6 +335,8 @@ export function IntelThemes({ ls, nav }: { ls: LS; nav: Nav }) {
       </div>
       {ranked.some((x) => !x.n) && ranked.some((x) => x.n) ? <p className="ix-note">Ainda sem aula lida{yf ? ` em ${yf}` : ""}: {ranked.filter((x) => !x.n).map((x) => x.t.label).join(", ")}. Entram assim que a programação for lida.</p> : null}
       <Guia chave={cur} mapa={[["Resumo", "Resumo"], ["Onde o tema", "Próximos congressos"], ["Em que estado", "Onde se fala"], ["O que está crescendo", "O que cresce"], ["Onde falta", "Onde falta"], ["Quem falou do tema", "Quem fala"], ["Congressos em que", "Congressos"], ["Aulas sobre", "Palestras"]].map(([a, b]) => [a, b] as [string, string])} />
+      {/* escolheu um tema: a tela desce até a resposta dele e diz o que mudou; um toque volta para os temas (Thiago, 30/12: a resposta aparecia lá embaixo e a pessoa não via) */}
+      {curT ? <div id="ix-det" className="ix-det"><span className="ix-det-dot" style={{ ["--c" as any]: curT.color }} /><span>Você está vendo <b>{curT.label}</b>{yf ? <> em {yf}</> : null}</span><button type="button" onClick={() => document.querySelector(".ix-themes")?.scrollIntoView({ behavior: "smooth", block: "center" })}>Trocar de tema ↑</button></div> : null}
       {curT ? <ThemeQA ls={ls} nav={nav} I={I} cur={cur} yf={yf} years={years} /> : null}
       {curT ? (
         <div className="ix-grid2">

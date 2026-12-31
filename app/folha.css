@@ -465,3 +465,9 @@ nav.cg-tabs button:not(.on):hover { background: rgba(139, 108, 240, .07) !import
 .pt button:hover { background: rgba(139, 108, 240, .06); }
 .pt [aria-selected="true"] { background: linear-gradient(100deg, rgba(139, 108, 240, .14), rgba(30, 168, 224, .11)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .38); color: #3E2A9A !important; }
 @container (max-width: 760px) { .pt button { border-bottom: 0 !important; } }
+/* 30/12/2026: faixa de chegada ao escolher um tema (a tela desce até ela) */
+.ix-det { scroll-margin-top: 96px; display: flex; align-items: center; gap: 12px; margin: 26px 0 10px; padding: 14px 18px; border-radius: 18px; background: linear-gradient(100deg, rgba(139, 108, 240, .1), rgba(30, 168, 224, .08)); box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .22); font-size: 15px; color: var(--tinta, #0a1733); }
+.ix-det b { font-weight: 600; }
+.ix-det-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); }
+.ix-det button { margin-left: auto; height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .8); box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .3); color: #4E33B8; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+@container (max-width: 620px) { .ix-det { flex-wrap: wrap; } .ix-det button { margin-left: 0; } }
