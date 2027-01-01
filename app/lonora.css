@@ -3337,6 +3337,38 @@ nav.cg-tabs button:not(.on):hover { background: rgba(139, 108, 240, .07) !import
 .cp-foco { margin: 26px 0 8px; padding: 18px 20px; border-radius: 18px; background: linear-gradient(135deg, rgba(139, 108, 240, .07), rgba(30, 168, 224, .06)); box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .18); scroll-margin-top: 90px; }
 .cp-foco header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .cp-foco header b { font-size: 15px; font-weight: 560; color: var(--tinta, #14213D); }
+/* o que mudou no edital (1/1/2027, a Lonora viva): três horários, histórico antes → agora, a última mudança acima do edital e até quando o portal foi conferido */
+.mu-h { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(20, 30, 50, .07); }
+.mu-t { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 8px; font-size: 12.5px; color: var(--muted); }
+.mu-t b { font-weight: 500; color: var(--ink); }
+.mu-h ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.mu-h li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding: 8px 0; border-top: 1px solid rgba(20, 30, 50, .05); font-size: 14px; color: var(--ink); }
+.mu-h li:first-child { border-top: 0; }
+.mu-h li span { min-width: 0; overflow-wrap: anywhere; }
+.mu-h li.f span, .mu-d span.f { color: #6E4FE0; }
+.mu-h li small, .mu-d li small { font-size: 12px; color: var(--muted); }
+.mu-0 { margin: 4px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-2, #3A4556); }
+.mu-tag { margin: 0 0 6px; font-size: 12.5px; color: #6E4FE0; overflow-wrap: anywhere; }
+.mu-conf { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: -6px 0 14px; font-size: 12.5px; color: var(--muted); }
+.mu-conf .p, .mu-e .p { color: #D9772B; }
+.mu-d { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0; margin: 0 0 clamp(18px, 2.4cqi, 26px); border-top: 1px solid rgba(20, 30, 50, .07); border-bottom: 1px solid rgba(20, 30, 50, .07); }
+.mu-c { min-width: 0; padding: 14px 18px 14px 0; }
+.mu-c + .mu-c { padding-left: 18px; border-left: 1px solid rgba(20, 30, 50, .06); }
+.mu-d h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; font-size: 14px; font-weight: 560; color: var(--ink); }
+.mu-d h3 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.mu-d ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.mu-d li button { display: grid; gap: 1px; width: 100%; padding: 7px 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.mu-d li + li button { border-top: 1px solid rgba(20, 30, 50, .05); }
+.mu-d li b { min-width: 0; font-size: 13.5px; font-weight: 500; overflow-wrap: anywhere; }
+.mu-d li button:hover b { color: #6E4FE0; }
+.mu-d li span { min-width: 0; font-size: 13px; color: var(--ink-2, #3A4556); overflow-wrap: anywhere; }
+.mu-e li { display: grid; gap: 1px; padding: 6px 0; font-size: 13px; }
+.mu-e li b { font-size: 13px; }
+.mu-mais { margin-top: 6px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: #6E4FE0; cursor: pointer; }
+.mu-vivo { width: 7px; height: 7px; border-radius: 50%; background: var(--p-roxo, #8B6CF0); box-shadow: 0 0 0 0 rgba(139, 108, 240, .5); animation: muVivo 2.4s ease-out infinite; }
+@keyframes muVivo { 0% { box-shadow: 0 0 0 0 rgba(139, 108, 240, .45); } 70%, 100% { box-shadow: 0 0 0 7px rgba(139, 108, 240, 0); } }
+@container (max-width: 760px) { .mu-d { grid-template-columns: minmax(0, 1fr); } .mu-c, .mu-c + .mu-c { padding: 12px 0; border-left: 0; } .mu-c + .mu-c { border-top: 1px solid rgba(20, 30, 50, .06); } }
+@media (prefers-reduced-motion: reduce) { .mu-vivo { animation: none; } }
 .cp-foco .lo-buys { margin: 0; }
 /* 31/12/2026: o crescimento que a resposta não cruzou, logo abaixo do aviso */
 .pa-cresc { display: grid; gap: 2px; margin: 6px 0 18px; padding: 12px 14px; border-radius: 14px; background: rgba(14, 158, 138, .06); box-shadow: inset 0 0 0 1px rgba(14, 158, 138, .16); }

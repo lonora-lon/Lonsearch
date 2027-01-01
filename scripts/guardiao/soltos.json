@@ -1,6 +1,7 @@
 {
  "components/Ambulatorio.tsx": 9,
  "components/Conferido.tsx": 1,
+ "components/Mudou.tsx": 3,
  "components/Quem.tsx": 1,
  "components/insights.ts": 16,
  "components/leituraArquivo.ts": 12,

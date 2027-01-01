@@ -472,10 +472,12 @@ export function daLinhaNoTitulo(t: string, fam: string) {
   const f = Object.values(FAMILIES).flat().find((x) => x?.id === fam), alvo = [f?.talk, ...(f?.prices || []).map((x) => x[1])].filter(Boolean) as RegExp[], l = p.filter((x) => alvo.some((r) => r.test(x)) && itemOk(fam, x) && daTela(fam, x));
   return l.length && l.length < p.length ? `${frase(l.slice(0, 3).join(", "))}, entre outros itens` : t;
 }
-export function BuyLine({ b }: { b: Purchase }) {
+/** `mud`: a última mudança que pesa neste edital (histórico de lo_purchase_changes), dita em uma linha acima do edital */
+export function BuyLine({ b, mud }: { b: Purchase; mud?: React.ReactNode }) {
   const open = isOpen(b);
   return (
     <div className="lo-buy">
+      {mud ? <p className="mu-tag">{mud}</p> : null}
       <div className="lo-buy-h"><span className={`lo-pill ${open ? "ok" : ""}`}>{open ? "Aberta" : b.prices?.length ? "Com resultado" : /^divulgad/i.test(b.status || "") ? "Publicada" : /^abert/i.test(b.status || "") || !b.status ? "Prazo encerrado" : b.status}</span><b>{b.orgao_name || b.unit_name}</b><SaveBtn kind="compra" refId={b.id} label={b.orgao_name || b.title || b.id} /></div>
       {b.items?.length ? null : <p>{curtoE(daLinhaNoTitulo(frase(b.title), b.id.split(":")[0]))}</p>}
       <small>{[b.city && `${b.city}/${b.uf}`, b.modality, b.published_at && `publicada em ${new Date(b.published_at).toLocaleDateString("pt-BR")}`, b.closes_at && (isCred(b) ? `credenciamento ${open ? "aberto" : "encerrado"} · janela até ${new Date(b.closes_at).getFullYear()}` : `${open ? "encerra" : "encerrou"} em ${new Date(b.closes_at).toLocaleDateString("pt-BR")}`), itemsValue(b) ? `itens da linha: ${brl(itemsValue(b))} estimados` : null, b.value_est && Math.abs(Number(b.value_est) - itemsValue(b)) > 1 ? `edital completo: ${brl(b.value_est)}` : null].filter(Boolean).join(" · ")}</small>

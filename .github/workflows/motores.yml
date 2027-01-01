@@ -1,7 +1,7 @@
 name: Motores de dados Lonora
 
 # + motor de sinais (scripts/sinais.ts) ao fim. M01 SIGTAP · M02 SIH/SUS · M03 CNES · M04 Capacidade e especialistas · M05 PNCP (com preço homologado) · M09 OpenAlex · M10 ClinicalTrials (sem IA).
-# Toda semana (segunda 03:00 de Brasília) roda tudo; todo dia 08:30 de Brasília atualiza só as compras públicas; todo dia 6 (04:00) o mercado privado da ANS.
+# Toda semana (segunda 03:00 de Brasília) roda tudo; todo dia 08:30 e 14:30 de Brasília atualiza só as compras públicas; todo dia 6 (04:00) o mercado privado da ANS.
 # Terça: M16 Ambulatório · M22 Cirurgia particular · M15 Anvisa · M17 Comex. Quarta: M22b CIHA · M05c contratos/atas/PCA · M09b PubMed · M06b beneficiários · M03b mantenedoras.
 # Commit com [motores] roda tudo na hora. Credencial: OIDC do GitHub trocado no gateway (nenhum segredo no repositório).
 
@@ -11,6 +11,7 @@ on:
   schedule:
     - cron: "0 6 * * 1"
     - cron: "30 11 * * *"
+    - cron: "30 17 * * *"
     - cron: "0 7 6 * *"
     - cron: "0 6 * * 2"
     - cron: "0 6 * * 3"
@@ -47,7 +48,7 @@ jobs:
           echo "LS_TOKEN=$TK" >> "$GITHUB_ENV"
 
       - name: Compras públicas (diário)
-        if: env.SCHED == '30 11 * * *'
+        if: env.SCHED == '30 11 * * *' || env.SCHED == '30 17 * * *'
         run: python worker/motores.py pncp
 
       - name: Mercado privado ANS (mensal, dia 6)

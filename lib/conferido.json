@@ -1,7 +1,7 @@
 {
- "assinatura": "fcd4657e6d67d398dea0d25a75cfb56db50e5988e6afa8a69aaf948b93b2b4ac",
- "em": "2027-01-01T19:08:06.683Z",
- "que": "Avaliação do Osvaldo e cor do tempo na virada do ano",
+ "assinatura": "9b8479867c491eb0f611690f65e03c6443da46258fa362454c3f618223da852c",
+ "em": "2027-01-01T19:50:09.475Z",
+ "que": "A Lonora viva: histórico dos editais, desde sua última visita e compras duas vezes por dia",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 105757
+   "ok": 106862
   },
   {
    "n": "Código e segurança",
@@ -29,11 +29,11 @@
   },
   {
    "n": "Números escritos nas telas",
-   "ok": 2110
+   "ok": 2112
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 917
+   "ok": 928
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T19:08:06.683Z",
+   "que": "Avaliação do Osvaldo e cor do tempo na virada do ano",
+   "provas": 9,
+   "certas": 147715
+  },
   {
    "em": "2027-01-01T02:02:07.129Z",
    "que": "Trava contra camadas no estilo",
@@ -154,12 +160,6 @@
    "que": "Território novo: cena 3D em Three.js, uma pergunta por vez, caminho Brasil › estado › hospital, ficha do hospital no mapa, diamantes de descoberta e explicação de cada símbolo",
    "provas": 9,
    "certas": 150114
-  },
-  {
-   "em": "2026-12-30T15:17:51.966Z",
-   "que": "Território etapa 1: tela inteira, linha do tempo com play, Mostre-me, pulso de luz nos fios, editais e congressos no mapa e volume × crescimento",
-   "provas": 9,
-   "certas": 146078
   }
  ]
 }

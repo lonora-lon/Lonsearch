@@ -182,7 +182,9 @@ export type Est = { cnes: string; name: string | null; legal_name: string | null
 export type MonthRow = { comp: string; uf: string | null; rule: string; qty: number; value: number };
 export type Proc = { code: string; name: string; include: boolean; rule: string | null; competence: string | null };
 export type PriceRow = { n?: number; unit: number; qty?: number | null; at?: string | null; descricao?: string; unidade?: string; /** linha do item */ f?: string };
-export type Purchase = { prices?: PriceRow[] | null; result_at?: string | null; valid_until?: string | null; id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
+export type Purchase = { updated_at?: string | null; prices?: PriceRow[] | null; result_at?: string | null; valid_until?: string | null; id: string; orgao_cnpj: string | null; orgao_name: string | null; unit_name: string | null; uf: string | null; city: string | null; title: string | null; modality: string | null; status: string | null; value_est: number | null; published_at: string | null; opens_at: string | null; closes_at: string | null; url: string | null; items: { n?: number; descricao: string; qtd?: number; unidade?: string; valor_unit_est?: number; valor_total_est?: number; situacao?: string }[] | null };
+/** mudança material de um edital, gravada pelo banco quando o robô relê (lo_purchase_changes, desde 1/1/2027) */
+export type PurchaseChange = { id: number; purchase_id: string; kind: string; item_n: number | null; antes: string | null; depois: string | null; detected_at: string };
 export type Work = { id: string; doi: string | null; pmid: string | null; title: string | null; year: number | null; venue: string | null; type: string | null; cited_by: number | null; institutions: { name: string; ror?: string }[] | null; authors: { name: string; br?: boolean; inst?: string[] }[] | null; url: string | null };
 export type Capacity = { cnes: string; comp: string; habs: { c: string; d: string }[]; equip: Record<string, { n: number; sus: number; d: string }>; beds: { total?: number; sus?: number; uti?: number; by?: Record<string, number> } };
 export type StaffCount = { cnes: string; cbo: string; n: number; n_sus: number; speakers: number };
@@ -197,7 +199,7 @@ export type Hospital = HospRow & { name: string; city: string | null; est?: Est;
 export type SignalRow = { id: string; sig: string; tone: string; k: string | null; k_prev: string | null; kl: string | null; title: string; body: string | null; chips: any; go: any; uf: string | null; cnes: string | null; w: number; status: string; first_seen: string; last_seen: string };
 export type Digest = { id: string; edition: number; week_start: string; stats: any; items: any; created_at: string };
 export type PulseRow = { day: string; stats: any };
-export type LoRaw = { /** hospitais, produção e quem dá aula já chegaram: basta para Congressos */ nucleo?: boolean; signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean; /** bases que não responderam: a tela avisa, nunca mostra zero */ miss?: string[] };
+export type LoRaw = { /** hospitais, produção e quem dá aula já chegaram: basta para Congressos */ nucleo?: boolean; signals: SignalRow[]; digests: Digest[]; pulse: PulseRow[]; ready: boolean; error?: string; hosp: HospRow[]; est: Est[]; month: MonthRow[]; procs: Proc[]; buys: Purchase[]; chg?: PurchaseChange[]; works: Work[]; runs: MotorRun[]; quar: Quar[]; cap: Capacity[]; staff: StaffCount[]; people: StaffPeople[]; staffH: StaffHosp[]; links: StaffLink[]; trials: Trial[]; ans?: AnsRow[]; ansFiles?: string[]; multi?: boolean; /** todas as bases chegaram (o núcleo SUS chega antes) */ done?: boolean; /** bases que não responderam: a tela avisa, nunca mostra zero */ miss?: string[] };
 export type AnsRow = { uf: string; comp: string; rule: string; events: number; value: number };
 const EMPTY: LoRaw = { signals: [], digests: [], pulse: [], ready: false, hosp: [], est: [], month: [], procs: [], buys: [], works: [], runs: [], quar: [], cap: [], staff: [], people: [], staffH: [], links: [], trials: [] };
 
@@ -276,7 +278,9 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   ]);
   // a segunda leva só sai depois do núcleo (31/12/2026: as duas juntas dobravam os pedidos por acesso e o banco parou de responder)
   const faseB = () => Promise.all([
-    soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until", f), "Compras públicas"),
+    soft(() => readAll<Purchase>("lo_purchases", "id,orgao_cnpj,orgao_name,unit_name,uf,city,title,modality,status,value_est,published_at,opens_at,closes_at,url,items,prices,result_at,valid_until,updated_at", f), "Compras públicas"),
+    // histórico dos editais: só os últimos 60 dias (o que uma visita precisa); sem nome, para não virar aviso de base fora do ar
+    soft(() => readAll<PurchaseChange>("lo_purchase_changes", "id,purchase_id,kind,item_n,antes,depois,detected_at", (q: any) => f(q).gte("detected_at", new Date(Date.now() - 60 * 864e5).toISOString()))),
     soft(() => readAll<Work>("lo_works", "id,doi,pmid,title,year,venue,type,cited_by,url", f) /* autores e instituições (o mais pesado) só na tela que mostra: useObras */.then((l) => l.filter((w) => obraDaLinha(String(w.id).split(":")[0], w.title))), "Ciência"),
     soft(() => supa().from("lo_quarantine").select("id,motor,ref,reason,at").order("id", { ascending: false }).limit(300).then((x) => (x.data as Quar[]) || [])),
     soft(() => readAll<Capacity>("lo_r_capacity", "cnes,comp,habs,equip,beds"), "Capacidade"),
@@ -299,10 +303,10 @@ export async function loadLonoraRaw(area: Area, fam: Family, onCore?: (core: LoR
   const [links, estLinked, runs] = await redeP; // quem dá aula e onde atende: com isto a tela Congressos já abre completa
   const hospM = multi ? mergeHosp(hosp) : hosp, monthM = multi ? mergeMonth(month) : month;
   onCore?.({ ...EMPTY, signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, done: false, nucleo: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, links, runs, miss: [...miss] });
-  const [buys, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await faseB();
+  const [buys, chg, works, quar, cap, staff, trials, people, staffH, ans, ansFiles] = await faseB();
 
   const buysC = buys.map(cleanBuy).filter(Boolean) as Purchase[], buysU = multi ? mergeBuys(buysC) : buysC;
-  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })),
+  return { signals: [...signals], digests: [...digests], pulse: [...pulse], ready: true, hosp: hospM, est: estT([...est, ...estLinked]), month: monthM, procs, buys: buysU.filter((b) => !isService(b)).map((b) => ({ ...b, orgao_name: niceName(b.orgao_name), unit_name: niceName(b.unit_name) })), chg,
     works: multi ? uniqBy(works, (w) => w.id.split(":").pop() || w.id) : works, runs, quar, cap, staff, people, staffH, links, trials: (multi ? uniqBy(trials, (t) => t.nct || t.id) : trials).map((t) => ({ ...t, title: semMarca(t.title) })),
     // planos de saúde: uma internação pode ter procedimentos de duas linhas e contaria duas vezes — só se mostra com UMA linha
     ans: multi ? [] : ans, ansFiles: multi ? [] : ansFiles, multi, done: true, nucleo: true, miss };
@@ -392,6 +396,10 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   // mantenedora só conta quando mantém UM hospital da base (uma Secretaria de Saúde compra para a rede inteira, não para cada hospital)
   const ownerN = new Map<string, number>(); for (const h of hospitals) if (h.est?.owner_cnpj) ownerN.set(h.est.owner_cnpj, (ownerN.get(h.est.owner_cnpj) || 0) + 1);
   const buyCnpjOf = (h: Hospital) => [h.est?.cnpj, h.est?.owner_cnpj && ownerN.get(h.est.owner_cnpj) === 1 ? h.est.owner_cnpj : null].filter(Boolean) as string[];
+  // histórico por número de controle (o mesmo edital em duas linhas é um só)
+  const chgBy = new Map<string, PurchaseChange[]>();
+  for (const c of state.chg || []) { const k = c.purchase_id.split(":").slice(1).join(":") || c.purchase_id, l = chgBy.get(k) || []; l.push(c); chgBy.set(k, l); }
+  const chgOf = (b: Purchase) => chgBy.get(b.id.split(":").slice(1).join(":") || b.id) || [];
   const buysOf = (h: Hospital) => [...new Set(buyCnpjOf(h).flatMap((c) => buysByCnpj.get(c) || []))];
   const capOf = new Map(state.cap.map((c) => [c.cnes, c]));
   const staffOf = new Map<string, StaffCount[]>(); for (const x of state.staff) staffOf.set(x.cnes, [...(staffOf.get(x.cnes) || []), x]);
@@ -430,7 +438,7 @@ export function deriveLonora(state: LoRaw, area: Area, fam: Family | undefined, 
   // os estudos já foram ligados pelo nome oficial; daqui em diante, o nome que aparece na tela
   for (const h of hospitals) h.name = nomeHosp(h.name, h.city);
   for (const [k, e] of em) em.set(k, { ...e, name: nomeHosp(e.name, (e as any).city) || e.name });
-  return { fam, fams, ...state, ans, noSus, soAmb, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
+  return { fam, fams, ...state, ans, noSus, soAmb, gapUF, natG, gapShare, estOf: em, hospitals, buysOf, chgOf, comps, full, capOf, staffOf, peopleOf, peopleUF, peopleBR, linksBy, trialsOf, area };
 }
 
 // cache da sessão: voltar a uma área/família já aberta é instantâneo (e atualiza em segundo plano)

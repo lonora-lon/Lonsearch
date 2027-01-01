@@ -608,6 +608,7 @@ def m05_pncp():
         old = (datetime.now(timezone.utc) - timedelta(days=150)).isoformat()[:10]
         hoje = datetime.now(timezone(timedelta(hours=-3))).strftime("%Y-%m-%d")
         semana = (datetime.now(timezone.utc) - timedelta(days=6)).isoformat()[:10]
+        dez = (datetime.now(timezone(timedelta(hours=-3))) + timedelta(days=10)).strftime("%Y-%m-%d")  # edital que fecha em até 10 dias é relido em toda leitura (1/1/2027, a Lonora viva)
         # edital já lido item a item e sem nada da linha: não gasta a fatia de novo por 45 dias (a partir da versão que separa "sem item" de "não respondeu")
         corte = max((datetime.now(timezone.utc) - timedelta(days=45)).isoformat(), "2026-12-22T12:00:00")
         barrados = {q["ref"] for q in read("lo_quarantine", "id,ref", {"motor": f"eq.{m.motor}", "reason": "like.edital sem item*", "at": f"gte.{corte}", "order": "id"})}
@@ -630,8 +631,9 @@ def m05_pncp():
                 if k0 and k0.get("status") != "aberta" and (k0.get("result_at") or (k0.get("published_at") or "9")[:10] < old):
                     skip += 1; continue
                 if f"{fid}:{cid}" in barrados: skip += 1; continue
-                # aberto, lido nesta semana e com prazo à frente: o resultado ainda não existe
-                if k0 and k0.get("status") == "aberta" and (k0.get("closes_at") or "")[:10] > hoje and (k0.get("updated_at") or "")[:10] >= semana: skip += 1; continue
+                # aberto e com prazo à frente: lido hoje, pula; lido nesta semana e fechando em mais de 10 dias, pula.
+                # Fechando em até 10 dias, relê em toda leitura: retificação de prazo ou quantidade aparece no mesmo dia (histórico em lo_purchase_changes)
+                if k0 and k0.get("status") == "aberta" and (k0.get("closes_at") or "")[:10] > hoje and ((k0.get("updated_at") or "")[:10] >= hoje or ((k0.get("closes_at") or "")[:10] > dez and (k0.get("updated_at") or "")[:10] >= semana)): skip += 1; continue
                 pub = (it.get("data_publicacao_pncp") or "")[:19]
                 if pub and pub[:10] < since.isoformat()[:10]: continue
                 if SERVICE_BID.search(norm(it.get("description") or it.get("title") or "")): continue

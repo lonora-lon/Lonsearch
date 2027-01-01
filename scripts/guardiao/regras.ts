@@ -303,6 +303,14 @@ export function regras(): Res {
     is("termo amplo de produto oferece as categorias que existem", /function catsDe/.test(pg) && /Escolha uma:/.test(pg) && /Não há categoria de/.test(pg));
     is("ano atual ou futuro nunca sai em laranja de edição passada", /if \(y && \+y >= ano\) continue;/.test(tp));
     is("trabalho Licitações e distribuição abre pelos prazos", /licitacoes: \{ l: "Licitações e distribuição"/.test(pf) && /licitacoes: \["e", "c", "m", "p"\]/.test(op) && /licitacoes: \["agora"/.test(op));
+    // a Lonora viva (1/1/2027): a Lonora diz o que mudou, o que vence e até quando conferiu
+    const mu = readFileSync("components/Mudou.tsx", "utf8");
+    is("edital: histórico antes e agora, com publicado pela fonte, encontrado pela Lonora e última conferência", /Publicado pela fonte/.test(mu) && /Encontrado pela Lonora/.test(mu) && /Última conferência deste edital/.test(mu) && /<Historico lo=\{lo\} b=\{foco\} \/>/.test(cp) && /lo_purchase_changes/.test(readFileSync("components/lonora.ts", "utf8")) && /lo_purchase_changes: \{ ttl: C, por: "family" \}/.test(readFileSync("app/api/dados/[tabela]/route.ts", "utf8")));
+    is("histórico do edital só com mudança que pesa, nunca reformatação", /const PESA = new Set\(\["prazo", "abertura", "situacao", "qtd", "unidade", "resultado", "resultado_corrigido"\]\)/.test(mu));
+    is("Personal: o que mudou e o que vence hoje em listas separadas, com até quando foi conferido", /<Desde lo=\{lo\}/.test(ps) && /Vence hoje/.test(mu) && /Você está em dia até/.test(mu) && /continuam iguais/.test(mu));
+    is("compras lidas duas vezes por dia e edital que fecha em até 10 dias relido em toda leitura", /cron: "30 11 \* \* \*"/.test(readFileSync(".github/workflows/motores.yml", "utf8")) && /cron: "30 17 \* \* \*"/.test(readFileSync(".github/workflows/motores.yml", "utf8")) && /dez = \(datetime/.test(readFileSync("worker/motores.py", "utf8")));
+    is("falha de leitura do portal aparece onde ela importa", /parte dos órgãos não respondeu/.test(mu) && /conf\.parcial/.test(cp));
+    is("última visita guardada só no navegador (não é CRM)", /localStorage/.test(mu) && !/supa\(\)|fetch\(/.test(mu));
     is("Resumo para a diretoria abre com três fatos, a evidência e o que pede atenção, sem recomendar compra", /className="lo-bf-3"/.test(rs) && /Pede atenção:/.test(rs) && !/(recomendamos|patrocine|vale a pena patrocinar)/i.test(rs));
     is("trocar de página abre no topo", /useEffect\(\(\) => \{ window\.scrollTo\(0, 0\); \}, \[area, page\]\)/.test(ap2));
     is("desenho confere a Personal com todas as linhas e o Brasil inteiro", /\["vascular", "", \[\], \["personal"/.test(de)); }
