@@ -58,10 +58,10 @@ export default function Privacidade() {
       </ul>
 
       <h2 id="navegador">O que fica no seu navegador</h2>
-      <p>Um cookie necessário para manter a sessão de quem entra no sistema e preferências de tela, como as linhas e os estados escolhidos e os hospitais e congressos que a pessoa marcou para acompanhar. Essas escolhas não vão para o nosso banco. Para a página abrir na hora, a última leitura das telas também fica guardada no navegador de quem entrou: só essa pessoa a vê, ela é apagada ao sair da conta e some sozinha em até 3 dias. Não usamos cookies de publicidade nem de rastreamento.</p>
+      <p>Um cookie necessário para manter a sessão de quem entra no sistema e preferências de tela, como as linhas e os estados escolhidos, os hospitais e congressos que a pessoa marcou para acompanhar e a hora da última visita (para mostrar o que mudou desde então). Essas escolhas não vão para o nosso banco. Para a página abrir na hora, a última leitura das telas também fica guardada no navegador de quem entrou: só essa pessoa a vê, ela é apagada ao sair da conta e some sozinha em até 3 dias. Não usamos cookies de publicidade nem de rastreamento.</p>
 
       <h2 id="robos">Leitura automática de sites</h2>
-      <p>A Lonora lê páginas públicas de sociedades médicas, congressos, agendas e órgãos oficiais. Não entra em área com senha e não contorna verificação contra robôs. Se você organiza um congresso e prefere que o seu site não seja lido, avise pelo <Mail s="Leitura do site do congresso" /> e nós o retiramos.</p>
+      <p>A Lonora lê páginas públicas de sociedades médicas, congressos, agendas e órgãos oficiais. Respeita o que cada site fecha para robôs no arquivo robots.txt, não entra em área com senha e não contorna verificação contra robôs. A cópia de trabalho de uma programação fica num armazenamento fechado, só para a leitura interna; quem usa a Lonora abre sempre o endereço de quem publicou. Se você organiza um congresso e prefere que o seu site não seja lido, avise pelo <Mail s="Leitura do site do congresso" /> e nós o retiramos.</p>
 
       <h2 id="seguranca">Segurança</h2>
       <p>Conexão cifrada, senhas guardadas de forma irreversível, limite de tentativas de entrada, acesso separado por empresa e gravação no banco só por porta autenticada. Se houver um incidente com risco relevante, avisamos os titulares afetados e a ANPD no prazo da Resolução CD/ANPD 15/2024.</p>

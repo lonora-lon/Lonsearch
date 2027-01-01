@@ -1,4 +1,4 @@
-import { safeFetch, netLeft } from "./hunt/net";
+import { safeFetch, netLeft, allowedByRobots } from "./hunt/net";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36 LonSearch/1.0";
 
 export const stats = { requests: 0 };
@@ -18,6 +18,8 @@ async function readCapped(r: Response, max: number): Promise<Uint8Array | null> 
 export type Res = { ok: boolean; status: number; url: string; type: string; text: string; buf?: ArrayBuffer; ms: number };
 
 export async function get(url: string, opts: { timeout?: number; binary?: boolean; headers?: Record<string, string>; retry?: number } = {}): Promise<Res> {
+  // o site decide o que robô pode ler (robots.txt): o que ele fecha, a Lonora não lê (1/1/2027; antes só o caçador de programações respeitava)
+  if (!(await allowedByRobots(url))) return { ok: false, status: 0, url, type: "", text: "bloqueado pelo robots.txt", ms: 0 };
   const r = await get1(url, opts);
   if ((r.status === 0 || r.status === 429 || r.status >= 500) && (opts.retry ?? 1) > 0 && netLeft() > 5000) {
     await new Promise((res) => setTimeout(res, r.status === 429 ? 3000 : 1200));

@@ -1,7 +1,7 @@
 {
- "assinatura": "9b8479867c491eb0f611690f65e03c6443da46258fa362454c3f618223da852c",
- "em": "2027-01-01T19:50:09.475Z",
- "que": "A Lonora viva: histórico dos editais, desde sua última visita e compras duas vezes por dia",
+ "assinatura": "5a38e14ba1f2cded4ef664f1415d457c775b11358b3b3373a251df72fd4d88ff",
+ "em": "2027-01-01T20:25:00.645Z",
+ "que": "Auditoria jurídica: robots.txt em todo coletor, cópias de programação fechadas, política e avaliação de legítimo interesse revistas",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 106862
+   "ok": 106864
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 928
+   "ok": 923
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T19:50:09.475Z",
+   "que": "A Lonora viva: histórico dos editais, desde sua última visita e compras duas vezes por dia",
+   "provas": 9,
+   "certas": 148833
+  },
   {
    "em": "2027-01-01T19:08:06.683Z",
    "que": "Avaliação do Osvaldo e cor do tempo na virada do ano",
@@ -154,12 +160,6 @@
    "que": "Compras e planilhas: o preço diz de onde é (estado ou Brasil, período e amostra), a exportação segue a aba aberta e toda planilha leva linha, lugar, período e fonte dentro do arquivo",
    "provas": 9,
    "certas": 150606
-  },
-  {
-   "em": "2026-12-30T17:55:41.789Z",
-   "que": "Território novo: cena 3D em Three.js, uma pergunta por vez, caminho Brasil › estado › hospital, ficha do hospital no mapa, diamantes de descoberta e explicação de cada símbolo",
-   "provas": 9,
-   "certas": 150114
   }
  ]
 }
