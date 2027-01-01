@@ -1,7 +1,7 @@
 {
- "assinatura": "f7016018331ad87b0dda9d3d9bdb721b884cb09a3574337b96071ea7a59bf959",
- "em": "2027-01-01T00:30:18.047Z",
- "que": "Consolidação 2: estilos num arquivo só e uma ênfase por linha",
+ "assinatura": "9c43b7df4ed8e263a0365fc816d468f808398659829f209211e847865c81b65b",
+ "em": "2027-01-01T01:32:05.428Z",
+ "que": "Capas com o fundo dos cartões da Personal",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 104936
+   "ok": 104938
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 919
+   "ok": 910
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T00:30:18.047Z",
+   "que": "Consolidação 2: estilos num arquivo só e uma ênfase por linha",
+   "provas": 9,
+   "certas": 146896
+  },
   {
    "em": "2026-12-31T22:19:17.218Z",
    "que": "Consolidação 1: telas separadas por página, código sem uso removido e manual reescrito",
@@ -154,12 +160,6 @@
    "que": "Personal nova: bloco claro com cartões, andares na ordem do trabalho, entregas à vista, abertura 5 vezes mais rápida e linha de progresso",
    "provas": 9,
    "certas": 142024
-  },
-  {
-   "em": "2026-12-30T03:14:59.654Z",
-   "que": "Só vascular, guardião de identidade da programação, Personal por trabalho, cores com ícone, Território novo, Programações com 2027 e ambulatório fechando com a planilha",
-   "provas": 9,
-   "certas": 141319
   }
  ]
 }
