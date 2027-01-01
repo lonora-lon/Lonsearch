@@ -599,16 +599,11 @@ h1, .page-head h1 { font-weight: 500; letter-spacing: -0.02em; }
   .lx-file { min-width: 0; }
   .ix-ask { flex-direction: column; }
   .ix-ask input, .ix-ask button { width: 100%; }
-  .ix-gantt { overflow-x: auto; }
-  .ix-g-head, .ix-g-body { min-width: 680px; }
-  .ix-g-head, .ix-g-row { grid-template-columns: 150px 1fr !important; }
-  .ix-g-body { --nw: 150px; }
-  .ix-g-head { grid-template-columns: 150px repeat(12, 1fr) !important; }
   .ix-br { grid-template-columns: repeat(6, minmax(0, 46px)); grid-auto-rows: 42px; gap: 5px; }
   .ix-themes { grid-template-columns: 1fr 1fr; }
   .ix-th { padding: 12px; }
   .lx-filters { flex-wrap: wrap; }
-  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg { max-width: 100%; }
   .lx-select { max-width: 100%; }
   .main { min-width: 0; }
 }
@@ -2102,7 +2097,7 @@ button.lv-fact:hover { background: rgba(255,255,255,.85); }
   .lo-tray-h { display: none; }
   .lo-tray-go { flex: 1; }
   .lo-pay-row { flex-wrap: wrap; }
-  .lx-filters .seg, .lo-lens { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; justify-content: flex-start; border-radius: 22px; }
+  .lx-filters .seg, .lo-lens { flex-wrap: wrap; max-width: 100%; justify-content: flex-start; border-radius: 22px; }
   .lx-filters .seg button, .lo-lens button { flex: none; }
   .ix-ask input { flex: none; height: 52px; }
   .ix-ask button { flex: none; }
@@ -2204,8 +2199,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible
   .live-pill { margin: 0; }
   .ix-box { padding: 20px 18px !important; }
   .ix-box, .ix-card, .lo-bf-sec, .lo-oq-c, .lo-al-tl, .lo-al-next, .lx-md-list, .lx-md-detail { border-radius: 22px !important; }
-  /* filtros em pílula rolam para o lado em vez de quebrar em três linhas */
-  .seg { max-width: 100%; overflow-x: auto; flex-wrap: nowrap !important; scrollbar-width: none; }
+  /* filtros em pílula quebram em linhas: tudo à vista, a opção escolhida nunca fica escondida fora da tela (1/1/2027; antes rolavam para o lado e o ano escolhido sumia) */
+  .seg { max-width: 100%; flex-wrap: wrap !important; overflow: visible; border-radius: 22px; }
   .seg::-webkit-scrollbar { display: none; }
   .seg button { flex: none; white-space: nowrap; min-height: 40px; }
   .input, input, select, textarea { font-size: 16px; }
@@ -2715,10 +2710,9 @@ button.lv-fact:hover b { color: var(--ink); }
 .ix-ans b, .ix-q b { font-weight: 560; }
 @media (max-width: 860px) {
   .lo-sr-row { grid-template-columns: minmax(0, 1fr) !important; }
-  .ix-g-head, .ix-g-row { grid-template-columns: 150px 1fr !important; }
-  .ix-g-head { grid-template-columns: 150px repeat(12, 1fr) !important; }
-  .ix-g-body { --nw: 150px !important; }
-  .ix-gantt { overflow-x: auto !important; }
+  /* até 860 px o calendário vira lista (nome, data e estado à vista): a régua de 12 meses não cabe sem rolar de lado nem cortar a data (1/1/2027) */
+  .ix-g-head, .ix-g-track, .ix-g-today { display: none !important; }
+  .ix-g-row { grid-template-columns: minmax(0, 1fr) !important; }
   .ix-qgrid { grid-template-columns: minmax(0, 1fr) !important; }
 }
 .lo-bf-row { grid-template-columns: 92px minmax(0, 1fr) !important; margin: 0 !important; }
@@ -3261,12 +3255,12 @@ button.live-pill:focus-visible { outline: 2px solid var(--p-agua); outline-offse
 .lx-tema-v { position: absolute; right: 14px; top: 50%; width: 12px; height: 12px; margin-top: -6px; fill: none; stroke: #6E4FE0; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 /* ── Camada Lonora (30/12/2026): botões de ação no mesmo tom da escolha de tema, e nada com cara de anos 2000 ── */
 /* botões de ação (Copiar, Exportar, Leitura do mercado, Salvar em PDF…): pílula roxinho → piscina, linha fina, texto roxo */
-.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button) {
+.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button, .lo-share .lo-btn) {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 16px !important; border: 0 !important; border-radius: 99px !important;
   background: linear-gradient(100deg, rgba(139, 108, 240, .13), rgba(30, 168, 224, .11)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .34) !important;
   color: #4E33B8 !important; font-size: 14px !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap; cursor: pointer; transition: background .2s, box-shadow .2s, transform .2s;
 }
-.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button):hover { background: linear-gradient(100deg, rgba(139, 108, 240, .2), rgba(30, 168, 224, .17)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .56), 0 8px 20px -14px rgba(110, 79, 224, .7) !important; }
+.page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button, .lo-share .lo-btn):hover { background: linear-gradient(100deg, rgba(139, 108, 240, .2), rgba(30, 168, 224, .17)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .56), 0 8px 20px -14px rgba(110, 79, 224, .7) !important; }
 .page :is(.hj-acts button, .ps-acts button, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button):disabled { opacity: .45; cursor: default; box-shadow: inset 0 0 0 1px rgba(10, 23, 51, .12) !important; background: none !important; color: var(--muted) !important; }
 .page :is(.hj-acts, .ps-acts) { gap: 8px !important; }
 /* menus de escolha: sem a seta e o fundo padrão do navegador; pílula clara de linha fina */
@@ -3283,6 +3277,10 @@ button.live-pill:focus-visible { outline: 2px solid var(--p-agua); outline-offse
   .page :is(.hj-acts button, .hj-acts a, .ps-acts button, .ps-acts a, .fo-hd .fo-bt, .fo-tr .fo-bt, .lx-xls, .lo-xm > button, .cg-pe button) { min-height: 42px; padding: 0 14px !important; font-size: 13.5px !important; }
   .page .lx-tema { width: 100%; }
   .page .lx-tema select { max-width: none; flex: 1; }
+  /* os quatro botões do topo da Personal em duas colunas iguais, sem sobra torta (1/1/2027) */
+  .page .hj-acts { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  /* abas do lugar quebram em linhas no celular: nenhuma palavra cortada na borda (1/1/2027) */
+  nav.cg-tabs { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
 }
 /* escolhas em pílula (atalhos da página, filtros "Todos / Maior volume", anos, regiões): a escolhida no mesmo tom roxinho → piscina */
 :is(.gu, .seg, .br2-reg) button.on { background: linear-gradient(100deg, rgba(139, 108, 240, .16), rgba(30, 168, 224, .13)) !important; box-shadow: inset 0 0 0 1px rgba(139, 108, 240, .42), 0 8px 20px -16px rgba(110, 79, 224, .7) !important; color: #3E2A9A !important; font-weight: 560 !important; }

@@ -87,7 +87,7 @@ Lonora = inteligência para a indústria da saúde (dispositivos médicos primei
 - **A folha**: toda página começa com `Head` (título, ações, Vendo) e `Capa` (`components/Folha.tsx`: resposta em uma frase no azul-noite + até 4 fatos). Embaixo, papel contínuo: nunca caixa dentro de caixa. `.page` é contêiner de tamanho. Página longa: `Partes` (até 5 portas) e `Guia` (atalhos que seguem a rolagem).
 - **Três perguntas** em toda tela: o que é (a capa), de onde vem e para que serve (`lib/intel/uso.ts`; tela nova entra em `USO`).
 - Escolha que muda algo longe na tela leva até a resposta, com faixa "Você está vendo …" e volta.
-- Celular: até 640 px os cartões da Personal são uma coluna, com qualquer quantidade; listas em porções de 24 (`useMore`), longas em 80 (`components/More.tsx`).
+- Celular: pílulas, anos e abas quebram em linhas (nada rola para o lado escondendo a opção escolhida); até 860 px o calendário é lista; os botões do topo da Personal em duas colunas iguais. Até 640 px os cartões da Personal são uma coluna, com qualquer quantidade; listas em porções de 24 (`useMore`), longas em 80 (`components/More.tsx`).
 
 ---
 

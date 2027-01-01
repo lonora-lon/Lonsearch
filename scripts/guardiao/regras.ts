@@ -310,6 +310,9 @@ export function regras(): Res {
     is("Personal: o que mudou e o que vence hoje em listas separadas, com até quando foi conferido", /<Desde lo=\{lo\}/.test(ps) && /Vence hoje/.test(mu) && /Você está em dia até/.test(mu) && /continuam iguais/.test(mu));
     is("compras lidas duas vezes por dia e edital que fecha em até 10 dias relido em toda leitura", /cron: "30 11 \* \* \*"/.test(readFileSync(".github/workflows/motores.yml", "utf8")) && /cron: "30 17 \* \* \*"/.test(readFileSync(".github/workflows/motores.yml", "utf8")) && /dez = \(datetime/.test(readFileSync("worker/motores.py", "utf8")));
     is("todo coletor respeita o robots.txt, e a política de privacidade diz isso", /if \(!\(await allowedByRobots\(url\)\)\)/.test(readFileSync("lib/crawler/http.ts", "utf8")) && /robots\.txt/.test(readFileSync("app/privacidade/page.tsx", "utf8")));
+    { const css = readFileSync("app/lonora.css", "utf8");
+      is("celular: pílulas, anos e abas quebram em linhas, nunca escondem a opção escolhida fora da tela", /\.seg \{ max-width: 100%; flex-wrap: wrap !important; overflow: visible;/.test(css) && /nav\.cg-tabs \{ flex-wrap: wrap; overflow: visible;/.test(css) && !/\.seg \{[^}]*flex-wrap: nowrap !important/.test(css));
+      is("calendário vira lista até 860 px: nenhuma data cortada na borda", /\.ix-g-head, \.ix-g-track, \.ix-g-today \{ display: none !important; \}/.test(css) && !/\.ix-g-head, \.ix-g-body \{ min-width: 680px; \}/.test(css)); }
     is("falha de leitura do portal aparece onde ela importa", /parte dos órgãos não respondeu/.test(mu) && /conf\.parcial/.test(cp));
     is("última visita guardada só no navegador (não é CRM)", /localStorage/.test(mu) && !/supa\(\)|fetch\(/.test(mu));
     is("Resumo para a diretoria abre com três fatos, a evidência e o que pede atenção, sem recomendar compra", /className="lo-bf-3"/.test(rs) && /Pede atenção:/.test(rs) && !/(recomendamos|patrocine|vale a pena patrocinar)/i.test(rs));
