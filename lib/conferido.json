@@ -1,7 +1,7 @@
 {
- "assinatura": "bd7fdd7aad1d449e931ce463f67318f5e57c81fbc0d2159aaf08e465978c5d0a",
- "em": "2027-01-01T21:38:18.360Z",
- "que": "Design no celular: pílulas e abas à vista, calendário em lista, botões do topo alinhados",
+ "assinatura": "89998847a0e49f9f274711f94b1fb43eb61d594bca781d8161b75c0a5dde2e27",
+ "em": "2027-01-01T23:14:39.950Z",
+ "que": "Ajustes finos de design: títulos na mesma altura e filtros do celular em uma linha",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 922
+   "ok": 923
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T21:38:18.360Z",
+   "que": "Design no celular: pílulas e abas à vista, calendário em lista, botões do topo alinhados",
+   "provas": 9,
+   "certas": 148832
+  },
   {
    "em": "2027-01-01T20:25:00.645Z",
    "que": "Auditoria jurídica: robots.txt em todo coletor, cópias de programação fechadas, política e avaliação de legítimo interesse revistas",
@@ -154,12 +160,6 @@
    "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",
    "provas": 9,
    "certas": 151703
-  },
-  {
-   "em": "2026-12-30T19:16:14.502Z",
-   "que": "Site com a imagem certa do Território e os dois convites separados (Raio-X por e-mail ou demonstração); botões e abas que dizem o que acontecem; Acompanhar avisa no toque e no limite",
-   "provas": 9,
-   "certas": 150664
   }
  ]
 }
