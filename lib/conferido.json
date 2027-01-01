@@ -1,7 +1,7 @@
 {
- "assinatura": "54418486360c4ca21e33d45f3d0137534997046c6e2945d80c706bc0490964a1",
- "em": "2027-01-01T02:02:07.129Z",
- "que": "Trava contra camadas no estilo",
+ "assinatura": "fcd4657e6d67d398dea0d25a75cfb56db50e5988e6afa8a69aaf948b93b2b4ac",
+ "em": "2027-01-01T19:08:06.683Z",
+ "que": "Avaliação do Osvaldo e cor do tempo na virada do ano",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 104939
+   "ok": 105757
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 921
+   "ok": 917
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T02:02:07.129Z",
+   "que": "Trava contra camadas no estilo",
+   "provas": 9,
+   "certas": 146901
+  },
   {
    "em": "2027-01-01T01:32:05.428Z",
    "que": "Capas com o fundo dos cartões da Personal",
@@ -154,12 +160,6 @@
    "que": "Território etapa 1: tela inteira, linha do tempo com play, Mostre-me, pulso de luz nos fios, editais e congressos no mapa e volume × crescimento",
    "provas": 9,
    "certas": 146078
-  },
-  {
-   "em": "2026-12-30T14:15:35.194Z",
-   "que": "Território em WebGL com traços finos: mapa maior, roda do mouse aproxima, 3D, hospitais, concentração em hexágonos e conexões do palco ao hospital",
-   "provas": 9,
-   "certas": 144151
   }
  ]
 }
