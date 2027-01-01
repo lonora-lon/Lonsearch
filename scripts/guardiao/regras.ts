@@ -17,6 +17,7 @@ import { provaEdicao, outraEdicao, aulaBarrada } from "../../lib/intel/edicao";
 import { congressIntel } from "../../components/congressIntel";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path, { join } from "node:path";
+import postcss from "postcss";
 import { arred, pct, moveu, cresceu, parte, mediana, razao } from "../../lib/intel/conta";
 import { variacao, passou, MIN_PREV, mesesVazios } from "../../lib/intel/firme";
 import { FAMILIES, combineFams, talkOf, daTela, semRepub, type LO } from "../../components/lonora";
@@ -310,6 +311,10 @@ export function regras(): Res {
       is("uma ênfase por linha: destaque só na cor, mesmo peso, sem degradê junto de outra cor", /\.tx-past, \.tx-cur \{[^}]*font-weight: inherit !important/.test(fo) && /:has\(\.tx-past, \.tx-cur\) em\.gc \{ background: none/.test(fo) && /\.fo-capa h2 b \{ font-weight: inherit/.test(fo) && /\.fo-capa h2 b\[class\] ~ b\[class\]/.test(fo) && !/className="tx-past"[^\n]{0,160}className="gc"/.test(cgx)); }
     { const lc = readFileSync("app/lonora.css", "utf8"), nu = readFileSync("components/nucleo.css", "utf8");
       is("caixas escuras com o fundo dos cartões da Personal, nunca o azul-noite chapado", /--caixa-noite: [^;]*linear-gradient\(165deg, #13244d/.test(lc) && /\.fo-capa \{[^}]*background: var\(--caixa-noite\)/.test(lc) && /\.fo-capa::after \{[^}]*ptFio/.test(lc) && /\.ps-cover \{ background: var\(--caixa-noite\)/.test(lc) && /background: var\(--caixa-noite\)/.test(nu) && !/\.(fo-capa|nu|ps-cover)[^{]*\{[^}]*background: var\(--noite\)/.test(lc + nu)); }
+    { // o estilo não volta a acumular camadas (31/12/2026): cada seletor aparece uma vez por contexto; as 405 repetições que sobraram da junção não podem crescer
+      const mapa = new Map<string, number>(); postcss.parse(readFileSync("app/lonora.css", "utf8")).walkRules((x) => { const c: string[] = []; let p: any = x.parent; while (p && p.type !== "root") { if (p.type === "atrule") c.unshift(`@${p.name} ${p.params}`); p = p.parent; } if (c.some((k) => k.startsWith("@keyframes"))) return; const k = c.join(">") + "|" + x.selector.replace(/\s+/g, " ").trim(); mapa.set(k, (mapa.get(k) || 0) + 1); });
+      const rep = [...mapa.values()].reduce((a, v) => a + (v > 1 ? v - 1 : 0), 0);
+      is(`estilo sem camada nova: o mesmo seletor não se repete para trocar um valor (${rep} de no máximo 405)`, rep <= 405); }
     is("crescimento das fichas de hospital sempre diz o período", ["components/pages/Congressos.tsx", "components/pages/Palco.tsx", "components/pages/Lonora2.tsx"].every((f) => !/\{pct\([a-z.]+growth\)\}<\/span>\s*<\/?[a-z]/.test(readFileSync(f, "utf8")))); }
   { const lo2 = lonoraTodo(); is("Resumo e Personal: o mesmo N de 6 maiores hospitais com médico que deu aula", /label="Com médico que deu aula em congresso"/.test(lo2) && !/label="Com especialistas que palestram"/.test(lo2)); }
   { const ly = readFileSync("app/layout.tsx", "utf8"), fp = readFileSync("components/FamPicker.tsx", "utf8"), pr = readFileSync("components/prefs.ts", "utf8"); is("a faixa da escolha nunca pisca outra antes", /import "\.\/lonora\.css"/.test(ly) && /══ components\/fampicker\.css ══/.test(readFileSync("app/lonora.css", "utf8")) && !/import "\.\/fampicker\.css"/.test(fp) && /!loaded \? \(/.test(fp) && /fp-espera/.test(fp) && /lonora\.prefs\.ultimo/.test(pr)); }
