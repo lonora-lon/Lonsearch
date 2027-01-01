@@ -18,7 +18,7 @@ Lonora = inteligência para a indústria da saúde (dispositivos médicos primei
 - **Número novo sem carimbo** trava a publicação (`scripts/guardiao/soltos.json`); aprovar com `APROVA=1` só depois de conferir que é detalhe de uma ficha.
 - **Mudança grande de tela** (layout novo, tecnologia de mapa nova) só vai ao ar depois de o Thiago aprovar uma prévia (imagem ou cópia de teste).
 - **Antes de publicar tela**: nenhum texto ou número passa da borda, se sobrepõe ou fica torto, de 320 a 1920 px. Item de grade/flex com texto comprido precisa de `min-width: 0`. O teste de desenho (`scripts/guardiao/desenho.ts`) cobre a Personal com uma linha e com todas as linhas no Brasil inteiro.
-- **Classe CSS nova**: procurar antes o nome em `app/*.css` e `components/**/*.css` (ex.: `.pt` é das portas; cartões da Personal usam `.ct`).
+- **Classe CSS nova**: procurar antes o nome em `app/lonora.css` e `components/**/*.css` (ex.: `.pt` é das portas; cartões da Personal usam `.ct`).
 - **Não mexer** em `worker/`, `lib/crawler/`, `.github/workflows/` nem desligar fonte sem o Thiago pedir. Nunca commitar `.env.local` nem `scripts/reset.ts`.
 - **Prévia local**: `bash scripts/copia-teste.sh` (3111 cliente, 3112 dono). `LONORA_PREVIEW=1` só vale em localhost; `LONORA_PREVIEW_ROLE=dono`.
 - **Ordem permanente**: a informação é mastigada (o usuário não quer aprender a ler a tela); passado, presente e futuro claros; pensar nos 30–35 usuários exigentes e na compradora exigente que leva o número à diretoria; tudo dentro da lei. A base de programações ainda é inicial: nunca mostrar a cobertura da base como se fosse dado do mercado.
@@ -80,8 +80,9 @@ Lonora = inteligência para a indústria da saúde (dispositivos médicos primei
 - **Três sinais** (`components/Selo.tsx`): diamante = cruzamento de 2+ bases (com o nome das bases) · check = fonte oficial · brilho = novo desde a última visita. Nunca ao lado do nome de uma pessoa. Sem coroa, estrela ou medalha.
 - **Botões e escolhas**: ação = pílula roxinho → piscina com linha fina e texto roxo; opção escolhida, abas e portas no mesmo tom. Sem sublinhado, sem traço preto grosso, sem moldura azul do navegador. "Para que serve" roxo com diamante; "De onde vem" verde-piscina com check (`Uso`).
 - **Nada de anos 2000**: sem esmaecido branco na borda de lista que rola (`mask-image` proibido), sem 3D datado, sem ícone de desenho animado. Popup só com `Sheet`/`Menu` de `components/Pop.tsx` (portal no body).
+- **Uma ênfase por linha** (público é empresa, não escola): o destaque é só a cor, no mesmo tamanho e peso da frase (`tx-past`/`tx-cur` e `b` da capa herdam o peso; regras no fim da seção folha de `app/lonora.css`); degradê (`em.gc`) nunca divide a linha com outra cor; um ícone por título; na capa, só o primeiro destaque tem cor.
 - Letra mínima 12 px; rótulo em frase normal, nunca caixa alta espaçada; pesos 400/500/560/600.
-- **Camadas de estilo** (ordem em `app/layout.tsx`): globals → fino → padrao → folha → `components/fampicker.css` → `components/pages/topo.css` → sutil (última; retirar = apagar o import). Juntar num sistema só = 2ª rodada da consolidação (ainda não feita). Estilo de peça que aparece na abertura vai no layout, não carregado com a tela.
+- **Estilos da casa num arquivo só** (`app/lonora.css`, importado em `app/layout.tsx`; consolidação de 31/12/2026): seções na ordem das antigas camadas (globals → fino → padrao → folha → fampicker → topo → sutil, marcadas com ══). A junção foi provada sem mudança visual (48.631 elementos idênticos em 3 larguras). **Regra nova entra na regra que já existe** (procurar o seletor antes); nunca criar camada por cima nem repetir o seletor só para mudar um valor. Tokens no `:root` do começo. Telas com estilo próprio carregado junto (`personal.css`, `congressos.css`, `home.css`, `system.css`…) continuam em arquivos próprios. As travas leem cada seção por `secao()` em regras.ts.
 - **A folha**: toda página começa com `Head` (título, ações, Vendo) e `Capa` (`components/Folha.tsx`: resposta em uma frase no azul-noite + até 4 fatos). Embaixo, papel contínuo: nunca caixa dentro de caixa. `.page` é contêiner de tamanho. Página longa: `Partes` (até 5 portas) e `Guia` (atalhos que seguem a rolagem).
 - **Três perguntas** em toda tela: o que é (a capa), de onde vem e para que serve (`lib/intel/uso.ts`; tela nova entra em `USO`).
 - Escolha que muda algo longe na tela leva até a resposta, com faixa "Você está vendo …" e volta.
@@ -180,7 +181,6 @@ Personal · Novidades · Congressos · Palestrantes · Temas · Hospitais · Ter
 
 ## 11. Pendente
 
-- **Consolidação, 2ª rodada**: juntar as camadas de estilo num sistema só, sem mudar o visual (prévia antes).
 - **Pacote pronto** (dados prontos por linha, cálculo pesado fora do navegador, publicação de teste fora do banco real): na mudança para Supabase/Vercel/GitHub pagos ou antes do primeiro cliente pagante, o que vier primeiro.
 - **Antes do primeiro cliente**: entrada em duas etapas (no gateway), alertas por e-mail, cópia de segurança e plano pago do banco, dados legais, encarregado, revisão do advogado, suporte, SQL de retenção em `supabase/pendente/` (só com o sim do Thiago).
 - Repositório ainda público: o Thiago fecha nas configurações do GitHub (depois, conferir os minutos dos robôs).
