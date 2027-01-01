@@ -289,7 +289,21 @@ export function regras(): Res {
     is("janela O seu mercado na Lonora: cabeça no azul-noite, resumo vivo, regiões e frase do que muda", /className="fx-sheet"/.test(fpx) && /fx-res/.test(fpx) && /REGIOES/.test(fpx) && /A Personal vai abrir/.test(fpx) && !/>Mostrar</.test(fpx) && /\.pp-sheet\.fx-sheet:focus/.test(fpc) && !/title=\{f\.label\}/.test(fpx)); }
   { const tc3 = secao("components/pages/topo.css"), ap2 = readFileSync("components/App.tsx", "utf8"), pt3 = readFileSync("components/pages/PersonalTopo.tsx", "utf8"), de = readFileSync("scripts/guardiao/desenho.ts", "utf8");
     is("celular: cartões da Personal sempre em uma coluna, com qualquer quantidade", /@container \(max-width: 640px\) \{\s*\.ct-g, \.ct-g\.jt, \.ct-g\.n2, \.ct-g\.jt\.n2/.test(tc3));
-    is("editais por prazo em faixas fixas, sem rótulo solto que se sobreponha", /const FAIXAS/.test(pt3) && !/ct-pt/.test(pt3));
+    is("editais por prazo em faixas fixas, sem rótulo solto que se sobreponha", /FAIXAS_PRAZO/.test(pt3) && /export const FAIXAS_PRAZO/.test(readFileSync("lib/intel/prazos.ts", "utf8")) && !/ct-pt/.test(pt3));
+    // avaliação do Osvaldo (31/12/2026) e virada do ano (1/1/2027)
+    const ps = readFileSync("components/pages/Personal.tsx", "utf8"), fp = readFileSync("components/FamPicker.tsx", "utf8"), ins = readFileSync("components/insights.ts", "utf8"), nv = readFileSync("components/pages/LoNovidades.tsx", "utf8"), cp = readFileSync("components/pages/LoCompras.tsx", "utf8"), hv = readFileSync("components/pages/LoHospitais.tsx", "utf8"), pg = readFileSync("components/pages/Pergunte.tsx", "utf8"), tp = readFileSync("components/Tempo.tsx", "utf8"), pf = readFileSync("components/prefs.ts", "utf8"), op = readFileSync("lib/intel/ordemPerfil.ts", "utf8"), rs = readFileSync("components/pages/LoResumo.tsx", "utf8");
+    is("No palco: fio só se move quando a pessoa escolhe, nunca pela posição na lista", /const luz = sel \?/.test(pt3) && !/i % Math\.max\(1, Math\.ceil\(fios\.length/.test(pt3) && !/className="pul" cx=\{xH\}/.test(pt3));
+    is("No palco: o número grande vem com o universo por extenso, e a aula da linha separada", /<span>\{P\.universo\}<\/span>/.test(pt3) && /universo: own \?/.test(ps) && /aula sobre/.test(pt3) && !/<span>de \{P\.de\}<\/span>/.test(pt3));
+    is("curva do mercado diz que é mês a mês em 24 meses, com o primeiro e o último mês e o valor do ponto", /Produção por mês · últimos/.test(pt3) && /ct-l24-e/.test(pt3) && /<Linha24 v=\{D\.v\} m=\{months\} \/>/.test(ps));
+    is("botões da faixa do mercado dizem o que fazem", /Configurar meu mercado/.test(fp) && /Alterar linhas e estados/.test(fp) && !/Escolha agora/.test(fp));
+    is("sinal que fala de um edital abre aquele edital", /id: `jan:\$\{h\.cnes\}`[^\n]*go: \["compras", b\.id\]/.test(ins) && /go: \["compras", b\.id\], w: 900 - d/.test(ins) && /nav\.go\("compras", s\.ref\)/.test(nv));
+    is("régua dos editais: faixa vazia diz nenhum e faixa tocada abre aqueles editais", /<small>nenhum<\/small>/.test(pt3) && /go=\{\(i\) => nav\.go\("compras", `prazo:\$\{i\}`\)\}/.test(ps) && /startsWith\("prazo:"\)/.test(cp) && /naFaixa\(diasAte/.test(cp));
+    is("ficha de visita abre pela dúvida de quem compra", /lo-vs-comp/.test(hv) && /Quem compra/.test(hv));
+    is("pergunta composta: cresceu E tem edital aberto numa lista só, com os casos a conferir à parte", /const ambos = useMemo/.test(pg) && /lo\.buysOf\(x\.h\)/.test(pg) && /A conferir:/.test(pg));
+    is("termo amplo de produto oferece as categorias que existem", /function catsDe/.test(pg) && /Escolha uma:/.test(pg) && /Não há categoria de/.test(pg));
+    is("ano atual ou futuro nunca sai em laranja de edição passada", /if \(y && \+y >= ano\) continue;/.test(tp));
+    is("trabalho Licitações e distribuição abre pelos prazos", /licitacoes: \{ l: "Licitações e distribuição"/.test(pf) && /licitacoes: \["e", "c", "m", "p"\]/.test(op) && /licitacoes: \["agora"/.test(op));
+    is("Resumo para a diretoria abre com três fatos, a evidência e o que pede atenção, sem recomendar compra", /className="lo-bf-3"/.test(rs) && /Pede atenção:/.test(rs) && !/(recomendamos|patrocine|vale a pena patrocinar)/i.test(rs));
     is("trocar de página abre no topo", /useEffect\(\(\) => \{ window\.scrollTo\(0, 0\); \}, \[area, page\]\)/.test(ap2));
     is("desenho confere a Personal com todas as linhas e o Brasil inteiro", /\["vascular", "", \[\], \["personal"/.test(de)); }
   { const ap = readFileSync("components/App.tsx", "utf8"), lt = readFileSync("components/lonora.ts", "utf8"), lx = lonoraTodo();

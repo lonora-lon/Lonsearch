@@ -196,7 +196,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (!open.length) continue;
     const b = open[0];
     const d = b.closes_at ? days(b.closes_at, today) : null;
-    out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["hospitais", h.cnes], w: 1000 + h.q12 / total * 1000, due: d ?? undefined,
+    out.push({ id: `jan:${h.cnes}`, tone: "janela", cnes: h.cnes, uf: h.uf, go: ["compras", b.id], w: 1000 + h.q12 / total * 1000, due: d ?? undefined,
       k: d != null && d >= 0 && d <= 120 ? `${d}d` : itemsValue(b) ? brl(itemsValue(b)) : `${open.length}`, kl: d != null && d >= 0 && d <= 120 ? "até encerrar o edital" : itemsValue(b) ? "itens da linha, estimado" : "edital aberto",
       title: d != null && d >= 0 && d <= 120 ? `${h.name}: edital fecha ${d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`}` : `${h.name}: edital aberto`,
       body: `Edital aberto${d != null && d >= 0 ? `, ${d > 180 ? `com prazo até ${new Date(Date.now() + d * 864e5).toLocaleDateString("pt-BR", { month: "2-digit", year: "numeric" })}` : d === 0 ? "encerra hoje" : `encerra em ${d} dia${d === 1 ? "" : "s"}`}` : ""}, num hospital que fez ${fmt(h.q12)} ${fam.proc} pelo SUS nos 12 meses até ${ref} (${doBR(h.q12 / total)}).`,
@@ -208,7 +208,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     const d = days(b.valid_until, today);
     if (d < 0 || d > 150) continue;
     const h = lo.hospitals.find((x) => x.est && lo.buysOf(x).includes(b));
-    out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: h ? ["hospitais", h.cnes] : ["compras"], w: 900 - d, due: d,
+    out.push({ id: `rec:${b.id}`, tone: "janela", uf: b.uf, cnes: h?.cnes, go: ["compras", b.id], w: 900 - d, due: d,
       k: d <= 0 ? "Hoje" : `${d}d`, kl: d <= 0 ? "vence, data estimada" : "para vencer, data estimada",
       title: `${b.orgao_name || "Órgão público"}: ata de preços vence ${d === 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`}`,
       body: `${[b.city, b.uf].filter(Boolean).join("/") || "Órgão público"}: ata homologada em ${(b.result_at || (b.prices || []).map((x) => x.at || "").sort().pop() || "").slice(0, 10).split("-").reverse().join("/")}, válida por até 1 ano${h ? `. O hospital ligado fez ${fmt(h.q12)} ${fam.proc} em 12 meses` : ""}.`,
@@ -292,7 +292,7 @@ export function buildInsights(ls: LS, lo: LO, talks: Talk[], today: string, ci: 
     if (g.n < 3 || g.wide || g.label === "Outros itens") continue;
     const now = g.rows.filter((r) => r.at >= ago12).map((r) => r.unit), before = g.rows.filter((r) => r.at < ago12).map((r) => r.unit);
     const ch = now.length >= 3 && before.length >= 3 ? (median(now) - median(before)) / median(before) : null;
-    out.push({ id: `preco:${g.label}`, tone: "preco", go: ["compras"], w: 450 + g.n,
+    out.push({ id: `preco:${g.label}`, tone: "preco", go: ["compras", "precos"], w: 450 + g.n,
       k: brl(g.med), kl: `preço típico${ch != null ? ` · ${pct(ch)} em 12 meses` : ""}`,
       title: `${g.label}: preço típico de ${brl(g.med)} nos editais do Brasil`,
       body: `Preço homologado no Brasil inteiro, em ${g.n} editais públicos de ${g.ufs} estado${g.ufs === 1 ? "" : "s"} (cada edital conta uma vez); metade deles entre ${brl(g.p25)} e ${brl(g.p75)}.${g.out ? ` ${g.out} edita${g.out === 1 ? "l" : "is"} fora da faixa central não ${g.out === 1 ? "entra" : "entram"} na conta.` : ""} Valor agregado e anônimo, sem fornecedor.`,

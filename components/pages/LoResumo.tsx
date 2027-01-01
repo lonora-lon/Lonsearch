@@ -16,6 +16,7 @@ import { useMe } from "../me";
 import { today } from "../ui";
 import { supa } from "@/lib/supa";
 import { Capa, fatos } from "../Folha";
+import { diasAte } from "@/lib/intel/prazos";
 import { oUF, OUF, noLugar, doLugar, maiu, THEMES } from "@/lib/intel/themes";
 import { emDias, diversify, SRC_COLOR, SRC_LABEL, SRC_HINT, TONE, type Insight, type Src as SrcK, type Tone } from "../insights";
 import { useObras } from "../lonora";
@@ -410,6 +411,15 @@ export function LoBriefing({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           contas[0] ? { k: "Hospital que mais faz", n: carimbo("hosp_vol", contas[0].h.cnes), v: contas[0].h.q12, u: "procedimentos", s: `${contas[0].h.name}, em 12 meses pelo SUS`, go: () => nav.go("hospitais", contas[0].h.cnes) } : null,
           recR ? { k: "Pagos pelo SUS", v: brlShort(recR), s: `12 meses até ${compLabel(lo.hospitals[0]?.ref_comp)}; reembolso, não faturamento` } : null,
           lo.ans?.ready && ansR ? { k: "Pagos por planos", v: brlShort(ansR), s: `${compLabel(lo.ans.from)} a ${compLabel(lo.ans.to)}, ANS` } : null)} />
+      {/* três fatos para a reunião (31/12/2026, avaliação do Osvaldo): fato, evidência e o que pede atenção, sem recomendar compra nem patrocínio */}
+      {(() => {
+        const hj = today(), abertos = lo.buys.filter((b) => isBid(b) && inT(b.uf) && !!b.closes_at).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || "")), b0 = abertos[0];
+        const g = p.ufs.length ? meuL.g : T.g, it: { f: React.ReactNode; e: string; a: React.ReactNode; bt?: [string, () => void] }[] = [];
+        if (!lo.noSus && !lo.soAmb && (p.ufs.length ? recV : T.tot)) it.push({ f: <>{maiu(noLugar(p.ufs))}, o SUS pagou <b {...carimbo("vol", p.ufs)}>{fmtN(p.ufs.length ? recV : T.tot)} {proc}</b> em 12 meses.{g != null ? <> O volume <b {...carimbo("varia", p.ufs)}>{moveu(g)}</b> em um ano.</> : null}</>, e: `SIH/SUS, 12 meses até ${compLabel(lo.hospitals[0]?.ref_comp)}`, a: contas[0] ? <>Quem mais faz: <b>{nomeHosp(contas[0].h.name)}</b>. Veja em Hospitais quais contas puxaram a variação.</> : <>Veja em Hospitais quais contas puxaram a variação.</>, bt: ["Abrir Hospitais", () => nav.go("hospitais")] });
+        if (abertos.length && b0) { const d = diasAte(b0.closes_at!, hj); it.push({ f: <>Há <b {...carimbo("abertos", p.ufs)}>{abertos.length === 1 ? "1 edital aberto" : `${fmtN(abertos.length)} editais abertos`}</b> da linha {noLugar(p.ufs)}.</>, e: "PNCP, editais com prazo correndo", a: <>O primeiro fecha {d <= 0 ? "hoje" : d === 1 ? "amanhã" : `em ${d} dias`}: <b>{b0.orgao_name || "órgão público"}{b0.uf ? `, ${b0.uf}` : ""}</b>.</>, bt: ["Abrir o edital", () => nav.go("compras", b0.id)] }); }
+        if (topC) it.push({ f: <>O próximo congresso da área é o <b>{short(topC.c.name)}</b>{topC.daysTo ? <>, {topC.predicted ? "previsto para daqui a" : "daqui a"} <b>{topC.daysTo} {topC.daysTo === 1 ? "dia" : "dias"}</b></> : null}.</>, e: topC.predicted ? "Data prevista pelo calendário das edições anteriores" : "Data publicada pelo congresso", a: topC.base ? <>A programação desta edição já foi lida: veja quem fala da linha.</> : <>{maiu(edWait(topC))}. Quando sair, a Lonora mostra quem fala da linha.</>, bt: ["Abrir o congresso", () => nav.go("eventos", topC.c.id)] });
+        return it.length ? <section className="lo-bf-3"><h2>Para a reunião{me?.org?.name ? ` · ${me.org.name}` : ""}</h2><p className="lo-bf-3s">Três fatos, de onde vêm e o que pede atenção.</p><ol>{it.map((x, i) => <li key={i}><span className="n">{i + 1}</span><div><p className="f">{x.f}</p><p className="e">{x.e}</p><p className="a"><b>Pede atenção:</b> {x.a}</p>{x.bt ? <button type="button" onClick={x.bt[1]}>{x.bt[0]} →</button> : null}</div></li>)}</ol></section> : null;
+      })()}
       <LinesStrip ls={ls} nav={nav} />
       <div className="lo-bf-grid">{PERFIS[p.perfil].order.filter((k) => !(lo.noSus || lo.soAmb) || k === "congressos").map((k) => sec[k])}</div>
       {lo.noSus ? <Instead act={{ l: "Ver ciência da linha", go: () => nav.go("ciencia") }}>O SUS não tem código próprio para {(lo.fam?.short || "").toLowerCase()}: hospitais e território não se medem nesta linha. O retrato dela está nos congressos e nas {fmtN(lo.works.length)} publicações com autor no Brasil.</Instead> : null}

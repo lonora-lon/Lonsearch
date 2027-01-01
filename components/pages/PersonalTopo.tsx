@@ -13,6 +13,8 @@ import { variacao } from "@/lib/intel/firme";
 import { parte, pct } from "@/lib/intel/conta";
 import { readAll } from "@/lib/supa";
 import { Sheet } from "../Pop";
+import { minus } from "@/lib/intel/themes";
+import { FAIXAS_PRAZO, naFaixa } from "@/lib/intel/prazos";
 
 const NF = new Intl.NumberFormat("pt-BR"), f = (n: number) => NF.format(Math.round(n));
 const sinal = (n: number) => (n > 0 ? `+${f(n)}` : n < 0 ? `−${f(-n)}` : "0");
@@ -21,6 +23,8 @@ const nomeDe = (h: Hospital) => (/^Hospital de cadastro/.test(h.name) ? (h.city 
 /* ───────── 1. No palco ───────── */
 export type NoPalco = {
   big: number; de: number; frase: React.ReactNode; nomes?: React.ReactNode;
+  /** universo da fração, por extenso ("dos 6 maiores hospitais em São Paulo e no Paraná"): o número nunca fica sozinho (31/12/2026) */
+  universo: React.ReactNode; linha?: string;
   prox?: { d: string; u: string; t: React.ReactNode } | null;
   cgs: { id: string; nome: string; ano: string }[];
   hs: { id: string; nome: string; vol: number; ligado: boolean }[];
@@ -35,13 +39,21 @@ export function PalcoHero(P: NoPalco) {
   const vmax = Math.max(1, ...P.hs.map((h) => h.vol)), r = (v: number) => 5 + 7 * Math.sqrt(v / vmax);
   const xC = 206, xH = 370, curva = (a: number, b: number) => `M${xC} ${a} C ${xC + 130} ${a}, ${xH - 130} ${b}, ${xH} ${b}`;
   const fios = P.fios.filter((x) => iC.has(x.c) && iH.has(x.h));
-  const luz = fios.filter((_, i) => i % Math.max(1, Math.ceil(fios.length / 4)) === 0).slice(0, 4);
+  // o movimento só existe no que a pessoa escolheu (antes, alguns fios piscavam pela posição na lista e pareciam mais importantes)
+  const [sel, setSel] = useState<{ t: "c" | "h"; id: string } | null>(null);
+  const luz = sel ? fios.filter((x) => (sel.t === "c" ? x.c : x.h) === sel.id) : [];
+  const nTema = new Set(fios.filter((x) => x.tema).map((x) => x.h)).size;
+  const cgN = (id: string) => { const c = P.cgs[iC.get(id)!]; return c ? `${c.nome} ${c.ano}` : ""; }, hN = (id: string) => P.hs[iH.get(id)!]?.nome || "";
+  const frase = !sel ? null : sel.t === "h"
+    ? (() => { const l = luz; return l.length ? <>Quem atende no <b>{hN(sel.id)}</b> deu aula em {l.map((x, i) => <React.Fragment key={x.c}>{i ? (i === l.length - 1 ? " e " : ", ") : ""}<b>{cgN(x.c)}</b>{x.tema ? " (aula da sua linha)" : ""}</React.Fragment>)}.</> : <>No <b>{hN(sel.id)}</b>, a Lonora ainda não leu aula de médico que atende ali.</>; })()
+    : <>Deram aula no <b>{cgN(sel.id)}</b> médicos que atendem em {luz.map((x, i) => <React.Fragment key={x.h}>{i ? (i === luz.length - 1 ? " e " : ", ") : ""}<b>{hN(x.h)}</b>{x.tema ? " (aula da sua linha)" : ""}</React.Fragment>)}.</>;
+  const esc = (t: "c" | "h", id: string) => setSel((o) => (o && o.t === t && o.id === id ? null : { t, id }));
   return (
     <section className="ph" aria-label="No palco">
       <div className="ph-tx">
         <span className="ph-rot"><Diamante size={14} />No palco · cruza programações de congresso, cadastro de hospitais e SUS</span>
-        <p className="ph-big"><b>{P.big}</b><span>de {P.de}</span></p>
-        <h2>{P.frase}</h2>
+        <p className="ph-big"><b>{P.big}</b><span>{P.universo}</span></p>
+        <h2>{P.frase}{nTema && P.linha ? <> {nTema === P.big ? (P.big === 1 ? "Com aula sobre" : "Todos com aula sobre") : <>{nTema} deles com aula sobre</>} {minus(P.linha)}.</> : null}</h2>
         {P.nomes ? <div className="ph-nomes">{P.nomes}</div> : null}
         {P.prox ? <div className="ph-prox"><div className="d">{P.prox.d}<small>{P.prox.u}</small></div><p>{P.prox.t}</p></div> : null}
       </div>
@@ -50,16 +62,16 @@ export function PalcoHero(P: NoPalco) {
           <defs><linearGradient id="phg" x1="0" x2="1"><stop offset="0" stopColor="#8B6CF0" /><stop offset="1" stopColor="#1EA8E0" /></linearGradient></defs>
           {fios.map((x, i) => <path key={i} className={`fio ${x.tema ? "t" : ""}`} d={curva(yC(iC.get(x.c)!), yH(iH.get(x.h)!))} />)}
           {luz.map((x, i) => <path key={`l${i}`} className="luz" style={{ animationDelay: `${-i * 1.1}s` }} d={curva(yC(iC.get(x.c)!), yH(iH.get(x.h)!))} />)}
-          {P.cgs.map((c, i) => <g key={c.id} className="cg" onClick={() => P.go.cg(c.id)}><circle cx={xC} cy={yC(i)} r="4.5" /><text x={xC - 12} y={yC(i) + 4} textAnchor="end">{corta(c.nome, 27)} {c.ano}</text></g>)}
-          {P.hs.map((h, i) => <g key={h.id} className={`h ${h.ligado ? "" : "off"}`} onClick={() => P.go.h(h.id)}>
+          {P.cgs.map((c, i) => <g key={c.id} className={`cg ${sel?.t === "c" && sel.id === c.id ? "on" : ""}`} onClick={() => esc("c", c.id)}><circle cx={xC} cy={yC(i)} r="4.5" /><text x={xC - 12} y={yC(i) + 4} textAnchor="end">{corta(c.nome, 27)} {c.ano}</text></g>)}
+          {P.hs.map((h, i) => <g key={h.id} className={`h ${h.ligado ? "" : "off"} ${sel?.t === "h" && sel.id === h.id ? "on" : ""}`} onClick={() => esc("h", h.id)}>
             <circle cx={xH} cy={yH(i)} r={r(h.vol)} className="b" />
-            {h.ligado && i < 2 ? <circle className="pul" cx={xH} cy={yH(i)} r={r(h.vol)} style={{ animationDelay: `${-i * 1.3}s` }} /> : null}
             <text x={xH + 20} y={yH(i) - 1}>{corta(h.nome, 30)}</text>
             <text className="vol" x={xH + 20} y={yH(i) + 13}>{f(h.vol)} procedimentos{h.ligado ? "" : " · sem aula lida"}</text>
           </g>)}
         </svg>
         <ul className="ph-lista">{P.hs.map((h) => { const cs = fios.filter((x) => x.h === h.id).map((x) => P.cgs[iC.get(x.c)!]); return <li key={h.id} className={h.ligado ? "" : "off"}><button onClick={() => P.go.h(h.id)}><i /><span><b>{h.nome}</b><small>{f(h.vol)} procedimentos{cs.length ? ` · ${cs.map((c) => `${c.nome} ${c.ano}`).join(", ")}` : " · sem aula lida"}</small></span></button></li>; })}</ul>
-        <p className="ph-leg"><span><i className="c" />congresso</span><span><i className="h" />hospital com médico no palco</span><span><i className="o" />sem aula lida</span><span><i className="t" />aula da sua linha</span></p>
+        {sel ? <div className="ph-sel"><p>{frase}</p><button type="button" onClick={() => (sel.t === "c" ? P.go.cg(sel.id) : P.go.h(sel.id))}>{sel.t === "c" ? "Abrir o congresso" : "Abrir o hospital"} →</button></div> : <p className="ph-dica">Toque num congresso ou num hospital para ver a ligação.</p>}
+        <p className="ph-leg"><span><i className="c" />congresso</span><span><i className="h" />hospital com médico no palco</span><span><i className="o" />sem aula lida</span><span><i className="t" />aula da sua linha</span><span>tamanho do círculo = procedimentos no SUS em 12 meses</span></p>
       </div> : null}
       {P.datas && P.datas.tot ? <div className="ph-datas"><span className="dots" aria-hidden="true">{Array.from({ length: Math.min(30, P.datas.tot) }, (_, i) => <i key={i} className={i < P.datas!.on ? "on" : ""} />)}</span><span>{P.datas.t}</span></div> : null}
     </section>
@@ -80,11 +92,24 @@ export function Tiles({ l, cls = "" }: { l: Tile[]; cls?: string }) {
     </article>))}</div>;
 }
 /** linha de 24 meses, luminosa, que se desenha ao abrir */
-export function Linha24({ v }: { v: number[] }) {
+export function Linha24({ v, m }: { v: number[]; m?: string[] }) {
+  const [on, setOn] = useState<number | null>(null);
   if (v.filter((x) => x > 0).length < 3) return null;
   const mx = Math.max(...v), mn = Math.min(...v.filter((x) => x > 0)), W = 300, Hh = 64, y = (x: number) => Hh - 6 - ((x - mn) / Math.max(1, mx - mn)) * (Hh - 14);
-  const pts = v.map((x, i) => `${((i / (v.length - 1)) * W).toFixed(1)} ${y(x).toFixed(1)}`), d = `M${pts.join(" L")}`;
-  return <svg className="ct-ln" viewBox={`0 0 ${W} ${Hh}`} preserveAspectRatio="none" aria-hidden="true"><path className="ar" d={`${d} L${W} ${Hh} L0 ${Hh}Z`} /><path className="ln" d={d} pathLength={1} /><circle className="pul" cx={W} cy={y(v[v.length - 1])} r="3" /></svg>;
+  const X = (i: number) => (i / (v.length - 1)) * W;
+  const pts = v.map((x, i) => `${X(i).toFixed(1)} ${y(x).toFixed(1)}`), d = `M${pts.join(" L")}`;
+  const k = on ?? v.length - 1, rot = (i: number) => (m?.[i] ? compLabel(m[i]) : "");
+  // a curva diz o que é (24 meses, mês a mês) e o valor do ponto: numa captura de tela não se confunde com o total de 12 meses
+  return <div className="ct-l24">
+    <small className="ct-l24-t">Produção por mês · últimos {v.length} meses</small>
+    <svg className="ct-ln" viewBox={`0 0 ${W} ${Hh}`} preserveAspectRatio="none" role="img" aria-label={`Produção por mês nos últimos ${v.length} meses`} onMouseLeave={() => setOn(null)}>
+      <path className="ar" d={`${d} L${W} ${Hh} L0 ${Hh}Z`} /><path className="ln" d={d} pathLength={1} />
+      {on != null ? <line className="gd" x1={X(on)} x2={X(on)} y1="0" y2={Hh} /> : null}
+      <circle className={on == null ? "pul" : "pto"} cx={X(k)} cy={y(v[k])} r="3" />
+      {v.map((_, i) => <rect key={i} className="hit" x={X(i) - W / v.length / 2} y="0" width={W / v.length} height={Hh} onMouseEnter={() => setOn(i)} onClick={() => setOn(i)} />)}
+    </svg>
+    <p className="ct-l24-e"><span>{rot(0)}</span><b>{rot(k)}: {f(v[k])} {v[k] === 1 ? "procedimento" : "procedimentos"}</b><span>{rot(v.length - 1)}</span></p>
+  </div>;
 }
 export function Fatias({ l }: { l: { n: string; v: number }[] }) {
   const tot = l.reduce((a, x) => a + x.v, 0) || 1;
@@ -93,11 +118,14 @@ export function Fatias({ l }: { l: { n: string; v: number }[] }) {
 /* corta na palavra, nunca no meio ("Congresso Brasileiro d…" saía assim) */
 const corta = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n).replace(/\s+\S*$/, "").replace(/[\s,·/–-]+(de|da|do|e)?$/i, "").trim() + "…");
 /* editais por prazo em quatro faixas fixas: soma = total aberto, nada se sobrepõe, faixa vazia fica sem número (nunca zero) */
-const FAIXAS: [number, number, string][] = [[-1, 7, "até 7 dias"], [8, 15, "8 a 15 dias"], [16, 30, "16 a 30 dias"], [31, Infinity, "mais de 30 dias"]];
-export function Regua({ dias }: { dias: number[] }) {
+/* editais por prazo em quatro faixas fixas (FAIXAS_PRAZO): soma = total aberto; faixa vazia diz "nenhum" (informação de urgência); tocar abre aqueles editais */
+export function Regua({ dias, go }: { dias: number[]; go?: (i: number) => void }) {
   if (!dias.length) return null;
-  const c = FAIXAS.map(([a, b]) => dias.filter((n) => n >= a && n <= b).length), mx = Math.max(1, ...c);
-  return <div className="ct-reg2" aria-label="Editais abertos por prazo">{FAIXAS.map(([, , t], i) => <div key={t} className={c[i] ? "on" : "vz"}><b>{c[i] ? <>{c[i]}<small>{c[i] === 1 ? " edital" : " editais"}</small></> : null}</b><span className="br"><i style={{ opacity: c[i] ? 0.35 + 0.65 * (c[i] / mx) : 0 }} /></span><small>{t}</small></div>)}</div>;
+  const c = FAIXAS_PRAZO.map((_, i) => dias.filter((n) => naFaixa(n, i)).length), mx = Math.max(1, ...c);
+  return <div className="ct-reg2" aria-label="Editais abertos por prazo">{FAIXAS_PRAZO.map(([, , t], i) => {
+    const ok = c[i] > 0 && !!go, inner = <><b>{c[i] ? <>{c[i]}<small>{c[i] === 1 ? " edital" : " editais"}</small></> : <small>nenhum</small>}</b><span className="br"><i style={{ opacity: c[i] ? 0.35 + 0.65 * (c[i] / mx) : 0 }} /></span><small>{t}</small></>;
+    return ok ? <button type="button" key={t} className="on" onClick={() => go!(i)} aria-label={`Ver os editais que fecham em ${t}`}>{inner}</button> : <div key={t} className={c[i] ? "on" : "vz"}>{inner}</div>;
+  })}</div>;
 }
 
 /* ───────── 3. o que só a Lonora junta ───────── */

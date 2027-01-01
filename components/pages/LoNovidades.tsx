@@ -49,7 +49,7 @@ export function LoSaved({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             <div className="ix-box-h">{kinds[k]} · {l.length}</div>
             {l.map((s) => { const ch = changes(s); const h = k === "hospital" ? lo.hospitals.find((x) => x.cnes === s.ref) : null; return (
               <div key={s.id} className="ix-li ix-li-row">
-                <a onClick={() => k === "hospital" ? nav.go("hospitais", s.ref) : k === "compra" ? nav.go("compras") : k === "publicacao" ? nav.go("ciencia") : nav.go("eventos", s.ref)}>
+                <a onClick={() => k === "hospital" ? nav.go("hospitais", s.ref) : k === "compra" ? nav.go("compras", s.ref) : k === "publicacao" ? nav.go("ciencia") : nav.go("eventos", s.ref)}>
                   <b>{s.label || s.ref}</b>
                   <small>salvo em {new Date(s.created_at).toLocaleDateString("pt-BR")}{h ? ` · ${fmtN(h.q12)} ${lo.fam?.proc} em 12 meses${h.growth != null ? ` (${pct(h.growth)})` : ""}` : ""}</small>
                   {ch.length ? ch.slice(0, 3).map((x) => <span key={x.id} className="lo-change"><i />{x.title}{x.k ? ` · ${x.k} ${x.kl}` : ""}</span>) : <span className="lo-change lo-dim">Sem mudança desde que foi salvo.</span>}

@@ -411,8 +411,9 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   // cabem 6 congressos: os que ligam mais hospitais desta lista; na tela, por data (nunca por valor)
   const cgIds = [...nLig.entries()].sort((a, b) => b[1] - a[1] || dataDe(b[0]).localeCompare(dataDe(a[0]))).slice(0, cel ? 4 : 6).map((x) => x[0]).sort((a, b) => dataDe(b).localeCompare(dataDe(a)));
   const hero: NoPalco | null = withStage && accs.length > 1 ? {
-    big: withStage, de: accs.length,
-    frase: <>{own ? (withStage === 1 ? "das suas contas tem" : "das suas contas têm") : `dos maiores hospitais ${doLugar(ufs)} ${withStage === 1 ? "tem" : "têm"}`} médico que deu aula em congresso</>,
+    big: withStage, de: accs.length, linha: /^(Suas linhas|Linhas da área)$/.test(lo.fam?.short || "") ? "as suas linhas" : lo.fam?.short,
+    universo: own ? <>das suas {accs.length} contas</> : <>dos {accs.length} maiores hospitais {doLugar(ufs)}</>,
+    frase: <>{withStage === 1 ? "tem" : "têm"} médico que deu aula em congresso.</>,
     nomes: <Nomes list={[...new Map(palco.flatMap((a) => Q.daConta(a.h.cnes)).map((w) => [w.id, w])).values()].sort((a, b) => Number(b.theme) - Number(a.theme) || a.name.localeCompare(b.name, "pt-BR"))} max={3} go={perfil} />,
     prox: proxH,
     cgs: cgIds.map((id) => ({ id, nome: short(ls.byId.get(id)!.name).replace(/\s*\b(19|20)\d{2}\b\s*$/, ""), ano: anoDe(id) })),
@@ -423,9 +424,9 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   } : null;
   const topH = accs.filter((a) => inT(a.h.uf)).map((a) => a.h);
   const tiles: Tile[] = hoje.filter((c) => !(hero && c.k === "p")).map((c) => {
-    if (c.k === "m" && D.vol && !lo.soAmb && !lo.noSus) return { k: "m", rot: "Mercado no SUS", tom: "p", selo: "c", big: c.big, chip: c.chip, cap: c.cap, viz: <Linha24 v={D.v} />, det: c.det };
+    if (c.k === "m" && D.vol && !lo.soAmb && !lo.noSus) return { k: "m", rot: "Mercado no SUS", tom: "p", selo: "c", big: c.big, chip: c.chip, cap: c.cap, viz: <Linha24 v={D.v} m={months} />, det: c.det };
     if (c.k === "c" && share && accs.length > 1) { const hs = accs.filter((a) => inT(a.h.uf)); return { k: "c", rot: c.rot, tom: "a", selo: "d", big: c.big, cap: c.cap, viz: <><Fatias l={hs.map((a) => ({ n: a.h.name, v: a.h.q12 }))} /><ul className="ct-hl">{hs.slice(0, 3).map((a, i) => <li key={a.h.cnes}><button onClick={() => nav.go("hospitais", a.h.cnes)}><i className={`c${i}`} /><span className="nm">{nSh(a.h.name)}</span></button><b>{f(a.h.q12)}{a.h.growth ? <small className={a.h.growth > 0 ? "a" : "l"}> {pct(a.h.growth)}</small> : null}</b></li>)}</ul></>, det: best ? <>{nSh(best.h.name)} foi o que mais cresceu: {s1(best.h.q12 - best.h.qprev, "procedimento", "procedimentos")} a mais em um ano.</> : undefined }; }
-    if (c.k === "e") { const n0 = open[0] ? until(open[0].closes_at!, t) : null; return { k: "e", rot: "Editais abertos", tom: "l", selo: "c", big: c.big, chip: n0 == null ? undefined : <>o 1º fecha {n0 <= 0 ? "hoje" : n0 === 1 ? "amanhã" : `em ${n0} dias`}</>, cap: c.cap, viz: <Regua dias={open.map((b) => until(b.closes_at!, t))} />, det: c.det }; }
+    if (c.k === "e") { const n0 = open[0] ? until(open[0].closes_at!, t) : null; return { k: "e", rot: "Editais abertos", tom: "l", selo: "c", big: c.big, chip: n0 == null ? undefined : <>o 1º fecha {n0 <= 0 ? "hoje" : n0 === 1 ? "amanhã" : `em ${n0} dias`}</>, cap: c.cap, viz: <Regua dias={open.map((b) => until(b.closes_at!, t))} go={(i) => nav.go("compras", `prazo:${i}`)} />, det: c.det }; }
     return { k: c.k, rot: c.rot, tom: (c.tom as Tile["tom"]) || "p", big: c.big, chip: c.chip, cap: c.cap, viz: c.viz, det: c.det };
   });
 

@@ -426,13 +426,15 @@ export function LoVisit({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           {h.est?.legal_name && h.est.legal_name !== h.name ? <p className="lo-vs-dim">Razão social: {h.est.legal_name}</p> : null}
         </header>
         <section className="lo-vs-thesis"><Diamante size={16} /><div><em>O hospital em uma linha</em><b>{th.t}.</b></div>{lug ? <span className="lo-vs-ix">Pelo volume no SUS<b>{lug.v}</b><small>{lug.u}</small></span> : null}</section>
+        {/* a primeira dúvida de quem visita (31/12/2026): quem compra de fato, antes dos números */}
+        <section className="lo-vs-comp"><em>Quem compra</em><b>{f.buys.length ? `Há ${f.buys.length === 1 ? "um edital" : `${fmtN(f.buys.length)} editais`} da linha com o CNPJ deste hospital ou da mantenedora. Confirme na visita quem conduz a compra: a unidade, a rede ou a mantenedora.` : "Nenhum edital da linha com o CNPJ deste hospital nos últimos 2 anos. Pergunte na visita quem compra: a própria unidade, a rede, a mantenedora ou a secretaria."}</b></section>
         <section className="lo-vs-kpis">
           <span><b>{fmtN(h.q12)}</b>{lo.fam?.proc} no SUS · 12 meses até {compLabel(h.ref_comp)}</span>
           <span><b className={!h.growth ? "" : h.growth > 0 ? "lo-up" : "lo-down"}>{pct(h.growth)}</b>contra os 12 meses anteriores</span>
           <span><b>{brl(h.v12)}</b>pago pelo SUS · 12 meses até {compLabel(h.ref_comp)}</span>
           {h.endo12 > 0 ? <span><b>{parte(h.endo12 / Math.max(1, h.q12))}</b>por via endovascular</span> : <span><b>{parte(pc)}</b>dos hospitais do SUS têm volume menor</span>}
         </section>
-        {(() => { const cf = [...check.slice(0, 3), ...(f.buys.length ? [] : ["Quem centraliza a compra desta linha: o próprio hospital, a mantenedora ou a rede?"])]; return cf.length ? <section className="lo-vs-check"><h3>O que confirmar na visita</h3><ol>{cf.map((c, i) => <li key={i}>{c}</li>)}</ol></section> : null; })()}
+        {(() => { const cf = check.slice(0, 3); return cf.length ? <section className="lo-vs-check"><h3>O que confirmar na visita</h3><ol>{cf.map((c, i) => <li key={i}>{c}</li>)}</ol></section> : null; })()}
         <div className="lo-vs-grid">
           <section>
             <h3>Estrutura · CNES {cap ? compLabel(cap.comp) : ""}</h3>

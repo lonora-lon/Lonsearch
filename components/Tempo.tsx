@@ -13,7 +13,7 @@ const RE = new RegExp([
 export function corDoTempo(s: string): ReactNode {
   const o: ReactNode[] = [], ano = new Date().getFullYear(); let i = 0;
   for (const m of s.matchAll(RE)) {
-    const g = m.groups!, y = g.y || g.z; if (y && +y > ano) continue; // edição que ainda vai acontecer não é passado
+    const g = m.groups!, y = g.y || g.z; if (y && +y >= ano) continue; // edição deste ano ou futura não é passado pelo ano: só "passada/anterior" escrito pinta de laranja (1/1/2027: "programação de 2027" de congresso de março saía laranja)
     // não pinta pedaço de palavra ("para" + "a edição")
     let a = m.index!; const ini = m[0]; if (a > 0 && /[A-Za-zÀ-ÿ]/.test(s[a - 1])) { const k = ini.search(/\s/) + 1; a += k; }
     if (a > i) o.push(s.slice(i, a));

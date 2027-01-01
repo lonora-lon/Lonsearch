@@ -13,6 +13,7 @@ import { Capa, Partes, fatos } from "../Folha";
 import { emUF, noLugar, doLugar, maiu, nomeLugar, ufsDe } from "@/lib/intel/themes";
 import { precoDoLugar, periodoPreco, mesAno, type Sc } from "../precoLugar";
 import { useMore, MoreBtn } from "../More";
+import { FAIXAS_PRAZO, diasAte, naFaixa } from "@/lib/intel/prazos";
 import { lugar, carimbo } from "../livro";
 import { Nature } from "../Nature";
 import { Planos } from "../Planos";
@@ -22,13 +23,17 @@ export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   const [st0, setSt] = useState<"abertas" | "todas" | null>(null), [q, setQ] = useState("");
   const sc = useUfScope(), mb = useMore(`${st0}|${q}|${sc.uf}|${lo.fam?.id}`, 8), [pt, setPt] = useState("editais"), [br, setBr] = useState(false);
   // aviso que leva a um edital abre ESTE edital no topo, com a volta para a lista (31/12/2026)
-  const foco = nav.sel ? lo.buys.find((b) => b.id === nav.sel) : undefined;
+  // endereços especiais: "prazo:N" (faixa da régua da Personal) e "precos" (sinal de preço); qualquer outro é o id de um edital
+  const faixa = nav.sel?.startsWith("prazo:") ? Number(nav.sel.slice(6)) : null, esp = faixa != null || nav.sel === "precos";
+  const foco = nav.sel && !esp ? lo.buys.find((b) => b.id === nav.sel) : undefined;
   useEffect(() => { if (foco) { setPt("editais"); requestAnimationFrame(() => document.getElementById("cp-foco")?.scrollIntoView({ block: "start", behavior: "smooth" })); } }, [foco?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (nav.sel === "precos") setPt("precos"); if (faixa != null) { setPt("editais"); setSt("abertas"); requestAnimationFrame(() => document.getElementById("cp-foco")?.scrollIntoView({ block: "start", behavior: "smooth" })); } }, [nav.sel]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!lo.ready) return <Wait lo={lo} />;
   // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
   const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
   const buys = semRepub(lo.buys); // edital republicado aparece uma vez
-  const list = [...buscar(buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf)), q, (b) => `${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`)]
+  const hoje = today(), naF = (b: Purchase) => faixa == null || (isBid(b) && !!b.closes_at && naFaixa(diasAte(b.closes_at, hoje), faixa));
+  const list = [...buscar(buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf) && naF(b)), q, (b) => `${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`)]
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || (b.published_at || "").localeCompare(a.published_at || ""));
   const ufs = [...new Set(lo.buys.map((b) => b.uf).filter(Boolean) as string[])].sort();
   const total = sumItems(list); // só os itens da linha, não o edital inteiro
@@ -62,7 +67,8 @@ export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             v > 0 ? { k: "Valor estimado", v: brlShort(v).replace("R$ ", "R$ "), s: "pelos órgãos, só nos itens da linha; não é preço contratado" } : null)} />;
       })() : null}
       {foco ? <section id="cp-foco" className="cp-foco"><header><b>{foco.valid_until && !isOpen(foco) ? "A ata do aviso" : "O edital do aviso"}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><div className="lo-buys"><BuyLine b={foco} /></div></section>
-        : nav.sel && lo.done ? <section id="cp-foco" className="cp-foco"><header><b>Este edital saiu da lista da linha</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><p className="lo-a">O portal pode ter cancelado ou corrigido o edital, ou os itens deixaram de ser da linha escolhida.</p></section> : null}
+        : faixa != null && FAIXAS_PRAZO[faixa] ? <section id="cp-foco" className="cp-foco"><header><b>Editais abertos que fecham em {FAIXAS_PRAZO[faixa][2]} · {list.length === 1 ? "1 edital" : `${fmtN(list.length)} editais`}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header></section>
+        : nav.sel && !esp && lo.done ? <section id="cp-foco" className="cp-foco"><header><b>Este edital saiu da lista da linha</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><p className="lo-a">O portal pode ter cancelado ou corrigido o edital, ou os itens deixaram de ser da linha escolhida.</p></section> : null}
       <MyShare lo={lo} />
       {lo.buys.length ? <Partes nome="Partes de Compras públicas" on={pt} set={setPt} list={[
         { id: "editais", i: "prazo", l: "Editais", s: hasOpen ? "do prazo mais curto ao mais longo" : "o que já saiu" }, { id: "precos", i: "preco", l: "Preços", s: "por quanto saiu cada produto" },

@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useMe } from "./me";
 
 /** Recorte do usuário (perfil, estados, canal): um só lugar, compartilhado por todas as telas (evento lonora:prefs). */
-export type Perfil = "vendas" | "marketing" | "inteligencia" | "direcao";
+export type Perfil = "vendas" | "marketing" | "inteligencia" | "direcao" | "licitacoes";
 export const PERFIS: Record<Perfil, { l: string; d: string; order: ("congressos" | "contas" | "territorio")[] }> = {
   // congressos sempre primeiro: é o diferencial da Lonora (o resto segue a ordem do perfil)
   vendas: { l: "Vendas e relacionamento", d: "Os hospitais da minha região", order: ["congressos", "contas", "territorio"] },
   marketing: { l: "Marketing e produto", d: "Agenda científica, temas e território", order: ["congressos", "contas", "territorio"] },
   inteligencia: { l: "Inteligência de mercado", d: "Como o mercado se move, e onde", order: ["congressos", "territorio", "contas"] },
   direcao: { l: "Direção comercial", d: "Crescimento e cobertura do território", order: ["congressos", "territorio", "contas"] },
+  licitacoes: { l: "Licitações e distribuição", d: "Prazos, preços e as contas que compram", order: ["congressos", "contas", "territorio"] },
 };
 /** Roteiro de uso por perfil: três hábitos, cada um levando à tela certa. */
 export const USE: Record<Perfil, [string, string, string][]> = {
@@ -17,6 +18,7 @@ export const USE: Record<Perfil, [string, string, string][]> = {
   marketing: [["Planejamento de eventos", "Compare congressos pelos fatos da programação e veja o plano de sessões do tema.", "eventos"], ["Toda segunda", "Veja programações publicadas e congressos anunciados.", "alertas"], ["Mensagem por território", "Use o mapa para ver onde o volume cresce e onde não há agenda científica.", "mapa"]],
   inteligencia: [["Leitura do mercado", "Território: volume, crescimento e capacidade por estado.", "mapa"], ["Toda segunda", "Veja o que nasceu, mudou e se encerrou, com a evidência de cada sinal.", "alertas"], ["Método e limites", "Como cada número é calculado e o que as bases não mostram.", "metodo"]],
   direcao: [["Cobertura do território", "Onde está o volume e onde ele cresce acima do Brasil.", "mapa"], ["Hospitais que puxam o mercado", "Ordene os hospitais por maior acréscimo em 12 meses.", "hospitais"], ["Resumo para a diretoria", "Exporte este briefing em PDF.", "print"]],
+  licitacoes: [["Todo dia", "Veja os editais por prazo e abra o que fecha primeiro.", "compras"], ["Antes de cotar", "Consulte o preço típico e a faixa dos editais com resultado.", "compras"], ["Antes da visita", "Leve a ficha do hospital, com a dúvida sobre quem compra.", "hospitais"]],
 };
 export type Canal = "licitacao" | "distribuidor" | "privado" | "misto";
 /** o canal de venda deixou de mudar a ordem dos hospitais (23/12/2026): a ordem é uma só. Fica o tipo para ler escolhas antigas */

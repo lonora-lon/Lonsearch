@@ -12,7 +12,8 @@ import { talkId } from "../congressIntel";
 import { entende, type Pergunta } from "@/lib/intel/pergunta";
 import { emUF, maiu, noLugar, nomeLugar } from "@/lib/intel/themes";
 import { estadoProg, ROTULO } from "@/lib/intel/estadoProg";
-import { type LO, brl, cresceu, doBR, itemsValue, pct, semRepub, useFam, useLonora } from "../lonora";
+import { type LO, type Purchase, brl, cresceu, doBR, isBid, itemsValue, pct, semRepub, useFam, useLonora } from "../lonora";
+import { diasAte } from "@/lib/intel/prazos";
 import { carimbo, compras, lugar, porVolume, semQuem, soDe, temasDaArea } from "../livro";
 import { priceGroups } from "../insights";
 import { buildSeries, normTxt, today } from "../ui";
@@ -53,7 +54,17 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
     if (!P?.fora?.includes("crescimento") || !lo.done || !lo.full || !lo.fam) return [];
     return lo.hospitals.filter((h) => (!P.ufs.length || P.ufs.includes(h.uf || "")) && !lo.gapUF.has(h.uf || "") && h.qprev >= 30).map((h) => ({ h, g: variacao(h.q12, h.qprev, lo.fam) })).filter((x) => x.g != null && x.g > 0).sort((a, b) => (b.h.q12 - b.h.qprev) - (a.h.q12 - a.h.qprev)).slice(0, 5);
   }, [P, lo]);
-  const R = useMemo(() => (P && !espera ? responde(P, { ls, lo, I, ci, nav, fams: fams.length, exemplos: ex.list }) : null), [P, espera, ls.people, ls.congresses, lo, I, ci]); // eslint-disable-line react-hooks/exhaustive-deps
+  // pergunta composta (31/12/2026): "cresceu E tem edital aberto" numa lista só; edital de outro órgão da mesma cidade fica à parte, a conferir
+  const ambos = useMemo(() => {
+    if (P?.oque !== "editais" || !P.fora?.includes("crescimento") || !lo.done || !lo.full || !lo.fam) return null;
+    const hj = today(), ab = (b: Purchase) => isBid(b) && !!b.closes_at && diasAte(b.closes_at, hj) >= 0;
+    const subiu = lo.hospitals.filter((h) => (!P.ufs.length || P.ufs.includes(h.uf || "")) && !lo.gapUF.has(h.uf || "") && h.qprev >= 30).map((h) => ({ h, g: variacao(h.q12, h.qprev, lo.fam) })).filter((x) => x.g != null && x.g > 0);
+    const doc = subiu.map((x) => ({ ...x, b: lo.buysOf(x.h).filter(ab).sort((a, b) => (a.closes_at || "").localeCompare(b.closes_at || "")) })).filter((x) => x.b.length).sort((a, b) => b.h.q12 - a.h.q12);
+    const com = new Set(doc.map((x) => x.h.cnes));
+    const conf = subiu.filter((x) => !com.has(x.h.cnes) && x.h.city).map((x) => ({ ...x, b: lo.buys.filter((b) => ab(b) && b.uf === x.h.uf && normTxt(b.city || "") === normTxt(x.h.city || "")) })).filter((x) => x.b.length).sort((a, b) => b.h.q12 - a.h.q12).slice(0, 8);
+    return { n: subiu.length, doc, conf };
+  }, [P, lo]);
+  const R = useMemo(() => (P && !espera ? responde(P, { ls, lo, I, ci, nav, fams: fams.length, exemplos: ex.list, texto: ask }) : null), [P, espera, ls.people, ls.congresses, lo, I, ci]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // enquanto digita: só o que existe na base
   const dicas = useMemo(() => {
@@ -76,8 +87,13 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
           <small className="pa-q">{!nav.sel && !q ? "Um exemplo já respondido" : P?.seguiu ? "Continuando a pergunta anterior" : "Sua pergunta"}: {ask}</small>
           {P && P.oque !== "nada" ? <p className="pa-ent" aria-label="Como a pergunta foi entendida"><small>Entendi assim</small>{entendeu(P, temas, fams).map((c) => <span key={c}>{c}</span>)}</p> : null}
           <h2><Tm>{R.frase}</Tm></h2>
-          {P?.fora?.length ? <p className="pa-fora">{maiu(juntaE(P.fora.map((k) => FORA[k] || k)))} {P.fora.length === 1 ? "não foi cruzado" : "não foram cruzados"} nesta resposta. {cresc.length && P.fora.length === 1 ? "Os hospitais que mais cresceram vêm logo abaixo." : `Pergunte em separado para ver ${P.fora.length === 1 ? "essa parte" : "essas partes"}${cresc.length ? "; o crescimento já vem aqui embaixo" : ""}.`}</p> : null}
-          {cresc.length ? <div className="pa-cresc"><small>Mais cresceram em um ano, {P!.ufs.length ? noLugar(P!.ufs) : "no Brasil"}, em {lo.fam?.proc}</small>{cresc.map(({ h, g }) => <button key={h.cnes} type="button" onClick={() => nav.go("hospitais", h.cnes)}><b>{h.name}</b><span>{[h.city, h.uf].filter(Boolean).join("/")}</span><em>{f(h.qprev)} → {f(h.q12)} · {pct(g!)}</em></button>)}</div> : null}
+          {P?.fora?.length ? (() => { const fo = P.fora.filter((k) => !(ambos && k === "crescimento")); return fo.length ? <p className="pa-fora">{maiu(juntaE(fo.map((k) => FORA[k] || k)))} {fo.length === 1 ? "não foi cruzado" : "não foram cruzados"} nesta resposta. {!ambos && cresc.length && fo.length === 1 ? "Os hospitais que mais cresceram vêm logo abaixo." : `Pergunte em separado para ver ${fo.length === 1 ? "essa parte" : "essas partes"}${!ambos && cresc.length ? "; o crescimento já vem aqui embaixo" : ""}.`}</p> : null; })() : null}
+          {ambos ? <div className="pa-cresc pa-ambos"><small>Cresceram em um ano E têm edital aberto da linha com o próprio CNPJ ou o da mantenedora, {P!.ufs.length ? noLugar(P!.ufs) : "no Brasil"}</small>
+            {ambos.doc.length ? ambos.doc.map(({ h, g, b }) => <button key={h.cnes} type="button" onClick={() => nav.go("compras", b[0].id)}><b>{h.name}</b><span>{[h.city, h.uf].filter(Boolean).join("/")} · {b.length === 1 ? "1 edital aberto" : `${b.length} editais abertos`}</span><em>{f(h.qprev)} → {f(h.q12)} · {pct(g!)}</em></button>)
+              : <p className="pa-vz">{ambos.n === 1 ? "O único hospital que cresceu não tem" : ambos.n ? `Dos ${f(ambos.n)} hospitais que cresceram, nenhum tem` : "Nenhum hospital com base para comparar cresceu, e nenhum tem"} edital aberto com o próprio CNPJ ou o da mantenedora agora.</p>}
+            {ambos.conf.length ? <div className="pa-cf"><small>A conferir: cresceram e há edital aberto de outro órgão na mesma cidade</small>{ambos.conf.map(({ h, b }) => <button key={h.cnes} type="button" className="cf" onClick={() => nav.go("compras", b[0].id)}><b>{h.name}</b><span>{[h.city, h.uf].filter(Boolean).join("/")}</span><em>{b[0].orgao_name || "órgão público"}</em></button>)}</div> : null}
+          </div> : null}
+          {!ambos && cresc.length ? <div className="pa-cresc"><small>Mais cresceram em um ano, {P!.ufs.length ? noLugar(P!.ufs) : "no Brasil"}, em {lo.fam?.proc}</small>{cresc.map(({ h, g }) => <button key={h.cnes} type="button" onClick={() => nav.go("hospitais", h.cnes)}><b>{h.name}</b><span>{[h.city, h.uf].filter(Boolean).join("/")}</span><em>{f(h.qprev)} → {f(h.q12)} · {pct(g!)}</em></button>)}</div> : null}
           {R.nota ? <p className="ps-note">{R.nota}</p> : null}
           {R.linhas?.length ? <More key={ask} list={R.linhas} /> : null}
           {R.ir ? <button className="ps-mais" onClick={R.ir.go}>{R.ir.l}</button> : null}
@@ -89,11 +105,32 @@ export function Pergunte({ ls, lo: loTela, nav }: { ls: LS; lo: LO; nav: Nav }) 
   );
 }
 
-function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useIntel>; ci: ReturnType<typeof useCI>; nav: Nav; fams: number; exemplos: string[] }): Resp {
+// termo amplo de produto (31/12/2026): "endoprótese" cabe em mais de uma categoria de preço; a resposta oferece as que existem em vez de escolher calada
+const PARA = new Set(["tipico", "preco", "quanto", "custa", "valor", "saiu", "media", "medio", "qual", "quais", "brasil", "estado", "compras", "publicas", "hospital", "hospitais"]);
+const toks = (t: string) => [...new Set(normTxt(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !PARA.has(w)).map((w) => w.replace(/s$/, "")))];
+function catsDe<G extends { label: string }>(texto: string, g: G[]): G[] {
+  if (!g.length) return [];
+  const L = g.map((y) => normTxt(y.label)), ts = toks(texto).filter((w) => { const n = L.filter((l) => l.includes(w)).length; return n > 0 && (n < g.length || g.length === 1); });
+  if (!ts.length) return [];
+  const sc = g.map((_, i) => ts.filter((w) => L[i].includes(w)).length), mx = Math.max(...sc);
+  return mx ? g.filter((_, i) => sc[i] === mx) : [];
+}
+const temW = (l: string, w: string) => normTxt(l).indexOf(w) >= 0;
+const palavrasLinha = (lo: LO) => new Set(toks([lo.fam?.short, lo.fam?.label].filter(Boolean).join(" ")));
+const termoItem = (lo: LO, texto: string) => { const fora = palavrasLinha(lo), ds = lo.buys.flatMap((b) => (b.items || []).map((i) => normTxt(i.descricao || ""))); return toks(texto).find((w) => !fora.has(w) && ds.some((d) => d.includes(w))); };
+const palavraOriginal = (texto: string, w: string) => texto.split(/[^\p{L}\p{N}]+/u).find((x) => normTxt(x).replace(/s$/, "").startsWith(w)) || w;
+
+function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useIntel>; ci: ReturnType<typeof useCI>; nav: Nav; fams: number; exemplos: string[]; texto?: string }): Resp {
   const { ls, lo, I, ci, nav } = x, fam = lo.fam, onde = P.cidade ? `em ${maiuNome(P.cidade)}` : P.ufs.length > 3 ? "nos estados perguntados" : noLugar(P.ufs), Onde = maiu(onde), hoje = today();
   const T = temasDaArea(ls.area), tema = T.find((t) => t.id === P.temas[0]), nomeT = tema ? tema.label.charAt(0).toLowerCase() + tema.label.slice(1) : "", uf0 = P.ufs[0], nl = fam?.members ? "das suas linhas" : `de ${fam?.short.toLowerCase()}`;
   const perfil = (id: string) => nav.go("perfis", id), ficha = (id: string) => nav.go(x.fams ? "eventos" : "ficha", id), hosp = (id: string) => nav.go("hospitais", id);
   const naoSei = (): Resp => ({ frase: <>Não entendi essa pergunta. Tente com o nome de um médico, hospital ou congresso, ou use uma destas.</>, seguir: x.exemplos.slice(0, 4) });
+  // termo curto de produto sem intenção clara ("endoprótese bifurcada"): vira pergunta de preço, ou a escolha da categoria
+  if (x.texto && !["precos", "editais", "atas"].includes(P.oque) && (x.texto.trim().split(/\s+/).length <= 2 || P.oque === "nada") && x.fams && !lo.noSus) {
+    const gp = priceGroups(lo).filter((y) => y.n >= 3 && !y.wide), c = catsDe(x.texto, gp);
+    if (c.length === 1) return responde({ ...P, oque: "precos" }, x);
+    if (c.length > 1) { const w = toks(x.texto).find((t) => c.every((y) => temW(y.label, t))) || ""; return { frase: <>“{palavraOriginal(x.texto, w)}” aparece em {s1(c.length, "categoria", "categorias")} de produto com preço no Brasil. Escolha uma:</>, seguir: c.slice(0, 6).map((y) => `Qual o preço típico de ${y.label.toLowerCase()}?`) }; }
+  }
   if (P.oque === "nada") return P.sobra ? { frase: <>Não encontrei “{P.sobra}” entre os médicos, hospitais e congressos da base.</>, nota: "Confira a grafia ou tente só o sobrenome.", seguir: x.exemplos.slice(0, 3) } : naoSei();
   const mercado = ["volume", "hospitais", "editais", "precos", "atas", "cruza"].includes(P.oque);
   if (mercado && !x.fams) return { frase: <>Nesta especialidade a Lonora acompanha congressos, temas e palestrantes.</>, seguir: x.exemplos.slice(0, 3) };
@@ -131,6 +168,10 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
     // o lugar da pergunta vale na conta; sem 3 editais nele, o Brasil, e a frase diz isso (30/12/2026)
     const loc = P.ufs.length ? priceGroups(lo, undefined, (u) => !!u && P.ufs.includes(u)).filter((y) => y.n >= 3 && !y.wide) : [], g = loc.length ? loc : priceGroups(lo).filter((y) => y.n >= 3 && !y.wide), ondeP = loc.length ? noLugar(P.ufs) : "no Brasil inteiro", recuo = P.ufs.length && !loc.length;
     if (!g.length) return { frase: <>Ainda não há editais suficientes para dizer o preço típico {nl}.</>, nota: "São precisos pelo menos 3 resultados comparáveis.", ir: { l: "Ver os editais", go: () => nav.go("compras") }, seguir: segueM };
+    const alvo = [P.sobra, x.texto].filter(Boolean).join(" "), pedidas = catsDe(alvo, g);
+    if (pedidas.length > 1) { const w = toks(alvo).find((t) => pedidas.every((y) => temW(y.label, t))) || ""; return { frase: <>“{palavraOriginal(x.texto || alvo, w)}” aparece em {s1(pedidas.length, "categoria", "categorias")} de produto com preço {ondeP}. Escolha uma:</>, seguir: pedidas.slice(0, 6).map((y) => `Qual o preço típico de ${y.label.toLowerCase()}?`) }; }
+    if (!pedidas.length) { const w = termoItem(lo, alvo); if (w) return { frase: <>Não há categoria de “{palavraOriginal(x.texto || alvo, w)}” com 3 editais com resultado {ondeP}. Estas são as que têm preço típico:</>, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras", "precos") })), seguir: segueM }; }
+    if (pedidas.length === 1) { const i = g.indexOf(pedidas[0]); if (i > 0) { g.splice(i, 1); g.unshift(pedidas[0]); } }
     return { frase: <><b>{g[0].label}</b> sai por {brl(g[0].med)} no preço típico das compras públicas {ondeP}.</>, nota: `${recuo ? `${maiu(noLugar(P.ufs))} não há 3 editais com resultado para o mesmo produto; a conta é do Brasil inteiro. ` : ""}Metade dos resultados ficou entre ${brl(g[0].p25)} e ${brl(g[0].p75)}, em ${s1(g[0].n, "edital", "editais")}. É preço homologado, não tabela de fornecedor.`, linhas: g.map((y) => ({ id: y.label, t: y.label, s: `De ${brl(y.p25)} a ${brl(y.p75)}, em ${s1(y.n, "edital", "editais")}`, v: brl(y.med), go: () => nav.go("compras") })), seguir: segueM };
   }
 

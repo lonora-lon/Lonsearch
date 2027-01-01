@@ -5,12 +5,14 @@
  *  - Vendas e relacionamento visita hospital: abre pelos hospitais, depois quem deles está no palco e o que eles compram.
  *  - Inteligência de mercado mede o mercado: abre pelo volume, depois a concentração e o palco.
  *  - Direção comercial cuida de crescimento e cobertura: volume, concentração e editais (onde há dinheiro público) antes do palco. */
-export type Trabalho = "vendas" | "marketing" | "inteligencia" | "direcao";
+export type Trabalho = "vendas" | "marketing" | "inteligencia" | "direcao" | "licitacoes";
+/*  - Licitações e distribuição (31/12/2026, avaliação do Osvaldo): abre pelos prazos dos editais, depois as contas com motivo. */
 export const ORDEM: Record<Trabalho, string[]> = {
   marketing: ["p", "m", "c", "e"],
   vendas: ["c", "p", "e", "m"],
   inteligencia: ["m", "c", "p", "e"],
   direcao: ["m", "c", "e", "p"],
+  licitacoes: ["e", "c", "m", "p"],
 };
 /** anéis: uf = parte do Brasil · contas = concentração · palco = hospitais com médico no palco · cong = próximos congressos */
 export const ANEIS: Record<Trabalho, string[]> = {
@@ -18,6 +20,7 @@ export const ANEIS: Record<Trabalho, string[]> = {
   vendas: ["contas", "palco", "uf", "cong"],
   inteligencia: ["uf", "contas", "cong", "palco"],
   direcao: ["uf", "contas", "palco", "cong"],
+  licitacoes: ["contas", "uf", "palco", "cong"],
 };
 /** quem ainda não respondeu "O seu trabalho" vê a ordem de marketing: congresso primeiro, o que só a Lonora cruza */
 export function ordena<T>(t: Trabalho | undefined, l: T[], k: (x: T) => string, tab: Record<Trabalho, string[]> = ORDEM): T[] {
@@ -30,6 +33,7 @@ export const ANDARES: Record<Trabalho, string[]> = {
   vendas: ["agora", "contas", "palco", "cong", "ent"],
   inteligencia: ["ent", "agora", "contas", "palco", "cong"],
   direcao: ["agora", "ent", "contas", "cong", "palco"],
+  licitacoes: ["agora", "contas", "ent", "cong", "palco"],
 };
 /** `urgente` = edital fechando em até 7 dias: o andar "Agora" passa na frente de tudo, em qualquer trabalho (31/12/2026) */
 export const andar = (t: Trabalho | undefined, k: string, urgente = false) => { if (urgente && k === "agora") return -1; const i = ANDARES[t || "marketing"].indexOf(k); return i < 0 ? 9 : i; };
