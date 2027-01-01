@@ -10,6 +10,7 @@
  */
 import { Descoberta, BASE_N, Diamante, Check } from "../Selo";
 import { Tm } from "../Tempo";
+import { Desde } from "../Mudou";
 import { Uso } from "../Folha";
 import { useAmb, ondeLeu } from "../Ambulatorio";
 import { Encontros, type Ligado } from "../Encontros";
@@ -440,6 +441,7 @@ export function LoPersonal({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
           <p><b>{hour < 5 || hour >= 18 ? "Boa noite" : hour < 12 ? "Bom dia" : "Boa tarde"}{first ? `, ${first}` : ""}.</b><span>{day.charAt(0).toUpperCase() + day.slice(1)} · {scope}</span></p>
           <nav className="hj-acts"><button onClick={() => nav.go("leitura")}>Leitura do mercado</button><button onClick={copy}>{copied ? "Copiado" : "Copiar resumo"}</button><a href={`mailto:?subject=${encodeURIComponent(`Lonora · ${AREA_META[ls.area].label} · ${day}`)}&body=${encodeURIComponent(brief)}`}>Enviar por e-mail</a><button onClick={() => window.print()}>Salvar em PDF</button></nav>
         </header>
+        <Desde lo={lo} ufs={ufs} lugar={noLugar(ufs)} go={(id) => nav.go("compras", id)} />
         {hero ? <PalcoHero {...hero} /> : null}
         <div className="ct-sec"><h2>O seu mercado <em className="gc">hoje</em></h2><p>{scope} · 12 meses até {compLabel(months[months.length - 1])}</p></div>
         <Tiles l={tiles} />

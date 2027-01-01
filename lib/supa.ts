@@ -59,7 +59,7 @@ const ORDER: Record<string, string[]> = {
   lo_v_person_areas: ["person_id"], lo_motor_runs: ["id"], lo_quarantine: ["id"], lo_saved: ["id"], lo_orgs: ["id"], lo_users: ["id"],
   ls_people_pairs: ["a", "b"], ls_private: ["k"], ls_programs: ["congress_id"], lo_v_ans_uf: ["family", "comp", "uf", "rule"], lo_ans_files: ["file"],
   lo_amb_production: ["cnes", "comp", "proc"], lo_ciha_production: ["cnes", "comp", "proc", "payer_code"], lo_comex: ["ncm", "ym", "flow"], lo_techvig: ["family", "year", "kind", "tech_name"],
-  lo_device_counts: ["family", "risk"], lo_conitec: ["id"], lo_ans_benef: ["uf", "period"], lo_purchase_docs: ["id"], lo_payer_flags: ["cnes"], lo_mantenedoras: ["cnpj"],
+  lo_device_counts: ["family", "risk"], lo_conitec: ["id"], lo_ans_benef: ["uf", "period"], lo_purchase_docs: ["id"], lo_purchase_changes: ["id"], lo_payer_flags: ["cnes"], lo_mantenedoras: ["cnpj"],
 };
 /** assinatura do conteúdo de cada endereço lido: leitura nova igual à guardada não refaz a tela */
 const SIG = new Map<string, string>();

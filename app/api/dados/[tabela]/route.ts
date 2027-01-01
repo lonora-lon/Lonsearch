@@ -24,6 +24,7 @@ const T: Record<string, Regra> = {
   lo_r_hospital: { ttl: M, por: "family" }, lo_r_month: { ttl: M, por: "family" }, lo_procedures: { ttl: M, por: "family" }, lo_purchases: { ttl: M, por: "family" }, lo_works: { ttl: M, por: "family" },
   lo_trials: { ttl: M, por: "family" }, lo_r_ans_uf: { ttl: M, por: "family" }, lo_signals: { ttl: C, por: "family" }, lo_digests: { ttl: M, por: "family" }, lo_pulse: { ttl: M, por: "family" },
   lo_techvig: { ttl: M, por: "family" }, lo_device_counts: { ttl: M, por: "family" }, lo_conitec: { ttl: M, por: "family" }, lo_comex: { ttl: M, por: "families" }, lo_purchase_docs: { ttl: M, por: "family" },
+  lo_purchase_changes: { ttl: C, por: "family" },
   lo_r_staff_count: { ttl: M, por: "cbo" }, lo_staff: { ttl: M, por: "cbo" }, lo_r_staff_people: { ttl: M, por: "area" }, lo_r_staff_hosp: { ttl: M, por: "area" }, lo_r_est_linked: { ttl: M, por: "area" },
   lo_r_est_prod: { ttl: M }, lo_r_capacity: { ttl: M }, lo_establishments: { ttl: M }, lo_sus_production: { ttl: M, por: "proc" }, lo_amb_production: { ttl: M, por: "proc" }, lo_ciha_production: { ttl: M, por: "proc" }, lo_payer_flags: { ttl: M }, lo_ans_benef: { ttl: M }, lo_ans_files: { ttl: M },
   lo_motor_runs: { ttl: 0 }, lo_quarantine: { ttl: 0, soColunas: "id,motor,at" },

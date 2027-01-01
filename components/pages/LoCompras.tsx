@@ -16,6 +16,7 @@ import { useMore, MoreBtn } from "../More";
 import { FAIXAS_PRAZO, diasAte, naFaixa } from "@/lib/intel/prazos";
 import { lugar, carimbo } from "../livro";
 import { Nature } from "../Nature";
+import { Historico, fraseMudanca, mudancasDe, registrado, conferidoCompras } from "../Mudou";
 import { Planos } from "../Planos";
 import { BuyLine, Empty, Head, LineChart, MyShare, Src, UfSelect, Wait, Xls, brlShort, dBr, fmtN, ufName, useUfScope } from "./Lonora";
 /* ───────────── 3. Compras públicas ───────────── */
@@ -32,6 +33,9 @@ export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
   // abre em "Abertas" só quando existe edital aberto no recorte; senão já mostra o histórico
   const hasOpen = lo.buys.some((b) => isOpen(b) && sc.inScope(b.uf)), st = st0 || (hasOpen ? "abertas" : "todas");
   const buys = semRepub(lo.buys); // edital republicado aparece uma vez
+  // mudança que pesa nos últimos 7 dias, dita acima do edital (o histórico inteiro abre na ficha do edital)
+  const mudou = (b: Purchase) => { const c = mudancasDe(lo, b).filter((x) => Date.now() - Date.parse(x.detected_at) < 7 * 864e5).sort((x, y) => y.detected_at.localeCompare(x.detected_at))[0]; return c ? <>{fraseMudanca(c).t} · registrado {registrado(c.detected_at)}</> : undefined; };
+  const conf = conferidoCompras(lo);
   const hoje = today(), naF = (b: Purchase) => faixa == null || (isBid(b) && !!b.closes_at && naFaixa(diasAte(b.closes_at, hoje), faixa));
   const list = [...buscar(buys.filter((b) => (st === "todas" || isOpen(b)) && sc.inScope(b.uf) && naF(b)), q, (b) => `${b.orgao_name} ${b.unit_name} ${b.title} ${b.city} ${(b.items || []).map((i) => i.descricao).join(" ")}`)]
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || (b.published_at || "").localeCompare(a.published_at || ""));
@@ -66,7 +70,7 @@ export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
             ano.length ? { k: "Publicados em um ano", v: ano.length, u: ano.length === 1 ? "edital" : "editais", s: `${sc.uf && sc.uf !== "__br" ? emUF(sc.uf) : sc.uf === "__br" || !sc.mine.length ? "em todo o Brasil" : (sc.mine.length === 1 ? "no seu estado" : "nos seus estados")}, com item da linha` } : null,
             v > 0 ? { k: "Valor estimado", v: brlShort(v).replace("R$ ", "R$ "), s: "pelos órgãos, só nos itens da linha; não é preço contratado" } : null)} />;
       })() : null}
-      {foco ? <section id="cp-foco" className="cp-foco"><header><b>{foco.valid_until && !isOpen(foco) ? "A ata do aviso" : "O edital do aviso"}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><div className="lo-buys"><BuyLine b={foco} /></div></section>
+      {foco ? <section id="cp-foco" className="cp-foco"><header><b>{foco.valid_until && !isOpen(foco) ? "A ata do aviso" : "O edital do aviso"}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><div className="lo-buys"><BuyLine b={foco} /></div><Historico lo={lo} b={foco} /></section>
         : faixa != null && FAIXAS_PRAZO[faixa] ? <section id="cp-foco" className="cp-foco"><header><b>Editais abertos que fecham em {FAIXAS_PRAZO[faixa][2]} · {list.length === 1 ? "1 edital" : `${fmtN(list.length)} editais`}</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header></section>
         : nav.sel && !esp && lo.done ? <section id="cp-foco" className="cp-foco"><header><b>Este edital saiu da lista da linha</b><button type="button" className="lo-more" onClick={() => nav.go("compras")}>Ver todos os editais</button></header><p className="lo-a">O portal pode ter cancelado ou corrigido o edital, ou os itens deixaram de ser da linha escolhida.</p></section> : null}
       <MyShare lo={lo} />
@@ -85,8 +89,9 @@ export function LoPurchases({ ls, lo, nav }: { ls: LS; lo: LO; nav: Nav }) {
       {!lo.buys.length ? <Empty lo={lo} what="compras públicas carregadas" /> : (
         <>
           {list.length ? <p className="lo-a" style={{ margin: "0 0 14px" }}>{(() => { const c = st === "abertas" ? list.filter(isCred).length : 0, n = list.length - c; return <>{n ? `${n} edita${n === 1 ? "l" : "is"}${c ? " com prazo" : ""}` : ""}{c ? `${n ? " e " : ""}${c === 1 ? "1 credenciamento contínuo" : `${c} credenciamentos contínuos`}` : ""}</>; })()}{(() => { const d = list.map((b) => b.published_at || "").filter(Boolean).sort()[0]; return d ? ` · publicados desde ${mesAno(d.slice(0, 7))}` : ""; })()}{total ? <> · itens da linha somam <b>{brl(total)}</b> estimados</> : null}</p> : null}
-          {st === "abertas" ? porPrazo(list).map((g) => <section key={g.l} className="cp-p"><header><b>{g.l}</b><small>{g.x.length} {g.x.length === 1 ? "edital" : "editais"}</small></header><div className="lo-buys">{g.x.slice(0, mb.n).map((b) => <BuyLine key={b.id} b={b} />)}</div></section>)
-            : <div className="lo-buys">{list.slice(0, mb.n).map((b) => <BuyLine key={b.id} b={b} />)}</div>}<MoreBtn total={st === "abertas" ? Math.max(0, ...porPrazo(list).map((g) => g.x.length)) : list.length} m={mb} />
+          {conf ? <p className="mu-conf"><span>Portal de compras conferido {registrado(conf.em)}</span>{conf.parcial ? <span className="p">parte dos órgãos não respondeu nessa leitura; a próxima tenta de novo</span> : null}</p> : null}
+          {st === "abertas" ? porPrazo(list).map((g) => <section key={g.l} className="cp-p"><header><b>{g.l}</b><small>{g.x.length} {g.x.length === 1 ? "edital" : "editais"}</small></header><div className="lo-buys">{g.x.slice(0, mb.n).map((b) => <BuyLine key={b.id} b={b} mud={mudou(b)} />)}</div></section>)
+            : <div className="lo-buys">{list.slice(0, mb.n).map((b) => <BuyLine key={b.id} b={b} mud={mudou(b)} />)}</div>}<MoreBtn total={st === "abertas" ? Math.max(0, ...porPrazo(list).map((g) => g.x.length)) : list.length} m={mb} />
           {!list.length ? <Instead tone="piscina" act={{ l: "Ver todos os editais", go: () => { setQ(""); setSt("todas"); sc.setUf(sc.mine.length ? "__br" : ""); } }}>{q ? <>A busca “{q}” não aparece nestes editais.</> : <>Os editais desta linha saíram em outros estados. Veja o Brasil inteiro.</>}</Instead> : null}
         </>
       )}
