@@ -1,7 +1,7 @@
 {
- "assinatura": "89998847a0e49f9f274711f94b1fb43eb61d594bca781d8161b75c0a5dde2e27",
- "em": "2027-01-01T23:14:39.950Z",
- "que": "Ajustes finos de design: títulos na mesma altura e filtros do celular em uma linha",
+ "assinatura": "6d4849ac1e1f2c3946e236490e1a3cda8c9cf33ec8f058e0cf2fc07610cec185",
+ "em": "2027-01-02T02:27:21.154Z",
+ "que": "Pergunte corrigido no teste das 30 personas: congresso, patrocínio, atas, procedimentos, volume por estado e crescimento",
  "provas": [
   {
    "n": "Código sem erro de tipo",
@@ -9,7 +9,7 @@
   },
   {
    "n": "Regras do sistema",
-   "ok": 106867
+   "ok": 107028
   },
   {
    "n": "Código e segurança",
@@ -33,7 +33,7 @@
   },
   {
    "n": "Botões, como cliente e como dono",
-   "ok": 923
+   "ok": 921
   },
   {
    "n": "Desenho em 10 larguras",
@@ -41,6 +41,12 @@
   }
  ],
  "antes": [
+  {
+   "em": "2027-01-01T23:14:39.950Z",
+   "que": "Ajustes finos de design: títulos na mesma altura e filtros do celular em uma linha",
+   "provas": 9,
+   "certas": 148833
+  },
   {
    "em": "2027-01-01T21:38:18.360Z",
    "que": "Design no celular: pílulas e abas à vista, calendário em lista, botões do topo alinhados",
@@ -152,12 +158,6 @@
   {
    "em": "2026-12-30T20:46:59.812Z",
    "que": "Pente fino: letra mínima de 12 px, cores só da paleta, título igual ao nome da aba, pesos na escala e critérios do Pergunte à base em pílulas",
-   "provas": 9,
-   "certas": 151703
-  },
-  {
-   "em": "2026-12-30T20:00:20.234Z",
-   "que": "Território em painel: mapa leve no centro com o mercado, editais, atas, congressos, preço e quem deu aula em volta; Oportunidades com fato e pergunta; ficha de visita com o que confirmar; Pergunte à base mostra o que entendeu; Temas com a base de cada percentual",
    "provas": 9,
    "certas": 151703
   }

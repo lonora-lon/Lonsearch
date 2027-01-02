@@ -10,7 +10,7 @@ import { buscar } from "@/lib/intel/busca";
 import { naoAula } from "@/lib/intel/naoAula";
 import { talkId } from "../congressIntel";
 import { entende, type Pergunta } from "@/lib/intel/pergunta";
-import { emUF, maiu, noLugar, nomeLugar } from "@/lib/intel/themes";
+import { UF_NAMES, emUF, maiu, noLugar, nomeLugar } from "@/lib/intel/themes";
 import { estadoProg, ROTULO } from "@/lib/intel/estadoProg";
 import { type LO, type Purchase, brl, cresceu, doBR, isBid, itemsValue, pct, semRepub, useFam, useLonora } from "../lonora";
 import { diasAte } from "@/lib/intel/prazos";
@@ -139,12 +139,22 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
 
   if (P.oque === "volume") {
     const l = lugar(lo, P.ufs); if (!l.vol) return { frase: <>{Onde}, a fonte oficial não registra {fam?.proc} nos últimos 12 meses.</>, seguir: segueM };
+    if (P.porEstado) {
+      const e = [...new Set(lo.hospitals.map((h) => h.uf).filter(Boolean) as string[])].map((u) => ({ u, L: lugar(lo, [u]) })).filter((x) => x.L.vol > 0).sort((a, b) => b.L.vol - a.L.vol);
+      if (e.length) { const [a1, a2, a3] = e; return { frase: <><b>{UF_NAMES[a1.u]}</b> é o estado que mais faz {fam?.proc} pelo SUS: <span {...carimbo("vol", [a1.u])}>{f(a1.L.vol)}</span> em 12 meses, <span {...carimbo("share", [a1.u])}>{doBR(a1.L.share)}</span>.{a2 ? <> Depois vêm {UF_NAMES[a2.u]}, com <span {...carimbo("vol", [a2.u])}>{f(a2.L.vol)}</span>{a3 ? <>, e {UF_NAMES[a3.u]}, com <span {...carimbo("vol", [a3.u])}>{f(a3.L.vol)}</span></> : null}.</> : null}</>, nota: `${s1(e.length, "estado registra", "estados registram")} estes procedimentos, do maior para o menor volume.`, linhas: e.map(({ u, L }) => ({ id: u, t: UF_NAMES[u], s: `${doBR(L.share)}`, v: `${f(L.vol)} em 12 meses`, go: () => nav.go("mapa", u) })), ir: { l: "Abrir no mapa", go: () => nav.go("mapa") }, seguir: segueM }; }
+    }
     return { frase: <>{Onde}, <b {...carimbo("vol", P.ufs)}>{f(l.vol)}</b> {fam?.proc} pelo SUS em 12 meses{l.g != null ? <>. {soDe(l) ? `${maiu(soDe(l))}, o` : "O"} volume <span {...carimbo("varia", P.ufs)}>{cresceu(l.g)}</span> em um ano{!soDe(l) && semQuem(l) ? `, ${semQuem(l)}` : ""}</> : null}.</>,
       nota: <>{P.ufs.length ? <>É <span {...carimbo("share", P.ufs)}>{doBR(l.share)}</span>. </> : null}{s1(l.hosp, "hospital faz", "hospitais fazem")} estes procedimentos {onde}.{P.anos.length ? " A conta é sempre dos últimos 12 meses publicados." : ""}</>,
       linhas: porVolume(lo, P.ufs).slice(0, 10).map((h) => lh(h, hosp)), ir: { l: "Abrir no mapa", go: () => nav.go("mapa", P.ufs.length === 1 ? uf0 : undefined) }, seguir: segueM };
   }
   if (P.oque === "hospitais") {
     const l = porVolume(lo, P.ufs).filter((h) => !P.cidade || normTxt(h.city || "") === P.cidade); if (!l.length) return { frase: <>{Onde}, nenhum hospital registrou {fam?.proc} pelo SUS em 12 meses.</>, seguir: segueM };
+    if (P.cresc) {
+      const g = l.filter((h) => !lo.gapUF.has(h.uf || "") && h.qprev >= 30).map((h) => ({ h, g: variacao(h.q12, h.qprev, lo.fam) })).filter((x) => x.g != null && x.g > 0).sort((a, b) => (b.h.q12 - b.h.qprev) - (a.h.q12 - a.h.qprev));
+      if (!g.length) return { frase: <>{Onde}, nenhum hospital com base para comparar cresceu {fam?.proc ? `em ${fam.proc}` : ""} em um ano.</>, nota: "Comparação só com 30 procedimentos ou mais no ano anterior e estados com os 24 meses lidos.", seguir: segueM };
+      const x = g[0];
+      return { frase: <>{Onde}, quem mais cresceu em {fam?.proc} pelo SUS em um ano foi <b>{x.h.name}</b>: de {f(x.h.qprev)} para <span {...carimbo("hosp_vol", x.h.cnes)}>{f(x.h.q12)}</span>, {pct(x.g!)}.</>, nota: `${s1(g.length, "hospital cresceu", "hospitais cresceram")}, do que mais ganhou para o que menos ganhou. Comparação só com base de 30 procedimentos ou mais.`, linhas: g.slice(0, 200).map(({ h, g: v }) => ({ ...lh(h, hosp), v: `${f(h.qprev)} → ${f(h.q12)} · ${pct(v!)}` })), seguir: segueM };
+    }
     return { frase: <>{Onde}, quem mais faz {fam?.proc} pelo SUS é <b>{l[0].name}</b>, com <span {...carimbo("hosp_vol", l[0].cnes)}>{f(l[0].q12)}</span> em 12 meses.</>, nota: `${s1(l.length, "hospital", "hospitais")} no total, do maior para o menor volume.`, linhas: l.slice(0, 200).map((h) => lh(h, hosp)), seguir: segueM.filter((y) => !/mais fazem/.test(y)) };
   }
   if (P.oque === "cruza") {
@@ -209,6 +219,8 @@ function responde(P: Pergunta, x: { ls: LS; lo: LO; I: ReturnType<typeof useInte
   const vale = (y: { t: any; th: string[] }) => (!P.temas.length || P.temas.some((t) => y.th.includes(t))) && (!P.ufs.length || P.ufs.includes(y.t.c.state || "")) && (!P.anos.length || P.anos.includes((y.t.c.start_date || "").slice(0, 4))), sobre = tema ? ` sobre ${nomeT}` : "", quando = P.anos.length ? ` em ${P.anos.join(" e ")}` : "", lugarC = P.ufs.length ? `, em congressos ${onde}` : "";
   const segueT = tema ? [P.oque !== "aulas" ? `Aulas sobre ${nomeT}` : `Quem fala de ${nomeT}?`, `Congressos com ${nomeT}`, ...(tema.fam ? [`Quais hospitais têm médico que fala de ${nomeT}?`] : [])] : [];
   if (P.oque === "aulas") {
+    // "quais temas mais cresceram": a fatia de cada tema ano a ano mora em Temas (com os dois percentuais e a base de cada ano, nunca "subiu/caiu")
+    if (P.cresc && !P.temas.length) return { frase: <>A fatia de cada tema, ano a ano, está em <b>Temas</b>: cada ano com o seu percentual e o número de aulas lidas, para comparar com a base certa.</>, nota: "A base de programações ainda é inicial: compare anos com muitas programações lidas.", ir: { l: "Abrir Temas", go: () => nav.go("temas") }, seguir: segueT };
     const l = I.dist.filter(vale).sort((a, b) => (b.t.c.start_date || "").localeCompare(a.t.c.start_date || "")); if (!l.length) return { frase: <>As programações lidas não trazem aula{sobre}{quando}{lugarC}.</>, seguir: segueT };
     return { frase: <><b>{s1(l.length, "aula", "aulas")}</b>{sobre}{quando}{lugarC}. A mais recente foi {(l[0].t.c.start_date || "") > hoje ? "programada" : "dada"} por {l[0].t.medico}.</>, linhas: l.slice(0, 300).map(({ t }) => ({ id: t.id, t: tituloAula(t.talk, t.session), s: `${t.medico}. ${t.c.name}`, v: (t.c.start_date || "").slice(0, 4), go: () => ficha(t.congress_id) })), seguir: segueT };
   }

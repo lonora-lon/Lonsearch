@@ -51,7 +51,7 @@ Risco ao titular: baixo a moderado. Os dados já são públicos e não há dado 
 - Validar este documento e o texto de `/privacidade`.
 - Cláusula contratual com o cliente: finalidade (inteligência de mercado), proibição de contato não solicitado, de revenda e de cruzamento com outras bases para identificar pessoas.
 - Definir prazo de guarda (sugestão: histórico desde 2021, revisão anual).
-- Limpeza automática dos prazos prometidos em /privacidade (registro de acesso 6 meses, contatos 24 meses, tentativas de entrada 30 dias): função `lo_retencao` pronta em `supabase/pendente/`, falta ligar (primeiro vencimento: junho de 2027).
+- Limpeza automática dos prazos prometidos em /privacidade: ligada em 1/1/2027 (`lo_retencao`, todo dia às 5h20).
 - Transferência internacional (art. 33): Vercel e GitHub processam fora do Brasil; anexar as cláusulas-padrão da ANPD (Resolução CD/ANPD 19/2024) ou o mecanismo equivalente de cada fornecedor.
 - Relatório de impacto (RIPD, art. 38): recomendado pela junção de três fontes sobre profissionais.
 - Registro das operações de tratamento (art. 37) e indicação do encarregado (art. 41).
